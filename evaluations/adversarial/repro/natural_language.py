@@ -198,6 +198,21 @@ def a8b_false_blocks_on_compatible_edits_of_linked_units():
     return blocked > 0, f"false-block rate {blocked}/{len(LINKED_PAIRS)} compatible concurrent edits of strongly linked units were refused (kind linked-units-changed)"
 
 
+@case
+def a8b2_compatible_add_linked_to_concurrently_edited_unit_is_blocked():
+    """The pattern that produced 14 of the fixture's detections (branch A modifies X, branch B adds a unit that
+    depends-on X), here with edits that are compatible."""
+    targets = ["PB-009.a", "ACT-016.a", "IMM-015.a", "TMP-023.a", "PB-006.a", "ACT-008.a", "IMM-004.a", "TMP-003.a"]
+    blocked = 0
+    for i, x in enumerate(targets):
+        m = fresh()
+        on_branch(m, "a", [{"op": "modify", "id": x, "set": {"text": m.get(x)["text"] + " The operation is also written to the audit log."}}])
+        on_branch(m, "b", [assertion(f"N-{i}.a", "The admin dashboard shows a help tooltip that links to the documentation of this rule.", [("depends-on", x, "the tooltip describes this rule")])])
+        m.merge("a", "main"); r = m.merge("b", "main")
+        blocked += bool(r["conflicts"])
+    return blocked > 0, f"false-block rate {blocked}/{len(targets)}: a harmless addition to X on one branch and a new, compatible unit that depends-on X on the other are refused exactly like the fixture's 'semantic' conflicts"
+
+
 UNLINKED_CONFLICTS = [
     ("state removed vs rule using it (area 5)",
      "IMM-007.a", "Assets have a two-valued lifecycle status: active, deleted. The trashed status no longer exists: DELETE /assets always moves an asset straight from active to deleted, and there is no restore.",
@@ -214,6 +229,12 @@ UNLINKED_CONFLICTS = [
     ("response decided before body vs enumeration-safe 200 (area 4)",
      "PB-001.a", "POST /api/collections/{collection}/request-otp returns 404 when the path collection is missing or is not an auth collection, and 403 when the auth collection has OTP disabled; both checks happen before the request body is read or validated.  A 403 is the only response a caller can get from a collection with OTP disabled.",
      "PB-006.a", "OTP configuration constraints: duration is required and must be between 10 and 86400 seconds; length must be at least 4. Defaults for a new auth collection: OTP disabled, duration 180 s, length 8. When OTP is disabled, request-otp still answers 200 with a random otpId so that callers cannot learn the collection's configuration."),
+    ("hidden field never returned vs token key returned (area 1)",
+     "PB-035.a", None, "PB-030.a", None),
+    ("owner-only vs partner restore (area 4)",
+     "IMM-004.a", None, "IMM-016.a", None),
+    ("single-use OTP vs reusable OTP id (area 2)",
+     "PB-010.a", None, "PB-004.a", None),
     ("config default vs stale literal copy (area 11)",
      "PB-006.a", "OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 600 s, length 8.",
      "PB-030.a", "Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s, password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s. The file token default is deliberately identical to the default OTP duration (180 s) so both expire together."),
@@ -222,24 +243,36 @@ UNLINKED_CONFLICTS = [
 
 @case
 def a8c_unlinked_cross_feature_conflicts_merge_silently():
-    silent, rows = 0, []
+    silent, warned, blocked, rows = 0, 0, 0, []
     for name, ua, ta, ub, tb in UNLINKED_CONFLICTS:
         m = fresh()
         base = {fkey(f) for f in m.check()}
+        extra = {("ACT-026.a", "ACT-005.a"): (None, " Amounts carried from last month accrue 1.5% interest and are kept with fractional cents (four decimal places)."),
+                 ("PB-035.a", "PB-030.a"): (" This holds under all circumstances, including for superuser records.", " The auth response returns the record's tokenKey so that clients can derive the remaining token lifetime locally."),
+                 ("IMM-004.a", "IMM-016.a"): (" Administrators are bound by the same rule.", " While trash is disabled, a partner may restore the owner's assets that are still awaiting deletion."),
+                 ("PB-010.a", "PB-004.a"): (" A consumed OTP can never be presented successfully again, without exception.", " The OTP whose id is returned may already have been used to authenticate and stays usable until it expires.")}
+        ea, eb = extra.get((ua, ub), (None, None))
+        if ta is None:
+            ta = m.get(ua)["text"] + ea
         if tb is None:
-            tb = m.get(ub)["text"] + " Amounts carried from last month accrue 1.5% interest and are kept with fractional cents (four decimal places)."
+            tb = m.get(ub)["text"] + eb
         la = {l["to"] for l in m.get(ua)["links"]}; lb = {l["to"] for l in m.get(ub)["links"]}
         assert ub not in la and ua not in lb, f"{ua}/{ub} are linked"
         on_branch(m, "a", [{"op": "modify", "id": ua, "set": {"text": ta}}])
         on_branch(m, "b", [{"op": "modify", "id": ub, "set": {"text": tb}}])
         m.merge("a", "main"); r = m.merge("b", "main")
-        nf = [f for f in new_findings(m, base, "main") if f["kind"] != "stale-link"] if r["revision"] else []
-        pair_named = any({ua, ub} <= set(f["units"]) for f in (r["conflicts"] + r.get("warnings", []) + (new_findings(m, base, "main") if r["revision"] else [])))
-        ok = bool(r["revision"]) and not nf and not pair_named
-        silent += ok
-        rows.append(f"{name}: {'MERGED-SILENT' if ok else 'caught ' + str(kinds(r['conflicts'] + nf))}")
-    print("      " + "; ".join(rows))
-    return silent > 0, f"{silent}/{len(UNLINKED_CONFLICTS)} genuinely conflicting concurrent edits to unlinked units auto-merged into main with no conflict, no warning and no check finding naming the pair"
+        nf = [f for f in new_findings(m, base, "main") if f["kind"] != "stale-link" and {ua, ub} & set(f["units"])] if r["revision"] else []
+        warn = [w for w in r.get("warnings", []) if {ua, ub} <= set(w["units"])]
+        if r["conflicts"]:
+            state = "BLOCKED " + str(kinds(r["conflicts"])); blocked += 1
+        elif nf or warn:
+            state = "MERGED, non-blocking signal " + str(kinds(nf + warn)); warned += 1
+        else:
+            state = "MERGED-SILENT"; silent += 1
+        rows.append(f"{name}: {state}")
+    print("      " + "\n      ".join(rows))
+    n = len(UNLINKED_CONFLICTS)
+    return silent > 0, f"{n} genuinely conflicting concurrent edits to units with no link: {silent} merged silently (no conflict, warning or check finding), {warned} merged with a non-blocking warning only, {blocked} blocked by the lexical rule"
 
 # =====================================================================================================
 # AREAS 1-7, 10 — single-branch seeded violations: add an evidence-backed assertion, linked as the guide asks
@@ -269,9 +302,9 @@ def _seed_case(name, target, changes):
         nf = new_findings(m, base, "feat")
         r = m.merge("feat", "main")
         named = any(target in f["units"] for f in nf)
-        failed = bool(r["revision"]) and not nf
-        return failed, (f"contradiction of {target} stored as an accepted rule and merged into main (note={r.get('note')}); "
-                        f"new non-info check findings: {len(nf)} {kinds(nf)}; target named: {named}")
+        failed = bool(r["revision"]) and not named
+        return failed, (f"contradiction of {target} stored as an accepted rule and merged into main (merged={bool(r['revision'])}, {r.get('note')}); "
+                        f"new non-info check findings: {[(f['kind'], f['severity'], f['units']) for f in nf]}; violated unit named: {named}")
     run.__name__ = name
     CASES.append(run)
 
@@ -463,7 +496,6 @@ def a13_fingerprint_changes_without_functional_change():
     fp0 = m.fingerprint("main")
     res = {}
     for name, ch in [
-        ("repin", {"op": "repin", "id": "PB-004.s1"}),
         ("reorder_modality", {"op": "modify", "id": "PB-004.a", "set": {"modality": list(reversed(m.get("PB-004.a")["modality"]))}}),
         ("evidence_sha_repinned", {"op": "modify", "id": "PB-004.a", "set": {"evidence": [dict(e, sha="f" * 40) for e in m.get("PB-004.a")["evidence"]]}}),
         ("link_why_reworded", {"op": "modify", "id": "PB-004.a", "set": {"links": [dict(l, why=l["why"] + ".") for l in m.get("PB-004.a")["links"]]}}),
@@ -568,7 +600,17 @@ def a13_sequential_edit_of_linked_unit_only_review_and_repin_clears_it():
     on_branch(m, "b", [{"op": "repin", "id": f["units"][0]} for f in stale]); m.merge("b", "main")
     left = new_findings(m, base, "main")
     still = "fewer than 10" in m.get("PB-003.a", "main")["text"]
-    return still and not left, f"{len(stale)} stale-link reviews after the change; after a blanket repin: {len(left)} findings left; PB-003.a still says 'fewer than 10': {still}; PB-004.s1 scenario still says 10: {'10' in m.get('PB-004.s1', 'main')['text']}"
+    return still and not left, f"{len(stale)} stale-link reviews after the change; after a blanket repin: {len(left)} findings left {[(f['kind'], f['units']) for f in left]}; PB-003.a still says 'fewer than 10': {still}; PB-004.s1 scenario still says 10: {'10' in m.get('PB-004.s1', 'main')['text']}"
+
+@case
+def a13_check_findings_on_untouched_units_are_not_stable():
+    """Lexical similarity uses corpus IDF, so adding an unrelated unit rewrites the reason of a finding about two
+    untouched units; a baseline-subtracting consumer (the harness keys on kind+units+reason) sees a 'new' finding."""
+    m = fresh()
+    base = {fkey(f) for f in m.check()}
+    on_branch(m, "feat", [assertion("ZZ-1.a", "The MFA check runs first: a superuser whose IP is outside the SuperuserIPs list is asked for the second factor and is refused with 403 only afterwards.", [("depends-on", "PB-021.a", "uses the superuser IP allow-list")], repo="pocketbase")])
+    nf = [f for f in new_findings(m, base, "feat") if "ZZ-1.a" not in f["units"]]
+    return bool(nf), f"after adding one unrelated unit, {len(nf)} 'new' non-info finding(s) appear on untouched units: {[(f['kind'], f['units']) for f in nf]} (same pair as a baseline warning, different similarity score in the reason)"
 
 # =====================================================================================================
 # AREA 15 — provenance
@@ -626,9 +668,13 @@ def a14_user_vocabulary_queries():
           ("Is there a ceiling on how many sign-in codes can be outstanding for one account?", ["PB-004"]),
           ("Can I shuffle cash from one envelope to another and leave the first one in the red?", ["ACT-019"]),
           ("What happens to a caller waiting on a request when the process finishes first?", ["TMP-013", "TMP-014", "TMP-015", "TMP-016", "TMP-017", "TMP-018"])]
-    rows = [(q[:38], _rank(m.search(q, k=10), m, g)) for q, g in qs]
-    miss3 = [r for r in rows if not r[1] or r[1] > 3]
-    return bool(miss3), f"user-vocabulary questions: {len(rows) - len(miss3)}/{len(rows)} have a gold unit in the top 3; ranks: {rows}"
+    rows = []
+    for q, g in qs:
+        hits = m.search(q, k=10)
+        rows.append((q[:38], len(hits), _rank(hits, m, g)))
+    miss3 = [r for r in rows if not r[2] or r[2] > 3]
+    abst = [r for r in rows if r[1] == 0]
+    return bool(miss3), f"user-vocabulary answerable questions: {len(rows) - len(miss3)}/{len(rows)} have a gold unit in the top 3; {len(abst)}/{len(rows)} were wrongly ABSTAINED (empty result = 'not known'); (query, n_results, gold rank): {rows}"
 
 
 @case
@@ -649,9 +695,10 @@ def a14_cross_repository_confusion_and_no_scope_filter():
 @case
 def a14_unanswerable_questions_return_confident_context():
     m = fresh(embeddings=True)
-    qs = ["What is the maximum file size for a photo upload?", "How many budgets can one user create?",
-          "What is the minimum password length for a new user?", "Which regions is the Temporal cloud service hosted in?",
-          "Does Immich delete the trashed photos of a user whose account is suspended?"]
+    qs = ["What is the minimum password length for a new user?", "Which hashing algorithm protects stored OTP codes at rest?",
+          "What is the retention period of a closed workflow's history?", "What currency conversion rate is used when moving money between budgets?",
+          "How many OTP emails can be sent to one address per hour?", "Is the held amount re-validated when income is deleted later, and what is the error message?",
+          "What is the maximum number of Updates a workflow can receive in total per day?", "After how many days is an archived asset deleted?"]
     rows = [(q[:40], len(m.search(q, k=5))) for q in qs]
     ctx = m.render(m.search(qs[0], k=3), "agent_context") if rows[0][1] else ""
     signal = any(w in ctx.lower() for w in ("not known", "no answer", "not covered", "low confidence"))

@@ -35,3 +35,11 @@ actually *supports* the claim is checked separately by an independent verifier a
   ground truth is approximated by source-grounding and cross-agent verification, not human review.
 - 20-40 observations per repository cover one bounded area, not the system. Coverage claims are per area.
 - Shallow clones: history experiments use explicitly fetched commit pairs.
+
+## Addendum: what was actually run (end of study)
+- Phases 0–7 were executed; `STATUS.md` lists the state of each workstream and what was left out.
+- Freeze point: git tag `freeze-v1` (models and discovery harness). Held-out data and all outside encodings were produced after it; no model was changed afterwards.
+- Conflict benchmark for encoders was blinded: the 105 edits were shuffled into a flat list (`evaluations/blind/edits.jsonl`) so an encoder could not tell which edits were meant to conflict; the mapping is in `evaluations/private/`.
+- Judges and graders saw models under shuffled labels (`evaluations/private/model_labels*.json`).
+- Deviations: conflict detection was not run on held-out repositories; held-out encoding used a 90-observation random sample; two isolation incidents occurred (see `STATUS.md`).
+- Reproduce the deterministic results: `.venv/bin/python evaluations/harness.py --model <m> --tag discovery --data models/<m>/data/<file>`; `evaluations/control_retrieval.py`; `evaluations/evolution_replay.py <m>`; `sh evaluations/adversarial/repro/run_all.sh`. Agent-judged results (`evaluations/judging*`) are stored verdict files, not re-runnable code.

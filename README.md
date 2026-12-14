@@ -11,3 +11,7 @@ functional specification? See `methodology.md`. Not a production implementation.
 - `results/` — machine-written results
 - `reports/` — deliverables 01-08
 - `STATUS.md` — actual completion state of each workstream
+
+## Start here
+`reports/08-executive-summary.md`, then `reports/06-recommendation.md` and `reports/04-evaluation-results.md`.
+All measured numbers are aggregated in `results/summary.json`.
