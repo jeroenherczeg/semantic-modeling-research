@@ -1,0 +1,31 @@
+@ PB-E01
+s * nonguarantee must-not | request_otp:def email_enumeration:def otp:m otp_email:m | w=POST request-otp | c=looking up the record by the submitted email fails for any reason | f=request_otp.status[unknown-email] = 200 ;; request_otp.status[lookup-error] = 200
+@ PB-E02
+s * rule only-if | hooks:def request_otp:rd | c=auth record matching the submitted email was found
+l depends-on PB-E01.1 | the unknown-email path in which no hook fires
+@ PB-E03
+s * rule is | request_otp:def otp:wr otp_length:cfg otp_email:trg otp_cap:rd | w=POST request-otp | c=existing auth record ;; issuance cap not hit | f=request_otp.status[existing-record] = 200
+l depends-on PB-E04.1 | issuance cap named in the claim
+@ PB-E04
+s * limit at-most | otp_cap:lim request_otp:def otp:rd dev_mode:cfg otp_email:m | w=POST request-otp | c=record already has more than 9 non-expired OTPs | f=otp_cap.code_condition > 9
+l exception-of PB-E03.1 | 
+@ PB-E05
+s * sideeffect is | otp_email:def otp:wr request_otp:m | c=background OTP email fails to send
+l exception-of PB-E03.1 | 200 already sent; OTP later deleted
+@ PB-E06
+s * nonguarantee must | auth_with_otp:def email_enumeration:def otp:rd | w=POST auth-with-otp | c=unknown otpId ;; OTP of a different collection ;; expired OTP ;; auth record no longer exists ;; wrong password | f=auth_with_otp.status[otp-failure] = 400
+@ PB-E07
+s 0 limit at-most | otp_attempt_limit:lim auth_with_otp:def | w=POST auth-with-otp | c=more than 5 attempts per 180 seconds for (auth record, client IP) | f=otp_attempt_limit.max_attempts = 5 ;; otp_attempt_limit.window = 180 seconds ;; auth_with_otp.status[too-many-attempts] = 429
+l exception-of PB-E06.1 | 429 instead of the generic 400
+s 1 rule is | otp_attempt_limit:def otp:rd
+l depends-on PB-E06.1 | position in the check order
+@ PB-E08
+s 0 rule is | otp:wr auth_with_otp:def auth_response:rd mfa:rd auth_rule:rd | c=auth-response step returns without error => OTP deleted ;; auth-response step fails => OTP not deleted
+l depends-on PB-E10.1 | 401 with an mfaId counts as returning without error
+s 1 rule is | otp:wr auth_with_otp:m
+@ PB-E09
+s 0 rule must-not | verified:def auth_with_otp:trg | w=authenticating with a valid OTP | f=verified.changed_by_otp_login = no
+s 1 rule is | verified:def otp_email:rd
+l refines PB-E09.1 | stated reason for the rule
+@ PB-E10
+s * rule must-not | auth_with_otp:def auth_response:def mfa_enabled:cfg mfa_record:wr token_key:m record_password:m | w=correct OTP | c=MFA enabled => 401 with an mfaId and no token ;; MFA disabled => 200 with token and record | f=auth_response.status[mfa-first-step] = 401 ;; auth_response.status[success] = 200

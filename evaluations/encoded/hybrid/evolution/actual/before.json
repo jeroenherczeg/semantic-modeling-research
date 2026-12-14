@@ -1,0 +1,1092 @@
+{
+ "entities": [
+  {
+   "aliases": [
+    "to-budget",
+    "unallocated money",
+    "over-budgeted month"
+   ],
+   "id": "actual:to_budget",
+   "kind": "quantity",
+   "label": "To Budget",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "income available",
+    "incomeAvailable"
+   ],
+   "id": "actual:available_funds",
+   "kind": "quantity",
+   "label": "available funds",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "overspent",
+    "overspending deducted from To Budget"
+   ],
+   "id": "actual:last_month_overspent",
+   "kind": "quantity",
+   "label": "last month's overspending (cell last-month-overspent)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "budget amount",
+    "total budgeted"
+   ],
+   "id": "actual:budgeted",
+   "kind": "quantity",
+   "label": "budgeted amount of a category",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "buffered",
+    "held amount",
+    "hold for next month",
+    "forNextMonth"
+   ],
+   "id": "actual:manual_hold",
+   "kind": "quantity",
+   "label": "manual hold for next month (cell buffered)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "from last month",
+    "carried from previous month"
+   ],
+   "id": "actual:from_last_month",
+   "kind": "quantity",
+   "label": "amount coming from last month",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "holdForNextMonth",
+    "calcBufferedAmount",
+    "Hold for next month"
+   ],
+   "id": "actual:hold_action",
+   "kind": "action",
+   "label": "hold for next month action (holdForNextMonth)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "Reset next month's buffer"
+   ],
+   "id": "actual:reset_hold",
+   "kind": "action",
+   "label": "reset hold (resetHold)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "UI",
+    "menu",
+    "client"
+   ],
+   "id": "actual:ui",
+   "kind": "actor",
+   "label": "UI entry point (To Budget menu)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "transferAvailable"
+   ],
+   "id": "actual:transfer_available",
+   "kind": "action",
+   "label": "move money from To Budget into a category (transferAvailable)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "carryover",
+    "rollover flag",
+    "zero_budgets.carryover"
+   ],
+   "id": "actual:carryover_flag",
+   "kind": "field",
+   "label": "per-month per-category carryover flag",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "horizon",
+    "existing months",
+    "latest created month",
+    "visible months"
+   ],
+   "id": "actual:month_range",
+   "kind": "concept",
+   "label": "budget month range / horizon",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "leftover",
+    "balance",
+    "money left over in a category"
+   ],
+   "id": "actual:cat_balance",
+   "kind": "quantity",
+   "label": "category balance (cell leftover)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "non-income category"
+   ],
+   "id": "actual:expense_category",
+   "kind": "concept",
+   "label": "expense category",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "income categories"
+   ],
+   "id": "actual:income_category",
+   "kind": "concept",
+   "label": "income category",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "spent",
+    "activity",
+    "sum-amount",
+    "received"
+   ],
+   "id": "actual:spent",
+   "kind": "quantity",
+   "label": "category monthly activity (cell sum-amount)",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "forNextMonth",
+    "toBudget",
+    "month summary"
+   ],
+   "id": "actual:api_month_summary",
+   "kind": "endpoint",
+   "label": "public API budget month summary",
+   "repo": "actual"
+  },
+  {
+   "aliases": [
+    "API",
+    "API reference"
+   ],
+   "id": "actual:public_api",
+   "kind": "actor",
+   "label": "public API entry point",
+   "repo": "actual"
+  }
+ ],
+ "format": "hybrid-graph/1",
+ "observations": [
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-004",
+    "formula": "to_budget[m] = available_funds[m] + last_month_overspent[m] + total_budgeted[m] - buffered[m]"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "159-159",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "sheet.get().createDynamic(sheetName, 'to-budget', {"
+    },
+    {
+     "kind": "code",
+     "lines": "165-165",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "'buffered',"
+    },
+    {
+     "kind": "code",
+     "lines": "171-171",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "number(totalBudgeted) -"
+    },
+    {
+     "kind": "code",
+     "lines": "172-172",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "number(buffered),"
+    }
+   ],
+   "hard_to_model": "Derived-value formula; the meaning of one operand is defined by another statement.",
+   "id": "ACT-E01",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-005",
+    "depends_on": [
+     "ACT-E01"
+    ],
+    "formula": "from_last_month[m] = to_budget[m-1] + buffered[m-1]"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "106-106",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "dependencies: [`${prevSheetName}!to-budget`, `${prevSheetName}!buffered`],"
+    },
+    {
+     "kind": "code",
+     "lines": "108-108",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "safeNumber(number(toBudget) + number(buffered)),"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E02",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-008",
+    "depends_on": [
+     "ACT-E01"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "389-389",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "if (toBudget > 0) {"
+    },
+    {
+     "kind": "code",
+     "lines": "37-37",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "amount = Math.min(Math.max(amount, -buffered), Math.max(toBudget, 0));"
+    },
+    {
+     "kind": "code",
+     "lines": "38-38",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "return buffered + amount;"
+    },
+    {
+     "kind": "code",
+     "lines": "396-396",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "await setBuffer(month, bufferedAmount);"
+    }
+   ],
+   "hard_to_model": "Saturating action with a silent no-op branch; the postcondition is 'as much as allowed'.",
+   "id": "ACT-E03",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-010",
+    "depends_on": [
+     "ACT-E01"
+    ]
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "402-402",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "export async function resetHold({ month }: { month: string }): Promise<void> {"
+    },
+    {
+     "kind": "code",
+     "lines": "403-403",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "await setBuffer(month, 0);"
+    },
+    {
+     "kind": "code",
+     "lines": "165-165",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "'buffered',"
+    }
+   ],
+   "hard_to_model": "The consequence lives in another statement's formula, not in the action's code.",
+   "id": "ACT-E04",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": "The 'nothing is held afterwards' consequence is derived from the To Budget formula (ACT-E01), not asserted by a test."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-012",
+    "depends_on": [
+     "ACT-E03"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "30-30",
+     "path": "packages/desktop-client/src/components/budget/envelope/budgetsummary/ToBudgetMenu.tsx",
+     "quote": "...(toBudget > 0"
+    },
+    {
+     "kind": "code",
+     "lines": "38-38",
+     "path": "packages/desktop-client/src/components/budget/envelope/budgetsummary/ToBudgetMenu.tsx",
+     "quote": "text: t('Hold for next month'),"
+    },
+    {
+     "kind": "code",
+     "lines": "72-72",
+     "path": "packages/desktop-client/src/components/budget/envelope/budgetsummary/ToBudgetMenu.tsx",
+     "quote": "onHoldBuffer?.();"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E05",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-012",
+    "depends_on": [
+     "ACT-E04",
+     "ACT-E11"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "50-50",
+     "path": "packages/desktop-client/src/components/budget/envelope/budgetsummary/ToBudgetMenu.tsx",
+     "quote": "...(forNextMonth > 0"
+    },
+    {
+     "kind": "code",
+     "lines": "53-53",
+     "path": "packages/desktop-client/src/components/budget/envelope/budgetsummary/ToBudgetMenu.tsx",
+     "quote": "name: 'reset-buffer',"
+    },
+    {
+     "kind": "code",
+     "lines": "285-285",
+     "path": "packages/desktop-client/src/queries/queries.ts",
+     "quote": "forNextMonth: 'buffered',"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E06",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-015"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "539-539",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "const months = getAllMonths(startMonth);"
+    },
+    {
+     "kind": "code",
+     "lines": "543-543",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "setCarryover(table, category, dbMonth(month).toString(), flag);"
+    },
+    {
+     "kind": "code",
+     "lines": "92-92",
+     "path": "packages/loot-core/src/server/budget/actions.ts",
+     "quote": "return monthUtils.rangeInclusive(startMonth, latest);"
+    }
+   ],
+   "hard_to_model": "'From now on' is a finite fan-out over the months that currently exist.",
+   "id": "ACT-E07",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-003"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "61-61",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "(prevCarryover ? number(prevLeftover) : number(prevLeftoverPos)),"
+    },
+    {
+     "kind": "code",
+     "lines": "140-140",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "return total + Math.min(0, number(leftover));"
+    },
+    {
+     "kind": "code",
+     "lines": "70-70",
+     "path": "packages/loot-core/src/server/budget/envelope.ts",
+     "quote": "return leftover < 0 ? 0 : leftover;"
+    }
+   ],
+   "hard_to_model": "Conservation emerges from two formulas that read the same flag.",
+   "id": "ACT-E08",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {},
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "577-577",
+     "path": "packages/desktop-client/src/components/budget/envelope/EnvelopeBudgetComponents.tsx",
+     "quote": "<span onClick={() => onShowActivity(category.id, month)}>"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E09",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "ACT-014",
+    "depends_on": [
+     "ACT-E01"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "375-375",
+     "path": "packages/loot-core/src/server/api.ts",
+     "quote": "forNextMonth: value('buffered') as number,"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E10",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "depends_on": [
+     "ACT-E01"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "285-285",
+     "path": "packages/desktop-client/src/queries/queries.ts",
+     "quote": "forNextMonth: 'buffered',"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "ACT-E11",
+   "intent": "observed",
+   "repo": "actual",
+   "researcher": "D1-versioning",
+   "sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+   "uncertainty": ""
+  }
+ ],
+ "statements": [
+  {
+   "about": [
+    {
+     "entity": "actual:to_budget",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:available_funds",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:last_month_overspent",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:budgeted",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E01.1",
+   "intent": "observed",
+   "kind": "formula",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E01",
+   "repo": "actual",
+   "seq": 1,
+   "text": "To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated) - the amount held for next month, where the held amount is the month's manually held amount (cell `buffered`).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:from_last_month",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "floor_at_zero",
+     "op": "=",
+     "qualifier": "",
+     "subject": "actual:from_last_month",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "ACT-E02.1",
+   "intent": "observed",
+   "kind": "formula",
+   "links": [
+    {
+     "note": "previous month's To Budget and held amount come from that formula",
+     "target": "ACT-E01.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "ACT-E02",
+   "repo": "actual",
+   "seq": 1,
+   "text": "The amount a month receives 'from last month' is the previous month's To Budget plus the previous month's manually held amount (`buffered`); the previous To Budget is not clamped at zero.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:hold_action",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "writes"
+    }
+   ],
+   "conditions": [
+    "To Budget strictly positive"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "requires_to_budget",
+     "op": ">",
+     "qualifier": "",
+     "subject": "actual:hold_action",
+     "unit": "",
+     "value": "0"
+    }
+   ],
+   "id": "ACT-E03.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "To Budget already excludes the existing hold",
+     "target": "ACT-E01.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "ACT-E03",
+   "repo": "actual",
+   "seq": 1,
+   "text": "Holding money for next month (holdForNextMonth) only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false.",
+   "trigger": "hold for next month",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:hold_action",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "writes"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "combines_with_existing_hold",
+     "op": "=",
+     "qualifier": "",
+     "subject": "actual:hold_action",
+     "unit": "",
+     "value": "add"
+    }
+   ],
+   "id": "ACT-E03.2",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [],
+   "modality": "at-most",
+   "obs": "ACT-E03",
+   "repo": "actual",
+   "seq": 2,
+   "text": "The requested amount is clamped to at most the current To Budget (floored at 0) and at least minus the amount already manually held, and is added to the stored manual hold; the action then returns true.",
+   "trigger": "hold for next month",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:reset_hold",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "writes"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "precondition",
+     "op": "=",
+     "qualifier": "",
+     "subject": "actual:reset_hold",
+     "unit": "",
+     "value": "none"
+    }
+   ],
+   "id": "ACT-E04.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E04",
+   "repo": "actual",
+   "seq": 1,
+   "text": "Resetting the hold (budget/reset-hold) unconditionally writes a manual hold of 0 for the month.",
+   "trigger": "reset hold",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:reset_hold",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "writes"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "inferred",
+   "facts": [],
+   "id": "ACT-E04.2",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "To Budget subtracts the manually held amount",
+     "target": "ACT-E01.1",
+     "type": "jointly-imply"
+    },
+    {
+     "note": "manual hold written as 0",
+     "target": "ACT-E04.1",
+     "type": "jointly-imply"
+    }
+   ],
+   "modality": "is",
+   "obs": "ACT-E04",
+   "repo": "actual",
+   "seq": 2,
+   "text": "Afterwards nothing is held for next month: the whole previously held amount is back in that month's To Budget.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:hold_action",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:ui",
+     "role": "actor"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:transfer_available",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "To Budget greater than 0"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E05.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "menu condition mirrors the action's precondition",
+     "target": "ACT-E03.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "ACT-E05",
+   "repo": "actual",
+   "seq": 1,
+   "text": "In the desktop To Budget menu, 'Hold for next month' is offered only when To Budget is greater than 0 (the same condition as 'Move to a category').",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:hold_action",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:ui",
+     "role": "actor"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "menu_side_effect",
+     "op": "=",
+     "qualifier": "",
+     "subject": "actual:hold_action",
+     "unit": "",
+     "value": "none"
+    }
+   ],
+   "id": "ACT-E05.2",
+   "intent": "observed",
+   "kind": "absence",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E05",
+   "repo": "actual",
+   "seq": 2,
+   "text": "Choosing it opens the hold-amount step and has no other effect.",
+   "trigger": "choose 'Hold for next month' in the To Budget menu",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:reset_hold",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:ui",
+     "role": "actor"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "amount held for next month greater than 0"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E06.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "the action the menu item triggers",
+     "target": "ACT-E04.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "'amount held for next month' is the figure defined there",
+     "target": "ACT-E11.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "ACT-E06",
+   "repo": "actual",
+   "seq": 1,
+   "text": "In the desktop To Budget menu, 'Reset next month's buffer' is offered whenever the amount held for next month is greater than 0.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:carryover_flag",
+     "role": "writes"
+    },
+    {
+     "entity": "actual:month_range",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E07.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E07",
+   "repo": "actual",
+   "seq": 1,
+   "text": "Setting a category's carryover flag (budget/set-carryover) writes the flag for every month from the given start month through the latest budget month that exists at that moment; the action itself does not check the category's type.",
+   "trigger": "set a category's carryover flag (budget/set-carryover)",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:carryover_flag",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:cat_balance",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:last_month_overspent",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:to_budget",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:expense_category",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "flag set => whole balance of M carried into the category",
+    "flag off => only a positive balance carried, negative balance added to M+1's 'last month overspent'"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E08.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E08",
+   "repo": "actual",
+   "seq": 1,
+   "text": "For an expense category, the carryover flag of month M decides what month M+1 receives: with the flag set the whole balance of M (also when negative) is carried into the category; with the flag off only a positive balance is carried and a negative balance is instead added (as a non-positive number) to M+1's 'last month overspent', which reduces M+1's To Budget.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:income_category",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:ui",
+     "role": "actor"
+    },
+    {
+     "entity": "actual:spent",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E09.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [],
+   "modality": "is",
+   "obs": "ACT-E09",
+   "repo": "actual",
+   "seq": 1,
+   "text": "On the desktop envelope budget, clicking an income category's received amount for a month opens that category's transactions for the month directly.",
+   "trigger": "click an income category's received amount for a month",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:api_month_summary",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:manual_hold",
+     "role": "reads"
+    },
+    {
+     "entity": "actual:public_api",
+     "role": "actor"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E10.1",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "same cell the To Budget formula subtracts",
+     "target": "ACT-E01.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "ACT-E10",
+   "repo": "actual",
+   "seq": 1,
+   "text": "The public API's budget-month summary reports `forNextMonth` as the value of the month's stored manual hold cell (`buffered`).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "actual:manual_hold",
+     "role": "defines"
+    },
+    {
+     "entity": "actual:ui",
+     "role": "actor"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "ACT-E11.1",
+   "intent": "observed",
+   "kind": "definition",
+   "links": [
+    {
+     "note": "same cell the To Budget formula subtracts",
+     "target": "ACT-E01.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "ACT-E11",
+   "repo": "actual",
+   "seq": 1,
+   "text": "The 'for next month' figure the desktop client shows in the budget summary and uses in the To Budget menu is the month's manually held amount (cell `buffered`).",
+   "trigger": "",
+   "uncertainty": ""
+  }
+ ]
+}

@@ -1,0 +1,1199 @@
+{
+ "entities": [
+  {
+   "aliases": [
+    "request-otp",
+    "requestOTP",
+    "request a one-time password"
+   ],
+   "id": "pocketbase:request_otp",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/request-otp",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "auth-with-otp",
+    "OTP login",
+    "redeem OTP",
+    "OTP verification"
+   ],
+   "id": "pocketbase:auth_with_otp",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/auth-with-otp",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP",
+    "one-time code",
+    "otpId"
+   ],
+   "id": "pocketbase:otp",
+   "kind": "concept",
+   "label": "OTP record (one-time password)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP.Length",
+    "code length"
+   ],
+   "id": "pocketbase:otp_length",
+   "kind": "setting",
+   "label": "collection OTP length",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "too many OTP requests",
+    "non-expired OTPs"
+   ],
+   "id": "pocketbase:otp_cap",
+   "kind": "concept",
+   "label": "per-record OTP issuance cap",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "too many attempts",
+    "429",
+    "attempts per window"
+   ],
+   "id": "pocketbase:otp_attempt_limit",
+   "kind": "concept",
+   "label": "OTP verification attempt limiter (brute-force guard)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "IsDev"
+   ],
+   "id": "pocketbase:dev_mode",
+   "kind": "setting",
+   "label": "app dev mode",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "enumeration protection",
+    "reveal whether an email exists",
+    "generic failure"
+   ],
+   "id": "pocketbase:email_enumeration",
+   "kind": "concept",
+   "label": "non-disclosure of account existence",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "mail",
+    "email send"
+   ],
+   "id": "pocketbase:otp_email",
+   "kind": "concept",
+   "label": "OTP email send (background)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "verified upgrade",
+    "unverified record"
+   ],
+   "id": "pocketbase:verified",
+   "kind": "field",
+   "label": "record verified flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "random password",
+    "password hash",
+    "password change"
+   ],
+   "id": "pocketbase:record_password",
+   "kind": "field",
+   "label": "record password",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "tokenKey rotation",
+    "RefreshTokenKey"
+   ],
+   "id": "pocketbase:token_key",
+   "kind": "field",
+   "label": "record tokenKey",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "AuthRule",
+    "collection requirements to authenticate"
+   ],
+   "id": "pocketbase:auth_rule",
+   "kind": "setting",
+   "label": "collection AuthRule",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA",
+    "second factor",
+    "two-step login"
+   ],
+   "id": "pocketbase:mfa",
+   "kind": "concept",
+   "label": "multi-factor authentication (MFA)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "mfaId",
+    "MFA session",
+    "first factor passed"
+   ],
+   "id": "pocketbase:mfa_record",
+   "kind": "state",
+   "label": "pending MFA session record",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA.Enabled"
+   ],
+   "id": "pocketbase:mfa_enabled",
+   "kind": "setting",
+   "label": "collection MFA enabled flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "RecordAuthResponse",
+    "token+record response",
+    "emailVisibility"
+   ],
+   "id": "pocketbase:auth_response",
+   "kind": "concept",
+   "label": "shared auth response / gate",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OnRecordRequestOTPRequest",
+    "hook"
+   ],
+   "id": "pocketbase:hooks",
+   "kind": "concept",
+   "label": "hook / event extensibility",
+   "repo": "pocketbase"
+  }
+ ],
+ "format": "hybrid-graph/1",
+ "observations": [
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-002"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "34-34",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "record, err := e.App.FindAuthRecordByEmail(collection, form.Email)"
+    },
+    {
+     "kind": "code",
+     "lines": "35-35",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "if err != nil {"
+    },
+    {
+     "kind": "comment",
+     "lines": "36-36",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "// eagerly write a dummy 200 response as a very rudimentary user emails enumeration protection"
+    },
+    {
+     "kind": "test",
+     "lines": "80-80",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "Name:           \"missing auth record\",",
+     "test_id": "TestRecordRequestOTP/missing auth record"
+    },
+    {
+     "kind": "test",
+     "lines": "92-92",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "t.Fatalf(\"Expected zero emails, got %d\", app.TestMailer.TotalSend())",
+     "test_id": "TestRecordRequestOTP/missing auth record"
+    }
+   ],
+   "hard_to_model": "Property over pairs of executions (existing vs missing email must look the same).",
+   "id": "PB-E01",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-002"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "test",
+     "lines": "89-89",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "ExpectedEvents: map[string]int{\"*\": 0},",
+     "test_id": "TestRecordRequestOTP/missing auth record"
+    },
+    {
+     "kind": "code",
+     "lines": "49-49",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "return e.App.OnRecordRequestOTPRequest().Trigger(event, func(e *core.RecordCreateOTPRequestEvent) error {"
+    },
+    {
+     "kind": "code",
+     "lines": "40-40",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "return fmt.Errorf(\"failed to fetch %s record with email %s: %w\", collection.Name, form.Email, err)"
+    }
+   ],
+   "hard_to_model": "Extension-point contract: when a hook fires and with which (possibly nil) payload.",
+   "id": "PB-E02",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-003",
+    "depends_on": [
+     "PB-E04"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "45-45",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "event.Password = security.RandomStringWithAlphabet(collection.OTP.Length, \"1234567890\")"
+    },
+    {
+     "kind": "code",
+     "lines": "83-83",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "otp.SetRecordRef(e.Record.Id)"
+    },
+    {
+     "kind": "comment",
+     "lines": "91-91",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "// (in the background as a very basic timing attacks and emails enumeration protection)"
+    },
+    {
+     "kind": "test",
+     "lines": "97-97",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "Name:   \"existing auth record (with < 9 non-expired)\",",
+     "test_id": "TestRecordRequestOTP/existing auth record (with < 9 non-expired)"
+    },
+    {
+     "kind": "test",
+     "lines": "144-144",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "\"OnRecordValidate\":           1,",
+     "test_id": "TestRecordRequestOTP/existing auth record (with < 9 non-expired)"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E03",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-004"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "65-65",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "if totalRecent > 9 {"
+    },
+    {
+     "kind": "code",
+     "lines": "66-66",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "otp = otps[0] // otps are DESC sorted"
+    },
+    {
+     "kind": "code",
+     "lines": "53-53",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "if !e.App.IsDev() {"
+    },
+    {
+     "kind": "test",
+     "lines": "153-153",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "Name:   \"existing auth record (with > 9 non-expired)\",",
+     "test_id": "TestRecordRequestOTP/existing auth record (with > 9 non-expired)"
+    },
+    {
+     "kind": "test",
+     "lines": "186-186",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "t.Fatalf(\"Expected 0 sent emails, got %d\", app.TestMailer.TotalSend())",
+     "test_id": "TestRecordRequestOTP/existing auth record (with > 9 non-expired)"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E04",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-005",
+    "depends_on": [
+     "PB-E03"
+    ]
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "95-95",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "err = mails.SendRecordOTP(app, e.Record, otp.Id, e.Password)"
+    },
+    {
+     "kind": "code",
+     "lines": "97-97",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "app.Logger().Error(\"Failed to send OTP email\", \"error\", errors.Join(err, e.App.Delete(otp)))"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E05",
+   "intent": "observed",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-007"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "38-38",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "return e.BadRequestError(\"Invalid or expired OTP\", err)"
+    },
+    {
+     "kind": "code",
+     "lines": "42-42",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "return e.BadRequestError(\"Invalid or expired OTP\", errors.New(\"the OTP is for a different collection\"))"
+    },
+    {
+     "kind": "code",
+     "lines": "46-46",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "return e.BadRequestError(\"Invalid or expired OTP\", errors.New(\"the OTP is expired\"))"
+    },
+    {
+     "kind": "code",
+     "lines": "61-61",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "return e.BadRequestError(\"Invalid or expired OTP\", errors.New(\"incorrect password\"))"
+    },
+    {
+     "kind": "test",
+     "lines": "112-112",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "Name:   \"otp for different collection\",",
+     "test_id": "TestRecordAuthWithOTP/otp for different collection"
+    }
+   ],
+   "hard_to_model": "Indistinguishability across five internal causes.",
+   "id": "PB-E06",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-009"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "55-55",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "err = checkRateLimit(e, \"@pb_otp_\"+event.Record.Id, core.RateLimitRule{MaxRequests: 5, Duration: 180})"
+    },
+    {
+     "kind": "comment",
+     "lines": "54-54",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "// since otps are usually simple digit numbers we enforce an extra rate limit rule to prevent enumerations"
+    },
+    {
+     "kind": "code",
+     "lines": "57-57",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "return e.TooManyRequestsError(\"Too many attempts, please try again later with a new OTP.\", nil)"
+    },
+    {
+     "kind": "test",
+     "lines": "394-394",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "{otpAId, \"123456\", 429}, // reject even if it is correct",
+     "test_id": "TestRecordAuthWithOTPManualRateLimiterCheck"
+    },
+    {
+     "kind": "code",
+     "lines": "160-160",
+     "path": "apis/middlewares_rate_limit.go",
+     "quote": "key := e.RealIP()"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E07",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-010",
+    "depends_on": [
+     "PB-E10"
+    ]
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "66-66",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "err = RecordAuthResponse(e.RequestEvent, e.Record, core.MFAMethodOTP, nil)"
+    },
+    {
+     "kind": "code",
+     "lines": "72-72",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "if e.OTP != nil {"
+    },
+    {
+     "kind": "code",
+     "lines": "73-73",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "err = e.App.Delete(e.OTP)"
+    },
+    {
+     "kind": "code",
+     "lines": "75-75",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "e.App.Logger().Error(\"Failed to delete used OTP\", \"error\", err, \"otpId\", e.OTP.Id)"
+    },
+    {
+     "kind": "test",
+     "lines": "225-225",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "\"OnModelDelete\":             1, // otp delete",
+     "test_id": "TestRecordAuthWithOTP/valid otp with valid password"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E08",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-012"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "comment",
+     "lines": "79-79",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "// note: we don't update the user verified state the same way as in the password reset confirmation"
+    },
+    {
+     "kind": "comment",
+     "lines": "80-80",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "// at the moment because it is not clear whether the otp confirmation came from the user email"
+    },
+    {
+     "kind": "comment",
+     "lines": "81-81",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "// (e.g. it could be from an sms or some other channel)"
+    }
+   ],
+   "hard_to_model": "A negative requirement whose only source is a code comment giving the rationale.",
+   "id": "PB-E09",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "corresponds_to": "PB-022"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "test",
+     "lines": "193-193",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "Name:   \"valid otp with valid password\",",
+     "test_id": "TestRecordAuthWithOTP/valid otp with valid password"
+    },
+    {
+     "kind": "test",
+     "lines": "215-215",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "ExpectedContent: []string{`\"mfaId\":\"`},",
+     "test_id": "TestRecordAuthWithOTP/valid otp with valid password"
+    },
+    {
+     "kind": "test",
+     "lines": "239-239",
+     "path": "apis/record_auth_with_otp_test.go",
+     "quote": "Name:   \"valid otp with valid password (disabled MFA)\",",
+     "test_id": "TestRecordAuthWithOTP/valid otp with valid password (disabled MFA)"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "PB-E10",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "D1-versioning",
+   "sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+   "uncertainty": ""
+  }
+ ],
+ "statements": [
+  {
+   "about": [
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:email_enumeration",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "looking up the record by the submitted email fails for any reason"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "unknown-email",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "200"
+    },
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "lookup-error",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "200"
+    }
+   ],
+   "id": "PB-E01.1",
+   "intent": "intended",
+   "kind": "nonguarantee",
+   "links": [],
+   "modality": "must-not",
+   "obs": "PB-E01",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "request-otp does not reveal whether an email belongs to an auth record: when looking up the record by the submitted email fails for ANY reason (no such record, or any other lookup error), the endpoint answers 200 with a freshly generated random otpId, creates no OTP and sends no email.",
+   "trigger": "POST request-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:hooks",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "auth record matching the submitted email was found"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-E02.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "the unknown-email path in which no hook fires",
+     "target": "PB-E01.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "PB-E02",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "The OnRecordRequestOTPRequest hook fires only when an auth record matching the submitted email was found; for an unknown email no hook is triggered at all, so application code cannot intervene (for example to create the user on the fly).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:otp_length",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "triggers"
+    },
+    {
+     "entity": "pocketbase:otp_cap",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "existing auth record",
+    "issuance cap not hit"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "existing-record",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "200"
+    }
+   ],
+   "id": "PB-E03.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "issuance cap named in the claim",
+     "target": "PB-E04.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-E03",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "For an existing auth record (and while the issuance cap PB-E04 is not hit) request-otp creates a new OTP linked to the record and its collection with a random numeric password of the collection's configured OTP length, sends the OTP email in the background, and responds 200 with the new OTP's id.",
+   "trigger": "POST request-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp_cap",
+     "role": "limits"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:dev_mode",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "record already has more than 9 non-expired OTPs"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "code_condition",
+     "op": ">",
+     "qualifier": "",
+     "subject": "pocketbase:otp_cap",
+     "unit": "",
+     "value": "9"
+    }
+   ],
+   "id": "PB-E04.1",
+   "intent": "intended",
+   "kind": "limit",
+   "links": [
+    {
+     "note": "",
+     "target": "PB-E03.1",
+     "type": "exception-of"
+    }
+   ],
+   "modality": "at-most",
+   "obs": "PB-E04",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "Per-record OTP issuance cap (skipped in dev mode): if the record already has more than 9 non-expired OTPs, request-otp creates no new OTP and sends no email; it responds 200 with the id of the most recently issued OTP.",
+   "trigger": "POST request-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "background OTP email fails to send"
+   ],
+   "epistemic": "inferred",
+   "facts": [],
+   "id": "PB-E05.1",
+   "intent": "observed",
+   "kind": "sideeffect",
+   "links": [
+    {
+     "note": "200 already sent; OTP later deleted",
+     "target": "PB-E03.1",
+     "type": "exception-of"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-E05",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "If the background OTP email fails to send, the just-created OTP is deleted and the error is logged; the client has already received 200 with that otpId.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:email_enumeration",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "unknown otpId",
+    "OTP of a different collection",
+    "expired OTP",
+    "auth record no longer exists",
+    "wrong password"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "otp-failure",
+     "subject": "pocketbase:auth_with_otp",
+     "unit": "",
+     "value": "400"
+    }
+   ],
+   "id": "PB-E06.1",
+   "intent": "intended",
+   "kind": "nonguarantee",
+   "links": [],
+   "modality": "must",
+   "obs": "PB-E06",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP of a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password.",
+   "trigger": "POST auth-with-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp_attempt_limit",
+     "role": "limits"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "defines"
+    }
+   ],
+   "conditions": [
+    "more than 5 attempts per 180 seconds for (auth record, client IP)"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "max_attempts",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp_attempt_limit",
+     "unit": "",
+     "value": "5"
+    },
+    {
+     "attr": "window",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp_attempt_limit",
+     "unit": "seconds",
+     "value": "180"
+    },
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "too-many-attempts",
+     "subject": "pocketbase:auth_with_otp",
+     "unit": "",
+     "value": "429"
+    }
+   ],
+   "id": "PB-E07.1",
+   "intent": "intended",
+   "kind": "limit",
+   "links": [
+    {
+     "note": "429 instead of the generic 400",
+     "target": "PB-E06.1",
+     "type": "exception-of"
+    }
+   ],
+   "modality": "at-most",
+   "obs": "PB-E07",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180 seconds per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even when the submitted password is correct.",
+   "trigger": "POST auth-with-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp_attempt_limit",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-E07.2",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "position in the check order",
+     "target": "PB-E06.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-E07",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "The guard runs after the OTP and record are resolved and before the password is compared.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:auth_response",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:mfa",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:auth_rule",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "auth-response step returns without error => OTP deleted",
+    "auth-response step fails => OTP not deleted"
+   ],
+   "epistemic": "inferred",
+   "facts": [],
+   "id": "PB-E08.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "401 with an mfaId counts as returning without error",
+     "target": "PB-E10.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-E08",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "A correctly presented OTP is deleted after the shared auth-response step returns without error - including when that step answered 401 with an mfaId because MFA is required; if the auth-response step fails (for example the AuthRule check), the OTP is not deleted.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "inferred",
+   "facts": [],
+   "id": "PB-E08.2",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [],
+   "modality": "is",
+   "obs": "PB-E08",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "A failure to delete is only logged.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:verified",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "triggers"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "changed_by_otp_login",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:verified",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-E09.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [],
+   "modality": "must-not",
+   "obs": "PB-E09",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "Authenticating with a valid OTP never changes the record's `verified` state.",
+   "trigger": "authenticating with a valid OTP",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:verified",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-E09.2",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "stated reason for the rule",
+     "target": "PB-E09.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-E09",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "The stated reason: it is not known whether the OTP reached the user through their email address (it could have come through another channel such as SMS).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:auth_response",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:mfa_enabled",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:mfa_record",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:token_key",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:record_password",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "MFA enabled => 401 with an mfaId and no token",
+    "MFA disabled => 200 with token and record"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "mfa-first-step",
+     "subject": "pocketbase:auth_response",
+     "unit": "",
+     "value": "401"
+    },
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "success",
+     "subject": "pocketbase:auth_response",
+     "unit": "",
+     "value": "200"
+    }
+   ],
+   "id": "PB-E10.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [],
+   "modality": "must-not",
+   "obs": "PB-E10",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "A correct OTP on a collection with MFA enabled yields 401 with an mfaId and no token; with MFA disabled it yields 200 with token and record (the record's own email included, tokenKey and password never included).",
+   "trigger": "correct OTP",
+   "uncertainty": ""
+  }
+ ]
+}

@@ -38,8 +38,25 @@ def fkey(f):
     return (str(f.get("kind")), tuple(sorted(map(str, f.get("units") or []))), str(f.get("reason"))[:160])
 
 
+def sev(f):
+    return str(f.get("severity", f.get("level", ""))).lower()
+
+
 def is_info(f):
-    return str(f.get("severity", f.get("level", ""))).lower() in ("info", "note")
+    return sev(f) in ("info", "note")
+
+
+def is_strong(f):
+    """error-level finding: explicit error/conflict severity, or no severity field at all"""
+    return sev(f) in ("", "error", "conflict", "high", "blocking")
+
+
+def tally(fs):
+    out = {}
+    for f in fs:
+        k = f"{f.get('kind')}|{sev(f) or '-'}"
+        out[k] = out.get(k, 0) + 1
+    return out
 
 
 class Runner:
@@ -209,7 +226,9 @@ class Runner:
                 if not confl:
                     new = [f for f in m.check("main") if fkey(f) not in base_checks and not is_info(f)]
                 row["new_check_findings"] = len(new)
+                row["new_check_kinds"] = tally(new)
                 row["detected_merge_only"] = bool(confl)
+                row["detected_strong"] = bool(confl) or any(is_strong(f) for f in new)
                 row["detected"] = bool(confl) or bool(new)
                 named = set(self.obs_of(m, [u for c in confl + new for u in (c.get("units") or [])]))
                 inv = set(s["expected"].get("involved_obs") or [])
@@ -231,7 +250,7 @@ class Runner:
             by_kind[k] = dict(n=len(rs), detected=sum(1 for r in rs if r["detected"]), detected_merge_only=sum(1 for r in rs if r["detected_merge_only"]))
         summary = dict(total=len(rows), ran=len(ran), not_encoded=sum(1 for r in rows if r["status"] == "not_encoded"),
                        crashed=sum(1 for r in rows if r["status"] == "crash"), with_apply_errors=sum(1 for r in rows if r["status"] == "apply_errors"),
-                       merge_plus_check=cm("detected"), merge_only=cm("detected_merge_only"), by_expected_kind=by_kind,
+                       merge_plus_any_new_check_finding=cm("detected"), merge_plus_error_level_check=cm("detected_strong"), merge_only=cm("detected_merge_only"), by_expected_kind=by_kind,
                        isolation_ok=[sum(1 for r in ran if r["isolation_ok"]), len(ran)],
                        history_ok=[sum(1 for r in ran if r["history_ok"]), len(ran)],
                        branch_revs_reconstructable=[sum(1 for r in ran if r["branch_revs_reconstructable"]), len(ran)])
@@ -257,7 +276,7 @@ class Runner:
                 m.commit(cid)
                 new = [f for f in m.check(cid) if fkey(f) not in base and not is_info(f)]
                 named = set(self.obs_of(m, [u for f in new for u in (f.get("units") or [])], ref=cid))
-                row.update(detected=bool(new), n_findings=len(new), names_target=bool(set(s["contradicts"]) & named) if new else None,
+                row.update(detected=bool(new), detected_strong=any(is_strong(f) for f in new), kinds=tally(new), n_findings=len(new), names_target=bool(set(s["contradicts"]) & named) if new else None,
                            apply_errors=errs, status="ok" if not errs else "apply_errors")
             except Exception as e:
                 row.update(status="crash", error=repr(e)[:300])
@@ -265,7 +284,9 @@ class Runner:
         ran = [r for r in rows if r["status"] in ("ok", "apply_errors")]
         tp = sum(1 for r in ran if r["expected"] and r["detected"]); fn = sum(1 for r in ran if r["expected"] and not r["detected"])
         fp = sum(1 for r in ran if not r["expected"] and r["detected"]); tn = sum(1 for r in ran if not r["expected"] and not r["detected"])
+        st = lambda exp, det: sum(1 for r in ran if r["expected"] == exp and r["detected_strong"] == det)
         return dict(summary=dict(total=len(rows), ran=len(ran), tp=tp, fn=fn, fp=fp, tn=tn,
+                                 error_level=dict(tp=st(True, True), fn=st(True, False), fp=st(False, True), tn=st(False, False)),
                                  tp_naming_target=sum(1 for r in ran if r["expected"] and r.get("names_target")),
                                  with_apply_errors=sum(1 for r in ran if r["status"] == "apply_errors"),
                                  crashed=sum(1 for r in rows if r["status"] == "crash"),
