@@ -1,0 +1,40 @@
+STATEMENTS
+[TMP-012.1] MUST (obligation, explicit/intended): Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate.
+  if: stage ADMITTED => retry | stage ACCEPTED => do not retry, poll [TMP-012.1]
+  depends-on: TMP-011.3, TMP-003.1 [TMP-012.1]
+  uncertain: Stated only in the server architecture doc; SDK behaviour is outside this repository and was not verified. [TMP-012.1]
+[TMP-016.1] IS (rule, explicit/intended): When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted.
+  when: Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted [TMP-016.1]
+  facts: abort reason WorkflowTaskFailed . error[not-yet-sent] = Unavailable-retryable ; abort reason WorkflowTaskFailed . error[sent] = WorkflowNotReady-non-retryable [TMP-016.1]
+  contrasts: TMP-017.1 [TMP-016.1]
+  depends-on: TMP-013.2 [TMP-016.1]
+  sources-conflict: See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. [TMP-016.1]
+[TMP-021.2] IS (rule, explicit/intended): If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever.
+  if: worker completes the task without processing the Update [TMP-021.2]
+  has-exception: TMP-021.3 [TMP-021.2]
+[TMP-022.3] IS (rule, explicit/intended): If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'.
+  if: message lacks the original request [TMP-022.3]
+  uncertain: Unit subtest 'do not enforce in-flight update limit' (registry_test.go:974-988) sends an Acceptance without AcceptedRequest, so TryResurrect returns (nil, nil) before creating anything; the test therefore does not actually exercise exceeding the in-flight limit. The limit bypass is established by code and doc only. [TMP-022.3]
+[TMP-029.1] IS (rule, explicit/intended): If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline.
+  if: pushing the speculative Workflow Task to matching fails [TMP-029.1]
+  facts: speculative Workflow Task . schedule_to_start_timeout = 5 seconds [TMP-029.1]
+  sources-conflict: Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [TMP-029.1]
+GLOSSARY
+temporal:abort_wft_failed = concept: abort reason WorkflowTaskFailed (also: workflow task failed, WorkflowNotReady) [TMP-016.1]
+temporal:client = actor: client / SDK / API caller (also: caller, SDK, frontend caller) [TMP-012.1] [TMP-029.1]
+temporal:poll_api = endpoint: PollWorkflowExecutionUpdate API (also: PollWorkflowExecutionUpdate, poll) [TMP-012.1]
+temporal:rejection = concept: Update rejection by the worker (also: rejected Update, Rejection message) [TMP-021.2]
+temporal:respond_wft_completed = endpoint: RespondWorkflowTaskCompleted (also: worker completes the workflow task, worker messages) [TMP-016.1] [TMP-021.2]
+temporal:resurrection = concept: Update resurrection (also: resurrect, echoes the original request) [TMP-022.3]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-012.1]
+temporal:server = actor: history service / server (also: server, frontend, history host) [TMP-021.2]
+temporal:soft_timeout = setting: history.longPollExpirationInterval (server soft timeout) (also: long poll expiration, soft timeout) [TMP-012.1]
+temporal:speculative_wft = concept: speculative Workflow Task (also: speculative task, SpeculativeWorkflowTaskScheduleToStartTimeout) [TMP-029.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-016.1]
+temporal:st_admitted = state: Update state Admitted (also: Admitted, ProvisionallyAdmitted, not yet accepted) [TMP-016.1]
+temporal:st_created = state: Update state Created (also: Created) [TMP-016.1]
+temporal:st_sent = state: Update state Sent (also: Sent, delivered to worker) [TMP-016.1]
+temporal:unprocessed_update = concept: unprocessed Update rejected on the worker's behalf (also: UnprocessedUpdate, not processed by worker) [TMP-021.2]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-012.1]
+temporal:wait_stage = concept: wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) (also: wait policy, lifecycle stage, WaitLifecycleStage) [TMP-012.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-022.3] [TMP-029.1]

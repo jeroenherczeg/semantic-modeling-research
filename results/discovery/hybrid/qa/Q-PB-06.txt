@@ -1,0 +1,42 @@
+STATEMENTS
+[PB-018.1] ONLY-IF (permission, explicit/intended): Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'.
+  if: nil AuthRule => nobody | empty string => any record | otherwise record must satisfy the filter [PB-018.1]
+  facts: collection AuthRule . nil_means = disallow-all ; collection AuthRule . fail_status = 403 [PB-018.1]
+  contradicts: PB-019.2 [PB-018.1]
+  depended-on-by: PB-010.1, PB-032.3 [PB-018.1]
+  has-exception: PB-019.1 [PB-018.1]
+  refined-by: PB-018.2 [PB-018.1]
+  uncertain: A 403 here is distinguishable from the 400 for bad credentials, so it reveals that the credentials were correct; no source says whether that is intended. [PB-018.1]
+[PB-019.2] MAY (permission, inferred/observed): Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.
+  facts: collection AuthRule . nil_means[superuser-caller] = allowed [PB-019.2]
+  contradicts: PB-018.1 [PB-019.2]
+  depends-on: PB-034.1 [PB-019.2]
+  jointly-imply: PB-019.1 [PB-019.2]
+  uncertain: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [PB-019.2]
+  sources-conflict: Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. [PB-019.2]
+[PB-025.1] IS (rule, explicit/intended): MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context.
+  if: MFA disabled | auth method name empty | non-empty MFA rule does not match the record [PB-025.1]
+  depended-on-by: PB-022.1, PB-032.3, PB-034.3 [PB-025.1]
+  uncertain: The helper comment says errors default to 'MFA wanted', but the caller turns any rule error into a 400, so the 'safer default' is effectively 'deny' - my reading of the two functions together. [PB-025.1]
+[PB-034.1] ONLY-IF (permission, explicit/intended): Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403).
+  when: POST impersonate [PB-034.1]
+  facts: POST /api/collections/{collection}/impersonate/{id} . status[no-token] = 401 ; POST /api/collections/{collection}/impersonate/{id} . status[non-superuser] = 403 [PB-034.1]
+  depended-on-by: PB-019.2 [PB-034.1]
+  uncertain: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [PB-034.1]
+[PB-036.4] IS (absence, explicit/intended): Impersonate has no collection rate-limit binding.
+  uncertain: Rule precedence among several matching labels (FindRateLimitRule) and audience handling were not examined in depth. Counters are in-memory per process, fixed-window, keyed by client IP (see PB-009) - so they reset on restart (inferred). [PB-036.4]
+  sources-conflict: Contrast with the hard-coded OTP attempt limiter (PB-009), which appears not to honor the enabled flag / superuser / excluded-IP exemptions. [PB-036.4]
+GLOSSARY
+pocketbase:auth_method = concept: auth method name (also: authMethod, password/OTP/OAuth2 method) [PB-025.1]
+pocketbase:auth_refresh = endpoint: auth-refresh endpoint (also: auth-refresh, refresh token, authRefresh) [PB-018.1] [PB-025.1]
+pocketbase:auth_response = concept: shared auth response / gate (also: RecordAuthResponse, token+record response, emailVisibility) [PB-018.1]
+pocketbase:auth_rule = setting: collection AuthRule (also: AuthRule, collection requirements to authenticate) [PB-018.1] [PB-019.2]
+pocketbase:auth_with_otp = endpoint: POST /api/collections/{collection}/auth-with-otp (also: auth-with-otp, OTP login, redeem OTP, OTP verification) [PB-018.1]
+pocketbase:auth_with_password = endpoint: POST /api/collections/{collection}/auth-with-password (also: auth-with-password, password login) [PB-018.1]
+pocketbase:guest = actor: guest / unauthenticated request (also: unauthenticated, anyone) [PB-034.1]
+pocketbase:impersonate = endpoint: POST /api/collections/{collection}/impersonate/{id} (also: impersonate, impersonation) [PB-018.1] [PB-019.2] [PB-025.1] [PB-034.1] [PB-036.4]
+pocketbase:mfa = concept: multi-factor authentication (MFA) (also: MFA, second factor, two-step login) [PB-025.1]
+pocketbase:mfa_enabled = setting: collection MFA enabled flag (also: MFA.Enabled) [PB-025.1]
+pocketbase:mfa_rule = setting: collection MFA rule (also: MFA.Rule) [PB-025.1]
+pocketbase:rate_limits = setting: configurable rate limit rules (also: RateLimits, rate limiting, excluded IPs) [PB-036.4]
+pocketbase:superuser = actor: superuser (also: superuser token, superusers collection) [PB-019.2] [PB-034.1]

@@ -1,0 +1,16 @@
+# pocketbase
+## collection OTP duration (seconds) [PB-006.1]
+- [PB-006.1] (limit; must; explicit/observed) OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator).
+  - condition: OTP is enabled for the collection [PB-006.1]
+  - fact: collection OTP duration (seconds) . min >= 10 seconds [PB-006.1]
+  - fact: collection OTP duration (seconds) . max <= 86400 seconds [PB-006.1]
+  - fact: collection OTP length . min >= 4 [PB-006.1]
+  - uncertainty (whole observation PB-006): auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). [PB-006.1]
+  - evidence: 3 entries (code) at 7f2773ec234b [PB-006.1]
+## collection OTP enabled flag [PB-006.2]
+- [PB-006.2] (definition; is; explicit/observed) Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.
+  - fact: collection OTP enabled flag . default = off [PB-006.2]
+  - fact: collection OTP duration (seconds) . default = 180 seconds [PB-006.2]
+  - fact: collection OTP length . default = 8 [PB-006.2]
+  - uncertainty (whole observation PB-006): auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). [PB-006.2]
+  - evidence: 3 entries (code) at 7f2773ec234b [PB-006.2]

@@ -1,0 +1,40 @@
+STATEMENTS
+[TMP-002.4] IS (rule, explicit/intended): If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.
+  if: in-registry Update has no request payload [TMP-002.4]
+  depends-on: TMP-037.1 [TMP-002.4]
+[TMP-005.1] AT-MOST (rule, explicit/intended): Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.
+  if: second UpdateWorkflowExecution with the same Update ID while the first is in flight [TMP-005.1]
+  facts: Update ID . dedup[in-flight] = yes ; Update ID . dedup_scope = workflow-run [TMP-005.1]
+  contradicts: TMP-020.1 [TMP-005.1]
+  contrasts: TMP-004.1 [TMP-005.1]
+  depended-on-by: TMP-028.3 [TMP-005.1]
+  uncertain: The second request's payload is ignored without comparison to the first (Admit returns nil for any non-Created state); whether differing payloads under the same ID should be an error is not stated. [TMP-005.1]
+[TMP-020.1] MAY (nonguarantee, explicit/unclear): Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).
+  facts: Workflow Update . delivery_across_continue_as_new = at-least-once [TMP-020.1]
+  contradicts: TMP-005.1 [TMP-020.1]
+  depends-on: TMP-015.1, TMP-022.1 [TMP-020.1]
+  uncertain: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it. [TMP-020.1]
+  sources-conflict: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it. [TMP-020.1]
+[TMP-022.1] IS (rule, explicit/intended): Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing.
+  if: Acceptance or Rejection for an Update ID not in the Registry (and not completed) | message echoes the original request [TMP-022.1]
+  depended-on-by: TMP-020.1 [TMP-022.1]
+  depends-on: TMP-008.3 [TMP-022.1]
+  uncertain: Unit subtest 'do not enforce in-flight update limit' (registry_test.go:974-988) sends an Acceptance without AcceptedRequest, so TryResurrect returns (nil, nil) before creating anything; the test therefore does not actually exercise exceeding the in-flight limit. The limit bypass is established by code and doc only. [TMP-022.1]
+[TMP-023.3] IS (rule, explicit/intended): A request for an already existing Update ID is not subject to the check.
+  exception-of: TMP-023.1 [TMP-023.3]
+  uncertain: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.3]
+GLOSSARY
+temporal:abort_wf_continuing = concept: abort reason WorkflowContinuing (continue-as-new, retry, cron) (also: continue-as-new, new run, workflow is closing) [TMP-020.1]
+temporal:acceptance = concept: Update acceptance by the worker (also: Acceptance message, accepted) [TMP-002.4] [TMP-022.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-002.4] [TMP-005.1]
+temporal:max_in_flight = setting: history.maxInFlightUpdates (also: in-flight update limit, concurrent updates) [TMP-023.3]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-020.1] [TMP-022.1]
+temporal:rejection = concept: Update rejection by the worker (also: rejected Update, Rejection message) [TMP-022.1]
+temporal:reset = concept: Workflow Reset / reapply (also: reset, reapplied, history branch reconciliation) [TMP-002.4]
+temporal:resurrection = concept: Update resurrection (also: resurrect, echoes the original request) [TMP-022.1]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-020.1]
+temporal:st_admitted = state: Update state Admitted (also: Admitted, ProvisionallyAdmitted, not yet accepted) [TMP-022.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-020.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-005.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-005.1] [TMP-020.1] [TMP-023.3]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-005.1]

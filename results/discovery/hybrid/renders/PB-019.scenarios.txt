@@ -1,0 +1,13 @@
+@inferred @observed @is [PB-019.1]
+Scenario: collection AuthRule (permission) [PB-019.1]
+  Then AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. [PB-019.1]
+  # caution: inferred/observed - do not treat as an agreed requirement [PB-019.1]
+  # uncertainty (whole observation PB-019): Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [PB-019.1]
+
+@inferred @observed @may [PB-019.2]
+Scenario: collection AuthRule (permission) [PB-019.2]
+  Then Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject. [PB-019.2]
+  And fact collection AuthRule . nil_means[superuser-caller] = allowed [PB-019.2]
+  # contradicts: PB-018.1 - doc: nil disallows authentication 'altogether' [PB-019.2]
+  # caution: inferred/observed - do not treat as an agreed requirement [PB-019.2]
+  # uncertainty (whole observation PB-019): Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [PB-019.2]

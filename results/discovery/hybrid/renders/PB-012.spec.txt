@@ -1,0 +1,24 @@
+# pocketbase
+## record verified flag [PB-012.1] [PB-012.3] [PB-012.4]
+- [PB-012.1] (sideeffect; is; explicit/intended) Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending).
+  - trigger: correct OTP [PB-012.1]
+  - condition: record is unverified [PB-012.1]
+  - condition: OTP's sentTo non-empty and equals the record's current email [PB-012.1]
+  - depended-on-by: PB-037.1 [PB-012.1]
+  - depends-on: PB-005.2 - sentTo gates the upgrade [PB-012.1]
+  - premise-of: PB-013.1 [PB-012.1]
+  - uncertainty (whole observation PB-012): The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [PB-012.1]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-012.1]
+- [PB-012.3] (rule; is; explicit/intended) If sentTo is empty or differs from the email, the record stays unverified and nothing else changes.
+  - condition: sentTo empty or differs from the email [PB-012.3]
+  - uncertainty (whole observation PB-012): The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [PB-012.3]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-012.3]
+- [PB-012.4] (rule; is; explicit/intended) A failure to save this update is only logged.
+  - uncertainty (whole observation PB-012): The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [PB-012.4]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-012.4]
+## collection MFA enabled flag [PB-012.2]
+- [PB-012.2] (sideeffect; is; explicit/intended) Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one.
+  - condition: MFA NOT enabled on the collection [PB-012.2]
+  - premise-of: PB-013.1 [PB-012.2]
+  - uncertainty (whole observation PB-012): The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [PB-012.2]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-012.2]

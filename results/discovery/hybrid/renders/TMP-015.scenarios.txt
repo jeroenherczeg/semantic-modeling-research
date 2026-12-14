@@ -1,0 +1,7 @@
+@explicit @intended @is [TMP-015.1]
+Scenario: abort reason WorkflowContinuing (continue-as-new, retry, cron) (rule) [TMP-015.1]
+  When Workflow closes by creating a new run [TMP-015.1]
+  Then When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close. [TMP-015.1]
+  And fact abort reason WorkflowContinuing (continue-as-new, retry, cron) . error[pre-accepted] = ResourceExhausted-retryable [TMP-015.1]
+  And fact abort reason WorkflowContinuing (continue-as-new, retry, cron) . carried_over[accepted] = no [TMP-015.1]
+  # contradicts: TMP-039.1 - doc: error not returned to the caller; test: caller receives it [TMP-015.1]

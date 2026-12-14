@@ -1,0 +1,23 @@
+STATEMENTS
+[IMM-012.2] EVENTUALLY (rule, explicit/intended): Physical removal (DB row, original file on disk) happens afterwards, asynchronously.
+  depends-on: IMM-013.1 [IMM-012.2]
+[IMM-022.1] ONLY-IF (rule, explicit/intended): On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline.
+  if: deleteOnDisk requested AND asset not offline => original and sidecar queued [IMM-022.1]
+  refined-by: IMM-022.2 [IMM-022.1]
+  uncertain: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [IMM-022.1]
+[IMM-022.2] MUST-NOT (rule, explicit/intended): For an offline asset the original and sidecar are left on disk.
+  depended-on-by: IMM-034.1 [IMM-022.2]
+  refines: IMM-022.1 [IMM-022.2]
+  uncertain: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [IMM-022.2]
+[IMM-023.1] IS (rule, inferred/observed): File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success.
+  uncertain: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown). [IMM-023.1]
+[IMM-033.1] MUST-NOT (rule, explicit/intended): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.
+  exception-of: IMM-032.1 [IMM-033.1]
+  uncertain: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [IMM-033.1]
+GLOSSARY
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-012.2] [IMM-022.1] [IMM-023.1]
+immich:job_file_delete = job: FileDelete job (also: FileDelete, unlink, original file on disk, sidecar) [IMM-012.2] [IMM-022.1] [IMM-022.2] [IMM-023.1]
+immich:library_scan = job: external-library scan (also: library scan, file comes back) [IMM-033.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-022.1] [IMM-022.2] [IMM-033.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-033.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-012.2]

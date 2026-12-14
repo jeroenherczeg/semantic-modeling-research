@@ -1,0 +1,14 @@
+# pocketbase
+## POST /api/collections/{collection}/auth-with-otp [PB-010.1]
+- [PB-010.1] (rule; at-most; inferred/intended) A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403.
+  - condition: password matches [PB-010.1]
+  - fact: OTP record (one-time password) . use = single [PB-010.1]
+  - depended-on-by: PB-011.1 [PB-010.1]
+  - depends-on: PB-022.1 [PB-010.1]
+  - depends-on: PB-018.1 [PB-010.1]
+  - uncertainty (whole observation PB-010): Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [PB-010.1]
+  - evidence: 4 entries (code, comment, test) at 7f2773ec234b [PB-010.1]
+## OTP record (one-time password) [PB-010.2]
+- [PB-010.2] (rule; is; explicit/intended) A failed deletion is only logged and does not block authentication.
+  - uncertainty (whole observation PB-010): Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [PB-010.2]
+  - evidence: 4 entries (code, comment, test) at 7f2773ec234b [PB-010.2]

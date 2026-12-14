@@ -1,0 +1,17 @@
+# actual
+## copy last month's budget (whole month and per group) [ACT-023.1] [ACT-023.2]
+- [ACT-023.1] (rule; is; inferred/unclear) 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount.
+  - trigger: 'Copy last month's budget' for a whole month [ACT-023.1]
+  - fact: copy last month's budget (whole month and per group) . no_previous_row[whole-month] = keep [ACT-023.1]
+  - contrasts: ACT-023.2 - 'nothing budgeted last month': leave unchanged vs overwrite with 0 [ACT-023.1]
+  - contrasts: ACT-028.1 - sibling bulk actions disagree on hidden categories [ACT-023.1]
+  - uncertainty (whole observation ACT-023): The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [ACT-023.1]
+  - source conflict (whole observation ACT-023): Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [ACT-023.1]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-023.1]
+- [ACT-023.2] (rule; is; explicit/unclear) The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.
+  - trigger: 'Copy last month's budget' per group [ACT-023.2]
+  - fact: copy last month's budget (whole month and per group) . no_previous_row[group] = zero [ACT-023.2]
+  - contrasts: ACT-023.1 - 'nothing budgeted last month': leave unchanged vs overwrite with 0 [ACT-023.2]
+  - uncertainty (whole observation ACT-023): The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [ACT-023.2]
+  - source conflict (whole observation ACT-023): Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [ACT-023.2]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-023.2]

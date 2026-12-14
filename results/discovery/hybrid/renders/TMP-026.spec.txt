@@ -1,0 +1,9 @@
+# temporal
+## history.maxTotalUpdates.suggestContinueAsNewThreshold [TMP-026.1] [TMP-026.2]
+- [TMP-026.1] (formula; is; explicit/intended) Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES.
+  - condition: (in-flight + completed Updates) >= ceil(maxTotalUpdates * threshold) [TMP-026.1]
+  - fact: history.maxTotalUpdates.suggestContinueAsNewThreshold . default = 0.9 [TMP-026.1]
+  - depends-on: TMP-025.1 [TMP-026.1]
+  - evidence: 8 entries (code, comment, config, doc, test) at 63bf531f6fd5 [TMP-026.1]
+- [TMP-026.2] (rule; is; explicit/intended) The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits.
+  - evidence: 8 entries (code, comment, config, doc, test) at 63bf531f6fd5 [TMP-026.2]

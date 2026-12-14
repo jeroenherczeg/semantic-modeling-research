@@ -1,0 +1,8 @@
+# temporal
+## internal / client retries of retryable errors [TMP-039.1]
+- [TMP-039.1] (open; unknown; unknown/unclear) UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller.
+  - contradicts: TMP-015.1 - doc: error not returned to the caller; test: caller receives it [TMP-039.1]
+  - depends-on: TMP-013.2 [TMP-039.1]
+  - uncertainty (whole observation TMP-039): Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [TMP-039.1]
+  - source conflict (whole observation TMP-039): See TMP-015. [TMP-039.1]
+  - evidence: 3 entries (doc, test) at 63bf531f6fd5 [TMP-039.1]

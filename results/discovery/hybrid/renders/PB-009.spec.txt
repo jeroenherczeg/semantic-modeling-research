@@ -1,0 +1,24 @@
+# pocketbase
+## POST /api/collections/{collection}/auth-with-otp [PB-009.1]
+- [PB-009.1] (limit; at-most; explicit/intended) Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct.
+  - trigger: POST auth-with-otp [PB-009.1]
+  - condition: more than 5 attempts in the 180-second window for (auth record, client IP) [PB-009.1]
+  - fact: OTP verification attempt limiter (brute-force guard) . max_attempts = 5 [PB-009.1]
+  - fact: OTP verification attempt limiter (brute-force guard) . window = 180 seconds [PB-009.1]
+  - fact: POST /api/collections/{collection}/auth-with-otp . status[too-many-attempts] = 429 [PB-009.1]
+  - contrasts: PB-036.3 - hard-coded OTP limiter appears not to honor these exemptions [PB-009.1]
+  - depended-on-by: PB-037.1 [PB-009.1]
+  - exception-of: PB-007.1 - 429 leaks that the otpId exists and is not expired [PB-009.1]
+  - uncertainty (whole observation PB-009): Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning. [PB-009.1]
+  - source conflict (whole observation PB-009): Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). [PB-009.1]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-009.1]
+## OTP verification attempt limiter (brute-force guard) [PB-009.2] [PB-009.3]
+- [PB-009.2] (rule; is; explicit/intended) The counter is keyed by the auth record, so attempts against different OTPs of the same record share it.
+  - uncertainty (whole observation PB-009): Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning. [PB-009.2]
+  - source conflict (whole observation PB-009): Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). [PB-009.2]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-009.2]
+- [PB-009.3] (rule; is; explicit/intended) Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.
+  - depends-on: PB-007.1 - position in the check order [PB-009.3]
+  - uncertainty (whole observation PB-009): Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning. [PB-009.3]
+  - source conflict (whole observation PB-009): Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). [PB-009.3]
+  - evidence: 5 entries (code, comment, test) at 7f2773ec234b [PB-009.3]

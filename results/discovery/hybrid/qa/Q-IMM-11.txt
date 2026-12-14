@@ -1,0 +1,30 @@
+STATEMENTS
+[IMM-011.1] MUST-NOT (nonguarantee, explicit/intended): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error).
+  facts: offline external-library asset . restorable_via_api = no [IMM-011.1]
+  jointly-imply: IMM-008.2, IMM-009.1 [IMM-011.1]
+  uncertain: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [IMM-011.1]
+[IMM-011.2] IS (rule, explicit/intended): Documentation says the only way to restore such an asset is to restore the original file.
+  uncertain: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [IMM-011.2]
+[IMM-022.2] MUST-NOT (rule, explicit/intended): For an offline asset the original and sidecar are left on disk.
+  depended-on-by: IMM-034.1 [IMM-022.2]
+  refines: IMM-022.1 [IMM-022.2]
+  uncertain: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [IMM-022.2]
+[IMM-032.1] IS (rule, explicit/intended): External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.
+  depended-on-by: IMM-008.2 [IMM-032.1]
+  has-exception: IMM-033.1 [IMM-032.1]
+  premise-of: IMM-019.2 [IMM-032.1]
+  uncertain: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [IMM-032.1]
+[IMM-033.1] MUST-NOT (rule, explicit/intended): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.
+  exception-of: IMM-032.1 [IMM-033.1]
+  uncertain: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [IMM-033.1]
+GLOSSARY
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-032.1]
+immich:job_file_delete = job: FileDelete job (also: FileDelete, unlink, original file on disk, sidecar) [IMM-022.2]
+immich:library_scan = job: external-library scan (also: library scan, file comes back) [IMM-032.1] [IMM-033.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-011.1] [IMM-011.2] [IMM-022.2] [IMM-032.1] [IMM-033.1]
+immich:st_active = state: asset status active (also: active) [IMM-032.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-033.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-011.1] [IMM-032.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-011.1]
+immich:trash_restore_assets = endpoint: POST /trash/restore/assets (restore by ids) (also: restore by ids, restore assets) [IMM-011.1]
+immich:trashed_term = term: 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) (also: isTrashed, in the trash) [IMM-032.1]

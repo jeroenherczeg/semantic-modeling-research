@@ -1,0 +1,13 @@
+@explicit @intended @at-most [TMP-025.1]
+Scenario: UpdateWorkflowExecution API (limit) [TMP-025.1]
+  Given (in-registry Updates + completed count) >= history.maxTotalUpdates [TMP-025.1]
+  Then Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). [TMP-025.1]
+  And fact history.maxTotalUpdates . default = 2000 [TMP-025.1]
+  And fact history.maxTotalUpdates . comparison = >= [TMP-025.1]
+  And fact history.maxTotalUpdates . error = FailedPrecondition [TMP-025.1]
+  # uncertainty (whole observation TMP-025): completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.1]
+
+@explicit @intended @is [TMP-025.2]
+Scenario: history.maxTotalUpdates (rule) [TMP-025.2]
+  Then Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not. [TMP-025.2]
+  # uncertainty (whole observation TMP-025): completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.2]

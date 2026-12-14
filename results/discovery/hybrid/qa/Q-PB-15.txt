@@ -1,0 +1,32 @@
+STATEMENTS
+[PB-024.1] IS (rule, explicit/intended): MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method.
+  if: unknown or expired mfaId | mfaId of another record/collection | same method as the first step [PB-024.1]
+  facts: shared auth response / gate . status[mfa-failure] = 400 [PB-024.1]
+  contrasts: PB-007.1 [PB-024.1]
+  refines: PB-023.1 [PB-024.1]
+  uncertain: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [PB-024.1]
+[PB-027.1] IS (rule, inferred/observed): MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections.
+  facts: pending MFA session record . expiry_evaluated = at-use-time [PB-027.1]
+  depended-on-by: PB-023.1 [PB-027.1]
+  depends-on: PB-008.2 [PB-027.1]
+  uncertain: Absence of a cap is a negative finding from reading checkMFA only (compare the explicit OTP cap, PB-004). OTP-login with MFA enabled does not reset the password, so that path does not clear MFA sessions. [PB-027.1]
+[PB-032.2] IS (rule, explicit/intended): On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data.
+  if: token 'refreshable' claim true => new token | non-refreshable => returned unchanged [PB-032.2]
+  depended-on-by: PB-034.2 [PB-032.2]
+  uncertain: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established. [PB-032.2]
+[PB-033.1] UNKNOWN (open, unknown/unclear): Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes.
+  depends-on: PB-029.2 [PB-033.1]
+  uncertain: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh. [PB-033.1]
+[PB-033.2] MAY (absence, unknown/unclear): A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.
+  uncertain: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh. [PB-033.2]
+GLOSSARY
+pocketbase:auth_refresh = endpoint: auth-refresh endpoint (also: auth-refresh, refresh token, authRefresh) [PB-032.2] [PB-033.1] [PB-033.2]
+pocketbase:auth_token = concept: record auth token (stateless JWT) (also: token, JWT, refreshable claim, token secret) [PB-032.2] [PB-033.1] [PB-033.2]
+pocketbase:cron_cleanup = job: hourly cleanup cron job (also: hourly cron, purge expired) [PB-027.1]
+pocketbase:mfa = concept: multi-factor authentication (MFA) (also: MFA, second factor, two-step login) [PB-024.1]
+pocketbase:mfa_duration = setting: collection MFA duration (seconds) (also: MFA.Duration) [PB-027.1]
+pocketbase:mfa_record = state: pending MFA session record (also: mfaId, MFA session, first factor passed) [PB-024.1] [PB-027.1]
+pocketbase:record_password = field: record password (also: random password, password hash, password change) [PB-027.1]
+pocketbase:token_duration = setting: per-collection token durations and secrets (also: token lifetime, auth token duration) [PB-033.2]
+pocketbase:token_key = field: record tokenKey (also: tokenKey rotation, RefreshTokenKey) [PB-033.1]
+pocketbase:token_revocation = concept: token revocation / logout (also: revoke, blacklist, logout) [PB-033.1]

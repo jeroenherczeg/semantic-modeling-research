@@ -1,0 +1,18 @@
+@inferred @unclear @must-not [IMM-020.1]
+Scenario: DELETE /assets (rule) [IMM-020.1]
+  Then Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. [IMM-020.1]
+  And fact DELETE /assets . server_reads_trash_enabled = no [IMM-020.1]
+  # caution: inferred/unclear - do not treat as an agreed requirement [IMM-020.1]
+  # uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.1]
+
+@explicit @unclear @is [IMM-020.2]
+Scenario: force flag on DELETE /assets (rule) [IMM-020.2]
+  Then The web client derives force from the server feature flag (force = requested || !features.trash). [IMM-020.2]
+  # caution: explicit/unclear - do not treat as an agreed requirement [IMM-020.2]
+  # uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.2]
+
+@inferred @unclear @is [IMM-020.3]
+Scenario: duplicate-resolution / integrity-report deletion paths (rule) [IMM-020.3]
+  Then By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting. [IMM-020.3]
+  # caution: inferred/unclear - do not treat as an agreed requirement [IMM-020.3]
+  # uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.3]

@@ -1,0 +1,10 @@
+@explicit @intended @is [TMP-016.1]
+Scenario: abort reason WorkflowTaskFailed (rule) [TMP-016.1]
+  When Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted [TMP-016.1]
+  Then When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. [TMP-016.1]
+  And fact abort reason WorkflowTaskFailed . error[not-yet-sent] = Unavailable-retryable [TMP-016.1]
+  And fact abort reason WorkflowTaskFailed . error[sent] = WorkflowNotReady-non-retryable [TMP-016.1]
+
+@explicit @intended @is [TMP-016.2]
+Scenario: abort reason WorkflowTaskFailed (rule) [TMP-016.2]
+  Then The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable. [TMP-016.2]

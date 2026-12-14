@@ -1,0 +1,22 @@
+# temporal
+## UpdateWorkflowExecution API [TMP-023.1]
+- [TMP-023.1] (limit; at-most; explicit/intended) In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables).
+  - condition: number of Updates currently in the Registry >= history.maxInFlightUpdates [TMP-023.1]
+  - fact: history.maxInFlightUpdates . default = 10 [TMP-023.1]
+  - fact: history.maxInFlightUpdates . comparison = >= [TMP-023.1]
+  - fact: history.maxInFlightUpdates . error = ResourceExhausted [TMP-023.1]
+  - fact: history.maxInFlightUpdates . zero_means = disabled [TMP-023.1]
+  - depended-on-by: TMP-030.1 [TMP-023.1]
+  - has-exception: TMP-022.2 [TMP-023.1]
+  - has-exception: TMP-023.3 [TMP-023.1]
+  - has-exception: TMP-037.2 [TMP-023.1]
+  - uncertainty (whole observation TMP-023): Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.1]
+  - evidence: 6 entries (code, config, test) at 63bf531f6fd5 [TMP-023.1]
+## history.maxInFlightUpdates [TMP-023.2] [TMP-023.3]
+- [TMP-023.2] (definition; is; explicit/intended) In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not.
+  - uncertainty (whole observation TMP-023): Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.2]
+  - evidence: 6 entries (code, config, test) at 63bf531f6fd5 [TMP-023.2]
+- [TMP-023.3] (rule; is; explicit/intended) A request for an already existing Update ID is not subject to the check.
+  - exception-of: TMP-023.1 [TMP-023.3]
+  - uncertainty (whole observation TMP-023): Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.3]
+  - evidence: 6 entries (code, config, test) at 63bf531f6fd5 [TMP-023.3]

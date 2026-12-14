@@ -1,0 +1,16 @@
+# temporal
+## Update acceptance by the worker [TMP-008.1]
+- [TMP-008.1] (transition; only-if; explicit/intended) The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted.
+  - evidence: 7 entries (code, comment, doc) at 63bf531f6fd5 [TMP-008.1]
+## Workflow Task [TMP-008.2]
+- [TMP-008.2] (rule; is; explicit/intended) Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE.
+  - condition: any other combination [TMP-008.2]
+  - evidence: 7 entries (code, comment, doc) at 63bf531f6fd5 [TMP-008.2]
+## Update state Admitted [TMP-008.3]
+- [TMP-008.3] (rule; is; explicit/intended) Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent.
+  - depended-on-by: TMP-022.1 [TMP-008.3]
+  - depends-on: TMP-013.1 [TMP-008.3]
+  - evidence: 7 entries (code, comment, doc) at 63bf531f6fd5 [TMP-008.3]
+## Update state Sent [TMP-008.4]
+- [TMP-008.4] (invariant; must-not; explicit/intended) Once Sent, an Update never moves back to Admitted.
+  - evidence: 7 entries (code, comment, doc) at 63bf531f6fd5 [TMP-008.4]

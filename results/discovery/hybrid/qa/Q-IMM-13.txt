@@ -1,0 +1,32 @@
+STATEMENTS
+[IMM-008.2] MAY (rule, inferred/observed): The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.
+  depends-on: IMM-032.1 [IMM-008.2]
+  premise-of: IMM-011.1, IMM-014.1 [IMM-008.2]
+  same-term: IMM-009.1, IMM-015.1 [IMM-008.2]
+[IMM-014.1] MUST-NOT (rule, explicit/unclear): Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.
+  when: POST /trash/empty [IMM-014.1]
+  if: offline external-library asset [IMM-014.1]
+  contradicts: IMM-034.1 [IMM-014.1]
+  jointly-imply: IMM-008.2, IMM-012.1 [IMM-014.1]
+  uncertain: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [IMM-014.1]
+  sources-conflict: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [IMM-014.1]
+[IMM-024.1] ONLY-IF (sideeffect, explicit/intended): Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.
+  if: asset does not belong to a library (libraryId is null) [IMM-024.1]
+  uncertain: The library exclusion is code-only (no test found). Inferred consequence: trashed-but-not-yet-deleted assets still count against usage/quota, since usage changes only in this job. [IMM-024.1]
+[IMM-025.1] ONLY-IF (sideeffect, explicit/intended): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.
+  if: no other asset still references the motion asset [IMM-025.1]
+[IMM-033.1] MUST-NOT (rule, explicit/intended): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.
+  exception-of: IMM-032.1 [IMM-033.1]
+  uncertain: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [IMM-033.1]
+GLOSSARY
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-008.2]
+immich:e2e_test = concept: end-to-end test evidence (also: skipped test, test title) [IMM-014.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-024.1] [IMM-025.1]
+immich:library_scan = job: external-library scan (also: library scan, file comes back) [IMM-033.1]
+immich:live_photo = concept: live photo motion-video asset (also: motion video, livePhotoVideoId) [IMM-025.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-008.2] [IMM-014.1] [IMM-024.1] [IMM-033.1]
+immich:st_active = state: asset status active (also: active) [IMM-008.2]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-033.1]
+immich:storage_usage = quantity: owner storage usage / quota (also: usage, quota, fileSizeInByte) [IMM-024.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-014.1]
+immich:trashed_term = term: 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) (also: isTrashed, in the trash) [IMM-008.2] [IMM-014.1]

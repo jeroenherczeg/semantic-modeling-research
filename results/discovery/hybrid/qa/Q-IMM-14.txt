@@ -1,0 +1,29 @@
+STATEMENTS
+[IMM-015.2] IS (definition, explicit/intended): Default configuration is trash enabled with 30 days.
+  facts: trash.days . default = 30 days ; trash.enabled . default = on [IMM-015.2]
+[IMM-016.1] IS (rule, explicit/intended): When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.
+  if: trash.enabled = false [IMM-016.1]
+  facts: trash.days . effective[trash-disabled] = 0 days [IMM-016.1]
+  depended-on-by: IMM-020.3, IMM-036.1 [IMM-016.1]
+  exception-of: IMM-015.1 [IMM-016.1]
+  uncertain: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. [IMM-016.1]
+[IMM-018.2] IS (rule, inferred/observed): Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.
+  jointly-imply: IMM-018.1 [IMM-018.2]
+  uncertain: Retroactivity is a consequence of the implementation; no doc or test addresses a config change while assets are in the trash. The system-settings doc phrase 'until the deletion date' could be read as a per-asset fixed date, which the code does not have. [IMM-018.2]
+[IMM-020.1] MUST-NOT (rule, inferred/unclear): Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag.
+  facts: DELETE /assets . server_reads_trash_enabled = no [IMM-020.1]
+  contrasts: IMM-020.3 [IMM-020.1]
+  uncertain: I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.1]
+  sources-conflict: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [IMM-020.1]
+[IMM-036.1] UNKNOWN (open, unknown/unclear): OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.
+  depends-on: IMM-016.1 [IMM-036.1]
+  uncertain: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [IMM-036.1]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-020.1]
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-016.1]
+immich:force_flag = field: force flag on DELETE /assets (also: force: true, force delete, permanent delete request) [IMM-020.1]
+immich:job_delete_check = job: AssetDeleteCheck retention sweep (also: AssetDeleteCheck, retention sweep, deletion check, expiry) [IMM-016.1] [IMM-036.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-018.2]
+immich:trash_days = setting: trash.days (also: retention period, retention window, 30 days) [IMM-015.2] [IMM-016.1] [IMM-018.2] [IMM-036.1]
+immich:trash_enabled = setting: trash.enabled (also: trash disabled, trash feature flag) [IMM-015.2] [IMM-016.1] [IMM-018.2] [IMM-020.1] [IMM-036.1]
+immich:web_client = actor: web client (also: client, features.trash) [IMM-036.1]

@@ -1,0 +1,37 @@
+STATEMENTS
+[TMP-020.1] MAY (nonguarantee, explicit/unclear): Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).
+  facts: Workflow Update . delivery_across_continue_as_new = at-least-once [TMP-020.1]
+  contradicts: TMP-005.1 [TMP-020.1]
+  depends-on: TMP-015.1, TMP-022.1 [TMP-020.1]
+  uncertain: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it. [TMP-020.1]
+  sources-conflict: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it. [TMP-020.1]
+[TMP-025.1] AT-MOST (limit, explicit/intended): Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables).
+  if: (in-registry Updates + completed count) >= history.maxTotalUpdates [TMP-025.1]
+  facts: history.maxTotalUpdates . default = 2000 ; history.maxTotalUpdates . comparison = >= ; history.maxTotalUpdates . error = FailedPrecondition [TMP-025.1]
+  depended-on-by: TMP-026.1, TMP-030.1 [TMP-025.1]
+  uncertain: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.1]
+[TMP-026.1] IS (formula, explicit/intended): Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES.
+  if: (in-flight + completed Updates) >= ceil(maxTotalUpdates * threshold) [TMP-026.1]
+  facts: history.maxTotalUpdates.suggestContinueAsNewThreshold . default = 0.9 [TMP-026.1]
+  depends-on: TMP-025.1 [TMP-026.1]
+[TMP-028.1] IS (rule, explicit/intended): After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it.
+  when: new Update admitted to a running Workflow [TMP-028.1]
+[TMP-039.1] UNKNOWN (open, unknown/unclear): UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller.
+  contradicts: TMP-015.1 [TMP-039.1]
+  depends-on: TMP-013.2 [TMP-039.1]
+  uncertain: Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [TMP-039.1]
+  sources-conflict: See TMP-015. [TMP-039.1]
+GLOSSARY
+temporal:abort_registry_cleared = concept: abort reason RegistryCleared (also: registryClearedErr, workflow update was aborted, Unavailable) [TMP-039.1]
+temporal:abort_wf_continuing = concept: abort reason WorkflowContinuing (continue-as-new, retry, cron) (also: continue-as-new, new run, workflow is closing) [TMP-020.1] [TMP-039.1]
+temporal:can_threshold = setting: history.maxTotalUpdates.suggestContinueAsNewThreshold (also: SuggestContinueAsNew, TOO_MANY_UPDATES) [TMP-026.1]
+temporal:client = actor: client / SDK / API caller (also: caller, SDK, frontend caller) [TMP-039.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-026.1]
+temporal:max_total = setting: history.maxTotalUpdates (also: total updates limit) [TMP-025.1] [TMP-026.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-020.1] [TMP-025.1]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-020.1] [TMP-039.1]
+temporal:server = actor: history service / server (also: server, frontend, history host) [TMP-028.1] [TMP-039.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-020.1] [TMP-028.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-025.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-020.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-026.1] [TMP-028.1]

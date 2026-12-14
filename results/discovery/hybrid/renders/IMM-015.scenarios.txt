@@ -1,0 +1,13 @@
+@explicit @intended @eventually [IMM-015.1]
+Scenario: AssetDeleteCheck retention sweep (rule) [IMM-015.1]
+  Given deletedAt at or before now minus trash.days [IMM-015.1]
+  Then Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. [IMM-015.1]
+  And fact trash.days . comparison = <= [IMM-015.1]
+  # contradicts: IMM-019.3 - docs hard-code 30 days; code uses configurable trash.days [IMM-015.1]
+  # has-exception: IMM-016.1 - boolean overrides the numeric setting [IMM-015.1]
+
+@explicit @intended @is [IMM-015.2]
+Property: trash.days (definition; not an action/outcome scenario) [IMM-015.2]
+  Holds Default configuration is trash enabled with 30 days. [IMM-015.2]
+  And fact trash.days . default = 30 days [IMM-015.2]
+  And fact trash.enabled . default = on [IMM-015.2]

@@ -1,0 +1,17 @@
+@explicit @intended @must [TMP-021.1]
+Scenario: Update state Sent (obligation) [TMP-021.1]
+  Then An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. [TMP-021.1]
+
+@explicit @intended @is [TMP-021.2]
+Scenario: unprocessed Update rejected on the worker's behalf (rule) [TMP-021.2]
+  Given worker completes the task without processing the Update [TMP-021.2]
+  Then If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. [TMP-021.2]
+  # has-exception: TMP-021.3 [TMP-021.2]
+
+@explicit @intended @is [TMP-021.3]
+Scenario: unprocessed Update rejected on the worker's behalf (rule) [TMP-021.3]
+  Then Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). [TMP-021.3]
+
+@explicit @intended @only-if [TMP-021.4]
+Scenario: unprocessed Update rejected on the worker's behalf (rule) [TMP-021.4]
+  Then Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not. [TMP-021.4]

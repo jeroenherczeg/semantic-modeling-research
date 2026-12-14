@@ -1,0 +1,13 @@
+@explicit @intended @is [TMP-029.1]
+Scenario: speculative Workflow Task (rule) [TMP-029.1]
+  Given pushing the speculative Workflow Task to matching fails [TMP-029.1]
+  Then If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. [TMP-029.1]
+  And fact speculative Workflow Task . schedule_to_start_timeout = 5 seconds [TMP-029.1]
+
+@explicit @intended @is [TMP-029.2]
+Scenario: Workflow history events (rule) [TMP-029.2]
+  Then In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. [TMP-029.2]
+
+@explicit @intended @is [TMP-029.3]
+Scenario: Workflow Task (rule) [TMP-029.3]
+  Then If the sticky worker is unavailable the task is re-sent to the normal task queue. [TMP-029.3]

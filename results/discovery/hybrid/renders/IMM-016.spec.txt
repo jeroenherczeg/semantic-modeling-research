@@ -1,0 +1,10 @@
+# immich
+## AssetDeleteCheck retention sweep [IMM-016.1]
+- [IMM-016.1] (rule; is; explicit/intended) When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.
+  - condition: trash.enabled = false [IMM-016.1]
+  - fact: trash.days . effective[trash-disabled] = 0 days [IMM-016.1]
+  - depended-on-by: IMM-020.3 [IMM-016.1]
+  - depended-on-by: IMM-036.1 [IMM-016.1]
+  - exception-of: IMM-015.1 - boolean overrides the numeric setting [IMM-016.1]
+  - uncertainty (whole observation IMM-016): 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. [IMM-016.1]
+  - evidence: 3 entries (code, test) at b7f4c807a1bd [IMM-016.1]

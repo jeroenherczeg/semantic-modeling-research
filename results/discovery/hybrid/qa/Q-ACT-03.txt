@@ -1,0 +1,27 @@
+STATEMENTS
+[ACT-018.1] MUST-NOT (rule, explicit/intended): Moving money from To Budget into a category (transferAvailable) adds to the category's budget an amount clamped to between 0 and the current To Budget: it never makes To Budget negative, does nothing when To Budget is not positive, and never lowers the category's budget for a negative amount.
+  when: move money from To Budget into a category [ACT-018.1]
+  facts: move money from To Budget into a category (transferAvailable) . clamped = yes [ACT-018.1]
+  contrasts: ACT-019.2 [ACT-018.1]
+[ACT-019.1] IS (absence, inferred/observed): Moving money between two categories (transferCategory) subtracts the amount from the source category's budget and adds it to the target's, with no check against the source's balance or the amount's sign; when the target is To Budget only the source is lowered.
+  when: move money between two categories [ACT-019.1]
+  facts: move money between two categories (transferCategory) . clamped = no [ACT-019.1]
+  uncertain: No server-side test of transferCategory was found; the UI may constrain the amount (TransferMenu was not read). The absence of a clamp is read directly from the function body. [ACT-019.1]
+  sources-conflict: Inconsistent guarding across sibling operations: ACT-018 clamps, this does not. [ACT-019.1]
+[ACT-019.2] MAY (rule, inferred/observed): Unlike transferAvailable (ACT-018) and the cover actions (ACT-020, ACT-021), it can drive the source budget and balance negative.
+  contrasts: ACT-018.1, ACT-020.1, ACT-021.1 [ACT-019.2]
+  uncertain: No server-side test of transferCategory was found; the UI may constrain the amount (TransferMenu was not read). The absence of a clamp is read directly from the function body. [ACT-019.2]
+  sources-conflict: Inconsistent guarding across sibling operations: ACT-018 clamps, this does not. [ACT-019.2]
+[ACT-021.3] IS (rule, explicit/intended): No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.
+  if: To Budget not negative and no amount given | category balance <= 0 [ACT-021.3]
+[ACT-022.2] IS (rule, explicit/observed): Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.
+  exception-of: ACT-022.1 [ACT-022.2]
+  uncertain: Not verified how `db.update('notes', ...)` behaves when no notes row exists yet for the month (whether it upserts). No test or doc for the note text was found. [ACT-022.2]
+GLOSSARY
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-018.1] [ACT-019.1] [ACT-019.2]
+actual:cat_balance = quantity: category balance (cell leftover) (also: leftover, balance, money left over in a category) [ACT-019.1] [ACT-019.2] [ACT-021.3]
+actual:cover_overbudgeted = action: cover an over-budgeted month (coverOverbudgeted) (also: coverOverbudgeted) [ACT-021.3]
+actual:movement_note = concept: budget month movement note ('Reassigned ...') (also: notes, Reassigned) [ACT-022.2]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-018.1] [ACT-019.1] [ACT-021.3]
+actual:transfer_available = action: move money from To Budget into a category (transferAvailable) (also: transferAvailable) [ACT-018.1] [ACT-022.2]
+actual:transfer_category = action: move money between two categories (transferCategory) (also: transferCategory, category transfer) [ACT-019.1] [ACT-019.2]

@@ -1,0 +1,13 @@
+# temporal
+## abort reason WorkflowTaskFailed [TMP-016.1] [TMP-016.2]
+- [TMP-016.1] (rule; is; explicit/intended) When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted.
+  - trigger: Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted [TMP-016.1]
+  - fact: abort reason WorkflowTaskFailed . error[not-yet-sent] = Unavailable-retryable [TMP-016.1]
+  - fact: abort reason WorkflowTaskFailed . error[sent] = WorkflowNotReady-non-retryable [TMP-016.1]
+  - contrasts: TMP-017.1 - same 'workflow task failed' event, different Update outcome depending on which API reported it [TMP-016.1]
+  - depends-on: TMP-013.2 [TMP-016.1]
+  - source conflict (whole observation TMP-016): See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. [TMP-016.1]
+  - evidence: 4 entries (code, comment, test) at 63bf531f6fd5 [TMP-016.1]
+- [TMP-016.2] (rule; is; explicit/intended) The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.
+  - source conflict (whole observation TMP-016): See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. [TMP-016.2]
+  - evidence: 4 entries (code, comment, test) at 63bf531f6fd5 [TMP-016.2]

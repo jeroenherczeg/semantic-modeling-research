@@ -1,0 +1,36 @@
+STATEMENTS
+[TMP-023.1] AT-MOST (limit, explicit/intended): In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables).
+  if: number of Updates currently in the Registry >= history.maxInFlightUpdates [TMP-023.1]
+  facts: history.maxInFlightUpdates . default = 10 ; history.maxInFlightUpdates . comparison = >= ; history.maxInFlightUpdates . error = ResourceExhausted ; history.maxInFlightUpdates . zero_means = disabled [TMP-023.1]
+  depended-on-by: TMP-030.1 [TMP-023.1]
+  has-exception: TMP-022.2, TMP-023.3, TMP-037.2 [TMP-023.1]
+  uncertain: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.1]
+[TMP-024.1] AT-MOST (limit, explicit/intended): In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 20*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.
+  if: (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads [TMP-024.1]
+  facts: history.maxInFlightUpdatePayloads . default = 20971520 bytes ; history.maxInFlightUpdatePayloads . comparison = >= ; history.maxInFlightUpdatePayloads . error = ResourceExhausted [TMP-024.1]
+  uncertain: Registry size is 'approximate' (IDs + request + serialization context + resolved future values), so the limit is not strictly on request payload bytes as the config description suggests. [TMP-024.1]
+[TMP-025.1] AT-MOST (limit, explicit/intended): Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables).
+  if: (in-registry Updates + completed count) >= history.maxTotalUpdates [TMP-025.1]
+  facts: history.maxTotalUpdates . default = 2000 ; history.maxTotalUpdates . comparison = >= ; history.maxTotalUpdates . error = FailedPrecondition [TMP-025.1]
+  depended-on-by: TMP-026.1, TMP-030.1 [TMP-025.1]
+  uncertain: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.1]
+[TMP-026.1] IS (formula, explicit/intended): Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES.
+  if: (in-flight + completed Updates) >= ceil(maxTotalUpdates * threshold) [TMP-026.1]
+  facts: history.maxTotalUpdates.suggestContinueAsNewThreshold . default = 0.9 [TMP-026.1]
+  depends-on: TMP-025.1 [TMP-026.1]
+[TMP-031.1] IS (rule, explicit/intended): Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.
+  facts: frontend request preparation and feature flags . default_wait_stage = COMPLETED ; frontend request preparation and feature flags . stage_admitted = refused ; frontend request preparation and feature flags . enableUpdateWorkflowExecution_default = true ; frontend request preparation and feature flags . enableAsyncAccepted_default = true [TMP-031.1]
+  contrasts: TMP-032.2 [TMP-031.1]
+  uncertain: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. [TMP-031.1]
+GLOSSARY
+temporal:can_threshold = setting: history.maxTotalUpdates.suggestContinueAsNewThreshold (also: SuggestContinueAsNew, TOO_MANY_UPDATES) [TMP-026.1]
+temporal:frontend_validation = concept: frontend request preparation and feature flags (also: enableUpdateWorkflowExecution, enableUpdateWorkflowExecutionAsyncAccepted, UpdateId length) [TMP-031.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-026.1]
+temporal:max_in_flight = setting: history.maxInFlightUpdates (also: in-flight update limit, concurrent updates) [TMP-023.1]
+temporal:max_in_flight_payloads = setting: history.maxInFlightUpdatePayloads (also: payload size limit) [TMP-024.1]
+temporal:max_total = setting: history.maxTotalUpdates (also: total updates limit) [TMP-025.1] [TMP-026.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-023.1] [TMP-024.1] [TMP-025.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-023.1] [TMP-024.1] [TMP-025.1] [TMP-031.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-031.1]
+temporal:wait_stage = concept: wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) (also: wait policy, lifecycle stage, WaitLifecycleStage) [TMP-031.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-026.1]

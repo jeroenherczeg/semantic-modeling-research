@@ -1,0 +1,10 @@
+@explicit @unclear @must-not [ACT-009.1]
+Scenario: public API holdBudgetForNextMonth (rule) [ACT-009.1]
+  Given amount <= 0 [ACT-009.1]
+  When public API holdBudgetForNextMonth [ACT-009.1]
+  Then Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). [ACT-009.1]
+  And fact public API holdBudgetForNextMonth . amount > 0 [ACT-009.1]
+  # caution: explicit/unclear - do not treat as an agreed requirement [ACT-009.1]
+  # uncertainty (whole observation ACT-009): Whether the boolean actually reaches an API caller was not traced through the connection layer. [ACT-009.1]
+
+# Sources disagree, no scenario until resolved [ACT-009.2]: The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held.

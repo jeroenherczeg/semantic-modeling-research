@@ -1,0 +1,31 @@
+STATEMENTS
+[TMP-005.1] AT-MOST (rule, explicit/intended): Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.
+  if: second UpdateWorkflowExecution with the same Update ID while the first is in flight [TMP-005.1]
+  facts: Update ID . dedup[in-flight] = yes ; Update ID . dedup_scope = workflow-run [TMP-005.1]
+  contradicts: TMP-020.1 [TMP-005.1]
+  contrasts: TMP-004.1 [TMP-005.1]
+  depended-on-by: TMP-028.3 [TMP-005.1]
+  uncertain: The second request's payload is ignored without comparison to the first (Admit returns nil for any non-Created state); whether differing payloads under the same ID should be an error is not stated. [TMP-005.1]
+[TMP-021.1] MUST (obligation, explicit/intended): An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task.
+[TMP-025.2] IS (rule, explicit/intended): Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.
+  uncertain: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.2]
+[TMP-027.1] IS (rule, explicit/intended): Updates are delivered to the worker in the order they were admitted (stable sort by admission time), because Go map iteration is non-deterministic.
+  depended-on-by: TMP-040.1 [TMP-027.1]
+  uncertain: Ordering relative to signals/other events is explicitly NOT preserved (messages always after events); doc marks this as a TODO limitation. [TMP-027.1]
+[TMP-040.1] UNKNOWN (open, unknown/unclear): UNKNOWN: the delivery order of Updates that share the same admission timestamp. Updates recreated from mutable state (after reset/reapply) or resurrected all receive admittedTime = time.Now() at Registry construction / resurrection rather than their original admission time, and the stable sort runs over a slice built from Go map iteration, so the relative order of such Updates (and of reapplied vs. newly admitted Updates) could not be established as deterministic.
+  depends-on: TMP-027.1 [TMP-040.1]
+  uncertain: Admitted-from-store Updates have request == nil and so produce no outgoing message (they reach the worker as UpdateAdmitted events), which may make their sort position irrelevant; I did not verify the order in which UpdateAdmitted events are written on reset. Timestamp resolution collisions for ordinary Updates appear unlikely but are not excluded by any source. [TMP-040.1]
+GLOSSARY
+temporal:delivery_order = concept: Update delivery order (also: ordering, admission time, sequencing event id) [TMP-027.1] [TMP-040.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-005.1]
+temporal:max_total = setting: history.maxTotalUpdates (also: total updates limit) [TMP-025.2]
+temporal:mutable_state = concept: mutable state (UpdateInfo) (also: mutable state, reconstruction, failover version) [TMP-040.1]
+temporal:rejection = concept: Update rejection by the worker (also: rejected Update, Rejection message) [TMP-025.2]
+temporal:reset = concept: Workflow Reset / reapply (also: reset, reapplied, history branch reconciliation) [TMP-040.1]
+temporal:resurrection = concept: Update resurrection (also: resurrect, echoes the original request) [TMP-040.1]
+temporal:st_sent = state: Update state Sent (also: Sent, delivered to worker) [TMP-021.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-021.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-005.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-005.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-005.1] [TMP-021.1]
+temporal:worker = actor: worker (also: SDK worker) [TMP-021.1] [TMP-027.1]

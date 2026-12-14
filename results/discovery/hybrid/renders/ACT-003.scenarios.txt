@@ -1,0 +1,13 @@
+@explicit @intended @is [ACT-003.1]
+Scenario: Rollover overspending (rule) [ACT-003.1]
+  Given 'Rollover overspending' enabled for an expense category [ACT-003.1]
+  And negative balance [ACT-003.1]
+  Then When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. [ACT-003.1]
+  # contradicts: ACT-015.2 - docs: 'for all future months'; code: only months existing when the action runs [ACT-003.1]
+  # uncertainty (whole observation ACT-003): That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [ACT-003.1]
+
+@inferred @intended @is [ACT-003.2]
+Scenario: per-month per-category carryover flag (rule) [ACT-003.2]
+  Then The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate. [ACT-003.2]
+  # caution: inferred/intended - do not treat as an agreed requirement [ACT-003.2]
+  # uncertainty (whole observation ACT-003): That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [ACT-003.2]

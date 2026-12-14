@@ -1,0 +1,30 @@
+STATEMENTS
+[ACT-001.2] IS (rule, explicit/intended): Money left over in a category therefore rolls into the same category next month.
+  if: money left over in a category [ACT-001.2]
+  refines: ACT-001.1 [ACT-001.2]
+[ACT-004.1] IS (formula, explicit/observed): To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month.
+  contradicts: ACT-014.2 [ACT-004.1]
+  depends-on: ACT-002.1, ACT-006.1 [ACT-004.1]
+[ACT-007.1] IS (formula, explicit/intended): The automatic hold for a month is the sum of that month's received amounts of every income category whose flag for that same month is set.
+[ACT-024.1] IS (rule, explicit/intended): 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched.
+  when: 'Copy until year end' [ACT-024.1]
+  depends-on: ACT-016.1 [ACT-024.1]
+  uncertain: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared. [ACT-024.1]
+[ACT-025.1] IS (formula, explicit/intended): 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month.
+  when: 'Set to N-month average' [ACT-025.1]
+  refined-by: ACT-025.2 [ACT-025.1]
+  uncertain: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.1]
+GLOSSARY
+actual:auto_hold = term: automatic hold (auto hold) (also: auto hold, automatic hold for next month) [ACT-007.1]
+actual:available_funds = quantity: available funds (also: income available, incomeAvailable) [ACT-004.1]
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-004.1] [ACT-024.1] [ACT-025.1]
+actual:carryover_flag = field: per-month per-category carryover flag (also: carryover, rollover flag, zero_budgets.carryover) [ACT-007.1]
+actual:cat_balance = quantity: category balance (cell leftover) (also: leftover, balance, money left over in a category) [ACT-001.2]
+actual:copy_until_year_end = action: copy until year end (also: copyGroupUntilYearEnd) [ACT-024.1]
+actual:income_category = concept: income category (also: income categories) [ACT-007.1]
+actual:last_month_overspent = quantity: last month's overspending (cell last-month-overspent) (also: overspent, overspending deducted from To Budget) [ACT-004.1]
+actual:month_range = concept: budget month range / horizon (also: horizon, existing months, latest created month, visible months) [ACT-024.1]
+actual:selected_hold = quantity: selected hold (cell buffered-selected) (also: buffered-selected, hold that reduces To Budget) [ACT-004.1]
+actual:set_average = action: set to N-month average (also: average, set averages) [ACT-025.1]
+actual:spent = quantity: category monthly activity (cell sum-amount) (also: spent, activity, sum-amount, received) [ACT-007.1] [ACT-025.1]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-004.1]

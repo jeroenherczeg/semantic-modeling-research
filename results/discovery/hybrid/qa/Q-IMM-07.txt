@@ -1,0 +1,29 @@
+STATEMENTS
+[IMM-015.2] IS (definition, explicit/intended): Default configuration is trash enabled with 30 days.
+  facts: trash.days . default = 30 days ; trash.enabled . default = on [IMM-015.2]
+[IMM-016.1] IS (rule, explicit/intended): When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.
+  if: trash.enabled = false [IMM-016.1]
+  facts: trash.days . effective[trash-disabled] = 0 days [IMM-016.1]
+  depended-on-by: IMM-020.3, IMM-036.1 [IMM-016.1]
+  exception-of: IMM-015.1 [IMM-016.1]
+  uncertain: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. [IMM-016.1]
+[IMM-017.3] IS (rule, inferred/observed): Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.
+  jointly-imply: IMM-015.1, IMM-017.1 [IMM-017.3]
+  refines: IMM-015.1 [IMM-017.3]
+  uncertain: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [IMM-017.3]
+[IMM-018.2] IS (rule, inferred/observed): Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.
+  jointly-imply: IMM-018.1 [IMM-018.2]
+  uncertain: Retroactivity is a consequence of the implementation; no doc or test addresses a config change while assets are in the trash. The system-settings doc phrase 'until the deletion date' could be read as a per-asset fixed date, which the code does not have. [IMM-018.2]
+[IMM-019.3] IS (conflict, explicit/intended): The library documentation states the offline case with a fixed '30 days'.
+  facts: trash.days . offline_expiry[docs] = 30 days [IMM-019.3]
+  contradicts: IMM-015.1 [IMM-019.3]
+  uncertain: That offline assets are expired by this path is inferred from the query plus IMM-008/IMM-032; the only e2e test for it is skipped (IMM-034). [IMM-019.3]
+  sources-conflict: docs/features/libraries.md hard-codes 'After 30 days' while the code uses the admin-configurable trash.days (and 0 when trash is disabled). [IMM-019.3]
+GLOSSARY
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-016.1]
+immich:job_delete_check = job: AssetDeleteCheck retention sweep (also: AssetDeleteCheck, retention sweep, deletion check, expiry) [IMM-016.1] [IMM-017.3]
+immich:nightly_db_cleanup = setting: nightlyTasks.databaseCleanup (also: databaseCleanup) [IMM-017.3]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-019.3]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-018.2]
+immich:trash_days = setting: trash.days (also: retention period, retention window, 30 days) [IMM-015.2] [IMM-016.1] [IMM-017.3] [IMM-018.2] [IMM-019.3]
+immich:trash_enabled = setting: trash.enabled (also: trash disabled, trash feature flag) [IMM-015.2] [IMM-016.1] [IMM-018.2]

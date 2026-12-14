@@ -1,0 +1,14 @@
+# temporal
+## Update state Sent [TMP-021.1]
+- [TMP-021.1] (obligation; must; explicit/intended) An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task.
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-021.1]
+## unprocessed Update rejected on the worker's behalf [TMP-021.2] [TMP-021.3] [TMP-021.4]
+- [TMP-021.2] (rule; is; explicit/intended) If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever.
+  - condition: worker completes the task without processing the Update [TMP-021.2]
+  - has-exception: TMP-021.3 [TMP-021.2]
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-021.2]
+- [TMP-021.3] (rule; is; explicit/intended) Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead).
+  - exception-of: TMP-021.2 [TMP-021.3]
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-021.3]
+- [TMP-021.4] (rule; only-if; explicit/intended) Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-021.4]

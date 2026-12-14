@@ -142,3 +142,15 @@ A change that only edits the text and leaves facts untouched is legal but defeat
 - **Entity drift.** Two encoders name the same thing differently (`otp_limit` vs `otp_attempt_limit`), and the graph silently splits. Check aliases before creating; when unsure, add an alias to an existing entity instead.
 - **Fact keys.** The attribute vocabulary is open. Only a repeated key is ever compared, so an invented near-synonym key (`max_tries` next to `max_attempts`) hides a contradiction without any error.
 - **Over-linking.** `depends-on` is the catch-all (79 of 169 links in the discovery data). If you cannot write the note, do not add the link.
+
+## Clarifications added after a second encoder tried this guide
+
+(The agreement figures in DESIGN.md were measured before these were added.)
+
+- Step 3: a difference in **kind** between two sentences is also a reason to split.
+- Step 4: the order of the list is only a tie-breaker. First ask which description fits; use the order when two fit equally.
+- Step 7: one trigger only. If a sentence has two triggers, write the more specific one and leave the other to the text. Alternatives among conditions are written as one condition with `=>` (`already accepted => stage ACCEPTED, no error`).
+- Step 8: `cfg` is for settings and mode switches only. If nothing fits `def`, `lim`, `cfg` or `wr`, use `def` on the entity the sentence is most about.
+- Step 9: list the fact keys already in use before writing any:
+  `.venv/bin/python -c "import json;[print(f['subject'],f['attr'],f['qualifier'],f['op'],f['value'],f['unit'],s['id']) for s in json.load(open('models/hybrid/data/discovery.json'))['statements'] for f in s['facts']]"`
+- Step 10: a link always points from the statement that needs the other one to be understood, to the one it needs (`A depends-on B`: read B to understand A). If the source names a statement that depends on *this* one, put the link on that other statement.

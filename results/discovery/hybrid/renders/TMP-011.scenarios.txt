@@ -1,0 +1,14 @@
+@explicit @intended @is [TMP-011.1]
+Property: wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) (definition; not an action/outcome scenario) [TMP-011.1]
+  Holds Waiting has two different timeouts with different results. [TMP-011.1]
+
+@explicit @intended @is [TMP-011.2]
+Scenario: caller context deadline (rule) [TMP-011.2]
+  Given caller's context deadline expires or is cancelled before the requested stage [TMP-011.2]
+  Then If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. [TMP-011.2]
+
+@explicit @intended @is [TMP-011.3]
+Scenario: UpdateWorkflowExecution API (rule) [TMP-011.3]
+  Given server-side soft timeout expires first [TMP-011.3]
+  Then If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted). [TMP-011.3]
+  And fact history.longPollExpirationInterval (server soft timeout) . default = 20 seconds [TMP-011.3]

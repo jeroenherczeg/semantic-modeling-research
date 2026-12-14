@@ -1,0 +1,11 @@
+# immich
+## DELETE /assets [IMM-002.1]
+- [IMM-002.1] (transition; eventually; explicit/intended) DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.
+  - trigger: DELETE /assets [IMM-002.1]
+  - condition: force: true [IMM-002.1]
+  - fact: DELETE /assets . result[force-true] = deleted [IMM-002.1]
+  - depended-on-by: IMM-007.2 [IMM-002.1]
+  - depends-on: IMM-013.1 [IMM-002.1]
+  - depends-on: IMM-021.1 [IMM-002.1]
+  - uncertainty (whole observation IMM-002): The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [IMM-002.1]
+  - evidence: 5 entries (code, test) at b7f4c807a1bd [IMM-002.1]

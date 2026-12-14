@@ -1,0 +1,17 @@
+# actual
+## integer money (minor currency units) [ACT-026.1] [ACT-026.2] [ACT-026.3] [ACT-026.4]
+- [ACT-026.1] (invariant; must; explicit/observed) All budget arithmetic is done on integers (minor currency units).
+  - depended-on-by: ACT-025.3 [ACT-026.1]
+  - uncertainty (whole observation ACT-026): The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [ACT-026.1]
+  - evidence: 4 entries (code) at 20b629eb05a7 [ACT-026.1]
+- [ACT-026.2] (invariant; must; explicit/observed) Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1).
+  - fact: integer money (minor currency units) . max_abs = 2^51-1 [ACT-026.2]
+  - uncertainty (whole observation ACT-026): The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [ACT-026.2]
+  - evidence: 4 entries (code) at 20b629eb05a7 [ACT-026.2]
+- [ACT-026.3] (rule; is; explicit/observed) When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws.
+  - trigger: set a budget amount [ACT-026.3]
+  - uncertainty (whole observation ACT-026): The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [ACT-026.3]
+  - evidence: 4 entries (code) at 20b629eb05a7 [ACT-026.3]
+- [ACT-026.4] (rule; is; explicit/observed) Cell inputs that are not numbers are read as 0, and numeric strings are parsed.
+  - uncertainty (whole observation ACT-026): The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [ACT-026.4]
+  - evidence: 4 entries (code) at 20b629eb05a7 [ACT-026.4]

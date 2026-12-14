@@ -1,0 +1,20 @@
+# immich
+## DELETE /assets [IMM-020.1]
+- [IMM-020.1] (rule; must-not; inferred/unclear) Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag.
+  - fact: DELETE /assets . server_reads_trash_enabled = no [IMM-020.1]
+  - contrasts: IMM-020.3 - setting enforced differently per code path [IMM-020.1]
+  - uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.1]
+  - source conflict (whole observation IMM-020): The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [IMM-020.1]
+  - evidence: 5 entries (code, doc) at b7f4c807a1bd [IMM-020.1]
+## force flag on DELETE /assets [IMM-020.2]
+- [IMM-020.2] (rule; is; explicit/unclear) The web client derives force from the server feature flag (force = requested || !features.trash).
+  - uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.2]
+  - source conflict (whole observation IMM-020): The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [IMM-020.2]
+  - evidence: 5 entries (code, doc) at b7f4c807a1bd [IMM-020.2]
+## duplicate-resolution / integrity-report deletion paths [IMM-020.3]
+- [IMM-020.3] (rule; is; inferred/unclear) By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.
+  - contrasts: IMM-020.1 - setting enforced differently per code path [IMM-020.3]
+  - depends-on: IMM-016.1 [IMM-020.3]
+  - uncertainty (whole observation IMM-020): I checked the web client only at the cited sites; mobile behaviour was not examined. [IMM-020.3]
+  - source conflict (whole observation IMM-020): The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [IMM-020.3]
+  - evidence: 5 entries (code, doc) at b7f4c807a1bd [IMM-020.3]

@@ -1,0 +1,33 @@
+STATEMENTS
+[IMM-014.1] MUST-NOT (rule, explicit/unclear): Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.
+  when: POST /trash/empty [IMM-014.1]
+  if: offline external-library asset [IMM-014.1]
+  contradicts: IMM-034.1 [IMM-014.1]
+  jointly-imply: IMM-008.2, IMM-012.1 [IMM-014.1]
+  uncertain: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [IMM-014.1]
+  sources-conflict: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [IMM-014.1]
+[IMM-025.1] ONLY-IF (sideeffect, explicit/intended): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.
+  if: no other asset still references the motion asset [IMM-025.1]
+[IMM-028.1] MUST-NOT (permission, explicit/intended): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested.
+  facts: partner (user the library is shared with) . can_view_trashed = no [IMM-028.1]
+  contradicts: IMM-028.2 [IMM-028.1]
+  sources-conflict: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [IMM-028.1]
+[IMM-033.1] MUST-NOT (rule, explicit/intended): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.
+  exception-of: IMM-032.1 [IMM-033.1]
+  uncertain: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [IMM-033.1]
+[IMM-035.1] UNKNOWN (open, unknown/unclear): OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.
+  depended-on-by: IMM-023.2 [IMM-035.1]
+  uncertain: Not established; library import path was outside the extraction boundary and no test covers the scenario. [IMM-035.1]
+GLOSSARY
+immich:e2e_test = concept: end-to-end test evidence (also: skipped test, test title) [IMM-014.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-025.1]
+immich:job_file_delete = job: FileDelete job (also: FileDelete, unlink, original file on disk, sidecar) [IMM-035.1]
+immich:library_scan = job: external-library scan (also: library scan, file comes back) [IMM-033.1] [IMM-035.1]
+immich:live_photo = concept: live photo motion-video asset (also: motion video, livePhotoVideoId) [IMM-025.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-014.1] [IMM-033.1]
+immich:partner = actor: partner (user the library is shared with) (also: partner sharing) [IMM-028.1]
+immich:readonly_library = concept: read-only external library file re-appearing (also: re-appear in the main timeline) [IMM-035.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-033.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-028.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-014.1]
+immich:trashed_term = term: 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) (also: isTrashed, in the trash) [IMM-014.1] [IMM-028.1]

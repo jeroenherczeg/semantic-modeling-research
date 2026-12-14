@@ -1,0 +1,29 @@
+STATEMENTS
+[IMM-008.2] MAY (rule, inferred/observed): The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.
+  depends-on: IMM-032.1 [IMM-008.2]
+  premise-of: IMM-011.1, IMM-014.1 [IMM-008.2]
+  same-term: IMM-009.1, IMM-015.1 [IMM-008.2]
+[IMM-026.1] IS (sideeffect, explicit/intended): Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.
+  if: fewer than 2 would remain => dissolved | deleted was primary and at least 2 remain => first remaining promoted | non-primary deleted and primary plus one remain => untouched [IMM-026.1]
+  facts: asset stack . min_assets >= 2 [IMM-026.1]
+  refined-by: IMM-027.1 [IMM-026.1]
+[IMM-027.1] IS (rule, inferred/observed): When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not.
+  refines: IMM-026.1 [IMM-027.1]
+  uncertain: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found. [IMM-027.1]
+  sources-conflict: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary. [IMM-027.1]
+[IMM-027.2] IS (rule, inferred/observed): So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.
+  uncertain: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found. [IMM-027.2]
+  sources-conflict: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary. [IMM-027.2]
+[IMM-029.1] IS (rule, inferred/intended): Trashing also removes an asset from what shared-link and shared-album access grant: the album-based and shared-link-based asset access checks require asset.deletedAt to be null, and album statistics (assetCount, per-contributor counts) do not count trashed assets.
+  uncertain: The count behaviour is tested; the access exclusion is code-only. I infer (did not verify with a test) that restoring makes the asset reappear in its albums because membership rows are untouched by the trash transition. [IMM-029.1]
+GLOSSARY
+immich:albums = concept: albums and shared links (also: album statistics, assetCount, membership) [IMM-029.1]
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-008.2] [IMM-029.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-026.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-008.2]
+immich:shared_access = actor: album members / shared-link holders (also: album editor, shared link, shared album) [IMM-029.1]
+immich:st_active = state: asset status active (also: active) [IMM-008.2]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-027.1] [IMM-027.2]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-027.1] [IMM-029.1]
+immich:stack = concept: asset stack (also: stack, primary asset) [IMM-026.1] [IMM-027.1] [IMM-027.2]
+immich:trashed_term = term: 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) (also: isTrashed, in the trash) [IMM-008.2]

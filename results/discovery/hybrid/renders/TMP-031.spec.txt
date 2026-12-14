@@ -1,0 +1,10 @@
+# temporal
+## frontend request preparation and feature flags [TMP-031.1]
+- [TMP-031.1] (rule; is; explicit/intended) Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.
+  - fact: frontend request preparation and feature flags . default_wait_stage = COMPLETED [TMP-031.1]
+  - fact: frontend request preparation and feature flags . stage_admitted = refused [TMP-031.1]
+  - fact: frontend request preparation and feature flags . enableUpdateWorkflowExecution_default = true [TMP-031.1]
+  - fact: frontend request preparation and feature flags . enableAsyncAccepted_default = true [TMP-031.1]
+  - contrasts: TMP-032.2 - Update defaults the stage to COMPLETED, Poll does not [TMP-031.1]
+  - uncertainty (whole observation TMP-031): A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. [TMP-031.1]
+  - evidence: 8 entries (code, config, doc) at 63bf531f6fd5 [TMP-031.1]

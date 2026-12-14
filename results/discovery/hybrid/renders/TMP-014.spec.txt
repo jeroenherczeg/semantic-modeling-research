@@ -1,0 +1,13 @@
+# temporal
+## abort reason WorkflowCompleted (workflow closes) [TMP-014.1] [TMP-014.2]
+- [TMP-014.1] (rule; is; explicit/intended) When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only.
+  - trigger: Workflow closes without creating a new run [TMP-014.1]
+  - fact: abort reason WorkflowCompleted (workflow closes) . error[pre-accepted] = NotFound-non-retryable [TMP-014.1]
+  - fact: abort reason WorkflowCompleted (workflow closes) . result[accepted] = failure-outcome [TMP-014.1]
+  - depended-on-by: TMP-019.1 [TMP-014.1]
+  - depended-on-by: TMP-038.2 [TMP-014.1]
+  - refined-by: TMP-015.1 - same failure outcome for accepted Updates [TMP-014.1]
+  - evidence: 8 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-014.1]
+- [TMP-014.2] (rule; is; explicit/intended) The same failure is returned on later repeated requests.
+  - depends-on: TMP-034.1 - reconstruction re-aborts accepted Updates of closed workflows [TMP-014.2]
+  - evidence: 8 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-014.2]
