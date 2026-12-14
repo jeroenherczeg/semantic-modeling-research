@@ -1,0 +1,9 @@
+## FA-008 (fastapi)
+- [FA-008.scope] TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified (explicit/intended)
+
+## FA-009 (fastapi)
+- [FA-009.fn] function scope: exit code before the response is sent: ORDER dep.setup < path_operation < dep.cleanup < response.send < background_tasks WHERE dep.computed_scope == 'function' (scope HTTP) — note: after the path operation function returns; response.send includes streaming the body (explicit/intended)
+- [FA-009.req] request scope (default): exit code after the response is sent: ORDER dep.setup < path_operation < response.send < background_tasks < dep.cleanup WHERE dep.computed_scope == 'request' (scope HTTP) — note: mechanism: two nested AsyncExitStacks; the response is sent after the inner (function) stack closes and before the outer (request) stack closes (explicit/intended)
+- [FA-009.e1] EXAMPLE of FA-009.fn: given dep.scope = "function", response.kind = "StreamingResponse"; expect order[0] = "cleanup", order[1] = "stream", order[2] = "background" (explicit/intended)
+- [FA-009.e2] EXAMPLE of FA-009.req: given dep.scope = "request", response.kind = "StreamingResponse"; expect order[0] = "stream", order[1] = "background", order[2] = "cleanup" (explicit/intended)
+- [FA-009.e3] EXAMPLE of FA-009.fn: given dep.scope = "function"; expect data.is_open = false — note: the resource is already closed when the response body is produced (test_function_scope) (explicit/intended)

@@ -1,0 +1,29 @@
+Scenario: open seated booking on the queried event type: buffers only  [CAL-015.1]
+  Given booking.has_seat_refs  [CAL-015.1]
+  Given booking.event_type_id == req.event_type_id  [CAL-015.1]
+  Given seated.booking_count < event_type.seats_per_slot  [CAL-015.1]
+  When call:getBusyTimes  [CAL-015.1]
+  Then NOT create busy_time:booking_interval  [CAL-015.1]
+  And create busy_time:buffer_intervals  [CAL-015.1]
+
+Scenario: same booking blocks normally for other event types  [CAL-015.2]
+  Given booking.has_seat_refs  [CAL-015.2]
+  Given booking.event_type_id != req.event_type_id  [CAL-015.2]
+  When call:getBusyTimes  [CAL-015.2]
+  Then create busy_time:booking_interval  [CAL-015.2]
+
+Scenario: calendar copy of an open seated booking is subtracted  [CAL-015.3]
+  When call:getBusyTimes  [CAL-015.3]
+  Then delete busy_time:calendar_interval where overlaps(calendar_busy, seated.open_range)  [CAL-015.3]
+
+Scenario: slot starting at an existing seated booking's start is no conflict  [CAL-015.4]
+  Given slot.start == seated_booking.start  [CAL-015.4]
+  When call:checkForConflicts  [CAL-015.4]
+  Then respond body false  [CAL-015.4]
+
+Scenario: derived value seated.booking_count  [CAL-015.cnt]
+  Then seated.booking_count = count_where(bookings, booking.has_seat_refs and booking.event_type_id == req.event_type_id and booking.start == seated_booking.start and booking.end == seated_booking.end)  [CAL-015.cnt]
+
+# [CAL-015.seats] no scenario form for term: TERM event_type.seats_per_slot: config int, default 1 — seatsPerTimeSlot; unset counts as 1
+
+# [CAL-015.unc] no scenario form for caveat: UNCERTAIN: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here. (about CAL-015.seats, CAL-015.cnt, CAL-015.1, CAL-015.2, CAL-015.3, CAL-015.4)

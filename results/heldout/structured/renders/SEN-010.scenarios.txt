@@ -1,0 +1,35 @@
+# [SEN-002.status] no scenario form for term: TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived)
+
+# [SEN-002.sub] no scenario form for term: TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED)
+
+Scenario: EMERGENT: ignoreCount=0 -> UNTIL_CONDITION_MET with no snooze row  [SEN-010.1]
+  Given req.status == 'ignored'  [SEN-010.1]
+  Given req.ignore_count == 0  [SEN-010.1]
+  When call:issue_update  [SEN-010.1]
+  Then set group.status := 'IGNORED'  [SEN-010.1]
+  And set group.substatus := 'UNTIL_CONDITION_MET'  [SEN-010.1]
+  And NOT create group_snooze  [SEN-010.1]
+
+Scenario: such an issue behaves like archived-forever  [SEN-010.2]
+  Given group.substatus == 'UNTIL_CONDITION_MET'  [SEN-010.2]
+  Given not snooze.exists  [SEN-010.2]
+  When job:post_process  [SEN-010.2]
+  Then NOT set group.status := 'UNRESOLVED'  [SEN-010.2]
+
+# [SEN-010.cnt] no scenario form for term: TERM req.ignore_count: input int, min 0 — statusDetails.ignoreCount (validator min 0)
+
+# [SEN-010.conf] no scenario form for caveat: SOURCE CONFLICT: SEN-004 vs SEN-007 treat zero differently. (about SEN-010.cnt, SEN-010.present, SEN-010.snooze, SEN-010.1, SEN-010.2, SEN-010.e1) | SEN-004 (substatus inference) says: zero counts as a present condition (is not None) [zero = present] | SEN-007 (snooze builder) says: zero is treated as absent (falsy) [zero = absent]
+
+Scenario: example of SEN-010.present, SEN-010.snooze  [SEN-010.e1]
+  Given req.ignore_count = 0  [SEN-010.e1]
+  When the value is computed  [SEN-010.e1]
+  Then archive.condition_present = true  [SEN-010.e1]
+  And snooze.count = null  [SEN-010.e1]
+
+Scenario: derived value archive.condition_present  [SEN-010.present]
+  Then archive.condition_present = req.ignore_count != null  [SEN-010.present]
+
+Scenario: derived value snooze.count  [SEN-010.snooze]
+  Then snooze.count = if(req.ignore_count == 0 or req.ignore_count == null, null, req.ignore_count)  [SEN-010.snooze]
+
+# [SEN-010.unc] no scenario form for caveat: UNCERTAIN: Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. Whether this is intended ('0 means no limit') or an accident is unknown. (about SEN-010.cnt, SEN-010.present, SEN-010.snooze, SEN-010.1, SEN-010.2, SEN-010.e1)

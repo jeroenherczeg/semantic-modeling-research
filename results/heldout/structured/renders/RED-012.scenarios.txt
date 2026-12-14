@@ -1,0 +1,50 @@
+# [RED-009.cmd] no scenario form for term: TERM cmd.name: input string — name of the executed command
+
+Scenario: SET/SETEX/PSETEX/GETEX reject expire <= 0  [RED-012.1]
+  Given cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])  [RED-012.1]
+  Given req.expire_value <= 0  [RED-012.1]
+  When call:command by client  [RED-012.1]
+  Then respond ERR "ERR invalid expire time in '<cmd>' command"  [RED-012.1]
+  And NOT set key.expire_at := req.expire_at  [RED-012.1]
+
+Scenario: seconds value above LLONG_MAX/1000 rejected  [RED-012.2]
+  Given cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])  [RED-012.2]
+  Given req.expire_unit == 's'  [RED-012.2]
+  Given req.expire_value > const.llong_max / 1000  [RED-012.2]
+  When call:command by client  [RED-012.2]
+  Then respond ERR "ERR invalid expire time in '<cmd>' command"  [RED-012.2]
+
+Scenario: relative value overflowing when added to now rejected  [RED-012.3]
+  Given cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])  [RED-012.3]
+  Given req.expire_relative  [RED-012.3]
+  Given overflows(clock.command_snapshot + req.expire_value)  [RED-012.3]
+  When call:command by client  [RED-012.3]
+  Then respond ERR "ERR invalid expire time in '<cmd>' command"  [RED-012.3]
+
+Scenario: EXPIRE family accepts zero and negative values  [RED-012.4]
+  Given cmd.name in ['EXPIRE', 'PEXPIRE', 'EXPIREAT', 'PEXPIREAT']  [RED-012.4]
+  Given req.ttl <= 0  [RED-012.4]
+  When call:command by client  [RED-012.4]
+  Then NOT respond any  [RED-012.4]
+
+Scenario: example of RED-012.1  [RED-012.e1]
+  Given cmd.name = "SET"  [RED-012.e1]
+  Given req.expire_option = "EX"  [RED-012.e1]
+  Given req.expire_value = -9223372036854775808  [RED-012.e1]
+  When call:command  [RED-012.e1]
+  Then resp.message = "ERR invalid expire time in 'set' command"  [RED-012.e1]
+
+Scenario: example of RED-012.1  [RED-012.e2]
+  Given cmd.name = "GETEX"  [RED-012.e2]
+  Given req.expire_value = -9223372036854775808  [RED-012.e2]
+  When call:command  [RED-012.e2]
+  Then resp.message = "ERR invalid expire time in 'getex' command"  [RED-012.e2]
+
+Scenario: example of RED-012.1  [RED-012.e3]
+  Given cmd.name = "SETEX"  [RED-012.e3]
+  When call:command  [RED-012.e3]
+  Then resp.message = "*invalid expire*"  [RED-012.e3]
+
+# [RED-012.max] no scenario form for term: TERM const.llong_max: constant int, default 9223372036854775807
+
+# [RED-012.unc] no scenario form for caveat: UNCERTAIN: Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values. (about RED-012.max, RED-012.1, RED-012.2, RED-012.3, RED-012.4, RED-012.e1, RED-012.e2, RED-012.e3)

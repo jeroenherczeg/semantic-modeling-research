@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## redis
+
+### SET/SETEX/PSETEX/GETEX reject expire <= 0; the EXPIRE family treats it as 'delete now' [#RED-012.a]
+
+Asymmetry between command families on non-positive TTLs: SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX reject an expire value <= 0 (and second-unit values > LLONG_MAX/1000, and relative values that overflow when added to the current time) with "ERR invalid expire time in '<cmd>' command", whereas the EXPIRE family accepts zero and negative values and treats them as 'delete now' (RED-009). [#RED-012.a]
+
+- Status: explicit, intended [#RED-012.a]
+- Modality: must-not, only-if [#RED-012.a]
+- Detail: SET/SETEX/PSETEX/GETEX: value <= 0 -> error [#RED-012.a]
+- Detail: EXPIRE family: value <= 0 -> key deleted, reply 1 [#RED-012.a]
+- Uncertainty: Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values. [#RED-012.u]
+- contrasts-with RED-009.a: the EXPIRE family accepts the zero and negative values rejected here and deletes the key [#RED-012.a]
+- Evidence [code] src/t_string.c:244-264 [#RED-012.a]
+- Evidence [test] tests/unit/expire.tcl:59-62 (SETEX - Wrong time parameter) [#RED-012.a]
+- Evidence [test] tests/unit/expire.tcl:251-254 (SET with EX with smallest integer should report an error) [#RED-012.a]
+- Evidence [test] tests/unit/expire.tcl:262-266 (GETEX with smallest integer should report an error) [#RED-012.a]
+- Evidence [comment] src/expire.c:756-757 [#RED-012.a]

@@ -1,0 +1,33 @@
+Scenario: keep only slots fully inside the restriction schedule  [CAL-040.1]
+  Given event_type.restriction_schedule_id != null  [CAL-040.1]
+  Given feature.restriction_schedule == true  [CAL-040.1]
+  When call:getSchedule  [CAL-040.1]
+  Then delete slot where not any_range(restriction.ranges, slot.start >= range.start and slot.end <= range.end)  [CAL-040.1]
+
+Scenario: derived value restriction.time_zone  [CAL-040.2]
+  Given event_type.use_booker_timezone == true  [CAL-040.2]
+  Then restriction.time_zone = booker.time_zone  [CAL-040.2]
+
+Scenario: derived value restriction.time_zone  [CAL-040.3]
+  Given event_type.use_booker_timezone == false  [CAL-040.3]
+  Then restriction.time_zone = restriction_schedule.time_zone  [CAL-040.3]
+
+Scenario: restriction schedule without a time zone is an error  [CAL-040.4]
+  Given event_type.restriction_schedule_id != null  [CAL-040.4]
+  Given feature.restriction_schedule == true  [CAL-040.4]
+  Given event_type.use_booker_timezone == false  [CAL-040.4]
+  Given restriction_schedule.time_zone == null  [CAL-040.4]
+  When call:getSchedule  [CAL-040.4]
+  Then respond unspecified  [CAL-040.4]
+
+Scenario: derived value feature.restriction_schedule  [CAL-040.5]
+  Then feature.restriction_schedule = false  [CAL-040.5]
+
+Scenario: as shipped the restriction branch cannot execute  [CAL-040.6]
+  Given event_type.restriction_schedule_id != null  [CAL-040.6]
+  When call:getSchedule  [CAL-040.6]
+  Then NOT delete slot where not any_range(restriction.ranges, slot.start >= range.start and slot.end <= range.end)  [CAL-040.6]
+
+# [CAL-040.conf] no scenario form for caveat: SOURCE CONFLICT: Test (restriction respected) vs implementation (feature gate hard-wired off). (about CAL-040.1, CAL-040.2, CAL-040.3, CAL-040.4, CAL-040.5, CAL-040.6) | test says: restriction schedule is respected; the feature is enabled by mocking a features repository that the gate does not consult [feature.restriction_schedule = True] | code says: the gate returns false unconditionally [feature.restriction_schedule = False]
+
+# [CAL-040.unc] no scenario form for caveat: UNCERTAIN: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. (about CAL-040.1, CAL-040.2, CAL-040.3, CAL-040.4, CAL-040.5, CAL-040.6)

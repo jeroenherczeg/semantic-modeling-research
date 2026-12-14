@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## sentry
+
+### Regression: a new event on a RESOLVED issue reopens it as UNRESOLVED/REGRESSED (5 s guard) [#SEN-026.a]
+
+Regression: when a new event is ingested into a RESOLVED issue, the issue is reopened as UNRESOLVED/REGRESSED unless (a) a resolution record says the event's release is not newer than the fix (SEN-027) or (b) a commit resolution is still pending release (SEN-028). The reopening is a guarded write: it applies only if the row is still RESOLVED and its active_at is more than 5 seconds older than the event/last-seen time; only the first event to win that write produces the side effects - 'issue_unresolved' signal (automatic), deletion of the resolution record, SET_REGRESSION activity (with event id, release version, and resolved-in version when known), GroupHistory REGRESSED, outbound status sync, and a NEW open period starting at the regression. [#SEN-026.a]
+
+- Status: explicit, intended [#SEN-026.a]
+- Modality: must, only-if, at-most-once, at-least [#SEN-026.a]
+- Detail: actor: system (ingest) [#SEN-026.a]
+- Detail: guard: status==RESOLVED and not active_at >= date-5s [#SEN-026.a]
+- Detail: date: max(event.datetime, group.last_seen) [#SEN-026.a]
+- Detail: side effects once: true [#SEN-026.a]
+- Uncertainty: The 5-second exclusion is described in code as a race allowance; consequence (my inference): an event arriving for an issue resolved within ~5 s of its active_at does not regress it. In-memory group object is set to REGRESSED even when the guarded write lost, so later steps of the same ingestion may see REGRESSED while is_regression is False. [#SEN-026.u]
+- depends-on SEN-022.a: the RESOLVED state and resolution record come from manual resolution [#SEN-026.a]
+- depends-on SEN-023.a: the resolution record consulted and deleted on regression is created there [#SEN-026.a]
+- depends-on SEN-024.a: exception (b) concerns a commit resolution without a release [#SEN-026.a]
+- Evidence [code] src/sentry/event_manager.py:1886-1923 [#SEN-026.a]
+- Evidence [comment] src/sentry/event_manager.py:1909-1911 [#SEN-026.a]
+- Evidence [comment] src/sentry/event_manager.py:1928-1937 [#SEN-026.a]
+- Evidence [code] src/sentry/event_manager.py:2011-2021 [#SEN-026.a]
+- Evidence [test] tests/sentry/event_manager/test_event_manager.py:664-718 (test_unresolves_group) [#SEN-026.a]
+- Evidence [comment] tests/sentry/event_manager/test_event_manager.py:670-671 [#SEN-026.a]

@@ -1,0 +1,40 @@
+STATEMENTS
+[CAL-009.1] IS (rule, inferred/intended): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...
+  if: day with an accepted booking 04:00-04:15 | 45-minute slots and availability from 04:00Z [CAL-009.1]
+  facts: slot generation from availability ranges . busy_subtracted = before-generation [CAL-009.1]
+  depends-on: CAL-003.2 [CAL-009.1]
+  uncertain: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [CAL-009.1]
+  sources-conflict: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [CAL-009.1]
+[CAL-033.1] IS (absence, explicit/observed): The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW.
+  facts: isOutOfBounds booking-time bounds check . enforces_rolling_window = no [CAL-033.1]
+  contradicts: CAL-033.2 [CAL-033.1]
+  contrasts: CAL-029.1 [CAL-033.1]
+  uncertain: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.1]
+  sources-conflict: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.1]
+[CAL-033.2] MUST (conflict, explicit/observed): The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.
+  contradicts: CAL-033.1 [CAL-033.2]
+  uncertain: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.2]
+  sources-conflict: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.2]
+[CAL-034.1] IS (limit, explicit/intended): Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots.
+  if: number of counted bookings in a period (day/week/month/year) reaches the limit [CAL-034.1]
+  depended-on-by: CAL-034.3 [CAL-034.1]
+  depends-on: CAL-036.1 [CAL-034.1]
+  refined-by: CAL-034.2 [CAL-034.1]
+  uncertain: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [CAL-034.1]
+[SEN-030.1] IS (rule, explicit/intended): Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes.
+  if: project sets resolveAge | project did not run within the last 10 minutes [SEN-030.1]
+  facts: auto-resolve by age . schedule_interval = 10 minutes ; auto-resolve by age . min_project_interval = 10 minutes ; project resolveAge option (hours) . disabled_value = 0 [SEN-030.1]
+  uncertain: The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.1]
+GLOSSARY
+calcom:availability_ranges = concept: host availability ranges (also: date ranges, free range, ranges, working hours) [CAL-009.1]
+calcom:booking = concept: existing Cal booking (also: accepted booking, attendee, organizer, booking row) [CAL-009.1]
+calcom:booking_limits = setting: booking-count limits per period (also: PER_DAY, PER_WEEK, PER_MONTH, PER_YEAR, booking limit) [CAL-034.1]
+calcom:busy_times = concept: host busy time (busy blocks) (also: busy, busy block, blocked window, busy times, blocks its time slot) [CAL-009.1] [CAL-034.1]
+calcom:is_out_of_bounds = action: isOutOfBounds booking-time bounds check (also: isOutOfBounds, bounds check, write path) [CAL-033.1] [CAL-033.2]
+calcom:period_limit = concept: future booking limit (period type) (also: ROLLING, periodDays, periodCountCalendarDays, calculatePeriodLimits, future limit) [CAL-033.1]
+calcom:rolling_window = setting: period type ROLLING_WINDOW (also: ROLLING_WINDOW, _skipRollingWindowCheck, rolling window) [CAL-033.1] [CAL-033.2]
+calcom:slot_generation = action: slot generation from availability ranges (also: generate slots, slot grid, getSlots, candidate slots) [CAL-009.1]
+calcom:slots_service = action: slots listing service (available slots response) (also: slot listing, slots response, getAvailableSlots, read path) [CAL-034.1]
+sentry:auto_resolve = job: auto-resolve by age (also: auto-resolve, autoresolve, schedule_auto_resolution, resolve by age) [SEN-030.1]
+sentry:resolve_age = setting: project resolveAge option (hours) (also: resolveAge, sentry:resolve_age, resolve age) [SEN-030.1]
+sentry:system = actor: system (ingest / post-processing / scheduler) (also: post-processing, ingest, scheduler, periodic task) [SEN-030.1]

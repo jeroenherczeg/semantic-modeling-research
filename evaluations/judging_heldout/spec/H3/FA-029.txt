@@ -1,0 +1,11 @@
+## FA-008 (fastapi)
+- [FA-008.scope] TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified (explicit/intended)
+
+## FA-029 (fastapi)
+- [FA-029.ver] TERM fastapi.version: input string — framework version (explicit/intended)
+- [FA-029.v1] DEFINE dep.exit.timing := 'after_response_and_background_tasks' WHERE version_lt(fastapi.version, '0.106.0') (explicit/intended)
+- [FA-029.v2] DEFINE dep.exit.timing := 'after_path_operation_before_response' WHERE version_ge(fastapi.version, '0.106.0') AND version_lt(fastapi.version, '0.118.0') — contrasts FA-029.v1 (explicit/intended)
+- [FA-029.v3] DEFINE dep.exit.timing := 'after_response' WHERE version_ge(fastapi.version, '0.118.0') AND version_lt(fastapi.version, '0.121.0') — contrasts FA-029.v1 — contrasts FA-029.v2 (explicit/intended)
+- [FA-029.v4] DEFINE dep.exit.timing := if(dep.scope == 'function', 'after_path_operation_before_response', 'after_response') WHERE version_ge(fastapi.version, '0.121.0') — contrasts FA-029.v1 — contrasts FA-029.v2 — contrasts FA-029.v3 (explicit/intended)
+- [FA-029.similar] post-0.118 behaviour only 'very similar' to pre-0.106: INDISTINGUISHABLE NOT GUARANTEED on timing: cases version_lt(fastapi.version, '0.106.0') | version_ge(fastapi.version, '0.118.0') — note: docs: 'with several improvements and bug fixes for corner cases', differences not enumerated (explicit/intended)
+- [FA-029.unc] UNCERTAIN: The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. (about FA-029.ver, FA-029.v1, FA-029.v2, FA-029.v3, FA-029.v4, FA-029.similar) (explicit/intended)

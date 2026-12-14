@@ -1,0 +1,21 @@
+Scenario: archived document: abilities that remain  [OUT-013.1]
+  Given document.archived_at != null  [OUT-013.1]
+  Given actor.has_collection_write  [OUT-013.1]
+  Given req.ability in ['read', 'download', 'delete', 'unarchive', 'unsubscribe', 'manageUsers']  [OUT-013.1]
+  When call:policy.document  [OUT-013.1]
+  Then respond body true  [OUT-013.1]
+
+Scenario: archived document: abilities that are denied  [OUT-013.2]
+  Given document.archived_at != null  [OUT-013.2]
+  Given actor.has_collection_write  [OUT-013.2]
+  Given req.ability in ['update', 'createChildDocument', 'archive', 'share', 'move', 'comment']  [OUT-013.2]
+  When call:policy.document  [OUT-013.2]
+  Then respond body false  [OUT-013.2]
+
+Scenario: documents.update on an archived document  [OUT-013.3]
+  Given document.archived_at != null  [OUT-013.3]
+  Given req.title != null or req.text != null  [OUT-013.3]
+  When http:POST /api/documents.update  [OUT-013.3]
+  Then respond 403  [OUT-013.3]
+
+# [OUT-013.ab] no scenario form for term: TERM req.ability: input enum, values ["read","download","delete","unarchive","unsubscribe","manageUsers","update","createChildDocument","archive","share","move","comment"] — abilities named by this observation

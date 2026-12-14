@@ -1,0 +1,44 @@
+# [SEN-002.status] no scenario form for term: TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived)
+
+# [SEN-002.sub] no scenario form for term: TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED)
+
+Scenario: event into a RESOLVED issue reopens it as REGRESSED  [SEN-026.1]
+  Given group.status == 'RESOLVED'  [SEN-026.1]
+  Given not resolution.event_release_not_newer  [SEN-026.1]
+  Given not commit_resolution.pending_release  [SEN-026.1]
+  Given not (group.active_at >= regression.date - const.regression.race_window)  [SEN-026.1]
+  When event:event_ingested by system  [SEN-026.1]
+  Then set group.status := 'UNRESOLVED'  [SEN-026.1]
+  And set group.substatus := 'REGRESSED'  [SEN-026.1]
+  And emit event:regression_write_won when regression.write_applied  [SEN-026.1]
+
+Scenario: side effects only for the first event that wins the write  [SEN-026.2]
+  When event:regression_write_won by system  [SEN-026.2]
+  Then emit event:issue_unresolved (note: signal; transition_type automatic)  [SEN-026.2]
+  And delete group_resolution  [SEN-026.2]
+  And create activity:SET_REGRESSION (note: event id, release version, resolved-in version when known)  [SEN-026.2]
+  And create group_history:REGRESSED  [SEN-026.2]
+  And emit integration:status_sync to outbound  [SEN-026.2]
+  And create open_period (note: a NEW open period)  [SEN-026.2]
+  And set open_period.date_started := activity.datetime (note: starts at the regression)  [SEN-026.2]
+
+Scenario: event within ~5 s of active_at does not regress the issue  [SEN-026.3]
+  Given group.status == 'RESOLVED'  [SEN-026.3]
+  Given group.active_at >= regression.date - const.regression.race_window  [SEN-026.3]
+  When event:event_ingested by system  [SEN-026.3]
+  Then NOT set group.status := 'UNRESOLVED'  [SEN-026.3]
+
+Scenario: in-memory group may show REGRESSED when the write lost  [SEN-026.4]
+  Given group.status == 'RESOLVED'  [SEN-026.4]
+  Given not regression.write_applied  [SEN-026.4]
+  When event:event_ingested by system  [SEN-026.4]
+  Then possibly set group_in_memory.substatus := 'REGRESSED'  [SEN-026.4]
+
+Scenario: derived value regression.date  [SEN-026.date]
+  Then regression.date = max(event.datetime, group.last_seen)  [SEN-026.date]
+
+# [SEN-026.once] no scenario form for constraint/idempotency: AT_MOST_ONCE  event:event_ingested key (group.id) scope side effects per regression, under concurrent events — derived_from SEN-026.2
+
+# [SEN-026.unc] no scenario form for caveat: UNCERTAIN: The 5-second exclusion is described in code as a race allowance; consequence (my inference): an event arriving for an issue resolved within ~5 s of its active_at does not regress it. In-memory group object is set to REGRESSED even when the guarded write lost, so later steps of the same ingestion may see REGRESSED while is_regression is False. (about SEN-026.win, SEN-026.date, SEN-026.1, SEN-026.2, SEN-026.once, SEN-026.3, SEN-026.4)
+
+# [SEN-026.win] no scenario form for term: TERM const.regression.race_window: constant duration, unit s, default 5 — added to the regression window to account for races

@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## fastapi
+
+### Documented hazard: a request can deadlock on a limited dependency it already holds [#FA-041.a]
+
+Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance. [#FA-041.a]
+
+- Status: explicit, intended [#FA-041.a]
+- Modality: not-guaranteed, may [#FA-041.a]
+- Detail: negative requirement: framework does not detect or break such deadlocks [#FA-041.a]
+- Detail: actor responsible: application developer [#FA-041.a]
+- depends-on FA-002.a: the example needs use_cache=False so the dependency is acquired twice in one request [#FA-041.a]
+- see-also FA-009.a: a request-scoped dependency is released only after the response [#FA-041.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:145-149 [#FA-041.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:141-141 [#FA-041.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:153-153 [#FA-041.a]

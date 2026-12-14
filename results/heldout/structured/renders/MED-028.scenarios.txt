@@ -1,0 +1,35 @@
+Scenario: payment failure: 200 with type 'cart' and the error  [MED-028.1]
+  Given workflow.failed  [MED-028.1]
+  Given workflow.first_error.type in ['payment_authorization_error', 'payment_requires_more_error']  [MED-028.1]
+  When http:POST /store/carts/{id}/complete  [MED-028.1]
+  Then respond 200 body {"cart":"cart","error":{"message":"error.message","name":"error.name","type":"error.type"},"type":"cart"}  [MED-028.1]
+
+Scenario: any other workflow error is rethrown  [MED-028.2]
+  Given workflow.failed  [MED-028.2]
+  Given workflow.first_error.type not in ['payment_authorization_error', 'payment_requires_more_error']  [MED-028.2]
+  When http:POST /store/carts/{id}/complete  [MED-028.2]
+  Then respond workflow.first_error.type (note: rethrown; e.g. 400 for validation errors)  [MED-028.2]
+
+Scenario: success: 200 with type 'order'  [MED-028.3]
+  Given not workflow.failed  [MED-028.3]
+  When http:POST /store/carts/{id}/complete  [MED-028.3]
+  Then respond 200 body {"order":"order","type":"order"}  [MED-028.3]
+
+Scenario Outline: indistinguishable outcomes  [MED-028.4]
+  Given <case>  [MED-028.4]
+  Then status are identical across all cases  [MED-028.4]
+  Examples: | case |  [MED-028.4]
+    | not workflow.failed |  [MED-028.4]
+    | workflow.failed and workflow.first_error.type in ['payment_authorization_error', 'payment_requires_more_error'] |  [MED-028.4]
+
+Scenario: clients must discriminate on the body's type field  [MED-028.5]
+  When http:POST /store/carts/{id}/complete by client  [MED-028.5]
+  Then do nothing (note: decide whether an order was created from resp.body.type, not from the HTTP status)  [MED-028.5]
+
+Scenario: validation errors are rethrown as 400  [MED-028.6]
+  Given workflow.failed  [MED-028.6]
+  Given workflow.first_error.type == 'INVALID_DATA'  [MED-028.6]
+  When http:POST /store/carts/{id}/complete  [MED-028.6]
+  Then respond 400  [MED-028.6]
+
+# [MED-028.unc] no scenario form for caveat: UNCERTAIN: Only errors[0] is inspected by the route (code-only). (about MED-028.1, MED-028.2, MED-028.3, MED-028.6, MED-028.4, MED-028.5)

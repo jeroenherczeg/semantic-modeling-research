@@ -1,0 +1,32 @@
+STATEMENTS
+[OUT-022.1] IS (definition, explicit/intended): documents.restore is one endpoint with three behaviours selected by the document's state.
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.1]
+[OUT-022.4] ONLY-IF (transition, explicit/intended): (b) Deleted document: requires the restore ability and un-deletes it.
+  when: documents.restore [OUT-022.4]
+  if: deleted document [OUT-022.4]
+  depended-on-by: OUT-036.2 [OUT-022.4]
+  depends-on: OUT-020.1 [OUT-022.4]
+  refined-by: OUT-022.6 [OUT-022.4]
+  same-term: OUT-022.3 [OUT-022.4]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.4]
+[OUT-022.6] IS (rule, explicit/intended): For a document that is both deleted and archived the 'restore' ability is the one checked.
+  if: document is both deleted and archived [OUT-022.6]
+  refines: OUT-022.4 [OUT-022.6]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.6]
+[OUT-032.1] AT-MOST (limit, explicit/intended): documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour.
+  when: documents.empty_trash [OUT-032.1]
+  facts: documents.empty_trash . max_requests_per_hour = 10 ; documents.empty_trash . required_role = admin [OUT-032.1]
+  sources-conflict: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.1]
+[OUT-036.1] UNKNOWN (open, unknown/unclear): OPEN QUESTION: what is the intended fate of descendants when a trashed parent document is restored?
+  depended-on-by: OUT-036.3 [OUT-036.1]
+  uncertain: Searched the documents.restore and #restoreTo tests by title; none mention children of a deleted parent. No product documentation exists in the repository (docs/ holds only architecture/services/translation/security files). [OUT-036.1]
+GLOSSARY
+outline:admin = actor: workspace admin (also: admins, calling admin) [OUT-032.1]
+outline:descendants = concept: child documents / descendants (also: children, descendants, child documents, cascade) [OUT-036.1]
+outline:empty_trash = endpoint: documents.empty_trash (also: empty trash, empty_trash) [OUT-032.1]
+outline:lifecycle_state = concept: document lifecycle state (derived from publishedAt / archivedAt / deletedAt) (also: lifecycle status, publishedAt, archivedAt, deletedAt, state, timestamps) [OUT-022.1]
+outline:restore_ability = action: restore ability (un-delete a trashed document) (also: restore ability, restoring a deleted document, un-delete, updateDeprecatedReason) [OUT-022.4] [OUT-022.6]
+outline:restore_endpoint = endpoint: documents.restore (also: documents.restore, restoreTo) [OUT-022.1] [OUT-022.4] [OUT-022.6] [OUT-036.1]
+outline:restore_term = term: "restore" (content rollback vs un-delete vs unarchive) (also: restore, restores, restored) [OUT-022.1] [OUT-022.4]
+outline:st_archived = state: archived (archivedAt set) (also: archived, archive, archived document) [OUT-022.6]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-022.4] [OUT-022.6] [OUT-036.1]

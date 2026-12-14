@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[FA-027.fn] WHEN event:dep_exit_raised IF dep.computed_scope == 'function' AND exc.type == 'HTTPException' THEN respond body exc.response (note: that error response instead of the path operation's result) {table fa.exit_raises_http_exception} — derived_from FA-009.fn (the exit code runs before the response is sent) | explicit/intended | ev: test
+[FA-029.ver] TERM fastapi.version: input string — framework version | explicit/intended | ev: changelog,doc | caveats: FA-029.unc
+[FA-029.v2] DEFINE dep.exit.timing := 'after_path_operation_before_response' WHERE version_ge(fastapi.version, '0.106.0') AND version_lt(fastapi.version, '0.118.0') — contrasts FA-029.v1 | explicit/intended | ev: doc | caveats: FA-029.unc
+[FA-009.fn] ORDER dep.setup < path_operation < dep.cleanup < response.send < background_tasks WHERE dep.computed_scope == 'function' (scope HTTP) — note: after the path operation function returns; response.send includes streaming the body | explicit/intended | ev: code,doc,test
+[FA-029.v1] DEFINE dep.exit.timing := 'after_response_and_background_tasks' WHERE version_lt(fastapi.version, '0.106.0') | explicit/intended | ev: doc | caveats: FA-029.unc

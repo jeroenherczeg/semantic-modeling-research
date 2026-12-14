@@ -1,0 +1,12 @@
+# fastapi
+## Depends marker declaration rules [FA-037.1]
+- [FA-037.1] (rule; is; explicit/intended) Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError.
+  - trigger: declaration time [FA-037.1]
+  - condition: Depends both inside Annotated and as the default value of the same parameter => AssertionError [FA-037.1]
+  - condition: Annotated carries several FastAPI markers => the LAST one decides [FA-037.1]
+  - condition: item of a dependencies= list is not a Depends() or an Annotated type whose effective marker is Depends => TypeError [FA-037.1]
+  - fact: Depends marker declaration rules . error[annotated-and-default] = AssertionError [FA-037.1]
+  - fact: Depends marker declaration rules . error[bad-dependencies-item] = TypeError [FA-037.1]
+  - fact: Depends marker declaration rules . deciding_marker = last [FA-037.1]
+  - uncertainty (whole observation FA-037): (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation. [FA-037.1]
+  - evidence: 4 entries (code, test) at 37949d8ed5ff [FA-037.1]

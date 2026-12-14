@@ -1,0 +1,14 @@
+# fastapi
+## app.dependency_overrides [FA-016.1]
+- [FA-016.1] (obligation; must; explicit/intended) Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden.
+  - condition: override for a lifespan dependency [FA-016.1]
+  - depends-on: FA-014.1 - lifespan dependencies are called once at startup [FA-016.1]
+  - uncertainty (whole observation FA-016): That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [FA-016.1]
+  - source conflict (whole observation FA-016): Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [FA-016.1]
+  - evidence: 3 entries (code, doc, test) at 37949d8ed5ff [FA-016.1]
+## lifespan-scoped dependency [FA-016.2]
+- [FA-016.2] (rule; is; explicit/intended) At request time a lifespan value is read from the startup cache without consulting dependency_overrides.
+  - condition: request time [FA-016.2]
+  - uncertainty (whole observation FA-016): That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [FA-016.2]
+  - source conflict (whole observation FA-016): Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [FA-016.2]
+  - evidence: 3 entries (code, doc, test) at 37949d8ed5ff [FA-016.2]

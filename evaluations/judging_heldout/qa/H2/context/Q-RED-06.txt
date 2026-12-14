@@ -1,0 +1,35 @@
+STATEMENTS
+[RED-001.1] IS (rule, explicit/intended): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.
+  if: key is accessed and found expired => reclaimed lazily | no client access => reclaimed by the background active expire scan | active expiry disabled => keys stay counted in DBSIZE until a read touches them [RED-001.1]
+  depended-on-by: RED-035.1 [RED-001.1]
+  has-exception: RED-015.1, RED-025.1 [RED-001.1]
+  uncertain: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [RED-001.1]
+[RED-002.5] IS (rule, inferred/observed): So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.
+  if: exactly now == when [RED-002.5]
+  jointly-imply: RED-002.2, RED-002.3, RED-002.4 [RED-002.5]
+  uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [RED-002.5]
+  sources-conflict: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [RED-002.5]
+[RED-015.1] IS (rule, explicit/intended): A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands.
+  depended-on-by: RED-015.2 [RED-015.1]
+  depends-on: RED-034.1 [RED-015.1]
+  exception-of: RED-001.1 [RED-015.1]
+  uncertain: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [RED-015.1]
+[RED-015.2] IS (rule, explicit/intended): Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.
+  depends-on: RED-015.1 [RED-015.2]
+  has-exception: RED-017.1 [RED-015.2]
+  uncertain: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [RED-015.2]
+[RED-017.1] MUST-NOT (rule, explicit/intended): When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present).
+  if: commands come from the master over the replication link (CLIENT_MASTER) [RED-017.1]
+  exception-of: RED-015.2 [RED-017.1]
+  uncertain: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path. [RED-017.1]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-001.1] [RED-002.5]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-002.5]
+redis:expiry_boundary = concept: expiry boundary comparison (now vs when) (also: now > when, now >= when, when <= now, strictly greater, exact millisecond boundary) [RED-002.5]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-001.1] [RED-017.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-001.1] [RED-002.5] [RED-015.2] [RED-017.1]
+redis:master = actor: master / primary (also: master, primary) [RED-015.1] [RED-015.2]
+redis:master_client = actor: master client on a replica (replication link) (also: CLIENT_MASTER, replication link, replicated write, fake master client) [RED-017.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-001.1] [RED-015.1] [RED-015.2] [RED-017.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-015.1]
+redis:replica = actor: replica (also: replica, slave, server.masterhost) [RED-015.1] [RED-015.2] [RED-017.1]

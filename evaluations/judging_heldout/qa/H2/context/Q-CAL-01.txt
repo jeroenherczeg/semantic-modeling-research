@@ -1,0 +1,41 @@
+STATEMENTS
+[CAL-003.1] IS (formula, explicit/intended): Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding).
+  if: none of 60, 30, 20, 15, 10, 5 divides frequency => env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 [CAL-003.1]
+  facts: slot start alignment interval . fallback[no-divisor-no-env] = 1 [CAL-003.1]
+  depended-on-by: CAL-003.2 [CAL-003.1]
+  premise-of: CAL-003.3 [CAL-003.1]
+  uncertain: The env-var branch is code-only; The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [CAL-003.1]
+[CAL-003.3] IS (rule, explicit/intended): An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded.
+  jointly-imply: CAL-003.1, CAL-003.2 [CAL-003.3]
+  uncertain: The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [CAL-003.3]
+[CAL-009.1] IS (rule, inferred/intended): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...
+  if: day with an accepted booking 04:00-04:15 | 45-minute slots and availability from 04:00Z [CAL-009.1]
+  facts: slot generation from availability ranges . busy_subtracted = before-generation [CAL-009.1]
+  depends-on: CAL-003.2 [CAL-009.1]
+  uncertain: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [CAL-009.1]
+  sources-conflict: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [CAL-009.1]
+[CAL-018.1] IS (limit, explicit/unclear): Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to "5"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well.
+  when: reserve a slot [CAL-018.1]
+  facts: env NEXT_PUBLIC_MINUTES_TO_BOOK . default = 5 ; slot reservation . lifetime[default] = 5 minutes ; slot reservation . lifetime[api-v2-default] = 5 minutes [CAL-018.1]
+  contradicts: CAL-018.2 [CAL-018.1]
+  uncertain: The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10. [CAL-018.1]
+  sources-conflict: Doc (10 minutes) vs code default (5 minutes). [CAL-018.1]
+[CAL-040.1] IS (rule, inferred/unclear): Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour.
+  if: useBookerTimezone => booker's time zone, else the restriction schedule's zone | restriction schedule's zone missing => error [CAL-040.1]
+  contradicts: CAL-040.2 [CAL-040.1]
+  uncertain: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [CAL-040.1]
+  sources-conflict: Test (restriction respected) vs implementation (feature gate hard-wired off). [CAL-040.1]
+GLOSSARY
+calcom:availability_ranges = concept: host availability ranges (also: date ranges, free range, ranges, working hours) [CAL-009.1]
+calcom:booker_tz = field: booker time zone (timeZone input) (also: booker's time zone, timeZone, input time zone, getUTCOffsetByTimezone) [CAL-040.1]
+calcom:booking = concept: existing Cal booking (also: accepted booking, attendee, organizer, booking row) [CAL-009.1]
+calcom:busy_times = concept: host busy time (busy blocks) (also: busy, busy block, blocked window, busy times, blocks its time slot) [CAL-009.1]
+calcom:env_schedule_interval = setting: env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL (also: NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL, availability schedule interval) [CAL-003.1]
+calcom:frequency = field: event type slot frequency (also: frequency, slot length, event length) [CAL-003.1] [CAL-003.3]
+calcom:minutes_to_book = setting: env NEXT_PUBLIC_MINUTES_TO_BOOK (also: MINUTES_TO_BOOK, NEXT_PUBLIC_MINUTES_TO_BOOK) [CAL-018.1]
+calcom:reservation = concept: slot reservation (also: reserved slot, releaseAt, reservation lifetime, reservation duration) [CAL-018.1]
+calcom:reserve_slot = endpoint: reserve slot handler (tRPC reserve / API v2 2024-09-04) (also: reserve handler, reserveSlot, slot reservation endpoint) [CAL-018.1]
+calcom:restriction_schedule = concept: event type restriction schedule (also: restriction schedules, useBookerTimezone) [CAL-040.1]
+calcom:slot_generation = action: slot generation from availability ranges (also: generate slots, slot grid, getSlots, candidate slots) [CAL-003.3] [CAL-009.1]
+calcom:slot_interval = quantity: slot start alignment interval (also: alignment interval, rounding interval, slot start rounding, multiple of the interval) [CAL-003.1] [CAL-003.3]
+calcom:slots_service = action: slots listing service (available slots response) (also: slot listing, slots response, getAvailableSlots, read path) [CAL-040.1]

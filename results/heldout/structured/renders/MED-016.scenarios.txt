@@ -1,0 +1,15 @@
+Scenario: five operations composed in parallel after order creation  [MED-016.1]
+  When event:order_created via completeCartWorkflow  [MED-016.1]
+  Then create link:order_cart  [MED-016.1]
+  And create link:order_promotion (note: one for each cart promotion)  [MED-016.1]
+  And create link:order_payment_collection when cart.payment_collection != null  [MED-016.1]
+  And set cart.completed_at := now  [MED-016.1]
+  And create inventory_reservation  [MED-016.1]
+  And emit event:promotion_usage_registered  [MED-016.1]
+  And emit event:order.placed (note: priority CRITICAL)  [MED-016.1]
+
+# [MED-016.2] no scenario form for constraint/ordering: ORDER NOT GUARANTEED create_links <= set_cart_completed_at <= reserve_inventory <= register_promotion_usage <= emit_order_placed on call:completeCartWorkflow — note: the five are composed with parallelize: no order among them; actual concurrency semantics were not examined
+
+# [MED-016.3] no scenario form for constraint/ordering: ORDER create_order < MED-016.1 < emit_reservation_item_created < hook:beforePaymentAuthorization < authorize_payment < add_order_transactions < hook:orderCreated < release_lock on call:completeCartWorkflow — note: payment authorization is the last major operation; rationale: minimise the window in which money would have to be returned
+
+# [MED-016.unc] no scenario form for caveat: UNCERTAIN: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. (about MED-016.1, MED-016.2, MED-016.3)

@@ -1,0 +1,67 @@
+Scenario: oversized reason is rejected before any state change  [OUT-014.a1]
+  Given req.reason != null  [OUT-014.a1]
+  Given len(req.reason) > const.deprecation.max_reason_length  [OUT-014.a1]
+  When http:POST /api/documents.archive  [OUT-014.a1]
+  Then respond 400  [OUT-014.a1]
+  And NOT set document.archived_at := now  [OUT-014.a1]
+  And NOT set document.deprecated_reason := trim(req.reason)  [OUT-014.a1]
+
+Scenario: no reason given: stored reason untouched  [OUT-014.a2]
+  Given not has_field(req, 'reason')  [OUT-014.a2]
+  When http:POST /api/documents.archive  [OUT-014.a2]
+  Then NOT set document.deprecated_reason := trim(req.reason)  [OUT-014.a2]
+
+Scenario: null, empty or whitespace-only reason stores null  [OUT-014.a3]
+  Given has_field(req, 'reason')  [OUT-014.a3]
+  Given req.reason == null or trim(req.reason) == ''  [OUT-014.a3]
+  When http:POST /api/documents.archive  [OUT-014.a3]
+  Then set document.deprecated_reason := null  [OUT-014.a3]
+
+Scenario: reason is stored trimmed  [OUT-014.a4]
+  Given req.reason != null  [OUT-014.a4]
+  Given trim(req.reason) != ''  [OUT-014.a4]
+  Given len(req.reason) <= const.deprecation.max_reason_length  [OUT-014.a4]
+  When http:POST /api/documents.archive  [OUT-014.a4]
+  Then set document.deprecated_reason := trim(req.reason)  [OUT-014.a4]
+
+Scenario: oversized reason is rejected before any state change  [OUT-014.d1]
+  Given req.reason != null  [OUT-014.d1]
+  Given len(req.reason) > const.deprecation.max_reason_length  [OUT-014.d1]
+  When http:POST /api/documents.delete  [OUT-014.d1]
+  Then respond 400  [OUT-014.d1]
+  And NOT set document.deleted_at := now  [OUT-014.d1]
+  And NOT set document.deprecated_reason := trim(req.reason)  [OUT-014.d1]
+
+Scenario: no reason given: stored reason untouched  [OUT-014.d2]
+  Given not has_field(req, 'reason')  [OUT-014.d2]
+  When http:POST /api/documents.delete  [OUT-014.d2]
+  Then NOT set document.deprecated_reason := trim(req.reason)  [OUT-014.d2]
+
+Scenario: null, empty or whitespace-only reason stores null  [OUT-014.d3]
+  Given has_field(req, 'reason')  [OUT-014.d3]
+  Given req.reason == null or trim(req.reason) == ''  [OUT-014.d3]
+  When http:POST /api/documents.delete  [OUT-014.d3]
+  Then set document.deprecated_reason := null  [OUT-014.d3]
+
+Scenario: reason is stored trimmed  [OUT-014.d4]
+  Given req.reason != null  [OUT-014.d4]
+  Given trim(req.reason) != ''  [OUT-014.d4]
+  Given len(req.reason) <= const.deprecation.max_reason_length  [OUT-014.d4]
+  When http:POST /api/documents.delete  [OUT-014.d4]
+  Then set document.deprecated_reason := trim(req.reason)  [OUT-014.d4]
+
+Scenario: example of OUT-014.a1  [OUT-014.e1]
+  Given len(req.reason) > const.deprecation.max_reason_length = true  [OUT-014.e1]
+  When http:POST /api/documents.archive  [OUT-014.e1]
+  Then document.deprecated_reason = null  [OUT-014.e1]
+  And document.is_active = true  [OUT-014.e1]
+  And resp.status = 400  [OUT-014.e1]
+
+Scenario: example of OUT-014.d4  [OUT-014.e2]
+  Given req.reason = "No longer needed"  [OUT-014.e2]
+  When http:POST /api/documents.delete  [OUT-014.e2]
+  Then document.deprecated_reason = "No longer needed"  [OUT-014.e2]
+
+# [OUT-014.max] no scenario form for term: TERM const.deprecation.max_reason_length: constant int, unit chars, default 2000
+
+# [OUT-014.reason] no scenario form for term: TERM req.reason: input string, unit chars, max 2000 — optional; string, null or absent; trimmed

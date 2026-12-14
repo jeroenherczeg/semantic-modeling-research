@@ -1,0 +1,66 @@
+# [SEN-002.status] no scenario form for term: TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived)
+
+# [SEN-002.sub] no scenario form for term: TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED)
+
+Scenario: hourly count above today's forecast -> ESCALATING  [SEN-015.1]
+  Given group.status == 'IGNORED'  [SEN-015.1]
+  Given group.substatus == 'UNTIL_ESCALATING'  [SEN-015.1]
+  Given issue_type.escalation_detection_enabled  [SEN-015.1]
+  Given now - group.first_seen >= const.escalation.min_age  [SEN-015.1]
+  Given group.hourly_count > forecast.today  [SEN-015.1]
+  When job:post_process by system  [SEN-015.1]
+  Then set group.status := 'UNRESOLVED'  [SEN-015.1]
+  And set group.substatus := 'ESCALATING'  [SEN-015.1]
+  And create activity:SET_ESCALATING (note: records the forecast)  [SEN-015.1]
+
+# [SEN-015.age] no scenario form for term: TERM const.escalation.min_age: constant duration, unit h, default 24 — MAX_NEW_ESCALATION_AGE_HOURS; age since first_seen
+
+Scenario: no transition  [SEN-015.blind]
+  Given group.substatus == "UNTIL_ESCALATING"  [SEN-015.blind]
+  When any operation  [SEN-015.blind]
+  Then group.substatus never becomes "ESCALATING"  [SEN-015.blind]
+
+# [SEN-015.conf] no scenario form for caveat: SOURCE CONFLICT: UI text says events must exceed a 'weekly forecast'; the code compares the current clock-hour count with a single daily forecast value. The helper's docstring says 'events a group has had today in the last hour' while the query window is start-of-current-hour..now (not a rolling 60 minutes). (about SEN-015.age, SEN-015.ttl, SEN-015.dflt, SEN-015.count, SEN-015.fc, SEN-015.1, SEN-015.young, SEN-015.off, SEN-015.regen, SEN-015.blind, SEN-015.e1, SEN-015.e2) | ui says: When events exceed their weekly forecast [forecast.period = weekly] | code says: current clock-hour count compared with a single daily forecast value [forecast.period = daily] | docstring says: events a group has had today in the last hour [window = last hour] | code says: query window is start-of-current-hour..now [window = floor_hour(now)..now]
+
+Scenario: derived value group.hourly_count  [SEN-015.count]
+  Then group.hourly_count = count_where(group.events, event.datetime >= floor_hour(now))  [SEN-015.count]
+
+# [SEN-015.dflt] no scenario form for term: TERM const.escalation.default_forecast: constant int, unit events/day, default 10 — ONE_EVENT_FORECAST: [10] * 14
+
+Scenario: example of SEN-015.1  [SEN-015.e1]
+  Given forecast.today = 0  [SEN-015.e1]
+  When job:post_process  [SEN-015.e1]
+  Then activity.data.forecast = 0  [SEN-015.e1]
+
+Scenario: example of SEN-015.young  [SEN-015.e2]
+  Given group.is_young = true  [SEN-015.e2]
+  When job:post_process  [SEN-015.e2]
+  Then is_escalating.called = false  [SEN-015.e2]
+
+Scenario: derived value forecast.today  [SEN-015.fc]
+  Given not forecast.stored  [SEN-015.fc]
+  Then forecast.today = const.escalation.default_forecast  [SEN-015.fc]
+
+Scenario: issue types with escalation detection disabled  [SEN-015.off]
+  Given not issue_type.escalation_detection_enabled  [SEN-015.off]
+  When job:post_process by system  [SEN-015.off]
+  Then do nothing (note: the whole step is skipped)  [SEN-015.off]
+
+Scenario: missing forecast: regeneration scheduled  [SEN-015.regen]
+  Given group.status == 'IGNORED'  [SEN-015.regen]
+  Given group.substatus == 'UNTIL_ESCALATING'  [SEN-015.regen]
+  Given not forecast.stored  [SEN-015.regen]
+  When job:post_process by system  [SEN-015.regen]
+  Then emit job:generate_forecast [async]  [SEN-015.regen]
+
+# [SEN-015.ttl] no scenario form for term: TERM const.escalation.count_cache_ttl: constant duration, unit s, default 60 — GROUP_HOURLY_COUNT_TTL: the hourly count is cached this long (decision stale by design)
+
+# [SEN-015.unc] no scenario form for caveat: UNCERTAIN: How the forecast itself is computed was not analysed. For an UNTIL_ESCALATING issue younger than 24h the code falls through to the snooze check, which finds no snooze and does nothing - so, as far as I can tell, such an issue cannot escalate until it is a day old (the 'new -> escalating' detector only acts on substatus NEW, see SEN-016). (about SEN-015.age, SEN-015.ttl, SEN-015.dflt, SEN-015.count, SEN-015.fc, SEN-015.1, SEN-015.young, SEN-015.off, SEN-015.regen, SEN-015.blind, SEN-015.e1, SEN-015.e2)
+
+Scenario: issues younger than 24 hours skip this check  [SEN-015.young]
+  Given group.status == 'IGNORED'  [SEN-015.young]
+  Given group.substatus == 'UNTIL_ESCALATING'  [SEN-015.young]
+  Given issue_type.escalation_detection_enabled  [SEN-015.young]
+  Given now - group.first_seen < const.escalation.min_age  [SEN-015.young]
+  When job:post_process by system  [SEN-015.young]
+  Then do nothing (note: escalation check skipped; falls through to the snooze check (SEN-014))  [SEN-015.young]

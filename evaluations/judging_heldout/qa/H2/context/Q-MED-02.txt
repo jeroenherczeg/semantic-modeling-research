@@ -1,0 +1,40 @@
+STATEMENTS
+[MED-008.1] IS (rule, explicit/intended): Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection.
+  if: cart's credit_line_total is >= 0 | its total is <= 0 [MED-008.1]
+  facts: payment validation step (validate-cart-payments) . skip_when_credit_line_total >= 0 ; payment validation step (validate-cart-payments) . skip_when_total <= 0 [MED-008.1]
+  refined-by: MED-008.2 [MED-008.1]
+  uncertain: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. [MED-008.1]
+  sources-conflict: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). [MED-008.1]
+[MED-008.2] IS (rule, explicit/intended): A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection.
+  refines: MED-008.1 [MED-008.2]
+  uncertain: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. [MED-008.2]
+  sources-conflict: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). [MED-008.2]
+[MED-010.1] MUST (rule, explicit/intended): At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400).
+  when: cart completion [MED-010.1]
+  if: a processable payment session's provider is no longer enabled in the cart's region [MED-010.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[provider-disabled] = 400 ; POST /store/carts/:id/complete (completeCartWorkflow) . error_type[provider-disabled] = INVALID_DATA [MED-010.1]
+  depended-on-by: MED-010.3 [MED-010.1]
+  refined-by: MED-010.2 [MED-010.1]
+  uncertain: The 'only when region_id is set' clause is code-only. [MED-010.1]
+[MED-027.2] IS (rule, explicit/intended): The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization.
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . response_type[deferred-authorization] = order ; order created from the cart . status[deferred-authorization] = pending ; order created from the cart . payment_status[deferred-authorization] = awaiting ; payment collection . payments[deferred-authorization] = 0 [MED-027.2]
+  depends-on: MED-027.1 [MED-027.2]
+[MED-035.1] IS (invariant, explicit/intended): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.
+  if: completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) run simultaneously [MED-035.1]
+  facts: order created from the cart . payment_status[webhook-race-captured] = captured ; payment collection . status[webhook-race-captured] = completed [MED-035.1]
+  refined-by: MED-035.2 [MED-035.1]
+  uncertain: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [MED-035.1]
+GLOSSARY
+medusa:cart_total = quantity: cart total (also: total, cart total) [MED-008.1]
+medusa:client = actor: storefront client (also: clients, shopper, storefront) [MED-035.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-008.1] [MED-010.1] [MED-027.2] [MED-035.1]
+medusa:credit_lines = concept: cart credit lines (also: credit_line_total, credit line) [MED-008.1] [MED-008.2]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-027.2] [MED-035.1]
+medusa:payment_amount = quantity: authorized / captured payment amount (also: amount, authorized_amount, captured_amount, stale amount) [MED-035.1]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-008.1] [MED-008.2] [MED-027.2] [MED-035.1]
+medusa:payment_provider = concept: payment provider enabled in region (also: provider, providers, provider disabled) [MED-010.1]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-008.1] [MED-010.1] [MED-027.2]
+medusa:payment_validation = action: payment validation step (validate-cart-payments) (also: validation step, validate payment, validate-cart-payments) [MED-008.1] [MED-008.2]
+medusa:region = concept: cart region (also: region_id, region) [MED-010.1]
+medusa:webhook = actor: payment provider webhook (also: provider webhook, webhook, webhooks, admin-triggered re-check) [MED-035.1]
+medusa:webhook_workflow = action: processPaymentWorkflow (webhook processing) (also: processPaymentWorkflow, webhook workflow, webhook processing) [MED-035.1]

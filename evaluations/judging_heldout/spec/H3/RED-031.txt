@@ -1,0 +1,11 @@
+## RED-009 (redis)
+- [RED-009.cmd] TERM cmd.name: input string — name of the executed command (explicit/intended)
+
+## RED-031 (redis)
+- [RED-031.w] TERM watch.expired_at_watch: state bool, scope per watched key — remembered at WATCH time: the key was already logically expired when WATCH was issued (explicit/intended)
+- [RED-031.a] watched key logically expired by EXEC time aborts EXEC: WHEN call:command by client IF cmd.name == 'EXEC' AND watch.expired_at_watch == false AND key.expired THEN respond body nil (note: EXEC aborted) — NOT REQUIRED: not key.stored — note: holds even when the key is not physically deleted (active expiry disabled) (explicit/intended)
+- [RED-031.b] key already expired at WATCH is ignored: EXEC runs: WHEN call:command by client IF cmd.name == 'EXEC' AND watch.expired_at_watch == true AND (watch.key_lazily_deleted or watch.db_flushed) THEN NOT respond body nil (note: EXEC aborted) (explicit/intended)
+- [RED-031.c] EXPIRE on a watched key counts as touching it: WHEN call:command by client IF cmd.name == 'EXEC' AND watch.key_touched_by == 'EXPIRE' THEN respond body nil (note: EXEC aborted) (explicit/intended)
+- [RED-031.d] watched key removed by active expiry aborts EXEC: WHEN call:command by client IF cmd.name == 'EXEC' AND watch.key_removed_by == 'active_expire' THEN respond body nil (note: EXEC aborted) (explicit/intended)
+- [RED-031.e1] EXAMPLE of RED-031.a: given debug.active_expire = false, key.expired = true, key.stored = true, watch.expired_at_watch = false; expect exec = null — note: test retries up to 10 times and passes if any attempt yields an aborted EXEC (explicit/intended)
+- [RED-031.unc] UNCERTAIN: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. (about RED-031.w, RED-031.a, RED-031.b, RED-031.c, RED-031.d, RED-031.e1) (explicit/intended)

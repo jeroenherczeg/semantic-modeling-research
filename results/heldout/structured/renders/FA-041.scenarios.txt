@@ -1,0 +1,31 @@
+# [FA-002.uc] no scenario form for term: TERM dep.use_cache: input bool, default true — Depends(dep, use_cache=...)
+
+Scenario: request can deadlock itself on a limited dependency  [FA-041.1]
+  Given dep.max_concurrency == 1  [FA-041.1]
+  Given dep.use_cache == false  [FA-041.1]
+  Given request.dep_uses >= 2  [FA-041.1]
+  Given dep.slot.released_at == 'request_end'  [FA-041.1]
+  When event:request  [FA-041.1]
+  Then possibly NOT respond any [eventually] (note: self-deadlock: the request never completes; the second call waits for a slot that is only released when the request finishes)  [FA-041.1]
+
+Scenario: example of FA-041.1  [FA-041.e1]
+  Given dep.call = "get_session"  [FA-041.e1]
+  Given dep.max_concurrency = 1  [FA-041.e1]
+  Given dep.use_cache = false  [FA-041.e1]
+  Given request.dep_uses = 2  [FA-041.e1]
+  When event:request  [FA-041.e1]
+  Then request.completes = false  [FA-041.e1]
+
+Scenario: invariant  [FA-041.live]
+  Given dep.max_concurrency == 1  [FA-041.live]
+  Given dep.use_cache == false  [FA-041.live]
+  Given request.dep_uses >= 2  [FA-041.live]
+  Given dep.slot.released_at == 'request_end'  [FA-041.live]
+  When after any operation  [FA-041.live]
+  Then request.completes  [FA-041.live]
+
+# [FA-041.nodetect] no scenario form for constraint/absence: ABSENT operation: 'framework detects or breaks such a self-deadlock'
+
+# [FA-041.noreserve] no scenario form for constraint/absence: ABSENT operation: 'reserve in advance all limited resources a request will need'
+
+# [FA-041.order] no scenario form for constraint/ordering: ORDER dep.sub_dependencies.resolve < dep.limit.apply

@@ -1,0 +1,11 @@
+# fastapi
+## Depends(max_concurrency=...) limited dependency [FA-041.1] [FA-041.2]
+- [FA-041.1] (nonguarantee; may; explicit/intended) Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request).
+  - condition: request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  - fact: Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+  - depends-on: FA-041.2 - no reservation in advance is why the request can block on itself [FA-041.1]
+  - evidence: 3 entries (doc) at 37949d8ed5ff [FA-041.1]
+- [FA-041.2] (rule; is; explicit/intended) Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance.
+  - fact: Depends(max_concurrency=...) limited dependency . reserved_in_advance = no [FA-041.2]
+  - depended-on-by: FA-041.1 - no reservation in advance is why the request can block on itself [FA-041.2]
+  - evidence: 3 entries (doc) at 37949d8ed5ff [FA-041.2]

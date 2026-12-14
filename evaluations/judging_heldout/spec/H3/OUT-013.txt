@@ -1,0 +1,5 @@
+## OUT-013 (outline)
+- [OUT-013.ab] TERM req.ability: input enum, values ["read","download","delete","unarchive","unsubscribe","manageUsers","update","createChildDocument","archive","share","move","comment"] — abilities named by this observation (explicit/intended)
+- [OUT-013.3] documents.update on an archived document: WHEN http:POST /api/documents.update IF document.archived_at != null AND (req.title != null or req.text != null) THEN respond 403 (explicit/intended)
+- [OUT-013.1] archived document: abilities that remain: WHEN call:policy.document IF document.archived_at != null AND actor.has_collection_write AND req.ability in ['read', 'download', 'delete', 'unarchive', 'unsubscribe', 'manageUsers'] THEN respond body true {table out.archived_abilities} (explicit/intended)
+- [OUT-013.2] archived document: abilities that are denied: WHEN call:policy.document IF document.archived_at != null AND actor.has_collection_write AND req.ability in ['update', 'createChildDocument', 'archive', 'share', 'move', 'comment'] THEN respond body false {table out.archived_abilities} (explicit/intended)

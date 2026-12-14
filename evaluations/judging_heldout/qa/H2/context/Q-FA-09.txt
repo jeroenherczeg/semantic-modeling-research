@@ -1,0 +1,35 @@
+STATEMENTS
+[FA-008.1] IS (definition, explicit/intended): If scope is not specified and the dependency uses yield, its scope is "request".
+  if: scope not specified and the dependency uses yield [FA-008.1]
+  facts: Depends scope parameter / computed scope . computed[yield,no-explicit-scope] = request [FA-008.1]
+  depended-on-by: FA-009.1 [FA-008.1]
+  uncertain: The second sentence (None for non-yield dependencies) is code only. [FA-008.1]
+[FA-009.1] IS (rule, explicit/intended): Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent.
+  if: scope="function" => after the path operation returns, before the response is sent | scope="request" (default) => after the response is sent [FA-009.1]
+  facts: exit code of a yield dependency (teardown after yield) . timing[scope-function] = before-response-sent ; exit code of a yield dependency (teardown after yield) . timing[scope-request] = after-response-sent [FA-009.1]
+  depended-on-by: FA-023.1, FA-029.1 [FA-009.1]
+  depends-on: FA-008.1 [FA-009.1]
+  premise-of: FA-027.1 [FA-009.1]
+  refined-by: FA-009.2 [FA-009.1]
+[FA-024.1] IS (rule, explicit/intended): An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException).
+  when: path operation function raises an exception [FA-024.1]
+  if: except block matches => runs | non-matching except => does not run | finally => always runs | dependency re-raises => client still gets the normal handling of the original exception [FA-024.1]
+[FA-027.1] IS (rule, explicit/intended): If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope="request" leaves the client with the 200 result.
+  if: exit code of a function-scoped yield dependency raises HTTPException => client receives that error response | identical dependency with scope="request" => client keeps the 200 result [FA-027.1]
+  facts: exit code of a yield dependency (teardown after yield) . client_sees[scope-function,exit-raises-503] = 503 ; exit code of a yield dependency (teardown after yield) . client_sees[scope-request,exit-raises-503] = 200 [FA-027.1]
+  jointly-imply: FA-009.1 [FA-027.1]
+  refined-by: FA-027.2 [FA-027.1]
+[FA-029.1] IS (rule, explicit/intended): The moment the exit code of yield dependencies runs relative to sending the response changed three times: before 0.106.0 after the response (and after background tasks); 0.106.0-0.117.x after the path operation returns but before the response is sent; 0.118.0 reverted to after the response; 0.121.0 added Depends(scope="function") to opt in to early exit per dependency.
+  facts: exit code of a yield dependency (teardown after yield) . timing[before-0.106.0] = after-response-sent ; exit code of a yield dependency (teardown after yield) . timing[0.106.0-0.117.x] = before-response-sent ; exit code of a yield dependency (teardown after yield) . timing[0.118.0] = after-response-sent ; Depends scope parameter / computed scope . function_scope_added_in = 0.121.0 [FA-029.1]
+  depends-on: FA-009.1 [FA-029.1]
+  uncertain: The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [FA-029.1]
+GLOSSARY
+fastapi:background_tasks = concept: background tasks (also: background task, BackgroundTasks) [FA-029.1]
+fastapi:client = actor: HTTP client (also: client, the client receives) [FA-024.1] [FA-027.1]
+fastapi:dep_scope = setting: Depends scope parameter / computed scope (also: scope="function", scope="request", function scope, request scope, explicit scope, computed scope, Depends(scope=...)) [FA-008.1] [FA-009.1] [FA-027.1] [FA-029.1]
+fastapi:exit_code = action: exit code of a yield dependency (teardown after yield) (also: exit code, after yield, teardown, cleanup, torn down, AsyncExitStack, finally) [FA-009.1] [FA-024.1] [FA-027.1] [FA-029.1]
+fastapi:fastapi_version = concept: FastAPI version (also: 0.106.0, 0.118.0, 0.121.0, release notes) [FA-029.1]
+fastapi:http_exception = concept: HTTPException raised in user code (also: HTTPException, exception raised by the path operation, re-raise) [FA-024.1] [FA-027.1]
+fastapi:path_operation = action: path operation function (also: path operation, endpoint function, route handler) [FA-009.1] [FA-024.1]
+fastapi:response_sent = concept: sending the response (also: response is sent, StreamingResponse, stream body, before the response is sent, after the response) [FA-009.1] [FA-027.1] [FA-029.1]
+fastapi:yield_dep = concept: dependency with yield (generator dependency) (also: yield dependency, generator, async generator, uses yield) [FA-008.1] [FA-024.1]

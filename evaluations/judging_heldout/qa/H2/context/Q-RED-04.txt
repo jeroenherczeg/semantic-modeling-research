@@ -1,0 +1,33 @@
+STATEMENTS
+[RED-001.1] IS (rule, explicit/intended): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.
+  if: key is accessed and found expired => reclaimed lazily | no client access => reclaimed by the background active expire scan | active expiry disabled => keys stay counted in DBSIZE until a read touches them [RED-001.1]
+  depended-on-by: RED-035.1 [RED-001.1]
+  has-exception: RED-015.1, RED-025.1 [RED-001.1]
+  uncertain: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [RED-001.1]
+[RED-015.2] IS (rule, explicit/intended): Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.
+  depends-on: RED-015.1 [RED-015.2]
+  has-exception: RED-017.1 [RED-015.2]
+  uncertain: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [RED-015.2]
+[RED-031.1] IS (rule, explicit/intended): Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC.
+  if: key not expired at WATCH time, logically expired when EXEC runs => EXEC aborted (nil), even if not physically deleted | key already logically expired at WATCH => ignored; later lazy deletion or FLUSHDB does not abort EXEC | EXPIRE on a watched key => EXEC aborted | watched key removed by active expiry => EXEC aborted [RED-031.1]
+  uncertain: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [RED-031.1]
+[RED-034.1] IS (rule, explicit/intended): Deletion of a key due to expiry is by default performed synchronously (as DEL) and propagated as DEL; with lazyfree-lazy-expire yes the memory is released in a non-blocking way and the deletion is propagated as UNLINK.
+  facts: physical deletion / reclamation of an expired key . propagated_as[default] = DEL ; physical deletion / reclamation of an expired key . propagated_as[lazyfree-lazy-expire] = UNLINK [RED-034.1]
+  depended-on-by: RED-009.1, RED-015.1 [RED-034.1]
+  uncertain: redis.conf at this SHA sets 'lazyfree-lazy-expire no' while src/config.c line 4216 declares the built-in default as 0 as well; I did not check for version-dependent defaults. [RED-034.1]
+[RED-035.1] IS (rule, inferred/observed): The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens.
+  depends-on: RED-001.1 [RED-035.1]
+  uncertain: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [RED-035.1]
+  sources-conflict: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [RED-035.1]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-001.1] [RED-031.1] [RED-035.1]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-031.1]
+redis:keyspace_event = concept: keyspace notification events for expiry ('expired', 'del') (also: expired event, del event, keyevent, class x, generic class, notify-keyspace-events) [RED-035.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-001.1] [RED-031.1] [RED-035.1]
+redis:lazyfree_lazy_expire = setting: lazyfree-lazy-expire (also: lazyfree-lazy-expire yes, UNLINK instead of DEL, non-blocking free) [RED-034.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-001.1] [RED-015.2] [RED-031.1] [RED-035.1]
+redis:master = actor: master / primary (also: master, primary) [RED-015.2]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-001.1] [RED-015.2] [RED-031.1] [RED-034.1] [RED-035.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-034.1]
+redis:replica = actor: replica (also: replica, slave, server.masterhost) [RED-015.2]
+redis:watch = action: WATCH / MULTI / EXEC optimistic locking (also: WATCH, EXEC aborted, watched key, touching a watched key) [RED-031.1]

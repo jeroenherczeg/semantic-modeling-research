@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## fastapi
+
+### Exit code timing: function scope before the response is sent, request scope after [#FA-009.a]
+
+Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup. [#FA-009.a]
+
+- Status: explicit, intended [#FA-009.a]
+- Modality: must, is-defined-as, only-if [#FA-009.a]
+- Detail: ordering.function: dep setup; path operation; dep cleanup; send response/stream; background tasks [#FA-009.a]
+- Detail: ordering.request: dep setup; path operation; send response/stream; background tasks; dep cleanup [#FA-009.a]
+- Detail: mechanism: two nested AsyncExitStacks; response is sent after the inner (function) stack closes and before the outer (request) stack closes [#FA-009.a]
+- depends-on FA-008.a: "request" is the default scope of a yield dependency [#FA-009.a]
+- Evidence [doc] docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:206-207 [#FA-009.a]
+- Evidence [test] tests/test_dependency_concurrency.py:575-579 (test_capacity_follows_scope_through_streaming_and_background_work) [#FA-009.a]
+- Evidence [test] tests/test_dependency_concurrency.py:575-579 (test_capacity_follows_scope_through_streaming_and_background_work) [#FA-009.a]
+- Evidence [test] tests/test_dependency_yield_scope.py:152-163 (test_function_scope) [#FA-009.a]
+- Evidence [code] fastapi/routing.py:161-166 [#FA-009.a]

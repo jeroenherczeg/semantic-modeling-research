@@ -1,0 +1,41 @@
+STATEMENTS
+[SEN-002.1] IS (absence, explicit/observed): The status/substatus consistency rule is NOT enforced: when a Group is saved with a substatus that is illegal for its status (or any substatus on a status that has none), the pre-save hook only logs an error and the save proceeds.
+  when: Group is saved [SEN-002.1]
+  if: substatus illegal for its status, or any substatus on a status that has none [SEN-002.1]
+  facts: status/substatus consistency rule . enforced = no [SEN-002.1]
+  depended-on-by: SEN-002.2, SEN-010.2 [SEN-002.1]
+  uncertain: The hook is a Django pre_save receiver; several lifecycle transitions in this area write with queryset .update()/bulk_update, which (general Django behavior, not verified in this repo) do not fire pre_save, so even the logging would not apply to them. [SEN-002.1]
+  sources-conflict: Intended invariant (SEN-001) vs. actual non-enforcement; see SEN-010 and SEN-034 for states that the invariant's spirit would forbid. [SEN-002.1]
+[SEN-002.2] IS (rule, explicit/intended): A TODO states the intent to raise ValueError later.
+  depends-on: SEN-002.1 [SEN-002.2]
+  uncertain: The hook is a Django pre_save receiver; several lifecycle transitions in this area write with queryset .update()/bulk_update, which (general Django behavior, not verified in this repo) do not fire pre_save, so even the logging would not apply to them. [SEN-002.2]
+  sources-conflict: Intended invariant (SEN-001) vs. actual non-enforcement; see SEN-010 and SEN-034 for states that the invariant's spirit would forbid. [SEN-002.2]
+[SEN-005.1] IS (rule, explicit/intended): When a user sets status=unresolved without a substatus, the substatus is inferred from the PREVIOUS status, but only for single-issue updates: previously IGNORED -> NEW if the issue was first seen less than 7 days ago, else ONGOING; previously RESOLVED -> REGRESSED; otherwise ONGOING.
+  when: user sets status=unresolved without a substatus [SEN-005.1]
+  if: single-issue update | previously IGNORED and first seen less than 7 days ago => NEW | previously IGNORED, older => ONGOING | previously RESOLVED => REGRESSED | otherwise => ONGOING [SEN-005.1]
+  facts: substatus inference when none is given . new_if_first_seen_within < 7 days [SEN-005.1]
+  has-exception: SEN-005.2 [SEN-005.1]
+  same-term: SEN-026.1 [SEN-005.1]
+  uncertain: Single-issue cases are tested. The bulk fallback to ONGOING is read from code only (the len==1 guard); whether that asymmetry is intended is unclear. [SEN-005.1]
+[SEN-005.2] IS (rule, explicit/observed): For a bulk update (more than one issue in the request) every issue gets ONGOING regardless of its previous status or age.
+  if: bulk update (more than one issue in the request) [SEN-005.2]
+  exception-of: SEN-005.1 [SEN-005.2]
+  uncertain: Single-issue cases are tested. The bulk fallback to ONGOING is read from code only (the len==1 guard); whether that asymmetry is intended is unclear. [SEN-005.2]
+[SEN-006.2] IS (definition, unknown/unclear): The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails.
+  depended-on-by: SEN-006.1 [SEN-006.2]
+  uncertain: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [SEN-006.2]
+  sources-conflict: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [SEN-006.2]
+GLOSSARY
+sentry:activity = concept: Activity / GroupHistory records of status changes (also: SET_ESCALATING, SET_REGRESSION, SET_UNRESOLVED, set unresolved, SET_RESOLVED_BY_AGE, SET_RESOLVED_IN_COMMIT, AUTO_RESOLVED, GroupHistory) [SEN-006.2]
+sentry:first_seen = field: Group first_seen (also: first_seen, first seen, issue age) [SEN-005.1]
+sentry:group_status = field: Group status (also: status, GroupStatus, stored status) [SEN-002.1] [SEN-005.1]
+sentry:status_details_validator = concept: statusDetails request validator (also: request validator, validation, ignoreCount min 0, serializer) [SEN-006.2]
+sentry:status_substatus_rule = concept: status/substatus consistency rule (also: illegal substatus, pre-save hook, pre_save, consistency rule) [SEN-002.1] [SEN-002.2]
+sentry:sub_ongoing = state: substatus ONGOING (also: ONGOING) [SEN-005.1] [SEN-005.2]
+sentry:sub_regressed = term: substatus REGRESSED (also: REGRESSED, regressed) [SEN-005.1]
+sentry:sub_until_escalating = state: substatus UNTIL_ESCALATING (archived until escalating) (also: UNTIL_ESCALATING, archived_until_escalating, archive until escalating) [SEN-006.2]
+sentry:substatus = field: Group substatus (also: substatus, GroupSubStatus, NEW, FOREVER, UNTIL_CONDITION_MET, substatus cleared) [SEN-002.1] [SEN-005.1]
+sentry:substatus_inference = concept: substatus inference when none is given (also: infer substatus, inferred from the previous status, a condition is present) [SEN-005.1] [SEN-005.2] [SEN-006.2]
+sentry:until_escalating_detail = term: 'untilEscalating' status detail (and its other spellings) (also: untilEscalating, ignoreUntilEscalating, archiveDuration: until_escalating) [SEN-006.2]
+sentry:update_api = endpoint: issue update API (single and bulk status update) (also: issue-update API, status=unresolved, status=ignored, statusDetails, bulk update, update helper) [SEN-005.1] [SEN-005.2]
+sentry:user = actor: user (via API / UI) (also: user, web UI, manual) [SEN-005.1] [SEN-006.2]

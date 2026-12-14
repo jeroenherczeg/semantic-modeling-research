@@ -1,0 +1,23 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors). On success it answers 200 with { type: 'order', order }. Clients must therefore discriminate on the body's type field, not on HTTP status. [#MED-028.a]
+  detail: responses[1].when: completed [#MED-028.a]
+  detail: responses[1].status: 200 [#MED-028.a]
+  detail: responses[1].type: order [#MED-028.a]
+  detail: responses[2].when: payment_authorization_error | payment_requires_more_error [#MED-028.a]
+  detail: responses[2].status: 200 [#MED-028.a]
+  detail: responses[2].type: cart [#MED-028.a]
+  detail: responses[2].error: true [#MED-028.a]
+  detail: responses[3].when: other error [#MED-028.a]
+  detail: responses[3].status: error status of the thrown error (e.g. 400) [#MED-028.a]
+  UNCERTAIN: Only errors[0] is inspected by the route (code-only). [#MED-028.u]
+  contrasts-with MED-007.a: a validation error of the same route that is rethrown as HTTP 400 instead of being answered with 200 [#MED-028.a]
+
+RULE (explicit, intended; must-not): A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist). [#MED-007.a]
+  detail: error type: invalid_data [#MED-007.a]
+  detail: http status: 400 [#MED-007.a]
+
+RULE (explicit, intended; must, only-if): At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created. [#MED-010.a]
+  detail: http status: 400 [#MED-010.a]
+  detail: guard: if (regionId) [#MED-010.a]
+  UNCERTAIN: The 'only when region_id is set' clause is code-only. [#MED-010.u]

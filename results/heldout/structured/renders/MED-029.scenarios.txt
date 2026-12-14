@@ -1,0 +1,46 @@
+# [MED-027.st] no scenario form for term: TERM payment_session.status: state enum, values ["authorized","captured","pending_authorization","requires_more","error"] — values named by these observations; the enumeration may be larger
+
+Scenario: MedusaError from the Payment Module is rethrown unchanged  [MED-029.1]
+  Given module.error != null  [MED-029.1]
+  Given module.error.is_medusa_error  [MED-029.1]
+  When call:authorizePaymentSessionStep  [MED-029.1]
+  Then respond module.error.type (note: rethrown unchanged)  [MED-029.1]
+
+Scenario: non-Medusa error is logged and swallowed  [MED-029.2]
+  Given module.error != null  [MED-029.2]
+  Given not module.error.is_medusa_error  [MED-029.2]
+  When call:authorizePaymentSessionStep  [MED-029.2]
+  Then emit log:error  [MED-029.2]
+  And NOT respond module.error.type (note: swallowed; the session is re-read)  [MED-029.2]
+
+Scenario: call:authorizePaymentSessionStep  [MED-029.3]
+  Given module.error != null  [MED-029.3]
+  Given not module.error.is_medusa_error  [MED-029.3]
+  Given payment_session.status == 'requires_more'  [MED-029.3]
+  When call:authorizePaymentSessionStep  [MED-029.3]
+  Then respond payment_requires_more_error  [MED-029.3]
+
+Scenario: call:authorizePaymentSessionStep  [MED-029.4]
+  Given module.error != null  [MED-029.4]
+  Given not module.error.is_medusa_error  [MED-029.4]
+  Given payment_session.status != 'authorized' or payment == null  [MED-029.4]
+  When call:authorizePaymentSessionStep  [MED-029.4]
+  Then respond payment_authorization_error  [MED-029.4]
+
+Scenario: module throws not_allowed for any other provider status  [MED-029.5]
+  Given provider.status not in ['authorized', 'captured', 'pending_authorization']  [MED-029.5]
+  When call:paymentModule.authorizePaymentSession  [MED-029.5]
+  Then set payment_session.status := provider.status (note: saved before the error is thrown)  [MED-029.5]
+  And respond not_allowed "Session: <id> was not authorized with the provider."  [MED-029.5]
+
+Scenario: provider requires_more/error would surface as not_allowed  [MED-029.6]
+  Given provider.status in ['requires_more', 'error']  [MED-029.6]
+  When http:POST /store/carts/{id}/complete  [MED-029.6]
+  Then respond not_allowed  [MED-029.6]
+  And NOT respond 200 (note: not one of the two error types mapped to 200)  [MED-029.6]
+
+# [MED-029.7] no scenario form for constraint/absence: ABSENT evidence: 'test exercising the real module-to-step error mapping' (searched: carts.spec.ts: should return cart when payment authorization fails (mocks the module to throw payment_authorization_error directly))
+
+# [MED-029.conf] no scenario form for caveat: SOURCE CONFLICT: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved. (about MED-029.1, MED-029.2, MED-029.3, MED-029.4, MED-029.5, MED-029.6, MED-029.7) | comment says: requires_more should yield the special error [error for provider status requires_more = payment_requires_more_error] | code says: the module throws a MedusaError not_allowed, which the step rethrows unchanged [error for provider status requires_more = not_allowed]
+
+# [MED-029.unc] no scenario form for caveat: UNCERTAIN: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. (about MED-029.1, MED-029.2, MED-029.3, MED-029.4, MED-029.5, MED-029.6, MED-029.7)

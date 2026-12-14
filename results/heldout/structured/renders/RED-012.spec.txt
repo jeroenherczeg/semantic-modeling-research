@@ -1,0 +1,13 @@
+## RED-009 (redis)
+- [RED-009.cmd] TERM cmd.name: input string — name of the executed command (explicit/intended)
+
+## RED-012 (redis)
+- [RED-012.max] TERM const.llong_max: constant int, default 9223372036854775807 (explicit/intended)
+- [RED-012.1] SET/SETEX/PSETEX/GETEX reject expire <= 0: WHEN call:command by client IF (cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])) AND req.expire_value <= 0 THEN respond ERR "ERR invalid expire time in '<cmd>' command"; NOT set key.expire_at := req.expire_at — contrasts RED-012.4 (explicit/intended)
+- [RED-012.2] seconds value above LLONG_MAX/1000 rejected: WHEN call:command by client IF (cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])) AND req.expire_unit == 's' AND req.expire_value > const.llong_max / 1000 THEN respond ERR "ERR invalid expire time in '<cmd>' command" (explicit/intended)
+- [RED-012.3] relative value overflowing when added to now rejected: WHEN call:command by client IF (cmd.name in ['SETEX', 'PSETEX'] or (cmd.name in ['SET', 'GETEX'] and req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'])) AND req.expire_relative AND overflows(clock.command_snapshot + req.expire_value) THEN respond ERR "ERR invalid expire time in '<cmd>' command" (explicit/intended)
+- [RED-012.4] EXPIRE family accepts zero and negative values: WHEN call:command by client IF cmd.name in ['EXPIRE', 'PEXPIRE', 'EXPIREAT', 'PEXPIREAT'] AND req.ttl <= 0 THEN NOT respond any — see RED-009.1 — note: accepted and treated as 'delete now' (RED-009) (explicit/intended)
+- [RED-012.e1] EXAMPLE of RED-012.1: given cmd.name = "SET", req.expire_option = "EX", req.expire_value = -9223372036854775808; expect resp.message = "ERR invalid expire time in 'set' command" — note: smallest integer (explicit/intended)
+- [RED-012.e2] EXAMPLE of RED-012.1: given cmd.name = "GETEX", req.expire_value = -9223372036854775808; expect resp.message = "ERR invalid expire time in 'getex' command" — note: smallest integer (explicit/intended)
+- [RED-012.e3] EXAMPLE of RED-012.1: given cmd.name = "SETEX"; expect resp.message = "*invalid expire*" — note: wrong time parameter; test matches the glob pattern (explicit/intended)
+- [RED-012.unc] UNCERTAIN: Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values. (about RED-012.max, RED-012.1, RED-012.2, RED-012.3, RED-012.4, RED-012.e1, RED-012.e2, RED-012.e3) (explicit/intended)

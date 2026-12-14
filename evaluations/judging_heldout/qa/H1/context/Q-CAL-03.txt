@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as, must): Buffers are applied by widening busy blocks, not by padding candidate slots. For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [#CAL-013.a]
+  detail: formula.cal booking.before: booked.beforeEventBuffer + requested.afterEventBuffer [#CAL-013.a]
+  detail: formula.cal booking.after: booked.afterEventBuffer + requested.beforeEventBuffer [#CAL-013.a]
+  detail: formula.calendar event.before: requested.afterEventBuffer [#CAL-013.a]
+  detail: formula.calendar event.after: requested.beforeEventBuffer [#CAL-013.a]
+  detail: allowed buffer values min: 5; 10; 15; 20; 30; 45; 60; 90; 120 [#CAL-013.a]
+  UNCERTAIN: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [#CAL-013.u]
+  depends-on CAL-012.a: the bookings whose blocks are widened are the ones counted as busy there [#CAL-013.a]
+  refines CAL-009.a: the busy blocks subtracted before slot generation are these buffer-widened windows [#CAL-013.a]
+
+RULE (inferred, intended; must) (inferred, not stated by a source): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ... [#CAL-009.a]
+  detail: pipeline: working hours/overrides -> ranges; minus busy times; aggregate across hosts; generate slots; filter reserved; filter bounds [#CAL-009.a]
+  UNCERTAIN: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [#CAL-009.u]
+  SOURCES DISAGREE: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [#CAL-009.c]
+  depends-on CAL-003.a: starts on the re-anchored range are still rounded to the alignment interval defined there (04:15 is a multiple of 15) [#CAL-009.a]
+  depends-on CAL-012.a: which bookings count as a host's busy time is defined there [#CAL-009.a]
+
+RULE (explicit, intended; is-defined-as, only-if): Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding). When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour. An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded. [#CAL-003.a]
+  detail: table: 60; 30; 20; 15; 10; 5 [#CAL-003.a]
+  detail: fallback: env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL || 1 [#CAL-003.a]
+  detail: example.frequency: 8 [#CAL-003.a]
+  detail: example.range start: 07:22 [#CAL-003.a]
+  detail: example.slots: 07:22; 07:30; 07:38; 07:46 [#CAL-003.a]
+  UNCERTAIN: The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [#CAL-003.u]
+
+RULE (explicit, observed; not-guaranteed) (implementation behaviour; no source states it is intended): The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked. [#CAL-033.a]
+  detail: enforced in: slot listing (calculatePeriodLimits with bookability map) [#CAL-033.a]
+  detail: skipped in: isOutOfBounds default export [#CAL-033.a]
+  UNCERTAIN: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [#CAL-033.u]
+  SOURCES DISAGREE: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [#CAL-033.c]
+  see-also CAL-029.a: the other rolling period type (ROLLING) of the same future booking limit, as applied to slot listing [#CAL-033.a]

@@ -1,0 +1,24 @@
+# calcom
+## slot start alignment interval [CAL-003.1] [CAL-003.3]
+- [CAL-003.1] (formula; is; explicit/intended) Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding).
+  - condition: none of 60, 30, 20, 15, 10, 5 divides frequency => env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 [CAL-003.1]
+  - fact: slot start alignment interval . fallback[no-divisor-no-env] = 1 [CAL-003.1]
+  - depended-on-by: CAL-003.2 - 'that interval' is defined there [CAL-003.1]
+  - premise-of: CAL-003.3 - 8 is divided by none of the listed intervals, so the interval is 1 (no rounding) [CAL-003.1]
+  - uncertainty: The env-var branch is code-only [CAL-003.1]
+  - uncertainty (whole observation CAL-003): The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [CAL-003.1]
+  - evidence: 4 entries (code, test) at ae027bb70e69 [CAL-003.1]
+- [CAL-003.3] (rule; is; explicit/intended) An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded.
+  - jointly-imply: CAL-003.1 - 8 is divided by none of the listed intervals, so the interval is 1 (no rounding) [CAL-003.3]
+  - jointly-imply: CAL-003.2 - rounding to a multiple of 1 leaves 07:22 unchanged [CAL-003.3]
+  - uncertainty (whole observation CAL-003): The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [CAL-003.3]
+  - evidence: 4 entries (code, test) at ae027bb70e69 [CAL-003.3]
+## slot generation from availability ranges [CAL-003.2]
+- [CAL-003.2] (rule; is; explicit/intended) When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour.
+  - condition: range's first possible start is not on a multiple of the interval [CAL-003.2]
+  - condition: showOptimizedSlots is off [CAL-003.2]
+  - depended-on-by: CAL-009.1 - alignment still applies after re-anchoring (04:15 is a multiple of 15) [CAL-003.2]
+  - depends-on: CAL-003.1 - 'that interval' is defined there [CAL-003.2]
+  - premise-of: CAL-003.3 - rounding to a multiple of 1 leaves 07:22 unchanged [CAL-003.2]
+  - uncertainty (whole observation CAL-003): The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [CAL-003.2]
+  - evidence: 4 entries (code, test) at ae027bb70e69 [CAL-003.2]

@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[FA-037.c] WHEN event:route_declaration by developer IF any_item(route.dependencies, not item.is_depends and item.effective_marker != 'Depends') THEN respond TypeError "Items in `dependencies` must be Depends() or Annotated types with Depends()." | explicit/intended | ev: code,test | caveats: FA-037.unc
+[FA-037.c3] EXAMPLE of FA-037.c: given route.dependencies[0] = "Annotated[str, Depends(), Query()]"; expect resp.error = "TypeError" | explicit/intended | ev: test | caveats: FA-037.unc
+[FA-037.b1] EXAMPLE of FA-037.b: given param.annotation = "Annotated[str, Depends(), Query()]"; expect param.effective_marker = "Query" — note: a Query parameter, not a dependency | explicit/intended | ev: test | caveats: FA-037.unc
+[FA-037.c2] EXAMPLE of FA-037.c: given route.dependencies[0] = "Annotated[str, 'metadata']"; expect resp.error = "TypeError" | explicit/intended | ev: test | caveats: FA-037.unc
+[FA-037.c1] EXAMPLE of FA-037.c: given route.dependencies[0] = "str"; expect resp.error = "TypeError" | explicit/intended | ev: test | caveats: FA-037.unc

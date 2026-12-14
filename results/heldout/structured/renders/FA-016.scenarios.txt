@@ -1,0 +1,33 @@
+# [FA-008.scope] no scenario form for term: TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified
+
+Scenario: lifespan overrides are looked up at startup  [FA-016.1]
+  Given dep.scope == 'lifespan'  [FA-016.1]
+  Given dep.call in app.dependency_overrides  [FA-016.1]
+  When event:lifespan_startup by framework  [FA-016.1]
+  Then emit call:override  [FA-016.1]
+  And NOT emit call:dependency (note: the overridden original is not called)  [FA-016.1]
+
+Scenario: an override may declare lifespan sub-dependencies, also overridden  [FA-016.2]
+  Given override.sub_dep.scope == 'lifespan'  [FA-016.2]
+  Given override.sub_dep.call in app.dependency_overrides  [FA-016.2]
+  When event:lifespan_startup by framework  [FA-016.2]
+  Then possibly emit call:override (note: of the sub-dependency declared by the override)  [FA-016.2]
+
+# [FA-016.before] no scenario form for constraint/ordering: ORDER change:app.dependency_overrides < event:lifespan_startup
+
+# [FA-016.conf] no scenario form for caveat: SOURCE CONFLICT: Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. (about FA-016.1, FA-016.2, FA-016.before, FA-016.noguard, FA-016.late, FA-016.e1) | FA-016 says: lifespan dependencies: overrides bound at startup [override.binding_time = lifespan_startup] | FA-020 says: request/function-scoped dependencies: overrides read at each resolution, even mid-request [override.binding_time = each_resolution]
+
+Scenario: example of FA-016.1  [FA-016.e1]
+  Given override.set_before_startup = true  [FA-016.e1]
+  When event:lifespan_startup  [FA-016.e1]
+  Then events[0] = "override"  [FA-016.e1]
+
+Scenario: override installed after startup has no effect  [FA-016.late]
+  Given lifespan.started  [FA-016.late]
+  Given dep.scope == 'lifespan'  [FA-016.late]
+  When change:app.dependency_overrides  [FA-016.late]
+  Then do nothing (note: no effect on the lifespan dependency)  [FA-016.late]
+
+# [FA-016.noguard] no scenario form for constraint/absence: ABSENT guard on event:dependency_resolution: dep.call in app.dependency_overrides WHERE dep.scope == 'lifespan' — see FA-014.2
+
+# [FA-016.unc] no scenario form for caveat: UNCERTAIN: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. (about FA-016.1, FA-016.2, FA-016.before, FA-016.noguard, FA-016.late, FA-016.e1)

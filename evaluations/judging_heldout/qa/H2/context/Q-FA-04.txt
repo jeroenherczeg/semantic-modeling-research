@@ -1,0 +1,31 @@
+STATEMENTS
+[FA-001.1] AT-MOST (rule, explicit/intended): When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request.
+  if: same dependency declared more than once for one path operation [FA-001.1]
+  facts: per-request dependency cache . calls_per_request = 1 [FA-001.1]
+  depends-on: FA-007.2 [FA-001.1]
+  has-exception: FA-002.1 [FA-001.1]
+  uncertain: 'Once per request' holds only for declarations that produce the same cache key (see FA-004, FA-006, FA-007); the docs state the rule without those qualifications. [FA-001.1]
+[FA-001.2] IS (rule, explicit/intended): The cache does not span requests: a second request calls the dependency again.
+  if: second request [FA-001.2]
+  facts: per-request dependency cache . spans_requests = no [FA-001.2]
+  uncertain: 'Once per request' holds only for declarations that produce the same cache key (see FA-004, FA-006, FA-007); the docs state the rule without those qualifications. [FA-001.2]
+[FA-002.1] IS (rule, explicit/intended): Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.
+  if: declared with Depends(dep, use_cache=False) [FA-002.1]
+  exception-of: FA-001.1 [FA-002.1]
+[FA-041.1] MAY (nonguarantee, explicit/intended): Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request).
+  if: request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  facts: Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+  depends-on: FA-041.2 [FA-041.1]
+[MED-010.3] IS (rule, explicit/intended): This catches a provider being disabled in the region after the session was created.
+  depends-on: MED-010.1 [MED-010.3]
+  uncertain: The 'only when region_id is set' clause is code-only. [MED-010.3]
+GLOSSARY
+fastapi:cache_key = concept: dependency cache key (what counts as the same dependency) (also: cache key, key component, same dependency) [FA-001.1]
+fastapi:dep_cache = concept: per-request dependency cache (also: cached value, saved value, once per request, called only once, dependency_cache) [FA-001.1] [FA-001.2] [FA-002.1]
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-001.1] [FA-002.1] [FA-041.1]
+fastapi:developer = actor: application developer (also: application developer, developer) [FA-041.1]
+fastapi:max_concurrency = setting: Depends(max_concurrency=...) limited dependency (also: max_concurrency, limited dependency, slot, deadlock) [FA-041.1]
+fastapi:path_operation = action: path operation function (also: path operation, endpoint function, route handler) [FA-001.1]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-002.1] [FA-041.1]
+medusa:payment_provider = concept: payment provider enabled in region (also: provider, providers, provider disabled) [MED-010.3]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-010.3]

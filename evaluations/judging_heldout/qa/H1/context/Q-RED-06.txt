@@ -1,0 +1,27 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must-not, must, eventually): A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands. Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives. [#RED-015.a]
+  detail: actors.master: decides and propagates deletions [#RED-015.a]
+  detail: actors.replica: hides expired keys from reads, keeps them stored [#RED-015.a]
+  detail: observable: DBSIZE still counts the key [#RED-015.a]
+  UNCERTAIN: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [#RED-015.u]
+  exception-of RED-001.a: on a replica neither access nor a local scan reclaims the key; the master drives deletion [#RED-015.a]
+  depends-on RED-034.a: the master's synthesized deletion is DEL or UNLINK as chosen there [#RED-015.a]
+
+RULE (explicit, intended; must, eventually): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them. [#RED-001.a]
+  detail: mechanisms: lazy (on access); active (background cycle) [#RED-001.a]
+  detail: observable gap: DBSIZE counts logically expired but unreclaimed keys [#RED-001.a]
+  detail: debug switch: DEBUG SET-ACTIVE-EXPIRE 0|1 [#RED-001.a]
+  UNCERTAIN: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [#RED-001.u]
+
+RULE (explicit, intended; must-not, only-if): When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present). [#RED-017.a]
+  detail: actor: master client on replica [#RED-017.a]
+  detail: rule: expireIfNeeded -> KEY_VALID regardless of TTL [#RED-017.a]
+  UNCERTAIN: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path. [#RED-017.u]
+  refines RED-015.a: replicated writes operate on keys that are logically expired but still stored on the replica [#RED-017.a]
+
+RULE (explicit, intended; may, must-not): An archived document is read-only but not inert: for a member with collection write access it can still be read, downloaded, deleted, unarchived, unsubscribed from, and have its users managed; it cannot be updated, given child documents, archived again, shared, moved or commented on. documents.update with title/text on an archived document returns 403. [#OUT-013.a]
+  detail: state: archived [#OUT-013.a]
+  detail: allowed: read; download; delete; unarchive; unsubscribe; manageUsers [#OUT-013.a]
+  detail: denied: update; createChildDocument; archive; share; move; comment [#OUT-013.a]
+  depends-on OUT-001.a: 'archived' is the archivedAt flag defined there [#OUT-013.a]

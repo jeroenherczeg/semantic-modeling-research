@@ -1,0 +1,13 @@
+## SEN-002 (sentry)
+- [SEN-002.status] TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived) (explicit/observed)
+- [SEN-002.sub] TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED) (explicit/observed)
+
+## SEN-010 (sentry)
+- [SEN-010.cnt] TERM req.ignore_count: input int, min 0 — statusDetails.ignoreCount (validator min 0) (inferred/observed)
+- [SEN-010.present] substatus inference: 'is not None' counts as a condition: DEFINE archive.condition_present := req.ignore_count != null — note: code tests every field in IGNORED_CONDITION_FIELDS; ignoreCount is the worked case (inferred/observed)
+- [SEN-010.snooze] snooze builder: falsy value treated as absent: DEFINE snooze.count := if(req.ignore_count == 0 or req.ignore_count == null, null, req.ignore_count) (inferred/observed)
+- [SEN-010.1] EMERGENT: ignoreCount=0 -> UNTIL_CONDITION_MET with no snooze row: WHEN call:issue_update IF req.status == 'ignored' AND req.ignore_count == 0 THEN set group.status := 'IGNORED'; set group.substatus := 'UNTIL_CONDITION_MET'; NOT create group_snooze — derived_from SEN-010.cnt — derived_from SEN-010.present — derived_from SEN-010.snooze (inferred/observed)
+- [SEN-010.2] such an issue behaves like archived-forever: WHEN job:post_process IF group.substatus == 'UNTIL_CONDITION_MET' AND not snooze.exists THEN NOT set group.status := 'UNRESOLVED' — derived_from SEN-010.1 — derived_from SEN-014.keep — note: un-archiving on events requires a snooze row; labelled 'until condition met' nonetheless (inferred/observed)
+- [SEN-010.e1] EXAMPLE of SEN-010.present, SEN-010.snooze: given req.ignore_count = 0; expect archive.condition_present = true, snooze.count = null — note: composed from code; no test exercises ignoreCount=0 end to end (inferred/observed)
+- [SEN-010.conf] SOURCE CONFLICT: SEN-004 vs SEN-007 treat zero differently. (about SEN-010.cnt, SEN-010.present, SEN-010.snooze, SEN-010.1, SEN-010.2, SEN-010.e1) | SEN-004 (substatus inference) says: zero counts as a present condition (is not None) [zero = present] | SEN-007 (snooze builder) says: zero is treated as absent (falsy) [zero = absent] (inferred/observed)
+- [SEN-010.unc] UNCERTAIN: Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. Whether this is intended ('0 means no limit') or an accident is unknown. (about SEN-010.cnt, SEN-010.present, SEN-010.snooze, SEN-010.1, SEN-010.2, SEN-010.e1) (inferred/observed)

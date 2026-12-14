@@ -1,0 +1,32 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must-not, eventually): Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes. The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization. The payment is created later by a provider webhook or an admin-triggered re-check. [#MED-027.a]
+  detail: state after.order.status: pending [#MED-027.a]
+  detail: state after.order.payment status: awaiting [#MED-027.a]
+  detail: state after.payments: 0 [#MED-027.a]
+  detail: state after.session.status: pending_authorization [#MED-027.a]
+  detail: eventually: webhook authorized/successful or admin re-check [#MED-027.a]
+  depends-on MED-016.a: the order already exists because payment authorization is the last operation [#MED-027.a]
+  depends-on MED-028.a: the store route's success response { type: 'order' } is stated there [#MED-027.a]
+  see-also MED-035.a: the provider webhook that later creates the payment is the actor racing there [#MED-027.a]
+
+RULE (explicit, intended; not-guaranteed, must-not): NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount. [#MED-011.a]
+  detail: non invariant: order.total == payment.amount [#MED-011.a]
+  detail: relies on: payment collection refresh in cart-mutating workflows [#MED-011.a]
+  UNCERTAIN: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [#MED-011.u]
+  see-also MED-008.a: the one rule in this set where cart totals do influence payment handling at completion [#MED-011.a]
+
+RULE (explicit, intended; must, at-most-once, at-most): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing. [#MED-035.a]
+  detail: actors: storefront completion; provider webhook [#MED-035.a]
+  detail: final state.payment status: captured [#MED-035.a]
+  detail: final state.authorized amount: 3000 [#MED-035.a]
+  detail: final state.captured amount: 3000 [#MED-035.a]
+  detail: final state.payment collection.status: completed [#MED-035.a]
+  UNCERTAIN: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [#MED-035.u]
+  see-also MED-027.a: the deferred-authorization case in which the webhook is what creates the payment [#MED-035.a]
+  depends-on MED-016.a: the completion workflow whose order-then-payment sequence both actors run into [#MED-035.a]
+
+RULE (explicit, intended; must, only-if): After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation. [#MED-016.a]
+  detail: sequence: create order; parallel{links, cart.completed_at, reserve inventory, register promotion usage, emit order.placed}; emit reservation-item.created; beforePaymentAuthorization hook; authorize payment; add order transactions; orderCreated hook; release lock [#MED-016.a]
+  UNCERTAIN: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [#MED-016.u]
+  depends-on MED-015.a: 'the order is created' is the creation from the cart snapshot described there [#MED-016.a]

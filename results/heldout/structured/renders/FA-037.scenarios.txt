@@ -1,0 +1,35 @@
+Scenario: Depends both in Annotated and as default value  [FA-037.a]
+  Given param.annotated.has_depends  [FA-037.a]
+  Given param.default.is_depends  [FA-037.a]
+  When event:route_declaration by developer  [FA-037.a]
+  Then respond AssertionError "Cannot specify `Depends` in `Annotated` and default value" (note: raised by an assert statement: would be stripped under python -O (code-only observation))  [FA-037.a]
+
+Scenario: derived value param.effective_marker  [FA-037.b]
+  Then param.effective_marker = last(param.annotated.fastapi_markers)  [FA-037.b]
+
+Scenario: example of FA-037.b  [FA-037.b1]
+  Given param.annotation = "Annotated[str, Depends(), Query()]"  [FA-037.b1]
+  When the value is computed  [FA-037.b1]
+  Then param.effective_marker = "Query"  [FA-037.b1]
+
+Scenario: dependencies= items must be Depends or Annotated-with-Depends  [FA-037.c]
+  Given any_item(route.dependencies, not item.is_depends and item.effective_marker != 'Depends')  [FA-037.c]
+  When event:route_declaration by developer  [FA-037.c]
+  Then respond TypeError "Items in `dependencies` must be Depends() or Annotated types with Depends()."  [FA-037.c]
+
+Scenario: example of FA-037.c  [FA-037.c1]
+  Given route.dependencies[0] = "str"  [FA-037.c1]
+  When event:route_declaration  [FA-037.c1]
+  Then resp.error = "TypeError"  [FA-037.c1]
+
+Scenario: example of FA-037.c  [FA-037.c2]
+  Given route.dependencies[0] = "Annotated[str, 'metadata']"  [FA-037.c2]
+  When event:route_declaration  [FA-037.c2]
+  Then resp.error = "TypeError"  [FA-037.c2]
+
+Scenario: example of FA-037.c  [FA-037.c3]
+  Given route.dependencies[0] = "Annotated[str, Depends(), Query()]"  [FA-037.c3]
+  When event:route_declaration  [FA-037.c3]
+  Then resp.error = "TypeError"  [FA-037.c3]
+
+# [FA-037.unc] no scenario form for caveat: UNCERTAIN: (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation. (about FA-037.a, FA-037.b, FA-037.b1, FA-037.c, FA-037.c1, FA-037.c2, FA-037.c3)

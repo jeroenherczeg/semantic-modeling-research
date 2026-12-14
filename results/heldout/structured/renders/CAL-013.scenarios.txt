@@ -1,0 +1,51 @@
+Scenario: derived value busy.block_start  [CAL-013.1]
+  Given busy.source == 'cal_booking'  [CAL-013.1]
+  Then busy.block_start = booking.start - (booked_type.before_buffer + requested_type.after_buffer) * 1min  [CAL-013.1]
+
+Scenario: derived value busy.block_end  [CAL-013.2]
+  Given busy.source == 'cal_booking'  [CAL-013.2]
+  Then busy.block_end = booking.end + (booked_type.after_buffer + requested_type.before_buffer) * 1min  [CAL-013.2]
+
+Scenario: derived value busy.block_start  [CAL-013.3]
+  Given busy.source == 'calendar'  [CAL-013.3]
+  Then busy.block_start = busy.start - requested_type.after_buffer * 1min  [CAL-013.3]
+
+Scenario: derived value busy.block_end  [CAL-013.4]
+  Given busy.source == 'calendar'  [CAL-013.4]
+  Then busy.block_end = busy.end + requested_type.before_buffer * 1min  [CAL-013.4]
+
+# [CAL-013.5] no scenario form for constraint/absence: ABSENT operation on call:getSchedule: pad(slot, requested_type.before_buffer, requested_type.after_buffer)
+
+# [CAL-013.after] no scenario form for term: TERM requested_type.after_buffer: config int, values [5,10,15,20,30,45,60,90,120], unit min, default 0 — afterEventBuffer of the event type being requested; unset counts as 0
+
+# [CAL-013.before] no scenario form for term: TERM requested_type.before_buffer: config int, values [5,10,15,20,30,45,60,90,120], unit min, default 0 — beforeEventBuffer of the event type being requested; unset counts as 0
+
+Scenario: example of CAL-013.1, CAL-013.2  [CAL-013.e1]
+  Given booked_type.after_buffer = 120  [CAL-013.e1]
+  Given booked_type.before_buffer = 120  [CAL-013.e1]
+  Given booking.end = "05:59Z"  [CAL-013.e1]
+  Given booking.start = "04:00Z"  [CAL-013.e1]
+  Given booking.status = "accepted"  [CAL-013.e1]
+  Given busy.source = "cal_booking"  [CAL-013.e1]
+  Given event_type.length = 120  [CAL-013.e1]
+  Given requested_type.after_buffer = 120  [CAL-013.e1]
+  Given requested_type.before_buffer = 120  [CAL-013.e1]
+  When the value is computed  [CAL-013.e1]
+  Then slot.available['05:30Z'] = false  [CAL-013.e1]
+  And slot.available['08:30Z'] = false  [CAL-013.e1]
+  And slot.available['10:30Z'] = true  [CAL-013.e1]
+
+Scenario: example of CAL-013.3, CAL-013.4  [CAL-013.e2]
+  Given busy.end = "05:59Z"  [CAL-013.e2]
+  Given busy.source = "calendar"  [CAL-013.e2]
+  Given busy.start = "04:00Z"  [CAL-013.e2]
+  Given event_type.length = 120  [CAL-013.e2]
+  Given requested_type.after_buffer = 120  [CAL-013.e2]
+  Given requested_type.before_buffer = 120  [CAL-013.e2]
+  When the value is computed  [CAL-013.e2]
+  Then slot.available['08:30Z'] = true  [CAL-013.e2]
+  And slot.available['10:30Z'] = true  [CAL-013.e2]
+
+# [CAL-013.src] no scenario form for term: TERM busy.source: entity enum, values ["cal_booking","calendar"] — cal_booking = existing Cal booking; calendar = external calendar busy time
+
+# [CAL-013.unc] no scenario form for caveat: UNCERTAIN: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. (about CAL-013.src, CAL-013.before, CAL-013.after, CAL-013.1, CAL-013.2, CAL-013.3, CAL-013.4, CAL-013.5, CAL-013.e1, CAL-013.e2)

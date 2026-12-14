@@ -1,0 +1,10 @@
+# redis
+## expire-time input validation [RED-012.1]
+- [RED-012.1] (rule; is; explicit/intended) Asymmetry between command families on non-positive TTLs: SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX reject an expire value <= 0 (and second-unit values > LLONG_MAX/1000, and relative values that overflow when added to the current time) with "ERR invalid expire time in '<cmd>' command", whereas the EXPIRE family accepts zero and negative values and treats them as 'delete now' (RED-009).
+  - condition: expire value <= 0, or second-unit value > LLONG_MAX/1000, or relative value overflows when added to the current time => ERR invalid expire time [RED-012.1]
+  - condition: EXPIRE family with zero or negative value => accepted, delete now [RED-012.1]
+  - fact: SET with EX/PX/EXAT/PXAT, SETEX, PSETEX . rejected_expire_value <= 0 [RED-012.1]
+  - fact: EXPIRE-family commands . accepts_non_positive = yes [RED-012.1]
+  - contrasts: RED-009.1 - source names RED-009: the EXPIRE family treats the same input as delete-now [RED-012.1]
+  - uncertainty (whole observation RED-012): Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values. [RED-012.1]
+  - evidence: 5 entries (code, comment, test) at fdd2e133f95e [RED-012.1]

@@ -1,0 +1,27 @@
+# [MED-011.1] no scenario form for constraint/absence: ABSENT guard on call:completeCartWorkflow: payment_session.amount == cart.total
+
+# [MED-011.2] no scenario form for constraint/absence: ABSENT limit on call:completeCartWorkflow: payment_session.amount >= payment.minimum_amount
+
+Scenario: invariant  [MED-011.3]
+  When after any operation  [MED-011.3]
+  Then order.total == payment.amount  [MED-011.3]
+
+Scenario: session amount is set from the cart total  [MED-011.4]
+  When event:payment_collection_created_or_refreshed  [MED-011.4]
+  Then set payment_session.amount := cart.total  [MED-011.4]
+
+Scenario: authorized/captured amount is the session's own amount  [MED-011.5]
+  When call:paymentModule.authorizePaymentSession  [MED-011.5]
+  Then set payment.amount := payment_session.amount  [MED-011.5]
+  And set order_transaction.amount := payment_session.amount (note: recorded as-is)  [MED-011.5]
+
+Scenario: cart changed without a refresh completes with the stale amount  [MED-011.6]
+  Given cart.changed_after_payment_collection  [MED-011.6]
+  Given not payment_collection.refreshed  [MED-011.6]
+  When call:completeCartWorkflow  [MED-011.6]
+  Then create order  [MED-011.6]
+  And set payment.amount := payment_session.amount (note: stale amount)  [MED-011.6]
+
+# [MED-011.7] no scenario form for constraint/absence: ABSENT evidence: 'test asserting completion with a mismatched payment amount'
+
+# [MED-011.unc] no scenario form for caveat: UNCERTAIN: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. (about MED-011.1, MED-011.2, MED-011.3, MED-011.4, MED-011.5, MED-011.6, MED-011.7)

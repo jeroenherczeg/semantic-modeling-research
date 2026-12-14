@@ -1,0 +1,30 @@
+STATEMENTS
+[CAL-009.1] IS (rule, inferred/intended): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...
+  if: day with an accepted booking 04:00-04:15 | 45-minute slots and availability from 04:00Z [CAL-009.1]
+  facts: slot generation from availability ranges . busy_subtracted = before-generation [CAL-009.1]
+  depends-on: CAL-003.2 [CAL-009.1]
+  uncertain: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [CAL-009.1]
+  sources-conflict: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [CAL-009.1]
+[CAL-013.4] IS (rule, explicit/intended): Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain.
+  depends-on: CAL-013.2, CAL-013.3 [CAL-013.4]
+  uncertain: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.4]
+[CAL-022.2] IS (rule, explicit/intended): Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is.
+  refines: CAL-022.1 [CAL-022.2]
+[CAL-023.1] MUST-NOT (invariant, explicit/intended): Range intersection is strict: two ranges that only touch at an endpoint (09:00-10:00 and 10:00-11:00) have an empty intersection; zero-length intersections are never produced.
+  if: two ranges only touch at an endpoint [CAL-023.1]
+  facts: date range intersection . touching_endpoints_intersect = no [CAL-023.1]
+  depended-on-by: CAL-021.1 [CAL-023.1]
+[CAL-029.2] IS (rule, explicit/intended): With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled.
+  refines: CAL-029.1 [CAL-029.2]
+  uncertain: Booker offset is derived once from the booker's time zone at request time (getUTCOffsetByTimezone), i.e. a fixed UTC offset; behaviour when the rolling window crosses a DST change in the booker's zone was not established. [CAL-029.2]
+GLOSSARY
+calcom:availability_ranges = concept: host availability ranges (also: date ranges, free range, ranges, working hours) [CAL-009.1] [CAL-022.2] [CAL-023.1]
+calcom:booker_tz = field: booker time zone (timeZone input) (also: booker's time zone, timeZone, input time zone, getUTCOffsetByTimezone) [CAL-029.2]
+calcom:booking = concept: existing Cal booking (also: accepted booking, attendee, organizer, booking row) [CAL-009.1] [CAL-013.4]
+calcom:buffers = setting: event type before/after buffers (also: beforeEventBuffer, afterEventBuffer, buffer) [CAL-013.4]
+calcom:busy_times = concept: host busy time (busy blocks) (also: busy, busy block, blocked window, busy times, blocks its time slot) [CAL-009.1]
+calcom:external_calendar = concept: external calendar busy time (also: calendar busy times, calendar event, calendar copy) [CAL-013.4]
+calcom:period_limit = concept: future booking limit (period type) (also: ROLLING, periodDays, periodCountCalendarDays, calculatePeriodLimits, future limit) [CAL-029.2]
+calcom:range_intersection = action: date range intersection (also: intersect, intersection, zero-length intersection) [CAL-023.1]
+calcom:rr_host = concept: round-robin host (and host groups) (also: round-robin hosts, host group, DEFAULT_GROUP_ID, RR host) [CAL-022.2]
+calcom:slot_generation = action: slot generation from availability ranges (also: generate slots, slot grid, getSlots, candidate slots) [CAL-009.1] [CAL-013.4]

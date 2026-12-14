@@ -1,0 +1,11 @@
+Scenario: tRPC reserve handler sets releaseAt  [CAL-018.1]
+  When call:reserveSlot via trpc  [CAL-018.1]
+  Then set reservation.release_at := now + config.minutes_to_book * 1min  [CAL-018.1]
+
+# [CAL-018.conf] no scenario form for caveat: SOURCE CONFLICT: Doc (10 minutes) vs code default (5 minutes). (about CAL-018.mtb, CAL-018.1, CAL-018.v2) | doc says: Reservations automatically expire after a short period (typically 10 minutes). [reservation.lifetime = 10min] | code says: default of MINUTES_TO_BOOK and of the API v2 reservation duration [reservation.lifetime = 5min]
+
+# [CAL-018.mtb] no scenario form for term: TERM config.minutes_to_book: config int, unit min, default 5 — env NEXT_PUBLIC_MINUTES_TO_BOOK; default is the string "5", parsed as an integer
+
+# [CAL-018.unc] no scenario form for caveat: UNCERTAIN: The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10. (about CAL-018.mtb, CAL-018.1, CAL-018.v2)
+
+# [CAL-018.v2] no scenario form for term: TERM const.reservation.default_duration: constant int, unit min, default 5, scope API v2 (2024-09-04)

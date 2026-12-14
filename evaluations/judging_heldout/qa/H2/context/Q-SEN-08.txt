@@ -1,0 +1,37 @@
+STATEMENTS
+[SEN-006.2] IS (definition, unknown/unclear): The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails.
+  depended-on-by: SEN-006.1 [SEN-006.2]
+  uncertain: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [SEN-006.2]
+  sources-conflict: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [SEN-006.2]
+[SEN-008.1] IS (transition, explicit/intended): Archiving without any condition (archive forever) deletes any existing snooze for the targeted issues and returns empty status details; the issue ends in IGNORED/FOREVER with GroupHistory ARCHIVED_FOREVER.
+  when: archive without any condition (archive forever) [SEN-008.1]
+  facts: issue update API (single and bulk status update) . status_details[archive-forever] = empty [SEN-008.1]
+[SEN-010.1] IS (rule, inferred/observed): EMERGENT (code-only): a zero-valued condition such as ignoreCount=0 passes validation (min 0), is counted as 'a condition is present' by substatus inference (not None), but is treated as absent by the snooze builder (falsy).
+  if: zero-valued condition such as ignoreCount=0 [SEN-010.1]
+  facts: statusDetails request validator . min[ignoreCount] = 0 [SEN-010.1]
+  premise-of: SEN-010.2 [SEN-010.1]
+  uncertain: Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. Whether this is intended ('0 means no limit') or an accident is unknown. [SEN-010.1]
+  sources-conflict: SEN-004 vs SEN-007 treat zero differently. [SEN-010.1]
+[SEN-010.2] IS (rule, inferred/observed): The combined effect is an issue stored as IGNORED/UNTIL_CONDITION_MET with no snooze row; since un-archiving on events requires a snooze row, such an issue would behave like archived-forever while being labelled 'until condition met'.
+  depends-on: SEN-002.1 [SEN-010.2]
+  jointly-imply: SEN-010.1, SEN-014.3 [SEN-010.2]
+  uncertain: Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. Whether this is intended ('0 means no limit') or an accident is unknown. [SEN-010.2]
+  sources-conflict: SEN-004 vs SEN-007 treat zero differently. [SEN-010.2]
+[SEN-012.1] IS (rule, explicit/intended): For a count-within-window snooze, the per-event check is approximate by design: a per-snooze cache counter is incremented on every check and, while that counter is below the threshold, the snooze is declared still valid without querying the time-series store; only at/after the threshold is the real event count over the last 'window' minutes fetched, and the snooze is lifted when that rate >= count.
+  if: count-within-window snooze | counter below the threshold => still valid, no time-series query | at/after the threshold => real count over the last 'window' minutes fetched [SEN-012.1]
+  facts: per-event snooze check and un-archive in post-processing . lift_when_rate >= count [SEN-012.1]
+  depended-on-by: SEN-014.1 [SEN-012.1]
+  uncertain: Correctness relies on the stated assumption that the check runs once per event in post-processing; when the cache key does not exist the code falls back to querying (sentinel +inf). [SEN-012.1]
+GLOSSARY
+sentry:activity = concept: Activity / GroupHistory records of status changes (also: SET_ESCALATING, SET_REGRESSION, SET_UNRESOLVED, set unresolved, SET_RESOLVED_BY_AGE, SET_RESOLVED_IN_COMMIT, AUTO_RESOLVED, GroupHistory) [SEN-006.2] [SEN-008.1]
+sentry:snooze = concept: snooze row (GroupSnooze) (also: snooze, GroupSnooze, ignoreCount, ignoreDuration, until, count-within-window, user-count condition, snooze builder) [SEN-008.1] [SEN-010.1] [SEN-010.2] [SEN-012.1]
+sentry:snooze_check = action: per-event snooze check and un-archive in post-processing (also: snooze still valid, is_valid, un-archive, issue_unignored, reprocessed events) [SEN-010.2] [SEN-012.1]
+sentry:snooze_counter = quantity: per-snooze cache counter (also: cache counter, counter TTL, calls since last sync) [SEN-012.1]
+sentry:st_ignored = state: IGNORED (archived) (also: ignored, archived, archive forever, IGNORED/FOREVER, ARCHIVED_FOREVER) [SEN-008.1] [SEN-010.2]
+sentry:status_details_validator = concept: statusDetails request validator (also: request validator, validation, ignoreCount min 0, serializer) [SEN-006.2] [SEN-010.1]
+sentry:sub_until_escalating = state: substatus UNTIL_ESCALATING (archived until escalating) (also: UNTIL_ESCALATING, archived_until_escalating, archive until escalating) [SEN-006.2]
+sentry:substatus = field: Group substatus (also: substatus, GroupSubStatus, NEW, FOREVER, UNTIL_CONDITION_MET, substatus cleared) [SEN-008.1] [SEN-010.2]
+sentry:substatus_inference = concept: substatus inference when none is given (also: infer substatus, inferred from the previous status, a condition is present) [SEN-006.2] [SEN-010.1]
+sentry:until_escalating_detail = term: 'untilEscalating' status detail (and its other spellings) (also: untilEscalating, ignoreUntilEscalating, archiveDuration: until_escalating) [SEN-006.2]
+sentry:update_api = endpoint: issue update API (single and bulk status update) (also: issue-update API, status=unresolved, status=ignored, statusDetails, bulk update, update helper) [SEN-008.1]
+sentry:user = actor: user (via API / UI) (also: user, web UI, manual) [SEN-006.2]

@@ -1,0 +1,55 @@
+# [RED-009.cmd] no scenario form for term: TERM cmd.name: input string — name of the executed command
+
+Scenario: example of RED-029.persist  [RED-029.e1]
+  Given cmd.name = "GETEX"  [RED-029.e1]
+  Given req.expire_option = "PERSIST"  [RED-029.e1]
+  When call:command  [RED-029.e1]
+  Then ttl = -1  [RED-029.e1]
+  And ttl_after_aof_reload = -1  [RED-029.e1]
+
+Scenario: GETEX with elapsed timestamp: value returned, key deleted  [RED-029.elapsed]
+  Given cmd.name == 'GETEX'  [RED-029.elapsed]
+  Given req.expire_option in ['EXAT', 'PXAT']  [RED-029.elapsed]
+  Given req.expire_at <= clock.command_snapshot  [RED-029.elapsed]
+  When call:command  [RED-029.elapsed]
+  Then respond body key.value (note: the client receives the value of the key this command deletes)  [RED-029.elapsed]
+  And delete key  [RED-029.elapsed]
+  And emit repl:DEL to replicas_and_aof when config.lazyfree_lazy_expire == false  [RED-029.elapsed]
+  And emit repl:UNLINK to replicas_and_aof when config.lazyfree_lazy_expire == true  [RED-029.elapsed]
+
+# [RED-029.never] no scenario form for constraint/absence: ABSENT effect on call:command: emit repl:GETEX to replicas_and_aof WHERE cmd.name == 'GETEX'
+
+Scenario: plain GETEX propagates nothing  [RED-029.noopt]
+  Given cmd.name == 'GETEX'  [RED-029.noopt]
+  Given req.expire_option == null  [RED-029.noopt]
+  When call:command  [RED-029.noopt]
+  Then NOT emit repl:any to replicas_and_aof  [RED-029.noopt]
+
+# [RED-029.ord] no scenario form for constraint/ordering: ORDER respond key.value < delete key on call:command — note: elapsed-timestamp case (RED-029.elapsed)
+
+Scenario: GETEX PERSIST on a key with TTL propagates PERSIST  [RED-029.persist]
+  Given cmd.name == 'GETEX'  [RED-029.persist]
+  Given req.expire_option == 'PERSIST'  [RED-029.persist]
+  Given key.expire_at != null  [RED-029.persist]
+  When call:command  [RED-029.persist]
+  Then set key.expire_at := null  [RED-029.persist]
+  And emit repl:PERSIST to replicas_and_aof  [RED-029.persist]
+
+Scenario: GETEX PERSIST on a key without TTL propagates nothing  [RED-029.persist0]
+  Given cmd.name == 'GETEX'  [RED-029.persist0]
+  Given req.expire_option == 'PERSIST'  [RED-029.persist0]
+  Given key.expire_at == null  [RED-029.persist0]
+  When call:command  [RED-029.persist0]
+  Then NOT emit repl:any to replicas_and_aof  [RED-029.persist0]
+
+Scenario: GETEX setting a new expiry propagates PEXPIREAT  [RED-029.set]
+  Given cmd.name == 'GETEX'  [RED-029.set]
+  Given req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT']  [RED-029.set]
+  Given req.expire_at > clock.command_snapshot  [RED-029.set]
+  When call:command  [RED-029.set]
+  Then set key.expire_at := req.expire_at  [RED-029.set]
+  And emit repl:PEXPIREAT ms to replicas_and_aof  [RED-029.set]
+
+# [RED-029.unc] no scenario form for caveat: UNCERTAIN: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only. (about RED-029.persist, RED-029.persist0, RED-029.noopt, RED-029.elapsed, RED-029.set, RED-029.never, RED-029.ord, RED-029.e1)
+
+# [RED-034.cfg] no scenario form for term: TERM config.lazyfree_lazy_expire: config bool, default false — redis.conf: lazyfree-lazy-expire no

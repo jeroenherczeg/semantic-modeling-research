@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## medusa
+
+### Promotion usage registration is serialized: transaction, row locks, lock_timeout = 3s [#MED-025.a]
+
+Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards. A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code. [#MED-025.a]
+
+- Status: explicit, observed [#MED-025.a]
+- Modality: must, only-if, at-most [#MED-025.a]
+- Detail: lock timeout: 3s [#MED-025.a]
+- Detail: lock order: by id [#MED-025.a]
+- Detail: count rules.promotion.limit: +1 per registration [#MED-025.a]
+- Detail: count rules.usage budget: +1 per code per registration [#MED-025.a]
+- Detail: count rules.spend budget: + adjustment amount per action [#MED-025.a]
+- Uncertainty: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [#MED-025.u]
+- refines MED-016.a: details the 'registering promotion usage' operation of the parallel group [#MED-025.a]
+- Evidence [comment] packages/modules/promotion/src/services/promotion-module.ts:340-351 [#MED-025.a]
+- Evidence [code] packages/modules/promotion/src/services/promotion-module.ts:367-375 [#MED-025.a]
+- Evidence [code] packages/modules/promotion/src/services/promotion-module.ts:440-448 [#MED-025.a]
+- Evidence [code] packages/modules/promotion/src/services/promotion-module.ts:490-496 [#MED-025.a]

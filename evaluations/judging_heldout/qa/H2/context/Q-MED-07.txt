@@ -1,0 +1,38 @@
+STATEMENTS
+[MED-007.1] MUST-NOT (rule, explicit/intended): A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).
+  when: complete the cart [MED-007.1]
+  if: cart has no line items [MED-007.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[no-items] = 400 ; POST /store/carts/:id/complete (completeCartWorkflow) . error_type[no-items] = INVALID_DATA [MED-007.1]
+  depended-on-by: MED-028.1 [MED-007.1]
+[MED-015.2] IS (rule, inferred/observed): It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).
+  facts: order created from the cart . status[created] = pending ; order created from the cart . no_notification[created] = false [MED-015.2]
+  uncertain: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id. [MED-015.2]
+[MED-025.1] MUST (rule, explicit/observed): Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards.
+  if: not inside a database transaction => throws UNEXPECTED_STATE [MED-025.1]
+  facts: promotion / budget row locks (SELECT ... FOR UPDATE) . lock_timeout = 3 s [MED-025.1]
+  depended-on-by: MED-025.2 [MED-025.1]
+  refines: MED-016.1 [MED-025.1]
+  uncertain: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.1]
+[MED-025.2] IS (formula, explicit/observed): A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code.
+  facts: promotion usage limit / campaign budget counters . increment[promotion-limit-per-registration] = 1 ; promotion usage limit / campaign budget counters . increment[usage-budget-per-code-per-registration] = 1 [MED-025.2]
+  depends-on: MED-025.1 [MED-025.2]
+  uncertain: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.2]
+[MED-028.1] IS (rule, explicit/intended): Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors).
+  when: POST /store/carts/:id/complete [MED-028.1]
+  if: workflow fails with payment_authorization_error or payment_requires_more_error => HTTP 200 with type 'cart' and error | any other workflow error => rethrown [MED-028.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[payment-error] = 200 ; POST /store/carts/:id/complete (completeCartWorkflow) . response_type[payment-error] = cart [MED-028.1]
+  depended-on-by: MED-029.2 [MED-028.1]
+  depends-on: MED-007.1 [MED-028.1]
+  premise-of: MED-028.3 [MED-028.1]
+  uncertain: Only errors[0] is inspected by the route (code-only). [MED-028.1]
+GLOSSARY
+medusa:cart = concept: cart (also: cart snapshot, completed_at, carts) [MED-007.1] [MED-015.2] [MED-028.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-007.1] [MED-028.1]
+medusa:line_items = concept: cart line items (also: items, line item, cart item, requires_shipping) [MED-007.1]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-015.2]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-007.1]
+medusa:payment_error_types = term: payment_authorization_error / payment_requires_more_error (also: payment_authorization_error, payment_requires_more_error, special error types) [MED-028.1]
+medusa:promotion_usage = action: promotion usage registration (also: registering promotion usage, register usage, registration) [MED-025.1] [MED-025.2]
+medusa:promotions = concept: promotions / promo codes (also: promo codes, promotion, adjustments, cart.promotions) [MED-015.2] [MED-025.2]
+medusa:row_lock = concept: promotion / budget row locks (SELECT ... FOR UPDATE) (also: FOR UPDATE, lock_timeout, row locks) [MED-025.1]
+medusa:usage_limit = quantity: promotion usage limit / campaign budget counters (also: usage limit, campaign budget, usage-type budget, usage totals) [MED-025.1] [MED-025.2]

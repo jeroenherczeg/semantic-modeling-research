@@ -1,0 +1,28 @@
+Scenario: payment validation skipped: no sessions returned  [MED-008.1]
+  Given cart.credit_line_total >= 0  [MED-008.1]
+  Given cart.total <= 0  [MED-008.1]
+  When call:validateCartPaymentsStep  [MED-008.1]
+  Then respond body [] (note: empty session list)  [MED-008.1]
+
+Scenario: authorize step without a session id returns nothing  [MED-008.2]
+  Given req.id == null  [MED-008.2]
+  When call:authorizePaymentSessionStep  [MED-008.2]
+  Then respond body null  [MED-008.2]
+
+Scenario: cart completes without a payment collection or session  [MED-008.3]
+  Given cart.credit_line_total >= 0  [MED-008.3]
+  Given cart.total <= 0  [MED-008.3]
+  When call:completeCartWorkflow  [MED-008.3]
+  Then NOT emit event:payment_session_authorized  [MED-008.3]
+  And create order  [MED-008.3]
+  # holds even when NOT (cart.payment_collection != null)  [MED-008.3]
+
+# [MED-008.conf] no scenario form for caveat: SOURCE CONFLICT: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). (about MED-008.1, MED-008.2, MED-008.3, MED-008.e1) | doc says: If the cart's total is zero and covered by credit lines, the workflow can complete the cart without a payment session. [skip condition = cart.total == 0 and 'covered by credit lines'] | code says: also admits a zero-total cart with credit_line_total = 0 and negative totals [skip condition = cart.credit_line_total >= 0 and cart.total <= 0]
+
+Scenario: example of MED-008.3  [MED-008.e1]
+  Given cart.credit_line_total == cart.total = true  [MED-008.e1]
+  When call:completeCartWorkflow  [MED-008.e1]
+  Then order.credit_line_total = 2395  [MED-008.e1]
+  And payment_collection.count = 0  [MED-008.e1]
+
+# [MED-008.unc] no scenario form for caveat: UNCERTAIN: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. (about MED-008.1, MED-008.2, MED-008.3, MED-008.e1)

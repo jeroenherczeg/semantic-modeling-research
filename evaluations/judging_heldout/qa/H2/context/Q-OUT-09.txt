@@ -1,0 +1,37 @@
+STATEMENTS
+[OUT-018.1] IS (transition, explicit/intended): Deleting a document is a soft delete: the row is kept with deletedAt set, the actor is recorded as lastModifiedById, and a 'delete' event carrying the title is recorded.
+  when: delete a document [OUT-018.1]
+  depended-on-by: OUT-018.2, OUT-035.1 [OUT-018.1]
+  uncertain: Cascade, attribution and the archived-collection case are tested. The claim that an archived document in a non-archived collection is deleted WITHOUT cascading to its (archived) children is inferred from the branch at Document.ts 1639-1647; no test read covers children in that case. [OUT-018.1]
+[OUT-020.1] ONLY-IF (permission, explicit/intended): Restoring a deleted document requires: actor is not a guest and not a viewer; the document is deleted and in the actor's team; and the actor has a read_write/admin document membership, OR (the document is not a draft AND the actor has updateDocument on its collection), OR (it is a draft AND the actor created it).
+  if: actor is not a guest and not a viewer | document is deleted and in the actor's team | read_write/admin document membership, OR not a draft AND updateDocument on its collection, OR a draft AND the actor created it [OUT-020.1]
+  contrasts: OUT-020.2 [OUT-020.1]
+  depended-on-by: OUT-015.2, OUT-022.4 [OUT-020.1]
+  refined-by: OUT-020.3 [OUT-020.1]
+  uncertain: The unarchive policy contains a branch 'isDraft && creator' that can never be true because the same rule requires !isDraft (dead clause). [OUT-020.1]
+[OUT-032.1] AT-MOST (limit, explicit/intended): documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour.
+  when: documents.empty_trash [OUT-032.1]
+  facts: documents.empty_trash . max_requests_per_hour = 10 ; documents.empty_trash . required_role = admin [OUT-032.1]
+  sources-conflict: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.1]
+[OUT-032.2] IS (nonguarantee, explicit/intended): It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash.
+  contrasts: OUT-031.1 [OUT-032.2]
+  depended-on-by: OUT-032.3 [OUT-032.2]
+  sources-conflict: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.2]
+[OUT-032.3] EVENTUALLY (sideeffect, explicit/intended): Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies.
+  facts: documents.empty_trash . asynchronous = yes [OUT-032.3]
+  depends-on: OUT-032.2 [OUT-032.3]
+  sources-conflict: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.3]
+GLOSSARY
+outline:admin = actor: workspace admin (also: admins, calling admin) [OUT-032.1] [OUT-032.2]
+outline:attribution = field: modification attribution fields (also: lastModifiedById, deletedById, updatedAt, updatedBy) [OUT-018.1]
+outline:collection_update_ability = concept: collection-level updateDocument ability (also: updateDocument, collection write access) [OUT-020.1]
+outline:delete = endpoint: delete a document (soft delete) (also: documents.delete, destroyWithCtx, deleting a document, BeforeDestroy hook) [OUT-018.1]
+outline:empty_trash = endpoint: documents.empty_trash (also: empty trash, empty_trash) [OUT-032.1] [OUT-032.2] [OUT-032.3]
+outline:event = concept: audit event (also: delete event, documents.empty_trash event, events) [OUT-018.1] [OUT-032.3]
+outline:guest_viewer = actor: guest / viewer role (also: guest, viewer, guests, viewers) [OUT-020.1]
+outline:memberships = concept: document user/group memberships (also: UserMembership, GroupMembership, read_write, admin membership, document membership) [OUT-020.1]
+outline:permanent_delete = action: permanent deletion of documents (also: permanently deleted, permanently destroys, purge, permanentDelete) [OUT-032.2] [OUT-032.3]
+outline:personal_collection = concept: personal collection (also: personal collection, another user's personal collection) [OUT-032.2]
+outline:restore_ability = action: restore ability (un-delete a trashed document) (also: restore ability, restoring a deleted document, un-delete, updateDeprecatedReason) [OUT-020.1]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-018.1] [OUT-020.1] [OUT-032.2] [OUT-032.3]
+outline:st_draft = state: draft (publishedAt empty) (also: isDraft, draft, unpublished, drafts) [OUT-020.1] [OUT-032.2]

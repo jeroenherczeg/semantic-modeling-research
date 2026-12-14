@@ -1,0 +1,25 @@
+# Functional specification (projection)
+
+## outline
+
+### documents.empty_trash: admins only, 10 requests per hour, purges only what the admin may [#OUT-032.a]
+
+documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour. It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash. Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies. [#OUT-032.a]
+
+- Status: explicit, intended [#OUT-032.a]
+- Modality: only-if, at-most, eventually, must-not [#OUT-032.a]
+- Detail: actor: admin [#OUT-032.a]
+- Detail: rate limit: 10/hour [#OUT-032.a]
+- Detail: scope: deleted docs accessible to caller ∩ permanentDelete allowed [#OUT-032.a]
+- Detail: async: true [#OUT-032.a]
+- Detail: event: documents.empty_trash (always) [#OUT-032.a]
+- Sources disagree: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [#OUT-032.c]
+- contrasts-with OUT-031.a: the retention task destroys trashed documents without a policy check; empty_trash filters per document by the caller's policy [#OUT-032.a]
+- depends-on OUT-018.a: 'soft-deleted' / 'rows with deletedAt set' is the state produced by the delete described there [#OUT-032.a]
+- Evidence [comment] server/routes/api/documents/documents.ts:2232-2260 [#OUT-032.a]
+- Evidence [code] server/routes/api/documents/documents.ts:2234-2235 [#OUT-032.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:10567-10590 (#documents.empty_trash > should not delete trashed drafts of other collection members) [#OUT-032.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:10591-10614 (#documents.empty_trash > should not delete trashed documents in another user's personal collection) [#OUT-032.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:10560-10566 (#documents.empty_trash > should not allow non-admin users) [#OUT-032.a]
+- Evidence [comment] server/queues/tasks/EmptyTrashTask.ts:15-34 [#OUT-032.a]
+- Evidence [test] server/queues/tasks/EmptyTrashTask.test.ts:9-28 (EmptyTrashTask > should destroy deleted documents and keep others) [#OUT-032.a]

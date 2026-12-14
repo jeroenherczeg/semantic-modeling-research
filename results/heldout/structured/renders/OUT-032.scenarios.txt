@@ -1,0 +1,46 @@
+Scenario: empty_trash is restricted to workspace admins  [OUT-032.1]
+  Given not actor.is_admin  [OUT-032.1]
+  When http:POST /api/documents.empty_trash  [OUT-032.1]
+  Then respond 403  [OUT-032.1]
+
+Scenario: invariant  [OUT-032.2]
+  When after any operation  [OUT-032.2]
+  Then endpoint.accepted_per_hour <= const.empty_trash.rate_limit  [OUT-032.2]
+
+Scenario: derived value trash.purge_set  [OUT-032.3]
+  Then trash.purge_set = filter(filter(team.deleted_documents, can(actor, 'read', document)), can(actor, 'permanentDelete', document))  [OUT-032.3]
+
+Scenario: deletion is delegated to a background task  [OUT-032.4]
+  Given actor.is_admin  [OUT-032.4]
+  When http:POST /api/documents.empty_trash  [OUT-032.4]
+  Then NOT respond any (note: the endpoint returns success, even when nothing qualifies)  [OUT-032.4]
+  And emit job:EmptyTrashTask [async] (note: documentIds = trash.purge_set)  [OUT-032.4]
+  And emit event:documents.empty_trash (note: recorded even when nothing qualifies)  [OUT-032.4]
+
+Scenario: other members' trashed drafts stay in the trash  [OUT-032.5]
+  Given actor.is_admin  [OUT-032.5]
+  Given document.is_deleted  [OUT-032.5]
+  Given document.is_draft  [OUT-032.5]
+  Given document.created_by_id != actor.id  [OUT-032.5]
+  When http:POST /api/documents.empty_trash  [OUT-032.5]
+  Then NOT delete document  [OUT-032.5]
+
+Scenario: trashed documents in another user's personal collection stay  [OUT-032.6]
+  Given actor.is_admin  [OUT-032.6]
+  Given document.is_deleted  [OUT-032.6]
+  Given collection.is_personal  [OUT-032.6]
+  Given collection.owner_id != actor.id  [OUT-032.6]
+  When http:POST /api/documents.empty_trash  [OUT-032.6]
+  Then NOT delete document  [OUT-032.6]
+  # holds even when NOT (not collection.shared_with_actor)  [OUT-032.6]
+
+Scenario: task only destroys rows that are soft-deleted  [OUT-032.7]
+  When job:EmptyTrashTask  [OUT-032.7]
+  Then delete document where document.id in job.document_ids and document.deleted_at != null  [OUT-032.7]
+  And NOT delete document when document.deleted_at == null (note: ids of non-deleted documents are kept)  [OUT-032.7]
+
+# [OUT-032.8] no scenario form for constraint/absence: ABSENT guard on job:EmptyTrashTask: can(actor, 'permanentDelete', document)
+
+# [OUT-032.conf] no scenario form for caveat: SOURCE CONFLICT: The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. (about OUT-032.rl, OUT-032.1, OUT-032.2, OUT-032.3, OUT-032.4, OUT-032.5, OUT-032.6, OUT-032.7, OUT-032.8) | ui says: 'permanently delete all the documents in Trash' (translation.json 1699) [scope = all] | code says: only the subset the admin is permitted to purge [scope = trash.purge_set] | ui says: 'This action is immediate' [timing = immediate] | code says: background task [timing = async]
+
+# [OUT-032.rl] no scenario form for term: TERM const.empty_trash.rate_limit: constant int, unit requests/h, default 10

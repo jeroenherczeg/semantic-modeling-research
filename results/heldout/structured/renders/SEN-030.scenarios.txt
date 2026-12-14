@@ -1,0 +1,63 @@
+# [SEN-002.status] no scenario form for term: TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived)
+
+# [SEN-002.sub] no scenario form for term: TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED)
+
+# [SEN-030.age] no scenario form for term: TERM config.project.resolve_age: config int, unit h, min 0 — project option sentry:resolve_age (resolveAge), hours; 0 or empty disables auto-resolve
+
+# [SEN-030.chunk] no scenario form for term: TERM const.auto_resolve.chunk: constant int, unit issues, default 1000 — issues processed per run
+
+Scenario: chunked: 1000 per run, continues while a full chunk is found  [SEN-030.chunked]
+  Given chunk.found_count == const.auto_resolve.chunk  [SEN-030.chunked]
+  When job:auto_resolve_project_issues by system  [SEN-030.chunked]
+  Then emit job:auto_resolve_project_issues [scheduled] (note: self-rescheduling with the same fixed cutoff)  [SEN-030.chunked]
+
+Scenario: bookkeeping options deleted for projects without a resolve age  [SEN-030.cleanup]
+  Given project.auto_resolve.bookkeeping.exists  [SEN-030.cleanup]
+  Given config.project.resolve_age == 0 or config.project.resolve_age == null  [SEN-030.cleanup]
+  When schedule:*/10 * * * * by system  [SEN-030.cleanup]
+  Then delete project_option:auto_resolve_bookkeeping  [SEN-030.cleanup]
+
+Scenario: derived value auto_resolve.cutoff  [SEN-030.cutoff]
+  Then auto_resolve.cutoff = now - config.project.resolve_age * 1h  [SEN-030.cutoff]
+
+Scenario: example of SEN-030.resolve  [SEN-030.e1]
+  Given test = "ScheduleAutoResolutionTest.test_simple"  [SEN-030.e1]
+  When job:auto_resolve_project_issues  [SEN-030.e1]
+  Then group.status = "RESOLVED"  [SEN-030.e1]
+
+Scenario: example of SEN-030.resolve  [SEN-030.e2]
+  Given group.reopened_after_selection = true  [SEN-030.e2]
+  Given test = "test_reopening_after_selection_preserves_status"  [SEN-030.e2]
+  When job:auto_resolve_project_issues  [SEN-030.e2]
+  Then group.status = "UNRESOLVED"  [SEN-030.e2]
+
+# [SEN-030.int] no scenario form for term: TERM const.auto_resolve.min_interval: constant duration, unit s, default 600 — TEN_MINUTES: a project is not enqueued again if it ran within this interval
+
+# [SEN-030.norec] no scenario form for constraint/absence: ABSENT effect on job:auto_resolve_project_issues: create group_resolution — see SEN-026.1 — note: so the next event of any release regresses the issue (per SEN-027)
+
+Scenario: invariant  [SEN-030.race]
+  When after any operation  [SEN-030.race]
+  Then 'status write and Activity write are atomic'  [SEN-030.race]
+
+Scenario: auto-resolve by age  [SEN-030.resolve]
+  Given group.status == 'UNRESOLVED'  [SEN-030.resolve]
+  Given issue_type.enable_auto_resolve  [SEN-030.resolve]
+  Given group.last_seen <= auto_resolve.cutoff  [SEN-030.resolve]
+  Given not exists_activity(group, 'SET_UNRESOLVED', activity.datetime > auto_resolve.cutoff)  [SEN-030.resolve]
+  When job:auto_resolve_project_issues by system  [SEN-030.resolve]
+  Then set group.status := 'RESOLVED' [eventually]  [SEN-030.resolve]
+  And set group.substatus := null  [SEN-030.resolve]
+  And create activity:SET_RESOLVED_BY_AGE  [SEN-030.resolve]
+  And create group_history:AUTO_RESOLVED  [SEN-030.resolve]
+  And set open_period.status := 'closed'  [SEN-030.resolve]
+  And emit integration:status_sync  [SEN-030.resolve]
+  And emit analytics:auto_resolved  [SEN-030.resolve]
+  And emit event:issue_resolved (note: generic signal with resolution_type 'autoresolve')  [SEN-030.resolve]
+
+Scenario: every 10 minutes: enqueue projects with a resolve age  [SEN-030.sched]
+  Given config.project.resolve_age > 0  [SEN-030.sched]
+  Given not (now - project.auto_resolve.last_run < const.auto_resolve.min_interval)  [SEN-030.sched]
+  When schedule:*/10 * * * * by system  [SEN-030.sched]
+  Then emit job:auto_resolve_project_issues (note: per-project work)  [SEN-030.sched]
+
+# [SEN-030.unc] no scenario form for caveat: UNCERTAIN: The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). (about SEN-030.age, SEN-030.int, SEN-030.chunk, SEN-030.cutoff, SEN-030.sched, SEN-030.resolve, SEN-030.chunked, SEN-030.cleanup, SEN-030.race, SEN-030.norec, SEN-030.e1, SEN-030.e2)

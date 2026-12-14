@@ -1,0 +1,40 @@
+# [RED-009.cmd] no scenario form for term: TERM cmd.name: input string — name of the executed command
+
+Scenario: watched key logically expired by EXEC time aborts EXEC  [RED-031.a]
+  Given cmd.name == 'EXEC'  [RED-031.a]
+  Given watch.expired_at_watch == false  [RED-031.a]
+  Given key.expired  [RED-031.a]
+  When call:command by client  [RED-031.a]
+  Then respond body nil (note: EXEC aborted)  [RED-031.a]
+  # holds even when NOT (not key.stored)  [RED-031.a]
+
+Scenario: key already expired at WATCH is ignored: EXEC runs  [RED-031.b]
+  Given cmd.name == 'EXEC'  [RED-031.b]
+  Given watch.expired_at_watch == true  [RED-031.b]
+  Given watch.key_lazily_deleted or watch.db_flushed  [RED-031.b]
+  When call:command by client  [RED-031.b]
+  Then NOT respond body nil (note: EXEC aborted)  [RED-031.b]
+
+Scenario: EXPIRE on a watched key counts as touching it  [RED-031.c]
+  Given cmd.name == 'EXEC'  [RED-031.c]
+  Given watch.key_touched_by == 'EXPIRE'  [RED-031.c]
+  When call:command by client  [RED-031.c]
+  Then respond body nil (note: EXEC aborted)  [RED-031.c]
+
+Scenario: watched key removed by active expiry aborts EXEC  [RED-031.d]
+  Given cmd.name == 'EXEC'  [RED-031.d]
+  Given watch.key_removed_by == 'active_expire'  [RED-031.d]
+  When call:command by client  [RED-031.d]
+  Then respond body nil (note: EXEC aborted)  [RED-031.d]
+
+Scenario: example of RED-031.a  [RED-031.e1]
+  Given debug.active_expire = false  [RED-031.e1]
+  Given key.expired = true  [RED-031.e1]
+  Given key.stored = true  [RED-031.e1]
+  Given watch.expired_at_watch = false  [RED-031.e1]
+  When call:command  [RED-031.e1]
+  Then exec = null  [RED-031.e1]
+
+# [RED-031.unc] no scenario form for caveat: UNCERTAIN: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. (about RED-031.w, RED-031.a, RED-031.b, RED-031.c, RED-031.d, RED-031.e1)
+
+# [RED-031.w] no scenario form for term: TERM watch.expired_at_watch: state bool, scope per watched key — remembered at WATCH time: the key was already logically expired when WATCH was issued

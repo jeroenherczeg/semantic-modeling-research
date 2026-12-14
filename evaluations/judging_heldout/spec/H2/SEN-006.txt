@@ -1,0 +1,12 @@
+# sentry
+## 'untilEscalating' status detail (and its other spellings) [SEN-006.1] [SEN-006.2]
+- [SEN-006.1] (open; unknown; unknown/unclear) OPEN QUESTION: could not establish that the 'untilEscalating' status detail is reachable through the public issue-update API.
+  - depends-on: SEN-006.2 - the findings the question rests on [SEN-006.1]
+  - uncertainty (whole observation SEN-006): I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [SEN-006.1]
+  - source conflict (whole observation SEN-006): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [SEN-006.1]
+  - evidence: 5 entries (api-schema, code, test) at 4a2b66ded465 [SEN-006.1]
+- [SEN-006.2] (definition; is; unknown/unclear) The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails.
+  - depended-on-by: SEN-006.1 - the findings the question rests on [SEN-006.2]
+  - uncertainty (whole observation SEN-006): I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [SEN-006.2]
+  - source conflict (whole observation SEN-006): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [SEN-006.2]
+  - evidence: 5 entries (api-schema, code, test) at 4a2b66ded465 [SEN-006.2]

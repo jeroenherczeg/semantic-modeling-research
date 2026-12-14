@@ -1,0 +1,19 @@
+# fastapi
+## RequestValidationError (HTTP 422) [FA-035.1] [FA-035.3]
+- [FA-035.1] (rule; is; inferred/observed) When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them.
+  - condition: request-derived parameters of a dependency (or of its sub-dependencies) fail validation [FA-035.1]
+  - fact: RequestValidationError (HTTP 422) . status[default] = 422 [FA-035.1]
+  - has-exception: FA-035.2 - valid siblings still run although the request is rejected [FA-035.1]
+  - refined-by: FA-035.3 - WebSocket analogue [FA-035.1]
+  - uncertainty (whole observation FA-035): The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [FA-035.1]
+  - evidence: 4 entries (code, test) at 37949d8ed5ff [FA-035.1]
+- [FA-035.3] (rule; is; inferred/observed) For WebSockets the analogous error is WebSocketRequestValidationError.
+  - refines: FA-035.1 - WebSocket analogue [FA-035.3]
+  - uncertainty (whole observation FA-035): The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [FA-035.3]
+  - evidence: 4 entries (code, test) at 37949d8ed5ff [FA-035.3]
+## dependency resolution for a request [FA-035.2]
+- [FA-035.2] (sideeffect; is; inferred/observed) Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected.
+  - condition: sibling dependency whose own inputs are valid [FA-035.2]
+  - exception-of: FA-035.1 - valid siblings still run although the request is rejected [FA-035.2]
+  - uncertainty (whole observation FA-035): The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [FA-035.2]
+  - evidence: 4 entries (code, test) at 37949d8ed5ff [FA-035.2]

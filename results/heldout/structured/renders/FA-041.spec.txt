@@ -1,0 +1,10 @@
+## FA-002 (fastapi)
+- [FA-002.uc] TERM dep.use_cache: input bool, default true — Depends(dep, use_cache=...) (explicit/intended)
+
+## FA-041 (fastapi)
+- [FA-041.1] request can deadlock itself on a limited dependency: WHEN event:request IF dep.max_concurrency == 1 AND dep.use_cache == false AND request.dep_uses >= 2 AND dep.slot.released_at == 'request_end' THEN MAY NOT respond any [eventually] (note: self-deadlock: the request never completes; the second call waits for a slot that is only released when the request finishes) (explicit/intended)
+- [FA-041.live] liveness is the developer's responsibility: INVARIANT NOT GUARANTEED request.completes WHERE dep.max_concurrency == 1 AND dep.use_cache == false AND request.dep_uses >= 2 AND dep.slot.released_at == 'request_end' — note: avoiding the deadlock is the application developer's responsibility; the framework gives no guarantee (explicit/intended)
+- [FA-041.nodetect] documented hazard, not prevented by the framework: ABSENT operation: 'framework detects or breaks such a self-deadlock' (explicit/intended)
+- [FA-041.noreserve] each limit applied separately, nothing reserved in advance: ABSENT operation: 'reserve in advance all limited resources a request will need' (explicit/intended)
+- [FA-041.order] sub-dependencies resolved before the dependency's own limit: ORDER dep.sub_dependencies.resolve < dep.limit.apply (explicit/intended)
+- [FA-041.e1] EXAMPLE of FA-041.1: given dep.call = "get_session", dep.max_concurrency = 1, dep.use_cache = false, request.dep_uses = 2; expect request.completes = false — note: shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request (explicit/intended)

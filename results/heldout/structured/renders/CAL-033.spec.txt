@@ -1,0 +1,11 @@
+## CAL-029 (calcom)
+- [CAL-029.pt] TERM event_type.period_type: config enum, values ["ROLLING","ROLLING_WINDOW"] — only the values named by these observations; the enumeration may be larger (explicit/intended)
+
+## CAL-033 (calcom)
+- [CAL-033.skip] TERM req.skip_rolling_window_check: input bool, scope call:calculatePeriodLimits — _skipRollingWindowCheck; labelled a temporary workaround (explicit/observed)
+- [CAL-033.1] isOutOfBounds always skips the rolling-window check: WHEN call:isOutOfBounds THEN emit call:calculatePeriodLimits (note: always with req.skip_rolling_window_check = true) (explicit/observed)
+- [CAL-033.2] WHEN call:calculatePeriodLimits IF req.skip_rolling_window_check == true AND event_type.period_type == 'ROLLING_WINDOW' THEN respond body null (note: no limit is returned) (explicit/observed)
+- [CAL-033.4] stated need: API bookings must be checked against ROLLING_WINDOW: WHEN call:isOutOfBounds via api IF event_type.period_type == 'ROLLING_WINDOW' AND slot.start > rolling_window.limit THEN SHOULD respond body true (note: out of bounds) — note: need stated by the code comment ('absolutely need to check'); not implemented (explicit/unclear)
+- [CAL-033.3] booking-time bounds check does not enforce ROLLING_WINDOW: ABSENT guard on call:isOutOfBounds: event_type.period_type == 'ROLLING_WINDOW' and slot.start > rolling_window.limit — derived_from CAL-033.1 — derived_from CAL-033.2 — contrasts CAL-033.4 (explicit/observed)
+- [CAL-033.conf] SOURCE CONFLICT: Comment states a need ('absolutely need to check') that the code in the same file does not meet. (about CAL-033.3, CAL-033.4) (topic call:isOutOfBounds, event_type.period_type) | comment says: acceptable because the frontend will not offer such slots [rolling_window.enforced_at_booking = False] | comment says: for the booking that happen through API, we absolutely need to check the ROLLING_WINDOW limits [rolling_window.enforced_at_booking = True] | code says: _skipRollingWindowCheck: true on every call [rolling_window.enforced_at_booking = False] (explicit/observed)
+- [CAL-033.unc] UNCERTAIN: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. (about CAL-033.skip, CAL-033.1, CAL-033.2, CAL-033.3, CAL-033.4) (explicit/observed)

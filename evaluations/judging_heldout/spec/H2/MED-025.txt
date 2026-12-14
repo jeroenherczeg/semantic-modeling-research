@@ -1,0 +1,16 @@
+# medusa
+## promotion usage registration [MED-025.1]
+- [MED-025.1] (rule; must; explicit/observed) Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards.
+  - condition: not inside a database transaction => throws UNEXPECTED_STATE [MED-025.1]
+  - fact: promotion / budget row locks (SELECT ... FOR UPDATE) . lock_timeout = 3 s [MED-025.1]
+  - depended-on-by: MED-025.2 - counted under the locks taken there [MED-025.1]
+  - refines: MED-016.1 - details the 'registering promotion usage' operation [MED-025.1]
+  - uncertainty (whole observation MED-025): Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.1]
+  - evidence: 4 entries (code, comment) at 3408788c4e86 [MED-025.1]
+## promotion usage limit / campaign budget counters [MED-025.2]
+- [MED-025.2] (formula; is; explicit/observed) A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code.
+  - fact: promotion usage limit / campaign budget counters . increment[promotion-limit-per-registration] = 1 [MED-025.2]
+  - fact: promotion usage limit / campaign budget counters . increment[usage-budget-per-code-per-registration] = 1 [MED-025.2]
+  - depends-on: MED-025.1 - counted under the locks taken there [MED-025.2]
+  - uncertainty (whole observation MED-025): Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.2]
+  - evidence: 4 entries (code, comment) at 3408788c4e86 [MED-025.2]

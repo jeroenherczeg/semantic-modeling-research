@@ -1,0 +1,34 @@
+STATEMENTS
+[CAL-029.1] AT-MOST (limit, explicit/intended): Future booking limit, period type ROLLING: slots are bookable only up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays) - calendar days if periodCountCalendarDays, otherwise business days.
+  if: period type ROLLING | periodCountCalendarDays => calendar days, otherwise business days [CAL-029.1]
+  facts: future booking limit (period type) . reference_tz[rolling] = booker ; future booking limit (period type) . granularity[rolling] = end-of-day [CAL-029.1]
+  contrasts: CAL-033.1 [CAL-029.1]
+  refined-by: CAL-029.2 [CAL-029.1]
+  uncertain: Booker offset is derived once from the booker's time zone at request time (getUTCOffsetByTimezone), i.e. a fixed UTC offset; behaviour when the rolling window crosses a DST change in the booker's zone was not established. [CAL-029.1]
+[CAL-029.2] IS (rule, explicit/intended): With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled.
+  refines: CAL-029.1 [CAL-029.2]
+  uncertain: Booker offset is derived once from the booker's time zone at request time (getUTCOffsetByTimezone), i.e. a fixed UTC offset; behaviour when the rolling window crosses a DST change in the booker's zone was not established. [CAL-029.2]
+[CAL-033.1] IS (absence, explicit/observed): The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW.
+  facts: isOutOfBounds booking-time bounds check . enforces_rolling_window = no [CAL-033.1]
+  contradicts: CAL-033.2 [CAL-033.1]
+  contrasts: CAL-029.1 [CAL-033.1]
+  uncertain: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.1]
+  sources-conflict: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.1]
+[CAL-033.2] MUST (conflict, explicit/observed): The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.
+  contradicts: CAL-033.1 [CAL-033.2]
+  uncertain: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.2]
+  sources-conflict: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.2]
+[CAL-034.1] IS (limit, explicit/intended): Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots.
+  if: number of counted bookings in a period (day/week/month/year) reaches the limit [CAL-034.1]
+  depended-on-by: CAL-034.3 [CAL-034.1]
+  depends-on: CAL-036.1 [CAL-034.1]
+  refined-by: CAL-034.2 [CAL-034.1]
+  uncertain: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [CAL-034.1]
+GLOSSARY
+calcom:booker_tz = field: booker time zone (timeZone input) (also: booker's time zone, timeZone, input time zone, getUTCOffsetByTimezone) [CAL-029.1] [CAL-029.2]
+calcom:booking_limits = setting: booking-count limits per period (also: PER_DAY, PER_WEEK, PER_MONTH, PER_YEAR, booking limit) [CAL-034.1]
+calcom:busy_times = concept: host busy time (busy blocks) (also: busy, busy block, blocked window, busy times, blocks its time slot) [CAL-034.1]
+calcom:is_out_of_bounds = action: isOutOfBounds booking-time bounds check (also: isOutOfBounds, bounds check, write path) [CAL-033.1] [CAL-033.2]
+calcom:period_limit = concept: future booking limit (period type) (also: ROLLING, periodDays, periodCountCalendarDays, calculatePeriodLimits, future limit) [CAL-029.1] [CAL-029.2] [CAL-033.1]
+calcom:rolling_window = setting: period type ROLLING_WINDOW (also: ROLLING_WINDOW, _skipRollingWindowCheck, rolling window) [CAL-033.1] [CAL-033.2]
+calcom:slots_service = action: slots listing service (available slots response) (also: slot listing, slots response, getAvailableSlots, read path) [CAL-029.1] [CAL-034.1]

@@ -1,0 +1,9 @@
+# redis
+## WATCH / MULTI / EXEC optimistic locking [RED-031.1]
+- [RED-031.1] (rule; is; explicit/intended) Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC.
+  - condition: key not expired at WATCH time, logically expired when EXEC runs => EXEC aborted (nil), even if not physically deleted [RED-031.1]
+  - condition: key already logically expired at WATCH => ignored; later lazy deletion or FLUSHDB does not abort EXEC [RED-031.1]
+  - condition: EXPIRE on a watched key => EXEC aborted [RED-031.1]
+  - condition: watched key removed by active expiry => EXEC aborted [RED-031.1]
+  - uncertainty (whole observation RED-031): The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [RED-031.1]
+  - evidence: 6 entries (code, test) at fdd2e133f95e [RED-031.1]

@@ -1,0 +1,12 @@
+## FA-008 (fastapi)
+- [FA-008.scope] TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified (explicit/intended)
+
+## FA-016 (fastapi)
+- [FA-016.1] lifespan overrides are looked up at startup: WHEN event:lifespan_startup by framework IF dep.scope == 'lifespan' AND dep.call in app.dependency_overrides THEN emit call:override; NOT emit call:dependency (note: the overridden original is not called) — exception_of FA-014.1 (explicit/intended)
+- [FA-016.2] an override may declare lifespan sub-dependencies, also overridden: WHEN event:lifespan_startup by framework IF override.sub_dep.scope == 'lifespan' AND override.sub_dep.call in app.dependency_overrides THEN MAY emit call:override (note: of the sub-dependency declared by the override) (explicit/intended)
+- [FA-016.late] override installed after startup has no effect: WHEN change:app.dependency_overrides IF lifespan.started AND dep.scope == 'lifespan' THEN do nothing (note: no effect on the lifespan dependency) — note: inferred from the code path: the lifespan branch continues before the override lookup (inferred/intended)
+- [FA-016.before] overrides must be set before the lifespan starts: ORDER change:app.dependency_overrides < event:lifespan_startup (explicit/intended)
+- [FA-016.noguard] request time: lifespan value read without consulting overrides: ABSENT guard on event:dependency_resolution: dep.call in app.dependency_overrides WHERE dep.scope == 'lifespan' — see FA-014.2 (explicit/intended)
+- [FA-016.e1] EXAMPLE of FA-016.1: given override.set_before_startup = true; expect events[0] = "override" — note: events == ['override'] (explicit/intended)
+- [FA-016.conf] SOURCE CONFLICT: Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. (about FA-016.1, FA-016.2, FA-016.before, FA-016.noguard, FA-016.late, FA-016.e1) | FA-016 says: lifespan dependencies: overrides bound at startup [override.binding_time = lifespan_startup] | FA-020 says: request/function-scoped dependencies: overrides read at each resolution, even mid-request [override.binding_time = each_resolution] (explicit/intended)
+- [FA-016.unc] UNCERTAIN: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. (about FA-016.1, FA-016.2, FA-016.before, FA-016.noguard, FA-016.late, FA-016.e1) (explicit/intended)

@@ -1,0 +1,16 @@
+# medusa
+## payment validation step (validate-cart-payments) [MED-008.1] [MED-008.2]
+- [MED-008.1] (rule; is; explicit/intended) Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection.
+  - condition: cart's credit_line_total is >= 0 [MED-008.1]
+  - condition: its total is <= 0 [MED-008.1]
+  - fact: payment validation step (validate-cart-payments) . skip_when_credit_line_total >= 0 [MED-008.1]
+  - fact: payment validation step (validate-cart-payments) . skip_when_total <= 0 [MED-008.1]
+  - refined-by: MED-008.2 - tested example of the skip [MED-008.1]
+  - uncertainty (whole observation MED-008): Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. [MED-008.1]
+  - source conflict (whole observation MED-008): Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). [MED-008.1]
+  - evidence: 4 entries (code, doc, test) at 3408788c4e86 [MED-008.1]
+- [MED-008.2] (rule; is; explicit/intended) A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection.
+  - refines: MED-008.1 - tested example of the skip [MED-008.2]
+  - uncertainty (whole observation MED-008): Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. [MED-008.2]
+  - source conflict (whole observation MED-008): Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). [MED-008.2]
+  - evidence: 4 entries (code, doc, test) at 3408788c4e86 [MED-008.2]

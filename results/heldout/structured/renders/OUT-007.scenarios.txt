@@ -1,0 +1,35 @@
+Scenario: derived value policy.unpublish  [OUT-007.1]
+  Then policy.unpublish = not actor.is_guest and not actor.is_viewer and document.is_active and not document.is_draft and not collection.is_personal and can(actor, 'updateDocument', collection) and actor.team_id == document.team_id  [OUT-007.1]
+
+Scenario: unpublish refused  [OUT-007.2]
+  Given not policy.unpublish  [OUT-007.2]
+  When http:POST /api/documents.unpublish  [OUT-007.2]
+  Then respond 403  [OUT-007.2]
+
+Scenario: unpublish of a draft is rejected  [OUT-007.3]
+  Given document.is_draft  [OUT-007.3]
+  When http:POST /api/documents.unpublish  [OUT-007.3]
+  Then respond 403  [OUT-007.3]
+
+Scenario: unpublish of a deleted document is rejected  [OUT-007.4]
+  Given document.is_deleted  [OUT-007.4]
+  When http:POST /api/documents.unpublish  [OUT-007.4]
+  Then respond 403  [OUT-007.4]
+
+Scenario: unpublish of a archived document is rejected  [OUT-007.5]
+  Given document.archived_at != null  [OUT-007.5]
+  When http:POST /api/documents.unpublish  [OUT-007.5]
+  Then respond 403  [OUT-007.5]
+
+Scenario: model: unpublish of a draft acts like save  [OUT-007.6]
+  Given document.is_draft  [OUT-007.6]
+  When call:Document.unpublishWithCtx via internal  [OUT-007.6]
+  Then do nothing (note: acts like save)  [OUT-007.6]
+
+# [OUT-007.7] no scenario form for constraint/idempotency: IDEMPOTENT  call:Document.unpublishWithCtx scope model method only; not reachable through the API because the policy rejects drafts first WHERE document.is_draft — contrasts OUT-007.3
+
+# [OUT-007.can] no scenario form for term: TERM can: predicate bool — can(actor, ability, resource): the policy grants the actor that ability on the resource
+
+# [OUT-007.conf] no scenario form for caveat: SOURCE CONFLICT: Document.unpublishWithCtx contains a branch 'If the document is already a draft then calling unpublish should act like save' (Document.ts 1474-1477), i.e. idempotent, but the policy rejects drafts with 403 before that branch can be reached through the API. (about OUT-007.can, OUT-007.1, OUT-007.2, OUT-007.3, OUT-007.4, OUT-007.5, OUT-007.6, OUT-007.7) | code says: Document.unpublishWithCtx: 'If the document is already a draft then calling unpublish should act like save' (Document.ts 1474-1477) [unpublish of a draft = idempotent no-op] | code says: policy rejects drafts before that branch can be reached through the API [unpublish of a draft = 403]
+
+# [OUT-007.unc] no scenario form for caveat: UNCERTAIN: The three 403 cases are tested. Guest/viewer and personal-collection exclusions are code only. Note a direct document membership (read_write/admin) does not suffice: only collection-level updateDocument is consulted. (about OUT-007.can, OUT-007.1, OUT-007.2, OUT-007.3, OUT-007.4, OUT-007.5, OUT-007.6, OUT-007.7)

@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[OUT-014.a1] WHEN http:POST /api/documents.archive IF req.reason != null AND len(req.reason) > const.deprecation.max_reason_length THEN respond 400; NOT set document.archived_at := now; NOT set document.deprecated_reason := trim(req.reason) | explicit/intended | ev: api-schema,test
+[OUT-014.d1] WHEN http:POST /api/documents.delete IF req.reason != null AND len(req.reason) > const.deprecation.max_reason_length THEN respond 400; NOT set document.deleted_at := now; NOT set document.deprecated_reason := trim(req.reason) | explicit/intended | ev: api-schema,test
+[OUT-014.a4] WHEN http:POST /api/documents.archive IF req.reason != null AND trim(req.reason) != '' AND len(req.reason) <= const.deprecation.max_reason_length THEN set document.deprecated_reason := trim(req.reason) | explicit/intended | ev: test
+[OUT-014.e1] EXAMPLE of OUT-014.a1: given len(req.reason) > const.deprecation.max_reason_length = true; expect document.deprecated_reason = null, document.is_active = true, resp.status = 400 | explicit/intended | ev: test
+[OUT-014.d4] WHEN http:POST /api/documents.delete IF req.reason != null AND trim(req.reason) != '' AND len(req.reason) <= const.deprecation.max_reason_length THEN set document.deprecated_reason := trim(req.reason) | explicit/intended | ev: test

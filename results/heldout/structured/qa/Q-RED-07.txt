@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[RED-021.dur] TERM cycle.fast.duration: config duration, unit us, default 1000 — fast-cycle duration; 1000 us is the value at default effort | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc
+[RED-015.2] WHEN job:activeExpireCycle by system IF server.role == 'replica' THEN NOT delete key — exception_of RED-001.active | explicit/intended | ev: comment | caveats: RED-015.unc
+[RED-025.active] WHEN job:activeExpireCycle by system IF pause.expire_suspended THEN NOT delete key; NOT set stat.expired_keys := stat.expired_keys + 1 — exception_of RED-001.active | explicit/intended | ev: code,test | caveats: RED-025.unc
+[RED-021.e1] EXAMPLE of RED-021.2: given cycle.fast.duration_us = 1000; expect min_gap_us = 2000 — note: 2 x 1000 us at default effort | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc
+[RED-021.ewma] DEFINE stat.expired_stale_perc := 0.05 * (cycle.expired / cycle.sampled) + 0.95 * stat.expired_stale_perc_before — note: expired/sampled are the counts of this call | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code | caveats: RED-021.conf,RED-021.unc

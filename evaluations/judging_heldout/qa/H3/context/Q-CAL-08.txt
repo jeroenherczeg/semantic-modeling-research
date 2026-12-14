@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[CAL-029.4] INVARIANT slot.start <= booking.future_limit WHERE event_type.period_type == 'ROLLING' (scope call:getSchedule) | explicit/intended | ev: code,comment,test | caveats: CAL-029.unc
+[CAL-029.3] DEFINE booking.future_limit := end_of_day(rolling.end_day, booker.time_zone) WHERE event_type.period_type == 'ROLLING' — note: the booker's time zone is used so that the earliest possible slot, which may be on an earlier day for the booker than in the event time zone, stays bookable | explicit/intended | ev: code,comment | caveats: CAL-029.unc
+[CAL-029.cal] TERM event_type.period_calendar_days: config bool — periodCountCalendarDays: true = calendar days, false = business days | explicit/intended | ev: code,comment,test | caveats: CAL-029.unc
+[CAL-029.1] DEFINE rolling.end_day := add_days(today_in(booker.time_zone), event_type.period_days) WHERE event_type.period_calendar_days == true | explicit/intended | ev: code,comment,test | caveats: CAL-029.unc
+[CAL-029.2] DEFINE rolling.end_day := add_business_days(today_in(booker.time_zone), event_type.period_days) WHERE event_type.period_calendar_days == false — contrasts CAL-029.1 | explicit/intended | ev: code,comment,test | caveats: CAL-029.unc

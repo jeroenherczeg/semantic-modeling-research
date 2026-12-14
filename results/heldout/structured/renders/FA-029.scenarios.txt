@@ -1,0 +1,30 @@
+# [FA-008.scope] no scenario form for term: TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified
+
+Scenario Outline: indistinguishable outcomes  [FA-029.similar]
+  Given <case>  [FA-029.similar]
+  Then timing are identical across all cases  [FA-029.similar]
+  Examples: | case |  [FA-029.similar]
+    | version_lt(fastapi.version, '0.106.0') |  [FA-029.similar]
+    | version_ge(fastapi.version, '0.118.0') |  [FA-029.similar]
+
+# [FA-029.unc] no scenario form for caveat: UNCERTAIN: The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. (about FA-029.ver, FA-029.v1, FA-029.v2, FA-029.v3, FA-029.v4, FA-029.similar)
+
+Scenario: derived value dep.exit.timing  [FA-029.v1]
+  Given version_lt(fastapi.version, '0.106.0')  [FA-029.v1]
+  Then dep.exit.timing = 'after_response_and_background_tasks'  [FA-029.v1]
+
+Scenario: derived value dep.exit.timing  [FA-029.v2]
+  Given version_ge(fastapi.version, '0.106.0')  [FA-029.v2]
+  Given version_lt(fastapi.version, '0.118.0')  [FA-029.v2]
+  Then dep.exit.timing = 'after_path_operation_before_response'  [FA-029.v2]
+
+Scenario: derived value dep.exit.timing  [FA-029.v3]
+  Given version_ge(fastapi.version, '0.118.0')  [FA-029.v3]
+  Given version_lt(fastapi.version, '0.121.0')  [FA-029.v3]
+  Then dep.exit.timing = 'after_response'  [FA-029.v3]
+
+Scenario: derived value dep.exit.timing  [FA-029.v4]
+  Given version_ge(fastapi.version, '0.121.0')  [FA-029.v4]
+  Then dep.exit.timing = if(dep.scope == 'function', 'after_path_operation_before_response', 'after_response')  [FA-029.v4]
+
+# [FA-029.ver] no scenario form for term: TERM fastapi.version: input string — framework version

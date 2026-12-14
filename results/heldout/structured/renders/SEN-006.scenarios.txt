@@ -1,0 +1,22 @@
+Scenario: activity payload reads 'ignoreUntilEscalating'  [SEN-006.activity]
+  When call:issue_update via internal  [SEN-006.activity]
+  Then set activity.data['ignoreUntilEscalating'] := req.status_details['ignoreUntilEscalating']  [SEN-006.activity]
+
+# [SEN-006.conf] no scenario form for caveat: SOURCE CONFLICT: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. (about SEN-006.reads, SEN-006.infer, SEN-006.activity, SEN-006.undeclared, SEN-006.ui) | code:substatus inference says: reads statusDetails['untilEscalating'] [spelling = untilEscalating] | code:activity payload says: reads 'ignoreUntilEscalating' [spelling = ignoreUntilEscalating] | ui says: sends substatus=archived_until_escalating [spelling = substatus=archived_until_escalating] | docstring:archive-until-escalating handler says: mentions 'archiveDuration: until_escalating' [spelling = archiveDuration: until_escalating]
+
+Scenario: inference code reads statusDetails['untilEscalating']  [SEN-006.infer]
+  Given req.status_details['untilEscalating'] == true  [SEN-006.infer]
+  When call:infer_substatus via internal  [SEN-006.infer]
+  Then emit event:until_escalating_branch (note: the branch whose reachability over HTTP is in question)  [SEN-006.infer]
+
+# [SEN-006.q] no scenario form for caveat: OPEN QUESTION: Is the 'untilEscalating' status detail reachable through the public issue-update API? The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', the request validator declares neither key, and the web UI sends substatus=archived_until_escalating with empty statusDetails. (about SEN-006.reads, SEN-006.infer, SEN-006.activity, SEN-006.undeclared, SEN-006.ui) (topic call:issue_update, req.status_details, group.substatus) (looked at: src/sentry/issues/status_change.py, validators/status_details.py, static/app/components/actions/archive.tsx, tests/sentry/issues/test_status_change.py)
+
+# [SEN-006.reads] no scenario form for constraint/absence: ABSENT evidence: 'the public issue-update API can deliver statusDetails untilEscalating' (searched: status_change.py (inference), activity payload, statusDetails validator, archive.tsx (web UI), tests/sentry/issues/test_status_change.py)
+
+Scenario: web UI requests it via substatus, not statusDetails  [SEN-006.ui]
+  When ui:archive until escalating by user  [SEN-006.ui]
+  Then emit call:issue_update (note: substatus=archived_until_escalating with empty statusDetails)  [SEN-006.ui]
+
+# [SEN-006.unc] no scenario form for caveat: UNCERTAIN: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). (about SEN-006.reads, SEN-006.infer, SEN-006.activity, SEN-006.undeclared, SEN-006.ui)
+
+# [SEN-006.undeclared] no scenario form for constraint/absence: ABSENT operation on call:issue_update: 'statusDetails validator declares untilEscalating or ignoreUntilEscalating'

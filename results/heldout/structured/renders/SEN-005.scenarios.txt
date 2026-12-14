@@ -1,0 +1,66 @@
+# [SEN-002.status] no scenario form for term: TERM group.status: state enum, values ["UNRESOLVED","RESOLVED","IGNORED"] — stored issue status; only the values named in the sampled observations (IGNORED = archived)
+
+# [SEN-002.sub] no scenario form for term: TERM group.substatus: state enum, values ["NEW","ONGOING","ESCALATING","REGRESSED","UNTIL_ESCALATING","UNTIL_CONDITION_MET","FOREVER"] — null when the status has no substatus (RESOLVED)
+
+Scenario: unignored within 7 days of first seen -> NEW  [SEN-005.1]
+  Given req.status == 'unresolved'  [SEN-005.1]
+  Given req.substatus == null  [SEN-005.1]
+  Given req.groups.count == 1  [SEN-005.1]
+  Given group.status == 'IGNORED'  [SEN-005.1]
+  Given now - group.first_seen < const.ongoing.transition_after  [SEN-005.1]
+  When call:issue_update by user  [SEN-005.1]
+  Then set group.status := 'UNRESOLVED'  [SEN-005.1]
+  And set group.substatus := 'NEW'  [SEN-005.1]
+
+Scenario: unignored later -> ONGOING  [SEN-005.2]
+  Given req.status == 'unresolved'  [SEN-005.2]
+  Given req.substatus == null  [SEN-005.2]
+  Given req.groups.count == 1  [SEN-005.2]
+  Given group.status == 'IGNORED'  [SEN-005.2]
+  Given now - group.first_seen >= const.ongoing.transition_after  [SEN-005.2]
+  When call:issue_update by user  [SEN-005.2]
+  Then set group.status := 'UNRESOLVED'  [SEN-005.2]
+  And set group.substatus := 'ONGOING'  [SEN-005.2]
+
+Scenario: previously RESOLVED -> REGRESSED  [SEN-005.3]
+  Given req.status == 'unresolved'  [SEN-005.3]
+  Given req.substatus == null  [SEN-005.3]
+  Given req.groups.count == 1  [SEN-005.3]
+  Given group.status == 'RESOLVED'  [SEN-005.3]
+  When call:issue_update by user  [SEN-005.3]
+  Then set group.status := 'UNRESOLVED'  [SEN-005.3]
+  And set group.substatus := 'REGRESSED'  [SEN-005.3]
+
+Scenario: otherwise -> ONGOING  [SEN-005.4]
+  Given req.status == 'unresolved'  [SEN-005.4]
+  Given req.substatus == null  [SEN-005.4]
+  Given req.groups.count == 1  [SEN-005.4]
+  Given group.status not in ['IGNORED', 'RESOLVED']  [SEN-005.4]
+  When call:issue_update by user  [SEN-005.4]
+  Then set group.status := 'UNRESOLVED'  [SEN-005.4]
+  And set group.substatus := 'ONGOING'  [SEN-005.4]
+
+Scenario: bulk update: every issue gets ONGOING  [SEN-005.5]
+  Given req.status == 'unresolved'  [SEN-005.5]
+  Given req.substatus == null  [SEN-005.5]
+  Given req.groups.count > 1  [SEN-005.5]
+  When call:issue_update by user  [SEN-005.5]
+  Then set group.status := 'UNRESOLVED'  [SEN-005.5]
+  And set group.substatus := 'ONGOING'  [SEN-005.5]
+  # holds even when NOT (group.status == 'IGNORED')  [SEN-005.5]
+  # holds even when NOT (group.status == 'RESOLVED')  [SEN-005.5]
+  # holds even when NOT (now - group.first_seen < const.ongoing.transition_after)  [SEN-005.5]
+
+# [SEN-005.days] no scenario form for term: TERM const.ongoing.transition_after: constant duration, unit d, default 7 — TRANSITION_AFTER_DAYS
+
+Scenario: example of SEN-005.1  [SEN-005.e1]
+  Given test = "test_unresolve_new_group"  [SEN-005.e1]
+  When call:issue_update  [SEN-005.e1]
+  Then group.substatus = "NEW"  [SEN-005.e1]
+
+Scenario: example of SEN-005.3  [SEN-005.e2]
+  Given test = "test_unresolve_regressed_group"  [SEN-005.e2]
+  When call:issue_update  [SEN-005.e2]
+  Then group.substatus = "REGRESSED"  [SEN-005.e2]
+
+# [SEN-005.unc] no scenario form for caveat: UNCERTAIN: Single-issue cases are tested. The bulk fallback to ONGOING is read from code only (the len==1 guard); whether that asymmetry is intended is unclear. (about SEN-005.days, SEN-005.1, SEN-005.2, SEN-005.3, SEN-005.4, SEN-005.5, SEN-005.e1, SEN-005.e2)

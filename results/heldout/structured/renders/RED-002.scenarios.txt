@@ -1,0 +1,42 @@
+Scenario: derived value key.expired  [RED-002.active]
+  Given expiry.evaluator == 'active_cycle'  [RED-002.active]
+  Then key.expired = clock.mstime >= key.expire_at  [RED-002.active]
+
+Scenario: derived value key.expired  [RED-002.cmd]
+  Given expiry.evaluator == 'command_time'  [RED-002.cmd]
+  Then key.expired = req.expire_at <= clock.command_snapshot  [RED-002.cmd]
+
+# [RED-002.conf] no scenario form for caveat: SOURCE CONFLICT: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). (about RED-002.who, RED-002.snap, RED-002.real, RED-002.lazy, RED-002.active, RED-002.cmd, RED-002.e1, RED-002.e2, RED-002.e3) | code:keyIsExpired says: strict comparison on the command time snapshot [comparison = clock.command_snapshot > key.expire_at] | code:activeExpireCycleTryExpire says: non-strict comparison on the real clock [comparison = clock.mstime >= key.expire_at] | code:checkAlreadyExpired says: non-strict comparison on the command time snapshot [comparison = req.expire_at <= clock.command_snapshot]
+
+Scenario: example of RED-002.lazy  [RED-002.e1]
+  Given clock.command_snapshot = 1000  [RED-002.e1]
+  Given expiry.evaluator = "lookup"  [RED-002.e1]
+  Given key.expire_at = 1000  [RED-002.e1]
+  When the value is computed  [RED-002.e1]
+  Then key.expired = false  [RED-002.e1]
+
+Scenario: example of RED-002.active  [RED-002.e2]
+  Given clock.mstime = 1000  [RED-002.e2]
+  Given expiry.evaluator = "active_cycle"  [RED-002.e2]
+  Given key.expire_at = 1000  [RED-002.e2]
+  When the value is computed  [RED-002.e2]
+  Then key.expired = true  [RED-002.e2]
+
+Scenario: example of RED-002.cmd  [RED-002.e3]
+  Given clock.command_snapshot = 1000  [RED-002.e3]
+  Given expiry.evaluator = "command_time"  [RED-002.e3]
+  Given req.expire_at = 1000  [RED-002.e3]
+  When the value is computed  [RED-002.e3]
+  Then key.expired = true  [RED-002.e3]
+
+Scenario: derived value key.expired  [RED-002.lazy]
+  Given expiry.evaluator == 'lookup'  [RED-002.lazy]
+  Then key.expired = clock.command_snapshot > key.expire_at  [RED-002.lazy]
+
+# [RED-002.real] no scenario form for term: TERM clock.mstime: state number, unit ms — real clock read inside the active cycle (mstime())
+
+# [RED-002.snap] no scenario form for term: TERM clock.command_snapshot: state number, unit ms — per-command time snapshot (commandTimeSnapshot())
+
+# [RED-002.unc] no scenario form for caveat: UNCERTAIN: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. (about RED-002.who, RED-002.snap, RED-002.real, RED-002.lazy, RED-002.active, RED-002.cmd, RED-002.e1, RED-002.e2, RED-002.e3)
+
+# [RED-002.who] no scenario form for term: TERM expiry.evaluator: entity enum, values ["lookup","active_cycle","command_time"] — which code path decides 'is this expiry time already past'

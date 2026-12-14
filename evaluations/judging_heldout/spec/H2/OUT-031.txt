@@ -1,0 +1,24 @@
+# outline
+## hourly trash cleanup task [OUT-031.1]
+- [OUT-031.1] (limit; is; explicit/intended) Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check.
+  - condition: deletedAt is more than 30 days old [OUT-031.1]
+  - fact: trash retention period . period = 30 days [OUT-031.1]
+  - fact: trash retention period . age_condition > 30 days [OUT-031.1]
+  - fact: hourly trash cleanup task . schedule = hourly [OUT-031.1]
+  - fact: hourly trash cleanup task . policy_check = no [OUT-031.1]
+  - contrasts: OUT-032.2 - the cleanup task purges without a policy check; empty_trash keeps only what the caller may permanently delete [OUT-031.1]
+  - depended-on-by: OUT-031.3 - the client hard-codes the same 30 days independently of the task; the two can drift [OUT-031.1]
+  - refined-by: OUT-031.2 - tested examples on both sides of the bound [OUT-031.1]
+  - uncertainty (whole observation OUT-031): The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.1]
+  - evidence: 6 entries (code, comment, test) at 832c90ee0cf6 [OUT-031.1]
+## trash retention period [OUT-031.2]
+- [OUT-031.2] (rule; is; explicit/intended) Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed.
+  - refines: OUT-031.1 - tested examples on both sides of the bound [OUT-031.2]
+  - uncertainty (whole observation OUT-031): The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.2]
+  - evidence: 6 entries (code, comment, test) at 832c90ee0cf6 [OUT-031.2]
+## web client (trash purge-date display) [OUT-031.3]
+- [OUT-031.3] (rule; is; explicit/intended) The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.
+  - fact: web client (trash purge-date display) . purge_date_offset = 30 days [OUT-031.3]
+  - depends-on: OUT-031.1 - the client hard-codes the same 30 days independently of the task; the two can drift [OUT-031.3]
+  - uncertainty (whole observation OUT-031): The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.3]
+  - evidence: 6 entries (code, comment, test) at 832c90ee0cf6 [OUT-031.3]

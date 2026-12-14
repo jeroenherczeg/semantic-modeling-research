@@ -1,0 +1,33 @@
+Scenario: dependency with invalid request-derived params is not invoked  [FA-035.1]
+  Given dep.params.invalid or dep.sub_deps.params.invalid  [FA-035.1]
+  When event:request by framework  [FA-035.1]
+  Then NOT emit call:dependency  [FA-035.1]
+
+Scenario: validation errors: one 422, path operation not called  [FA-035.2]
+  Given request.validation_errors.count > 0  [FA-035.2]
+  When event:request by framework via http  [FA-035.2]
+  Then NOT emit call:path_operation  [FA-035.2]
+  And respond 422 RequestValidationError (note: one error reporting the errors accumulated from all dependencies and from the path operation's own parameters; 422 is the default status)  [FA-035.2]
+
+Scenario: valid sibling dependencies still run on a rejected request  [FA-035.3]
+  Given request.validation_errors.count > 0  [FA-035.3]
+  Given sibling.params.valid  [FA-035.3]
+  When event:request by framework  [FA-035.3]
+  Then emit call:dependency (note: sibling dependency is still executed although the request will be rejected)  [FA-035.3]
+  And emit call:dependency.exit_code when dep.is_generator == true [eventually] (note: yield siblings are entered and later torn down)  [FA-035.3]
+
+Scenario: example of FA-035.2  [FA-035.e1]
+  Given dep.param.q = null  [FA-035.e1]
+  When event:request  [FA-035.e1]
+  Then error.loc[0] = "query"  [FA-035.e1]
+  And error.loc[1] = "q"  [FA-035.e1]
+  And resp.status = 422  [FA-035.e1]
+
+# [FA-035.noshort] no scenario form for constraint/absence: ABSENT guard on event:request: request.validation_errors.count == 0
+
+# [FA-035.unc] no scenario form for caveat: UNCERTAIN: The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. (about FA-035.1, FA-035.2, FA-035.3, FA-035.noshort, FA-035.ws, FA-035.e1)
+
+Scenario: WebSocket: analogous validation error  [FA-035.ws]
+  Given request.validation_errors.count > 0  [FA-035.ws]
+  When event:request by framework via websocket  [FA-035.ws]
+  Then respond WebSocketRequestValidationError  [FA-035.ws]

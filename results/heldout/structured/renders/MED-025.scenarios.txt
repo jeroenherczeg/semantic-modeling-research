@@ -1,0 +1,30 @@
+Scenario: registration must run inside a database transaction  [MED-025.1]
+  Given not db.in_transaction  [MED-025.1]
+  When call:promotionModule.registerUsage  [MED-025.1]
+  Then respond UNEXPECTED_STATE  [MED-025.1]
+
+Scenario: usage counted under row locks  [MED-025.2]
+  Given db.in_transaction  [MED-025.2]
+  When call:promotionModule.registerUsage  [MED-025.2]
+  Then set promotion.row_lock := 'FOR UPDATE' when promotion.usage_limit != null (note: promotion rows that have a numeric usage limit)  [MED-025.2]
+  And set campaign_budget.row_lock := 'FOR UPDATE'  [MED-025.2]
+  And set promotion.used := if(promotion.used == null, 0, promotion.used) + 1 when promotion.usage_limit != null (note: +1 per registration, i.e. per order)  [MED-025.2]
+  And set campaign_budget.used := campaign_budget.used + 1 when campaign_budget.type == 'usage' (note: +1 per promotion code per registration, regardless of how many adjustments carry the code)  [MED-025.2]
+  And set campaign_budget.used := campaign_budget.used + action.amount when campaign_budget.type == 'spend' (note: adjustment amount per action)  [MED-025.2]
+
+# [MED-025.3] no scenario form for constraint/ordering: ORDER lock promotion and campaign-budget rows in id order < re-read usage totals < apply limit guards < write new usage by row.id on call:promotionModule.registerUsage
+
+Scenario: invariant  [MED-025.4]
+  When after any operation  [MED-025.4]
+  Then lock.wait <= const.promotion.lock_timeout  [MED-025.4]
+
+Scenario: call:promotionModule.registerUsage  [MED-025.5]
+  Given lock.wait > const.promotion.lock_timeout  [MED-025.5]
+  When call:promotionModule.registerUsage  [MED-025.5]
+  Then respond unspecified  [MED-025.5]
+
+# [MED-025.6] no scenario form for constraint/idempotency: DEDUPLICATED  call:promotionModule.registerUsage key (promotion.code) scope one registration WHERE campaign_budget.type == 'usage'
+
+# [MED-025.lt] no scenario form for term: TERM const.promotion.lock_timeout: constant duration, unit s, default 3 — SET LOCAL lock_timeout: bound on the wait for the row locks
+
+# [MED-025.unc] no scenario form for caveat: UNCERTAIN: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. (about MED-025.lt, MED-025.1, MED-025.2, MED-025.3, MED-025.4, MED-025.5, MED-025.6)

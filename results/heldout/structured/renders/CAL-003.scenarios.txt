@@ -1,0 +1,29 @@
+Scenario: derived value slot.align_interval  [CAL-003.1]
+  Given any_dividing(const.slot.interval_table, event_type.frequency)  [CAL-003.1]
+  Then slot.align_interval = first_dividing(const.slot.interval_table, event_type.frequency)  [CAL-003.1]
+
+Scenario: derived value slot.align_interval  [CAL-003.2]
+  Given not any_dividing(const.slot.interval_table, event_type.frequency)  [CAL-003.2]
+  Then slot.align_interval = if(config.availability.schedule_interval != null and config.availability.schedule_interval != 0, config.availability.schedule_interval, 1)  [CAL-003.2]
+
+Scenario: derived value slot.first_minute  [CAL-003.3]
+  Given req.show_optimized_slots == false  [CAL-003.3]
+  Given not multiple_of(range.start_minute, slot.align_interval)  [CAL-003.3]
+  Then slot.first_minute = ceil(range.start_minute / slot.align_interval) * slot.align_interval  [CAL-003.3]
+
+Scenario: example of CAL-003.2, CAL-003.3  [CAL-003.e1]
+  Given event_type.frequency = 8  [CAL-003.e1]
+  Given range.start = "07:22"  [CAL-003.e1]
+  Given range.start_minute = 22  [CAL-003.e1]
+  When the value is computed  [CAL-003.e1]
+  Then slot.align_interval = 1  [CAL-003.e1]
+  And slot.start[0] = "07:22"  [CAL-003.e1]
+  And slot.start[1] = "07:30"  [CAL-003.e1]
+  And slot.start[2] = "07:38"  [CAL-003.e1]
+  And slot.start[3] = "07:46"  [CAL-003.e1]
+
+# [CAL-003.env] no scenario form for term: TERM config.availability.schedule_interval: config int, unit min — deployment env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL; unset, 0 or non-numeric is treated as absent
+
+# [CAL-003.tbl] no scenario form for term: TERM const.slot.interval_table: constant set, values [60,30,20,15,10,5], unit min — candidates are tried in the listed order; the first that divides the frequency wins
+
+# [CAL-003.unc] no scenario form for caveat: UNCERTAIN: The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. (about CAL-003.tbl, CAL-003.env, CAL-003.1, CAL-003.2, CAL-003.3, CAL-003.e1)

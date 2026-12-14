@@ -1,0 +1,17 @@
+# redis
+## lazy expiration (on key access) [RED-024.1] [RED-024.2]
+- [RED-024.1] (rule; is; explicit/intended) A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes.
+  - condition: set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated [RED-024.1]
+  - condition: set to no and the command runs directly => still deleted [RED-024.1]
+  - condition: set to yes => DEL propagated in all three modes [RED-024.1]
+  - fact: lazyexpire-nested-arbitrary-keys (hidden config) . default = yes [RED-024.1]
+  - fact: lazyexpire-nested-arbitrary-keys (hidden config) . hidden = yes [RED-024.1]
+  - fact: lazyexpire-nested-arbitrary-keys (hidden config) . runtime_modifiable = yes [RED-024.1]
+  - has-exception: RED-024.2 - write-command lookups ignore the config [RED-024.1]
+  - uncertainty (whole observation RED-024): The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.1]
+  - evidence: 4 entries (code, config, test) at fdd2e133f95e [RED-024.1]
+- [RED-024.2] (rule; is; explicit/observed) Lookups that force deletion (write commands) are not affected by this config.
+  - condition: lookup that forces deletion (write command) [RED-024.2]
+  - exception-of: RED-024.1 - write-command lookups ignore the config [RED-024.2]
+  - uncertainty (whole observation RED-024): The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.2]
+  - evidence: 4 entries (code, config, test) at fdd2e133f95e [RED-024.2]

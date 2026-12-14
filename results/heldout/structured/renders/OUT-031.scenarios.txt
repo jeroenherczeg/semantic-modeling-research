@@ -1,0 +1,54 @@
+Scenario: hourly task permanently destroys documents trashed over 30 days ago  [OUT-031.1]
+  Given document.deleted_at < now - const.trash.retention_server  [OUT-031.1]
+  When schedule:hourly CleanupDeletedDocumentsTask by system  [OUT-031.1]
+  Then delete document when task.destroyed_count < task.cleanup.run_limit [eventually] (note: permanent destroy)  [OUT-031.1]
+  # holds even when NOT (document.published_at != null)  [OUT-031.1]
+  # holds even when NOT ('any user action')  [OUT-031.1]
+
+# [OUT-031.2] no scenario form for constraint/absence: ABSENT guard on schedule:hourly CleanupDeletedDocumentsTask: can(actor, 'permanentDelete', document)
+
+Scenario: derived value document.purge_date  [OUT-031.3]
+  Then document.purge_date = document.deleted_at + const.trash.retention_client  [OUT-031.3]
+
+Scenario: derived value ui.purge_date_shown  [OUT-031.4]
+  Then ui.purge_date_shown = if(document.purge_date < now, now, document.purge_date)  [OUT-031.4]
+
+Scenario: notice shown for a trashed document  [OUT-031.5]
+  When ui:view deleted document by client  [OUT-031.5]
+  Then respond "will be permanently deleted in <N days> unless restored"  [OUT-031.5]
+
+Scenario: invariant  [OUT-031.6]
+  When after any operation  [OUT-031.6]
+  Then document.destroyed_at > document.deleted_at + const.trash.retention_server  [OUT-031.6]
+
+Scenario: invariant  [OUT-031.7]
+  When after any operation  [OUT-031.7]
+  Then document.destroyed_at <= document.deleted_at + const.trash.retention_server + task.cleanup.interval  [OUT-031.7]
+
+# [OUT-031.8] no scenario form for constraint/absence: ABSENT effect on schedule:hourly CleanupDeletedDocumentsTask: emit event:documents.permanent_delete (searched: CleanupDeletedDocumentsTask) — note: unlike the API path; other audit hooks were not checked
+
+# [OUT-031.cli] no scenario form for term: TERM const.trash.retention_client: constant duration, unit d, default 30 — hard-coded separately in the web client; no shared constant or configuration
+
+Scenario: example of OUT-031.1  [OUT-031.e1]
+  Given document.days_in_trash = 25  [OUT-031.e1]
+  When schedule:hourly CleanupDeletedDocumentsTask  [OUT-031.e1]
+  Then document.destroyed = false  [OUT-031.e1]
+
+Scenario: example of OUT-031.1  [OUT-031.e2]
+  Given document.days_in_trash = 60  [OUT-031.e2]
+  When schedule:hourly CleanupDeletedDocumentsTask  [OUT-031.e2]
+  Then document.destroyed = true  [OUT-031.e2]
+
+# [OUT-031.int] no scenario form for term: TERM task.cleanup.interval: constant duration, unit h, default 1 — TaskInterval.Hour
+
+# [OUT-031.lim] no scenario form for term: TERM task.cleanup.run_limit: constant int — per-run limit; value not stated
+
+# [OUT-031.pw] no scenario form for term: TERM task.cleanup.partition_window: constant duration, unit min, default 15
+
+# [OUT-031.ra] no scenario form for term: TERM task.cleanup.retry_attempts: constant int, default 3
+
+# [OUT-031.rb] no scenario form for term: TERM task.cleanup.retry_backoff: constant duration, unit min, default 15 — exponential
+
+# [OUT-031.srv] no scenario form for term: TERM const.trash.retention_server: constant duration, unit d, default 30 — hard-coded in the server cleanup task
+
+# [OUT-031.unc] no scenario form for caveat: UNCERTAIN: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. (about OUT-031.srv, OUT-031.cli, OUT-031.lim, OUT-031.pw, OUT-031.int, OUT-031.ra, OUT-031.rb, OUT-031.1, OUT-031.2, OUT-031.e1, OUT-031.e2, OUT-031.3, OUT-031.4, OUT-031.5, OUT-031.6, OUT-031.7, OUT-031.8)

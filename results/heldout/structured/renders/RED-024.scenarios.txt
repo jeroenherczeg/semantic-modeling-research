@@ -1,0 +1,39 @@
+# [RED-024.cfg] no scenario form for term: TERM config.lazyexpire_nested_arbitrary_keys: config bool, default true — config name lazyexpire-nested-arbitrary-keys; hidden, runtime-modifiable; not mentioned in redis.conf
+
+Scenario: forced-delete lookups (write commands) ignore the config  [RED-024.force]
+  Given lookup.force_delete  [RED-024.force]
+  Given key.expired  [RED-024.force]
+  When event:key_lookup  [RED-024.force]
+  Then delete key  [RED-024.force]
+  # holds even when NOT (config.lazyexpire_nested_arbitrary_keys == true)  [RED-024.force]
+
+# [RED-024.mode] no scenario form for term: TERM exec.mode: state enum, values ["direct","multi","lua"] — how the command is executed: directly, inside MULTI/EXEC, inside a Lua script
+
+Scenario: no + direct: still deletes and propagates  [RED-024.no_direct]
+  Given config.lazyexpire_nested_arbitrary_keys == false  [RED-024.no_direct]
+  Given cmd.touches_arbitrary_keys  [RED-024.no_direct]
+  Given key.expired  [RED-024.no_direct]
+  Given exec.mode == 'direct'  [RED-024.no_direct]
+  When event:key_lookup  [RED-024.no_direct]
+  Then delete key  [RED-024.no_direct]
+  And emit repl:DEL to replicas_and_aof  [RED-024.no_direct]
+
+Scenario: no + nested: expired keys not deleted / propagated  [RED-024.no_nested]
+  Given config.lazyexpire_nested_arbitrary_keys == false  [RED-024.no_nested]
+  Given cmd.touches_arbitrary_keys  [RED-024.no_nested]
+  Given key.expired  [RED-024.no_nested]
+  Given exec.mode in ['multi', 'lua']  [RED-024.no_nested]
+  Given not lookup.force_delete  [RED-024.no_nested]
+  When event:key_lookup  [RED-024.no_nested]
+  Then NOT delete key  [RED-024.no_nested]
+  And NOT emit repl:DEL to replicas_and_aof  [RED-024.no_nested]
+
+# [RED-024.unc] no scenario form for caveat: UNCERTAIN: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. (about RED-024.cfg, RED-024.mode, RED-024.yes, RED-024.no_direct, RED-024.no_nested, RED-024.force)
+
+Scenario: yes: DEL propagated in direct, multi and lua  [RED-024.yes]
+  Given config.lazyexpire_nested_arbitrary_keys == true  [RED-024.yes]
+  Given cmd.touches_arbitrary_keys  [RED-024.yes]
+  Given key.expired  [RED-024.yes]
+  When event:key_lookup  [RED-024.yes]
+  Then delete key  [RED-024.yes]
+  And emit repl:DEL to replicas_and_aof  [RED-024.yes]

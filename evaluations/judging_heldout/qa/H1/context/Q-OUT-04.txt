@@ -1,0 +1,27 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, not-guaranteed): Unpublishing a document also disables its public share links: every share of the document that is published and not revoked is set to published = false, after which shares.info for that share returns 404. Nothing in Document.publish() re-enables those shares when the document is published again. [#OUT-010.a]
+  detail: cascade.target: Share [#OUT-010.a]
+  detail: cascade.filter: documentId = doc AND published AND revokedAt is null [#OUT-010.a]
+  detail: cascade.set.published: false [#OUT-010.a]
+  detail: reversible: false [#OUT-010.a]
+  UNCERTAIN: The disabling is tested. That re-publishing does not restore the shares is inferred from reading publish() (Document.ts 1360-1447), which contains no share handling; I did not search for other code that might re-enable them. [#OUT-010.u]
+  depends-on OUT-007.a: the unpublish operation whose preconditions are stated there triggers this cascade [#OUT-010.a]
+
+RULE (explicit, intended; must, only-if): When a draft with a parent is published and the parent document is not in the destination collection, the stale parent link is dropped and the document is published at the root of the destination collection. When a parent is kept, the parent's user and group memberships are copied to the newly published document. [#OUT-006.a]
+  detail: side effects: collection structure insert at index (default 0); GroupMembership.copy from parent; UserMembership.copy from parent [#OUT-006.a]
+  UNCERTAIN: Root placement is named by a test title (body not read in full). Membership copying on publish is code+comment only. [#OUT-006.u]
+  depends-on OUT-001.a: 'draft' and 'published' are the publishedAt predicate defined there [#OUT-006.a]
+
+RULE (explicit, intended; only-if, must-not): Restoring a deleted document requires: actor is not a guest and not a viewer; the document is deleted and in the actor's team; and the actor has a read_write/admin document membership, OR (the document is not a draft AND the actor has updateDocument on its collection), OR (it is a draft AND the actor created it). Unarchiving has the parallel rule (not guest, not viewer, published, not deleted, archived, can read, and membership read_write/admin or collection updateDocument). Another collection member cannot restore someone else's trashed draft; viewers and guests cannot restore or unarchive even with a read_write document membership. [#OUT-020.a]
+  detail: restore: !guest && !viewer && isDeleted && sameTeam && (docMembership in {read_write,admin} || (!isDraft && collection.updateDocument) || (isDraft && creator)) [#OUT-020.a]
+  detail: unarchive: !guest && !viewer && !isDraft && !isDeleted && archivedAt && can read && (docMembership in {read_write,admin} || collection.updateDocument) [#OUT-020.a]
+  UNCERTAIN: The unarchive policy contains a branch 'isDraft && creator' that can never be true because the same rule requires !isDraft (dead clause). [#OUT-020.u]
+  depends-on OUT-001.a: 'deleted', 'draft' and 'archived' are the predicates defined there [#OUT-020.a]
+  contrasts-with OUT-007.a: for unpublish a read_write/admin document membership does not suffice; for restore/unarchive it does [#OUT-020.a]
+  refines OUT-013.a: gives the exact rule behind the 'unarchive' ability listed there [#OUT-020.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: could not establish that the 'untilEscalating' status detail is reachable through the public issue-update API. The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails. [#SEN-006.q]
+  UNCERTAIN: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [#SEN-006.u]
+  SOURCES DISAGREE: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.c]
+  see-also SEN-015.a: behaviour of the archived-until-escalating state that these request spellings are meant to select [#SEN-006.q]

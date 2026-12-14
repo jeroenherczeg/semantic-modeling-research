@@ -1,0 +1,16 @@
+## RED-009 (redis)
+- [RED-009.cmd] TERM cmd.name: input string — name of the executed command (explicit/intended)
+
+## RED-029 (redis)
+- [RED-029.elapsed] GETEX with elapsed timestamp: value returned, key deleted: WHEN call:command IF cmd.name == 'GETEX' AND req.expire_option in ['EXAT', 'PXAT'] AND req.expire_at <= clock.command_snapshot THEN respond body key.value (note: the client receives the value of the key this command deletes); delete key; emit repl:DEL to replicas_and_aof when config.lazyfree_lazy_expire == false; emit repl:UNLINK to replicas_and_aof when config.lazyfree_lazy_expire == true {table red.getex_propagation} — exception_of RED-014.getex (explicit/intended)
+- [RED-029.noopt] plain GETEX propagates nothing: WHEN call:command IF cmd.name == 'GETEX' AND req.expire_option == null THEN NOT emit repl:any to replicas_and_aof {table red.getex_propagation} (explicit/intended)
+- [RED-029.persist] GETEX PERSIST on a key with TTL propagates PERSIST: WHEN call:command IF cmd.name == 'GETEX' AND req.expire_option == 'PERSIST' AND key.expire_at != null THEN set key.expire_at := null; emit repl:PERSIST to replicas_and_aof {table red.getex_propagation} (explicit/intended)
+- [RED-029.persist0] GETEX PERSIST on a key without TTL propagates nothing: WHEN call:command IF cmd.name == 'GETEX' AND req.expire_option == 'PERSIST' AND key.expire_at == null THEN NOT emit repl:any to replicas_and_aof {table red.getex_propagation} (explicit/intended)
+- [RED-029.set] GETEX setting a new expiry propagates PEXPIREAT: WHEN call:command IF cmd.name == 'GETEX' AND req.expire_option in ['EX', 'PX', 'EXAT', 'PXAT'] AND req.expire_at > clock.command_snapshot THEN set key.expire_at := req.expire_at; emit repl:PEXPIREAT ms to replicas_and_aof {table red.getex_propagation} (explicit/intended)
+- [RED-029.never] GETEX is never propagated verbatim: ABSENT effect on call:command: emit repl:GETEX to replicas_and_aof WHERE cmd.name == 'GETEX' (explicit/intended)
+- [RED-029.ord] ORDER respond key.value < delete key on call:command — note: elapsed-timestamp case (RED-029.elapsed) (explicit/intended)
+- [RED-029.e1] EXAMPLE of RED-029.persist: given cmd.name = "GETEX", req.expire_option = "PERSIST"; expect ttl = -1, ttl_after_aof_reload = -1 (explicit/intended)
+- [RED-029.unc] UNCERTAIN: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only. (about RED-029.persist, RED-029.persist0, RED-029.noopt, RED-029.elapsed, RED-029.set, RED-029.never, RED-029.ord, RED-029.e1) (explicit/intended)
+
+## RED-034 (redis)
+- [RED-034.cfg] TERM config.lazyfree_lazy_expire: config bool, default false — redis.conf: lazyfree-lazy-expire no (explicit/intended)

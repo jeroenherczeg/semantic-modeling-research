@@ -1,0 +1,24 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, eventually): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them. [#RED-001.a]
+  detail: mechanisms: lazy (on access); active (background cycle) [#RED-001.a]
+  detail: observable gap: DBSIZE counts logically expired but unreclaimed keys [#RED-001.a]
+  detail: debug switch: DEBUG SET-ACTIVE-EXPIRE 0|1 [#RED-001.a]
+  UNCERTAIN: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [#RED-001.u]
+
+RULE (explicit, intended; must-not, only-if): When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present). [#RED-017.a]
+  detail: actor: master client on replica [#RED-017.a]
+  detail: rule: expireIfNeeded -> KEY_VALID regardless of TTL [#RED-017.a]
+  UNCERTAIN: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path. [#RED-017.u]
+  refines RED-015.a: replicated writes operate on keys that are logically expired but still stored on the replica [#RED-017.a]
+
+RULE (explicit, intended; must-not, only-if): GETEX is never propagated verbatim. Depending on the option and state it is propagated as: PERSIST (only if a TTL was actually removed), DEL or UNLINK (EXAT/PXAT timestamp already elapsed: the key is deleted after its value has been returned to the client), PEXPIREAT <ms> (a new expiry was set), or nothing at all (no option given, or PERSIST on a key without TTL). GETEX PERSIST removes the TTL (TTL -1), also after an AOF reload. [#RED-029.a]
+  detail: propagation.PERSIST & had TTL: PERSIST key [#RED-029.a]
+  detail: propagation.PERSIST & no TTL: (nothing) [#RED-029.a]
+  detail: propagation.no option: (nothing) [#RED-029.a]
+  detail: propagation.EX|PX|EXAT|PXAT in future: PEXPIREAT key ms [#RED-029.a]
+  detail: propagation.EXAT|PXAT elapsed: DEL|UNLINK key [#RED-029.a]
+  UNCERTAIN: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only. [#RED-029.u]
+  refines RED-014.a: full list of GETEX propagation forms, including those that are not a PEXPIREAT rewrite [#RED-029.a]
+  depends-on RED-034.a: DEL versus UNLINK is selected by lazyfree-lazy-expire [#RED-029.a]
+  see-also RED-012.a: GETEX rejects values <= 0, yet an elapsed EXAT/PXAT timestamp deletes the key [#RED-029.a]

@@ -1,0 +1,41 @@
+Scenario: fast cycle skipped unless time-limit exit or stale estimate high  [RED-021.1]
+  Given cycle.type == 'fast'  [RED-021.1]
+  Given not cycle.prev_timelimit_exit  [RED-021.1]
+  Given stat.expired_stale_perc * 100 < cycle.acceptable_stale  [RED-021.1]
+  When job:activeExpireCycle by system  [RED-021.1]
+  Then do nothing (note: fast cycle skipped)  [RED-021.1]
+
+Scenario: no fast cycle within 2x its duration of the last start  [RED-021.2]
+  Given cycle.type == 'fast'  [RED-021.2]
+  Given cycle.start < cycle.fast.last_start + cycle.fast.duration * 2  [RED-021.2]
+  When job:activeExpireCycle by system  [RED-021.2]
+  Then do nothing (note: fast cycle not started)  [RED-021.2]
+
+# [RED-021.acc] no scenario form for term: TERM cycle.acceptable_stale: config number, unit % — acceptable-stale threshold
+
+# [RED-021.chk] no scenario form for term: TERM const.cycle.timelimit_check_every: constant int, unit iterations, default 16
+
+# [RED-021.conf] no scenario form for caveat: SOURCE CONFLICT: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. (about RED-021.dur, RED-021.acc, RED-021.est, RED-021.chk, RED-021.1, RED-021.2, RED-021.limit, RED-021.ewma, RED-021.e1, RED-021.over) | comment says: not repeated again before the same amount of time [min_gap = 1 * cycle.fast.duration] | code says: start < last_fast_cycle + duration*2 [min_gap = 2 * cycle.fast.duration] | comment says: refuses to run if the latest slow cycle did not terminate because of a time limit [run_condition = cycle.prev_timelimit_exit] | code says: also runs when the stale estimate is high [run_condition = cycle.prev_timelimit_exit or stat.expired_stale_perc * 100 >= cycle.acceptable_stale]
+
+# [RED-021.dur] no scenario form for term: TERM cycle.fast.duration: config duration, unit us, default 1000 — fast-cycle duration; 1000 us is the value at default effort
+
+Scenario: example of RED-021.2  [RED-021.e1]
+  Given cycle.fast.duration_us = 1000  [RED-021.e1]
+  When job:activeExpireCycle  [RED-021.e1]
+  Then min_gap_us = 2000  [RED-021.e1]
+
+# [RED-021.est] no scenario form for term: TERM stat.expired_stale_perc: state number — running estimate of the stale-key fraction (0..1)
+
+Scenario: derived value stat.expired_stale_perc  [RED-021.ewma]
+  Then stat.expired_stale_perc = 0.05 * (cycle.expired / cycle.sampled) + 0.95 * stat.expired_stale_perc_before  [RED-021.ewma]
+
+Scenario: derived value cycle.time_limit  [RED-021.limit]
+  Given cycle.type == 'fast'  [RED-021.limit]
+  Then cycle.time_limit = cycle.fast.duration  [RED-021.limit]
+
+Scenario: invariant  [RED-021.over]
+  Given cycle.type == 'fast'  [RED-021.over]
+  When after any operation  [RED-021.over]
+  Then cycle.elapsed <= cycle.time_limit  [RED-021.over]
+
+# [RED-021.unc] no scenario form for caveat: UNCERTAIN: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. (about RED-021.dur, RED-021.acc, RED-021.est, RED-021.chk, RED-021.1, RED-021.2, RED-021.limit, RED-021.ewma, RED-021.e1, RED-021.over)

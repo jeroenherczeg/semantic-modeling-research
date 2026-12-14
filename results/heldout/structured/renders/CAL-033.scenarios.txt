@@ -1,0 +1,25 @@
+# [CAL-029.pt] no scenario form for term: TERM event_type.period_type: config enum, values ["ROLLING","ROLLING_WINDOW"] — only the values named by these observations; the enumeration may be larger
+
+Scenario: isOutOfBounds always skips the rolling-window check  [CAL-033.1]
+  When call:isOutOfBounds  [CAL-033.1]
+  Then emit call:calculatePeriodLimits (note: always with req.skip_rolling_window_check = true)  [CAL-033.1]
+
+Scenario: call:calculatePeriodLimits  [CAL-033.2]
+  Given req.skip_rolling_window_check == true  [CAL-033.2]
+  Given event_type.period_type == 'ROLLING_WINDOW'  [CAL-033.2]
+  When call:calculatePeriodLimits  [CAL-033.2]
+  Then respond body null (note: no limit is returned)  [CAL-033.2]
+
+# [CAL-033.3] no scenario form for constraint/absence: ABSENT guard on call:isOutOfBounds: event_type.period_type == 'ROLLING_WINDOW' and slot.start > rolling_window.limit — derived_from CAL-033.1 — derived_from CAL-033.2 — contrasts CAL-033.4
+
+Scenario: stated need: API bookings must be checked against ROLLING_WINDOW  [CAL-033.4]
+  Given event_type.period_type == 'ROLLING_WINDOW'  [CAL-033.4]
+  Given slot.start > rolling_window.limit  [CAL-033.4]
+  When call:isOutOfBounds via api  [CAL-033.4]
+  Then the actor should respond body true (note: out of bounds)  [CAL-033.4]
+
+# [CAL-033.conf] no scenario form for caveat: SOURCE CONFLICT: Comment states a need ('absolutely need to check') that the code in the same file does not meet. (about CAL-033.3, CAL-033.4) (topic call:isOutOfBounds, event_type.period_type) | comment says: acceptable because the frontend will not offer such slots [rolling_window.enforced_at_booking = False] | comment says: for the booking that happen through API, we absolutely need to check the ROLLING_WINDOW limits [rolling_window.enforced_at_booking = True] | code says: _skipRollingWindowCheck: true on every call [rolling_window.enforced_at_booking = False]
+
+# [CAL-033.skip] no scenario form for term: TERM req.skip_rolling_window_check: input bool, scope call:calculatePeriodLimits — _skipRollingWindowCheck; labelled a temporary workaround
+
+# [CAL-033.unc] no scenario form for caveat: UNCERTAIN: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. (about CAL-033.skip, CAL-033.1, CAL-033.2, CAL-033.3, CAL-033.4)

@@ -1,0 +1,20 @@
+# Functional specification (projection)
+
+## calcom
+
+### Slot start alignment interval: first of [60, 30, 20, 15, 10, 5] that divides frequency [#CAL-003.a]
+
+Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding). When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour. An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded. [#CAL-003.a]
+
+- Status: explicit, intended [#CAL-003.a]
+- Modality: is-defined-as, only-if [#CAL-003.a]
+- Detail: table: 60; 30; 20; 15; 10; 5 [#CAL-003.a]
+- Detail: fallback: env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL || 1 [#CAL-003.a]
+- Detail: example.frequency: 8 [#CAL-003.a]
+- Detail: example.range start: 07:22 [#CAL-003.a]
+- Detail: example.slots: 07:22; 07:30; 07:38; 07:46 [#CAL-003.a]
+- Uncertainty: The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [#CAL-003.u]
+- Evidence [code] packages/features/schedules/lib/slots.ts:113-121 [#CAL-003.a]
+- Evidence [code] packages/features/schedules/lib/slots.ts:113-121 [#CAL-003.a]
+- Evidence [code] packages/features/schedules/lib/slots.ts:68-68 [#CAL-003.a]
+- Evidence [test] packages/features/schedules/lib/slots.test.ts:310-330 (tests slots for events with an event length that is not divisible by 5) [#CAL-003.a]

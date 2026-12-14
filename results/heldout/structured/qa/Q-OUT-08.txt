@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[OUT-032.2] INVARIANT endpoint.accepted_per_hour <= const.empty_trash.rate_limit (scope http:POST /api/documents.empty_trash) | explicit/intended | ev: code | caveats: OUT-032.conf
+[OUT-032.rl] TERM const.empty_trash.rate_limit: constant int, unit requests/h, default 10 | explicit/intended | ev: code | caveats: OUT-032.conf
+[OUT-022.1] WHEN http:POST /api/documents.restore IF not actor.is_member_or_above THEN respond unspecified {table out.documents_restore, order 1} | explicit/intended | ev: code,comment,test | caveats: OUT-022.unc
+[OUT-022.7] WHEN http:POST /api/documents.restore IF document.deleted_at != null AND not can(actor, 'restore', document) THEN respond unspecified {table out.documents_restore, order 3} | explicit/intended | ev: code | caveats: OUT-022.unc
+[OUT-022.8] WHEN http:POST /api/documents.restore IF document.deleted_at != null AND can(actor, 'restore', document) THEN set document.deleted_at := null — NOT REQUIRED: req.revision_id != null {table out.documents_restore, order 4} — note: also the branch for a document that is both deleted and archived: the restore ability is the one checked; a revisionId passed in this mode is silently ignored (inferred) | explicit/intended | ev: code,comment | caveats: OUT-022.unc

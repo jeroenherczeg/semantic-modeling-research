@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## fastapi
+
+### Exit code timing relative to the response changed in 0.106.0, 0.118.0 and 0.121.0 [#FA-029.a]
+
+The moment the exit code of yield dependencies runs relative to sending the response changed three times: before 0.106.0 after the response (and after background tasks); 0.106.0-0.117.x after the path operation returns but before the response is sent; 0.118.0 reverted to after the response; 0.121.0 added Depends(scope="function") to opt in to early exit per dependency. [#FA-029.a]
+
+- Status: explicit, intended [#FA-029.a]
+- Modality: is-defined-as [#FA-029.a]
+- Detail: timeline[1].range: <0.106.0 [#FA-029.a]
+- Detail: timeline[1].exit: after response and background tasks [#FA-029.a]
+- Detail: timeline[2].range: 0.106.0 - <0.118.0 [#FA-029.a]
+- Detail: timeline[2].exit: before response is sent [#FA-029.a]
+- Detail: timeline[3].range: >=0.118.0 [#FA-029.a]
+- Detail: timeline[3].exit: after response is sent [#FA-029.a]
+- Detail: timeline[4].range: >=0.121.0 [#FA-029.a]
+- Detail: timeline[4].exit: selectable per dependency via scope [#FA-029.a]
+- Uncertainty: The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [#FA-029.u]
+- depends-on FA-009.a: states the current timing rule that the last two timeline entries describe [#FA-029.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:235-239 [#FA-029.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:179-187 [#FA-029.a]
+- Evidence [doc] docs/en/docs/advanced/advanced-dependencies.md:169-169 [#FA-029.a]
+- Evidence [changelog] docs/en/docs/release-notes.md:2319-2319 [#FA-029.a]

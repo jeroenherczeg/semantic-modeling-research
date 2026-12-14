@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[FA-027.fn] WHEN event:dep_exit_raised IF dep.computed_scope == 'function' AND exc.type == 'HTTPException' THEN respond body exc.response (note: that error response instead of the path operation's result) {table fa.exit_raises_http_exception} — derived_from FA-009.fn (the exit code runs before the response is sent) | explicit/intended | ev: test
+[FA-027.req] WHEN event:dep_exit_raised IF dep.computed_scope == 'request' AND exc.type == 'HTTPException' THEN respond 200 body path_operation.result {table fa.exit_raises_http_exception} — derived_from FA-009.req | explicit/intended | ev: test
+[FA-024.path] ORDER event:path_operation_raised <= function_scope.deps (LIFO) <= request_scope.deps (LIFO) <= exception_handlers <= client | explicit/intended | ev: doc,test
+[FA-024.1] WHEN event:path_operation_raised by framework THEN emit exception:thrown_at_yield to each entered yield dependency — note: including HTTPException; same semantics as Python context managers | explicit/intended | ev: doc
+[FA-009.fn] ORDER dep.setup < path_operation < dep.cleanup < response.send < background_tasks WHERE dep.computed_scope == 'function' (scope HTTP) — note: after the path operation function returns; response.send includes streaming the body | explicit/intended | ev: code,doc,test

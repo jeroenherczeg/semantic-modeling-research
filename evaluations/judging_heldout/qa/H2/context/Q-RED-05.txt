@@ -1,0 +1,42 @@
+STATEMENTS
+[RED-009.1] IS (rule, explicit/intended): On a master, an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) deletes the key immediately instead of storing an expiry: reply is 1, a subsequent TTL returns -2, the keyspace event emitted is 'del' (generic class), and the command is propagated to replicas/AOF as DEL, or as UNLINK when lazyfree-lazy-expire is enabled.
+  when: EXPIRE-family command on a master [RED-009.1]
+  if: resulting absolute time is not in the future [RED-009.1]
+  facts: EXPIRE-family commands . reply[past-time] = 1 ; EXPIRE-family commands . ttl_after[past-time] = -2 ; EXPIRE-family commands . keyspace_event[past-time] = del ; EXPIRE-family commands . propagated_as[past-time] = DEL ; EXPIRE-family commands . propagated_as[past-time,lazyfree-lazy-expire] = UNLINK [RED-009.1]
+  contrasts: RED-012.1 [RED-009.1]
+  depended-on-by: RED-035.2 [RED-009.1]
+  depends-on: RED-002.4, RED-034.1 [RED-009.1]
+  refined-by: RED-009.2 [RED-009.1]
+  uncertain: The 'del' (not 'expired') notification and the UNLINK variant are code-only. This code path does not itself increment the expired-keys statistic as far as I can see in expireGenericCommand; I did not trace dbGenericDelete with DB_FLAG_KEY_EXPIRED to rule out a stat or module-event side effect there. [RED-009.1]
+[RED-024.1] IS (rule, explicit/intended): A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes.
+  if: set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated | set to no and the command runs directly => still deleted | set to yes => DEL propagated in all three modes [RED-024.1]
+  facts: lazyexpire-nested-arbitrary-keys (hidden config) . default = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . hidden = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . runtime_modifiable = yes [RED-024.1]
+  has-exception: RED-024.2 [RED-024.1]
+  uncertain: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.1]
+[RED-025.1] IS (rule, explicit/intended): While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).
+  if: clients are paused (CLIENT PAUSE WRITE, also ALL) => expiration suspended, expired keys absent to reads but not deleted | after CLIENT UNPAUSE, key accessed => expired, expired_keys increases [RED-025.1]
+  exception-of: RED-001.1 [RED-025.1]
+  uncertain: The test covers WRITE pause only. In expireIfNeeded the pause check comes after the replica and forced-delete branches; I did not verify whether a forced-delete (write) lookup can occur during a pause. [RED-025.1]
+[RED-031.1] IS (rule, explicit/intended): Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC.
+  if: key not expired at WATCH time, logically expired when EXEC runs => EXEC aborted (nil), even if not physically deleted | key already logically expired at WATCH => ignored; later lazy deletion or FLUSHDB does not abort EXEC | EXPIRE on a watched key => EXEC aborted | watched key removed by active expiry => EXEC aborted [RED-031.1]
+  uncertain: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [RED-031.1]
+[RED-034.1] IS (rule, explicit/intended): Deletion of a key due to expiry is by default performed synchronously (as DEL) and propagated as DEL; with lazyfree-lazy-expire yes the memory is released in a non-blocking way and the deletion is propagated as UNLINK.
+  facts: physical deletion / reclamation of an expired key . propagated_as[default] = DEL ; physical deletion / reclamation of an expired key . propagated_as[lazyfree-lazy-expire] = UNLINK [RED-034.1]
+  depended-on-by: RED-009.1, RED-015.1 [RED-034.1]
+  uncertain: redis.conf at this SHA sets 'lazyfree-lazy-expire no' while src/config.c line 4216 declares the built-in default as 0 as well; I did not check for version-dependent defaults. [RED-034.1]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-025.1] [RED-031.1]
+redis:client_pause = state: clients paused (also: CLIENT PAUSE, CLIENT PAUSE WRITE, CLIENT PAUSE ALL, CLIENT UNPAUSE, PAUSE_ACTION_EXPIRE) [RED-025.1]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-009.1] [RED-031.1]
+redis:expired_keys_stat = quantity: expired_keys statistic (also: expired_keys, stat_expiredkeys, expired-keys statistic) [RED-025.1]
+redis:keyspace_event = concept: keyspace notification events for expiry ('expired', 'del') (also: expired event, del event, keyevent, class x, generic class, notify-keyspace-events) [RED-009.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-024.1] [RED-025.1] [RED-031.1]
+redis:lazyfree_lazy_expire = setting: lazyfree-lazy-expire (also: lazyfree-lazy-expire yes, UNLINK instead of DEL, non-blocking free) [RED-009.1] [RED-034.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-025.1] [RED-031.1]
+redis:master = actor: master / primary (also: master, primary) [RED-009.1]
+redis:nested_arbitrary_cfg = setting: lazyexpire-nested-arbitrary-keys (hidden config) (also: lazyexpire-nested-arbitrary-keys, hidden config) [RED-024.1]
+redis:nested_exec = state: nested execution (MULTI/EXEC or Lua script) (also: MULTI/EXEC, Lua script, nested execution, touches arbitrary keys, SCAN) [RED-024.1]
+redis:past_time_delete = concept: delete-now on a past or non-positive expire time (also: checkAlreadyExpired, already expired, not in the future, negative TTL, zero TTL, past timestamp, delete now) [RED-009.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-025.1] [RED-031.1] [RED-034.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-009.1] [RED-024.1] [RED-034.1]
+redis:watch = action: WATCH / MULTI / EXEC optimistic locking (also: WATCH, EXEC aborted, watched key, touching a watched key) [RED-031.1]

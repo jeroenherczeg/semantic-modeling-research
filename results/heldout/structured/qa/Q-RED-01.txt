@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[RED-021.dur] TERM cycle.fast.duration: config duration, unit us, default 1000 — fast-cycle duration; 1000 us is the value at default effort | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc
+[RED-021.e1] EXAMPLE of RED-021.2: given cycle.fast.duration_us = 1000; expect min_gap_us = 2000 — note: 2 x 1000 us at default effort | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc
+[RED-021.2] WHEN job:activeExpireCycle by system IF cycle.type == 'fast' AND cycle.start < cycle.fast.last_start + cycle.fast.duration * 2 THEN do nothing (note: fast cycle not started) | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code | caveats: RED-021.conf,RED-021.unc
+[RED-021.limit] DEFINE cycle.time_limit := cycle.fast.duration WHERE cycle.type == 'fast' | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc
+[RED-021.chk] TERM const.cycle.timelimit_check_every: constant int, unit iterations, default 16 | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,comment | caveats: RED-021.conf,RED-021.unc

@@ -1,0 +1,18 @@
+# Functional specification (projection)
+
+## sentry
+
+### OPEN QUESTION: Open: is the 'untilEscalating' status detail reachable through the public issue-update API [#SEN-006.q]
+
+OPEN QUESTION: could not establish that the 'untilEscalating' status detail is reachable through the public issue-update API. The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails. [#SEN-006.q]
+
+- Status: unknown, unclear [#SEN-006.q]
+- Modality: unknown [#SEN-006.q]
+- Uncertainty: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [#SEN-006.u]
+- Sources disagree: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.c]
+- see-also SEN-015.a: behaviour of the archived-until-escalating state that these request spellings are meant to select [#SEN-006.q]
+- Evidence [code] src/sentry/issues/status_change.py:39-40 [#SEN-006.q]
+- Evidence [code] src/sentry/issues/status_change.py:120-120 [#SEN-006.q]
+- Evidence [api-schema] src/sentry/api/helpers/group_index/validators/status_details.py:51-89 [#SEN-006.q]
+- Evidence [code] static/app/components/actions/archive.tsx:54-58 [#SEN-006.q]
+- Evidence [test] tests/sentry/issues/test_status_change.py:19-28 (InferSubstatusTest.test_ignore_until_escalating) [#SEN-006.q]

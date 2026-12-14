@@ -1,0 +1,26 @@
+# [FA-008.scope] no scenario form for term: TERM dep.scope: input enum, values ["function","request","lifespan"] — Depends(..., scope=...); null = not specified
+
+Scenario: example of FA-009.fn  [FA-009.e1]
+  Given dep.scope = "function"  [FA-009.e1]
+  Given response.kind = "StreamingResponse"  [FA-009.e1]
+  When the value is computed  [FA-009.e1]
+  Then order[0] = "cleanup"  [FA-009.e1]
+  And order[1] = "stream"  [FA-009.e1]
+  And order[2] = "background"  [FA-009.e1]
+
+Scenario: example of FA-009.req  [FA-009.e2]
+  Given dep.scope = "request"  [FA-009.e2]
+  Given response.kind = "StreamingResponse"  [FA-009.e2]
+  When the value is computed  [FA-009.e2]
+  Then order[0] = "stream"  [FA-009.e2]
+  And order[1] = "background"  [FA-009.e2]
+  And order[2] = "cleanup"  [FA-009.e2]
+
+Scenario: example of FA-009.fn  [FA-009.e3]
+  Given dep.scope = "function"  [FA-009.e3]
+  When the value is computed  [FA-009.e3]
+  Then data.is_open = false  [FA-009.e3]
+
+# [FA-009.fn] no scenario form for constraint/ordering: ORDER dep.setup < path_operation < dep.cleanup < response.send < background_tasks WHERE dep.computed_scope == 'function' (scope HTTP) — note: after the path operation function returns; response.send includes streaming the body
+
+# [FA-009.req] no scenario form for constraint/ordering: ORDER dep.setup < path_operation < response.send < background_tasks < dep.cleanup WHERE dep.computed_scope == 'request' (scope HTTP) — note: mechanism: two nested AsyncExitStacks; the response is sent after the inner (function) stack closes and before the outer (request) stack closes
