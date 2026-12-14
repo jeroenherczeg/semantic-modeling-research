@@ -1,0 +1,26 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, observed; is-defined-as) (implementation behaviour; no source states it is intended): The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary. [#ACT-032.a]
+
+RULE (explicit, intended; must, must-not, only-if): Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them. [#ACT-029.a]
+  UNCERTAIN: holdForNextMonth itself has no guard on budget type; what calling it in a tracking budget does was not established. [#ACT-029.u]
+  see-also ACT-034.a: tracking-budget carry-over rules [#ACT-029.a]
+  depends-on ACT-016.a: values of the other type do not extend the month range [#ACT-029.a]
+
+RULE (inferred, observed; not-guaranteed, may) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold. [#ACT-033.a]
+  UNCERTAIN: Inferred from the hold cell having no dependencies and the clamp existing only inside holdForNextMonth; not asserted by a test. [#ACT-033.u]
+  SOURCES DISAGREE: The comment's invariant ('shouldn't be allowed to pull non-existent money') holds only at the instant of holding, not as a standing invariant. [#ACT-033.c]
+  exception-of ACT-008.a: the 'cannot hold non-existent money' intent holds only at the instant of holding [#ACT-033.a]
+  depends-on ACT-004.a: the hold is subtracted in the To Budget formula [#ACT-033.a]
+
+RULE (inferred, unclear; must, must-not) (intent unclear) (inferred, not stated by a source): 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0. [#ACT-023.a]
+  UNCERTAIN: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [#ACT-023.u]
+  SOURCES DISAGREE: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [#ACT-023.c]
+  contrasts-with ACT-028.a: sibling bulk action with a different hidden-category scope [#ACT-023.a]
+  see-also ACT-024.a: another copy action [#ACT-023.a]
+
+RULE (inferred, unclear; is-defined-as, must-not) (intent unclear) (inferred, not stated by a source): The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus. [#ACT-005.a]
+  detail: formula: from_last_month[m] = to_budget[m-1] + buffered_selected[m-1] [#ACT-005.a]
+  UNCERTAIN: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule. [#ACT-005.u]
+  depends-on ACT-004.a: uses the previous month's To Budget [#ACT-005.a]
+  depends-on ACT-032.a: base case for the first month [#ACT-005.a]

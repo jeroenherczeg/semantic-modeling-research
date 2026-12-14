@@ -1,0 +1,29 @@
+# [TMP-008.state] no scenario form for term: TERM update.state: state enum, values ["Created","ProvisionallyAdmitted","Admitted","Sent","ProvisionallyAccepted","Accepted","ProvisionallyCompleted","ProvisionallyCompletedAfterAccepted","Completed","ProvisionallyAborted","Aborted"], initial Created, terminal ["Completed","Aborted"]
+
+# [TMP-013.reason] no scenario form for term: TERM abort.reason: state enum, values ["RegistryCleared","WorkflowCompleted","WorkflowContinuing","WorkflowTaskFailed"]
+
+Scenario: event:workflow_closed  [TMP-014.1]
+  Given workflow.new_run_created == false  [TMP-014.1]
+  Given workflow.close_kind in ['completed', 'failed', 'terminated', 'timed_out']  [TMP-014.1]
+  When event:workflow_closed  [TMP-014.1]
+  Then set abort.reason := 'WorkflowCompleted'  [TMP-014.1]
+  And emit event:update_abort  [TMP-014.1]
+
+Scenario: event:update_abort  [TMP-014.2]
+  Given abort.reason == 'WorkflowCompleted'  [TMP-014.2]
+  Given update.state in ['Created', 'ProvisionallyAdmitted', 'Admitted', 'Sent']  [TMP-014.2]
+  When event:update_abort  [TMP-014.2]
+  Then respond NotFound "workflow update was aborted by closing workflow" (non-retryable) (note: both futures)  [TMP-014.2]
+
+Scenario: event:update_abort  [TMP-014.3]
+  Given abort.reason == 'WorkflowCompleted'  [TMP-014.3]
+  Given update.state in ['ProvisionallyAccepted', 'Accepted']  [TMP-014.3]
+  When event:update_abort  [TMP-014.3]
+  Then respond "Workflow Update failed because the Workflow completed before the Update completed." body {"channel":"outcome.failure","failure_type":"AcceptedUpdateCompletedWorkflow","non_retryable":true,"source":"Server"} (note: delivered on the completed future only, as an outcome, not as an error)  [TMP-014.3]
+  And NOT respond any  [TMP-014.3]
+
+Scenario: Same failure returned on later repeated requests  [TMP-014.4]
+  Given update.state == 'Aborted'  [TMP-014.4]
+  Given update.accepted == true  [TMP-014.4]
+  When call:UpdateWorkflowExecution  [TMP-014.4]
+  Then respond "Workflow Update failed because the Workflow completed before the Update completed." body {"channel":"outcome.failure","failure_type":"AcceptedUpdateCompletedWorkflow","non_retryable":true,"source":"Server"} (note: delivered on the completed future only, as an outcome, not as an error)  [TMP-014.4]

@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-007.3] ABSENT transition: asset.status from deleted to active (searched: trash repository restore queries (match only status 'trashed')) | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code | caveats: IMM-007.unc,IMM-037.q
+[IMM-009.1] WHEN http:POST /trash/restore by asset_owner IF asset.owner_id == caller.id AND asset.status == 'trashed' THEN set asset.status := 'active'; set asset.deleted_at := null | explicit/intended | ev: code,test
+[IMM-006.1] INVARIANT endpoint.required_permission == 'asset.delete' WHERE endpoint in ['DELETE /assets', 'POST /trash/empty', 'POST /trash/restore', 'POST /trash/restore/assets'] | explicit/intended | ev: api-schema,code,test | caveats: IMM-006.conf
+[IMM-033.1] WHEN event:library_scan IF asset.is_offline == true AND asset.status == 'deleted' THEN NOT set asset.is_offline := false — NOT REQUIRED: file.present == false | explicit/intended | ev: code,test | caveats: IMM-033.unc
+[IMM-007.2] WHEN http:DELETE /assets IF asset.status in ['active', 'trashed'] AND req.force == true THEN set asset.status := 'deleted' — derived_from IMM-002.1 | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code | caveats: IMM-007.unc

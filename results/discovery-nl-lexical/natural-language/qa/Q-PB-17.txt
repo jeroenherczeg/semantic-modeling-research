@@ -1,0 +1,31 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, observed; is-defined-as, must) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Record tokens are stateless JWTs signed with (record.tokenKey + the per-collection, per-token-type secret). Verification recomputes that key from the current record, so rotating the record's tokenKey invalidates every outstanding token of every type for that record, and rotating a collection's token secret invalidates that type for all records. The tokenKey is automatically regenerated whenever the record's password or email changes (unless it was already changed in the same save). [#PB-029.a]
+  detail: signing key: record.tokenKey + collection.<Type>Token.Secret [#PB-029.a]
+  detail: token types: auth; file; verification; passwordReset; emailChange [#PB-029.a]
+  detail: auth claims: id; type=auth; collectionId; refreshable; exp [#PB-029.a]
+  detail: tokenKey rotated on: password change; email change; explicit RefreshTokenKey [#PB-029.a]
+  UNCERTAIN: The 'invalidates all tokens' consequence is derived from the key construction; I did not read a test that asserts an old token is rejected after a password change (such tests likely exist in password-reset/email-change suites, outside my boundary). [#PB-029.u]
+
+RULE (explicit, intended; must, only-if): Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. A valid credential presented under a mismatched explicit identityField fails with the generic 400. [#PB-016.a]
+  detail: algorithm: if identityField: search only that field; else fields = IdentityFields with 'email' first; skip email if identity not email-formatted; first found record wins; then validate password on that single record [#PB-016.a]
+  UNCERTAIN: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [#PB-016.u]
+  refines PB-014.a: how the record is looked up [#PB-016.a]
+
+RULE (explicit, observed; at-least, at-most) (implementation behaviour; no source states it is intended): Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s. [#PB-030.a]
+  detail: duration seconds.min: 10 [#PB-030.a]
+  detail: duration seconds.max: 94670856 [#PB-030.a]
+  detail: defaults.auth: 432000 [#PB-030.a]
+  detail: defaults.passwordReset: 1800 [#PB-030.a]
+  detail: defaults.emailChange: 1800 [#PB-030.a]
+  detail: defaults.verification: 86400 [#PB-030.a]
+  detail: defaults.file: 180 [#PB-030.a]
+  detail: secret length.min: 30 [#PB-030.a]
+  detail: secret length.max: 255 [#PB-030.a]
+
+RULE (explicit, intended; must, must-not, may): Successful auth response shape: 200 with {token, record, meta?}; meta is omitted when nil. The authenticated record's own email is always included regardless of its emailVisibility flag; hidden fields such as tokenKey and password are never included (for superuser records all other fields are unhidden). Relations may be expanded via the ?expand query parameter, and expand failures are only logged. [#PB-035.a]
+  detail: body.token: string [#PB-035.a]
+  detail: body.record: object [#PB-035.a]
+  detail: body.meta: optional [#PB-035.a]
+  detail: always visible to self: email [#PB-035.a]
+  detail: never serialized: password; tokenKey [#PB-035.a]

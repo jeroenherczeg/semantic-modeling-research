@@ -1,0 +1,36 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, observed; is-defined-as, must-not) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'. [#IMM-007.a]
+  detail: states: active; trashed; deleted; (removed) [#IMM-007.a]
+  detail: transitions[1]: active; trashed; DELETE /assets [#IMM-007.a]
+  detail: transitions[2]: active; deleted; DELETE /assets force [#IMM-007.a]
+  detail: transitions[3]: trashed; deleted; DELETE /assets force | POST /trash/empty [#IMM-007.a]
+  detail: transitions[4]: trashed; active; POST /trash/restore | /trash/restore/assets [#IMM-007.a]
+  detail: transitions[5]: deleted; (removed); job AssetDelete [#IMM-007.a]
+  detail: transitions[6]: any with deletedAt<=cutoff; (removed); nightly AssetDeleteCheck -> AssetDelete [#IMM-007.a]
+  UNCERTAIN: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [#IMM-007.u]
+  together-imply IMM-001.a: active to trashed [#IMM-007.a]
+  together-imply IMM-002.a: to deleted by force [#IMM-007.a]
+  together-imply IMM-009.a: trashed to active [#IMM-007.a]
+  together-imply IMM-012.a: trashed to deleted [#IMM-007.a]
+  together-imply IMM-021.a: row removal [#IMM-007.a]
+
+RULE (explicit, intended; must-not): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file. [#IMM-011.a]
+  UNCERTAIN: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [#IMM-011.u]
+  exception-of IMM-009.a: offline assets are not restored [#IMM-011.a]
+  exception-of IMM-010.a: offline assets are not restored [#IMM-011.a]
+  depends-on IMM-032.a: how an asset becomes offline [#IMM-011.a]
+
+RULE (explicit, intended; must): POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification. [#IMM-009.a]
+  detail: scope: per user (ownerId) [#IMM-009.a]
+  detail: idempotent: true [#IMM-009.a]
+  detail: response.count: rows updated [#IMM-009.a]
+
+RULE (explicit, intended; must-not): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk. [#IMM-033.a]
+  UNCERTAIN: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [#IMM-033.u]
+  exception-of IMM-032.a: status 'deleted' is not brought back online [#IMM-033.a]
+
+RULE (inferred, observed; must, must-not) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event. [#IMM-038.a]
+  UNCERTAIN: Notifications go to auth.user.id (the actor); since only owners can act, actor == owner here. Partners/album members whose view changes are not notified by this code. The asymmetry between the two restore endpoints is code-only. [#IMM-038.u]
+  depends-on IMM-009.a: restore all [#IMM-038.a]
+  depends-on IMM-010.a: restore by ids [#IMM-038.a]

@@ -1,0 +1,39 @@
+Scenario: http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.1]
+  Given caller.class == 'guest'  [PB-034.1]
+  When http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.1]
+  Then respond 401  [PB-034.1]
+
+Scenario: impersonate: any non-superuser, including the target itself  [PB-034.2]
+  Given caller.class == 'record'  [PB-034.2]
+  When http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.2]
+  Then respond 403  [PB-034.2]
+  # holds even when NOT (caller.id != path.id)  [PB-034.2]
+
+Scenario: http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.3]
+  Given caller.class == 'superuser'  [PB-034.3]
+  Given req.duration < 0  [PB-034.3]
+  When http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.3]
+  Then respond 400  [PB-034.3]
+
+Scenario: impersonate: non-refreshable token, no MFA, no alert  [PB-034.4]
+  Given caller.class == 'superuser'  [PB-034.4]
+  Given req.duration >= 0  [PB-034.4]
+  When http:POST /api/collections/{collection}/impersonate/{id}  [PB-034.4]
+  Then create auth_token (note: for the target record)  [PB-034.4]
+  And set token.refreshable := false  [PB-034.4]
+  And set token.exp := now + if(req.duration == 0, config.token.auth.duration, req.duration)  [PB-034.4]
+  And set auth.method := ''  [PB-034.4]
+  And NOT create mfa_session  [PB-034.4]
+  And NOT emit email:login_alert  [PB-034.4]
+  And set resp.record.hidden_fields_visible := false  [PB-034.4]
+  And respond 200  [PB-034.4]
+
+# [PB-034.5] no scenario form for constraint/absence: ABSENT limit on http:POST /api/collections/{collection}/impersonate/{id}: req.duration <= 94670856s — note: 94670856 s is the maximum that applies to the collection-level token duration settings (PB-030)
+
+Scenario: invariant  [PB-034.6]
+  When after any operation  [PB-034.6]
+  Then 'impersonate access may later be extended beyond superusers'  [PB-034.6]
+
+# [PB-034.dur] no scenario form for term: TERM req.duration: input int, unit s, default 0, min 0 — custom token duration; 0 or omitted = collection auth token duration
+
+# [PB-034.unc] no scenario form for caveat: UNCERTAIN: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. (about PB-034.dur, PB-034.1, PB-034.2, PB-034.3, PB-034.4, PB-034.5, PB-034.6)

@@ -1,0 +1,22 @@
+# Functional specification (projection)
+
+## immich
+
+### Deleting a stacked asset repairs the stack [#IMM-026.a]
+
+Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched. [#IMM-026.a]
+
+- Status: explicit, intended [#IMM-026.a]
+- Modality: must, only-if [#IMM-026.a]
+- Detail: cases[1].remaining: <2 [#IMM-026.a]
+- Detail: cases[1].action: delete stack [#IMM-026.a]
+- Detail: cases[2].remaining: >=2 [#IMM-026.a]
+- Detail: cases[2].deleted is primary: true [#IMM-026.a]
+- Detail: cases[2].action: promote remainingStackAssetIds[0] [#IMM-026.a]
+- Detail: cases[3].remaining: >=2 [#IMM-026.a]
+- Detail: cases[3].deleted is primary: false [#IMM-026.a]
+- Detail: cases[3].action: none [#IMM-026.a]
+- Evidence [code] server/src/services/asset.service.ts:355-371 [#IMM-026.a]
+- Evidence [test] server/src/services/asset.service.spec.ts:729-731 [#IMM-026.a]
+- Evidence [test] server/test/medium/specs/services/asset.service.spec.ts:300-304 (should delete a stacked primary asset (3 assets)) [#IMM-026.a]
+- Evidence [test] server/src/services/asset.service.spec.ts:753-757 (should keep the stack when a non-primary asset is deleted and the primary plus another asset remain) [#IMM-026.a]

@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## immich
+
+### Bulk delete authorization is all-or-nothing [#IMM-003.a]
+
+Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable. There is no partial success for the bulk delete. [#IMM-003.a]
+
+- Status: explicit, intended [#IMM-003.a]
+- Modality: only-if, must-not [#IMM-003.a]
+- Detail: error.status: 400 [#IMM-003.a]
+- Detail: error.message: Not found or no asset.delete access [#IMM-003.a]
+- Detail: atomicity: authorization checked for the full id set before any update [#IMM-003.a]
+- Evidence [code] server/src/utils/access.ts:55-59 [#IMM-003.a]
+- Evidence [test] e2e/src/specs/server/api/asset.e2e-spec.ts:482-486 (DELETE /assets > should throw an error when the id is not found) [#IMM-003.a]
+- Evidence [test] server/src/services/asset.service.spec.ts:580-584 (deleteAll > should require asset delete access for all ids) [#IMM-003.a]
+- Evidence [code] server/src/utils/access.ts:54-58 [#IMM-003.a]

@@ -1,0 +1,19 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]
+
+RULE (explicit, intended; must): The AssetDelete job returns JobStatus.Failed if the asset no longer exists, and otherwise removes the asset row from the database and emits an AssetDelete event (websocket on_asset_delete to the owner). [#IMM-021.a]
+  UNCERTAIN: The job does not check that the asset's status is 'deleted' or that deletedAt is set; it deletes whatever id it is given (inferred from the handler). [#IMM-021.u]
+
+RULE (explicit, intended; must-not, not-guaranteed): The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job). [#IMM-034.a]
+  UNCERTAIN: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative. [#IMM-034.u]
+  SOURCES DISAGREE: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0). [#IMM-034.c]
+  depends-on IMM-022.a: the rule that the original of an offline asset is left on disk [#IMM-034.a]
+  see-also IMM-014.a: the active test on offline assets [#IMM-034.a]
+
+RULE (explicit, intended; must-not): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous. [#IMM-028.a]
+  SOURCES DISAGREE: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [#IMM-028.c]
+  see-also IMM-004.a: partners get no delete or restore right either [#IMM-028.a]

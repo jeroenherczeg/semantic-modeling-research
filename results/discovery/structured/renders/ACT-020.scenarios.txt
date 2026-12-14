@@ -1,0 +1,37 @@
+Scenario: call:coverOverspending  [ACT-020.1]
+  Given req.from != 'to-budget'  [ACT-020.1]
+  Given available[from] > 0  [ACT-020.1]
+  Given leftover[to] < 0 or (req.amount != null and req.amount != 0)  [ACT-020.1]
+  When call:coverOverspending  [ACT-020.1]
+  Then set budget[to] := budget[to] + cover_overspending.moved  [ACT-020.1]
+  And set budget[from] := budget[from] - cover_overspending.moved  [ACT-020.1]
+  And emit note:budget month movement line (note: ACT-022)  [ACT-020.1]
+
+Scenario: cover from To Budget: only the target's budget is raised  [ACT-020.2]
+  Given req.from == 'to-budget'  [ACT-020.2]
+  Given available[from] > 0  [ACT-020.2]
+  Given leftover[to] < 0 or (req.amount != null and req.amount != 0)  [ACT-020.2]
+  When call:coverOverspending  [ACT-020.2]
+  Then set budget[to] := budget[to] + cover_overspending.moved  [ACT-020.2]
+  And emit note:budget month movement line (note: ACT-022)  [ACT-020.2]
+
+Scenario: call:coverOverspending  [ACT-020.3]
+  Given (req.amount == null or req.amount == 0) and leftover[to] >= 0  [ACT-020.3]
+  When call:coverOverspending  [ACT-020.3]
+  Then do nothing  [ACT-020.3]
+
+Scenario: call:coverOverspending  [ACT-020.4]
+  Given available[from] <= 0  [ACT-020.4]
+  When call:coverOverspending  [ACT-020.4]
+  Then do nothing  [ACT-020.4]
+
+# [ACT-020.5] no scenario form for constraint/absence: ABSENT guard on call:coverOverspending: leftover[to] < 0 WHERE req.amount != null and req.amount != 0 — note: with an explicit amount the target need not be overspent
+
+# [ACT-020.6] no scenario form for constraint/absence: ABSENT effect on call:coverOverspending: respond any — note: partial fulfilment is silent
+
+# [ACT-020.7] no scenario form for constraint/absence: ABSENT evidence on call:coverOverspending (searched: loot-core *.test.ts for coverOverspending) — note: no test found
+
+Scenario: derived value cover_overspending.moved  [ACT-020.moved]
+  Then cover_overspending.moved = min(abs(if(req.amount == null or req.amount == 0, leftover[to], req.amount)), available[from])  [ACT-020.moved]
+
+# [ACT-020.unc] no scenario form for caveat: UNCERTAIN: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. (about ACT-020.moved, ACT-020.1, ACT-020.2, ACT-020.3, ACT-020.4, ACT-020.5, ACT-020.6, ACT-020.7)

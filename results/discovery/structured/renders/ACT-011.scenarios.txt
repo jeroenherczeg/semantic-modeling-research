@@ -1,0 +1,11 @@
+Scenario: enable auto hold: reset manual hold, then flag fan-out  [ACT-011.1]
+  Given category.kind == 'income'  [ACT-011.1]
+  When ui:enable auto hold on income category via ui  [ACT-011.1]
+  Then emit call:resetHold (note: for the viewed month; first)  [ACT-011.1]
+  And set carryover[k] := true when viewed_month <= k and k <= latest_existing_month (note: second; for that category)  [ACT-011.1]
+
+# [ACT-011.2] no scenario form for constraint/ordering: ORDER call:resetHold < call:setCategoryCarryover — note: compound UI action: two server mutations in a fixed order
+
+# [ACT-011.conf] no scenario form for caveat: SOURCE CONFLICT: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. (about ACT-011.1, ACT-011.2) | doc says: current month and the following 12 months [span = 12mo] | code says: from the viewed month through the latest month that currently exists [span = viewed_month..latest_existing_month]
+
+# [ACT-011.unc] no scenario form for caveat: UNCERTAIN: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). (about ACT-011.1, ACT-011.2) — see ACT-016

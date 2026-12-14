@@ -1,0 +1,43 @@
+Scenario: cover over-budgeted month from a category, best effort  [ACT-021.1]
+  Given to_budget[m] < 0 or req.amount != null  [ACT-021.1]
+  Given leftover[m] > 0  [ACT-021.1]
+  When call:coverOverbudgeted  [ACT-021.1]
+  Then set budget[m] := budget[m] - cover_overbudgeted.moved  [ACT-021.1]
+  And emit note:budget month movement line (note: ACT-022)  [ACT-021.1]
+
+Scenario: call:coverOverbudgeted  [ACT-021.2]
+  Given req.amount == null and to_budget[m] >= 0  [ACT-021.2]
+  When call:coverOverbudgeted  [ACT-021.2]
+  Then do nothing  [ACT-021.2]
+
+Scenario: call:coverOverbudgeted  [ACT-021.3]
+  Given leftover[m] <= 0  [ACT-021.3]
+  When call:coverOverbudgeted  [ACT-021.3]
+  Then do nothing  [ACT-021.3]
+
+Scenario: example of ACT-021.moved, ACT-021.tb, ACT-021.lo  [ACT-021.e1]
+  Given leftover[m] = 100  [ACT-021.e1]
+  Given req.amount = null  [ACT-021.e1]
+  Given to_budget[m] = -90  [ACT-021.e1]
+  When the value is computed  [ACT-021.e1]
+  Then cover_overbudgeted.leftover_after = 10  [ACT-021.e1]
+  And cover_overbudgeted.moved = 90  [ACT-021.e1]
+  And cover_overbudgeted.to_budget_after = 0  [ACT-021.e1]
+
+Scenario: example of ACT-021.moved, ACT-021.tb, ACT-021.lo  [ACT-021.e2]
+  Given leftover[m] = 10  [ACT-021.e2]
+  Given req.amount = null  [ACT-021.e2]
+  Given to_budget[m] = -90  [ACT-021.e2]
+  When the value is computed  [ACT-021.e2]
+  Then cover_overbudgeted.leftover_after = 0  [ACT-021.e2]
+  And cover_overbudgeted.moved = 10  [ACT-021.e2]
+  And cover_overbudgeted.to_budget_after = -80  [ACT-021.e2]
+
+Scenario: derived value cover_overbudgeted.leftover_after  [ACT-021.lo]
+  Then cover_overbudgeted.leftover_after = leftover[m] - min(if(req.amount == null, abs(to_budget[m]), req.amount), leftover[m])  [ACT-021.lo]
+
+Scenario: derived value cover_overbudgeted.moved  [ACT-021.moved]
+  Then cover_overbudgeted.moved = min(if(req.amount == null, abs(to_budget[m]), req.amount), leftover[m])  [ACT-021.moved]
+
+Scenario: derived value cover_overbudgeted.to_budget_after  [ACT-021.tb]
+  Then cover_overbudgeted.to_budget_after = to_budget[m] + min(if(req.amount == null, abs(to_budget[m]), req.amount), leftover[m])  [ACT-021.tb]

@@ -1,0 +1,50 @@
+# [ACT-016.after_alloc] no scenario form for term: TERM const.range_after_latest_allocation: constant int, unit mo, default 3
+
+# [ACT-016.alloc] no scenario form for term: TERM latest_allocation_month: predicate other — latest month with a non-zero budget amount (negative amounts count) in the active budget type for a non-deleted category
+
+# [ACT-016.before] no scenario form for term: TERM const.range_before_earliest: constant int, unit mo, default 3
+
+Scenario: example of ACT-016.start, ACT-016.end  [ACT-016.e1]
+  Given const.range_after_latest_allocation = 3  [ACT-016.e1]
+  Given const.range_before_earliest = 3  [ACT-016.e1]
+  Given const.range_max_after_current = 60  [ACT-016.e1]
+  Given const.range_min_after_current = 12  [ACT-016.e1]
+  Given current_month = 24321  [ACT-016.e1]
+  Given earliest_transaction_month = 24312  [ACT-016.e1]
+  Given has_allocation = false  [ACT-016.e1]
+  Given has_transactions = true  [ACT-016.e1]
+  When the value is computed  [ACT-016.e1]
+  Then budget_range.end = 24333  [ACT-016.e1]
+  And budget_range.start = 24309  [ACT-016.e1]
+
+Scenario: example of ACT-016.end  [ACT-016.e2]
+  Given const.range_after_latest_allocation = 3  [ACT-016.e2]
+  Given const.range_before_earliest = 3  [ACT-016.e2]
+  Given const.range_max_after_current = 60  [ACT-016.e2]
+  Given const.range_min_after_current = 12  [ACT-016.e2]
+  Given current_month = 24321  [ACT-016.e2]
+  Given has_allocation = true  [ACT-016.e2]
+  Given latest_allocation_month = 24347  [ACT-016.e2]
+  When the value is computed  [ACT-016.e2]
+  Then budget_range.end = 24350  [ACT-016.e2]
+
+Scenario: example of ACT-016.end  [ACT-016.e3]
+  Given const.range_after_latest_allocation = 3  [ACT-016.e3]
+  Given const.range_before_earliest = 3  [ACT-016.e3]
+  Given const.range_max_after_current = 60  [ACT-016.e3]
+  Given const.range_min_after_current = 12  [ACT-016.e3]
+  Given current_month = 24321  [ACT-016.e3]
+  Given has_allocation = true  [ACT-016.e3]
+  Given latest_allocation_month = 25188  [ACT-016.e3]
+  When the value is computed  [ACT-016.e3]
+  Then budget_range.end = 24381  [ACT-016.e3]
+
+Scenario: derived value budget_range.end  [ACT-016.end]
+  Then budget_range.end = if(has_allocation, min(max(current_month + const.range_min_after_current, latest_allocation_month + const.range_after_latest_allocation), current_month + const.range_max_after_current), current_month + const.range_min_after_current)  [ACT-016.end]
+
+# [ACT-016.max_after] no scenario form for term: TERM const.range_max_after_current: constant int, unit mo, default 60
+
+# [ACT-016.min_after] no scenario form for term: TERM const.range_min_after_current: constant int, unit mo, default 12
+
+Scenario: derived value budget_range.start  [ACT-016.start]
+  Then budget_range.start = if(has_transactions, earliest_transaction_month, current_month) - const.range_before_earliest  [ACT-016.start]

@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## immich
+
+### The retention sweep runs only with the nightly jobs [#IMM-017.a]
+
+The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true). Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron. Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off. [#IMM-017.a]
+
+- Status: inferred, observed [#IMM-017.a]
+- Modality: only-if, eventually, not-guaranteed [#IMM-017.a]
+- Detail: schedule: cron "<min> <hour> * * *" from nightlyTasks.startTime [#IMM-017.a]
+- Detail: gates: nightlyTasks.databaseCleanup; NightlyJobs DB lock held [#IMM-017.a]
+- Detail: derived bound: [days, days + ~24h + queue latency] [#IMM-017.a]
+- Uncertainty: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [#IMM-017.u]
+- refines IMM-015.a: when the check actually runs [#IMM-017.a]
+- Evidence [code] server/src/services/queue.service.ts:35-39 [#IMM-017.a]
+- Evidence [code] server/src/services/queue.service.ts:283-289 [#IMM-017.a]
+- Evidence [code] server/src/services/queue.service.ts:49-55 [#IMM-017.a]
+- Evidence [config] server/src/dtos/config.dto.ts:880-884 [#IMM-017.a]

@@ -1,0 +1,18 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must-not): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous. [#IMM-028.a]
+  SOURCES DISAGREE: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [#IMM-028.c]
+  see-also IMM-004.a: partners get no delete or restore right either [#IMM-028.a]
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost. [#IMM-035.q]
+  UNCERTAIN: Not established; library import path was outside the extraction boundary and no test covers the scenario. [#IMM-035.u]
+  questions IMM-023.a: the FAQ statement quoted there [#IMM-035.q]
+
+RULE (inferred, observed; not-guaranteed, eventually) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'. [#IMM-023.a]
+  UNCERTAIN: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown). [#IMM-023.u]
+  refines IMM-022.a: what happens when unlinking fails [#IMM-023.a]

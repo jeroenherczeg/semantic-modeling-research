@@ -1,0 +1,8 @@
+## PB-010 (pocketbase)
+- [PB-010.1] correct OTP is deleted before the auth outcome is known: WHEN http:POST /api/collections/{collection}/auth-with-otp IF req.password == otp.password THEN delete otp [best effort: failure only logged] (note: a failed deletion is only logged); emit event:auth_response {table pb.auth_otp, order 7} (explicit/intended)
+- [PB-010.2] AT_MOST_ONCE  http:POST /api/collections/{collection}/auth-with-otp key (otp.id) scope successful validation of one OTP — note: barring delete failure (explicit/intended)
+- [PB-010.3] OTP consumed on 200 and on MFA 401: INVARIANT otp.deleted WHERE req.password == otp.password AND resp.status in [200, 401] (explicit/intended)
+- [PB-010.4] OTP consumed even when AuthRule rejects: INVARIANT otp.deleted WHERE req.password == otp.password AND resp.status == 403 (inferred/intended)
+- [PB-010.5] OTP not consumed on 400 / 429: INVARIANT not otp.deleted WHERE resp.status in [400, 429] (scope http:POST /api/collections/{collection}/auth-with-otp) (explicit/intended)
+- [PB-010.6] ORDER delete otp < event:auth_response (inferred/intended)
+- [PB-010.unc] UNCERTAIN: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. (about PB-010.1, PB-010.2, PB-010.3, PB-010.4, PB-010.5, PB-010.6) (inferred/intended)

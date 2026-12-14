@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### New-device login alert [#PB-028.a]
+
+New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login. [#PB-028.a]
+
+- Status: explicit, intended [#PB-028.a]
+- Modality: only-if, at-most, must-not [#PB-028.a]
+- Detail: fingerprint: md5(ip + userAgent[:200]) [#PB-028.a]
+- Detail: send alert iff: authMethod != ''; collection.AuthAlert.Enabled; origins not empty; fingerprint not among origins; record.email != '' [#PB-028.a]
+- Detail: retention.max origins: 5 [#PB-028.a]
+- Detail: retention.eviction: least recently used ones popped [#PB-028.a]
+- Detail: blocking: login waits for mail up to 15s [#PB-028.a]
+- Detail: failure: log only [#PB-028.a]
+- Uncertainty: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [#PB-028.u]
+- see-also PB-025.a: an empty auth method also skips MFA [#PB-028.a]
+- Evidence [code] apis/record_helpers.go:630-634 [#PB-028.a]
+- Evidence [code] apis/record_helpers.go:585-589 [#PB-028.a]
+- Evidence [code] apis/record_helpers.go:633-637 [#PB-028.a]
+- Evidence [code] apis/record_helpers.go:121-125 [#PB-028.a]
+- Evidence [test] apis/record_helpers_test.go:370-374 (TestRecordAuthResponseAuthAlertCheck/new device (>= 5)) [#PB-028.a]

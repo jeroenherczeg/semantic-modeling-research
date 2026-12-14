@@ -1,0 +1,8 @@
+## TMP-011 (temporal)
+- [TMP-011.soft] TERM config.history.longPollExpirationInterval: config duration, unit s, default 20, scope per namespace (explicit/intended)
+- [TMP-011.stage] TERM req.wait_stage: input enum, values ["UNSPECIFIED","ADMITTED","ACCEPTED","COMPLETED"] (explicit/intended)
+- [TMP-011.reached] DEFINE update.reached_stage := if(update.accepted, 'ACCEPTED', 'ADMITTED') WHERE update.completed == false (explicit/intended)
+- [TMP-011.1] WHEN time:caller_context_deadline IF wait.stage_reached == false AND timer.first == 'caller_context' THEN respond DeadlineExceeded (note: the caller's context error) (explicit/intended)
+- [TMP-011.2] WHEN event:caller_context_cancelled IF wait.stage_reached == false AND timer.first == 'caller_context' THEN respond Canceled (explicit/intended)
+- [TMP-011.3] Soft timeout: success with the most advanced stage reached: WHEN time:server_soft_timeout IF wait.stage_reached == false AND timer.first == 'server_soft_timeout' AND wait.elapsed >= config.history.longPollExpirationInterval THEN respond OK body {"outcome":"empty","stage":"update.reached_stage"} (explicit/intended)
+- [TMP-011.4] A success response does not mean the requested stage was reached: INVARIANT NOT GUARANTEED resp.stage == req.wait_stage WHERE resp.error == null (explicit/intended)

@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[ACT-022.line] DEFINE movement_line := format('- Reassigned <amount> from <source> → <target> on <Month dd>', req.amount, source, target, now) — note: wall-clock current date formatted in the user's language; amount formatted with the passed currency code | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: ACT-022.unc
+[ACT-029.2] WHEN event:budget computed IF value.budget_type != budget.type THEN NOT emit apply value to computed budget; NOT set budget_range.end := budget_range.end (note: does not extend the month range) | explicit/intended | ev: code,test | caveats: ACT-029.unc
+[ACT-029.5] WHEN change:budget.type THEN delete computed budget cells (note: all); create computed budget cells (note: rebuilt) | explicit/intended | ev: code,test | caveats: ACT-029.unc
+[ACT-029.1] INVARIANT stored_separately_per(budget.type, [budget, goal, carryover]) | explicit/intended | ev: code,test | caveats: ACT-029.unc
+[ACT-025.1] WHEN call:setNMonthAvg THEN set budget[target_month] := avg.budget | explicit/intended | ev: code,test | caveats: ACT-025.unc

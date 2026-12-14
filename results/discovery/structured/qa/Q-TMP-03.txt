@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[TMP-001.5] WHEN event:update_admitted THEN emit msg:UpdateRequest to worker; NOT emit history:update_request_event | explicit/intended | ev: doc,test | caveats: TMP-001.conf
+[TMP-038.1] WHEN msg:Rejection IF workflow.can_add_event == false THEN respond body worker rejection (note: processed normally; creates no events) | explicit/intended | ev: code,comment,test | caveats: TMP-038.unc
+[TMP-021.1] WHEN msg:UpdateRequest by worker IF update.state == 'Sent' THEN emit msg:Acceptance | msg:Rejection | msg:Response (note: on that same Workflow Task) | explicit/intended | ev: code,comment,doc,test
+[TMP-038.2] WHEN msg:Acceptance IF workflow.can_add_event == false THEN set abort.reason := 'WorkflowCompleted'; emit event:update_abort; NOT respond any (note: to the worker) — see TMP-014.2 | explicit/observed !IMPLEMENTATION-ONLY | ev: code,comment,test | caveats: TMP-038.unc
+[TMP-038.3] WHEN msg:Response IF workflow.can_add_event == false THEN set abort.reason := 'WorkflowCompleted'; emit event:update_abort; NOT respond any (note: to the worker) — see TMP-014.2 | explicit/observed !IMPLEMENTATION-ONLY | ev: code,comment,test | caveats: TMP-038.unc

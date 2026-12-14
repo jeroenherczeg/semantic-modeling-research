@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## temporal
+
+### Frontend request preparation and feature flags [#TMP-031.a]
+
+Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied. [#TMP-031.a]
+
+- Status: explicit, intended [#TMP-031.a]
+- Modality: must, only-if, must-not [#TMP-031.a]
+- Detail: defaults.update id: uuid if empty [#TMP-031.a]
+- Detail: defaults.wait stage: COMPLETED if unspecified [#TMP-031.a]
+- Detail: feature flags: frontend.enableUpdateWorkflowExecution; frontend.enableUpdateWorkflowExecutionAsyncAccepted [#TMP-031.a]
+- Detail: refused stage: ADMITTED [#TMP-031.a]
+- Uncertainty: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. [#TMP-031.u]
+- Evidence [code] service/frontend/workflow_handler.go:5619-5622 [#TMP-031.a]
+- Evidence [code] service/frontend/workflow_handler.go:5629-5631 [#TMP-031.a]
+- Evidence [code] service/frontend/workflow_handler.go:5649-5653 [#TMP-031.a]
+- Evidence [code] service/frontend/errors.go:116-116 [#TMP-031.a]
+- Evidence [code] common/enums/defaults.go:71-75 [#TMP-031.a]
+- Evidence [code] service/frontend/workflow_handler.go:5655-5658 [#TMP-031.a]
+- Evidence [config] common/dynamicconfig/constants.go:1319-1323 [#TMP-031.a]
+- Evidence [doc] docs/architecture/workflow-update.md:228-235 [#TMP-031.a]

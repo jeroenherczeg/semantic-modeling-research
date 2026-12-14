@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[PB-017.1] DEFINE identity.match_case_insensitive := identity_field.unique_index.collation == 'NOCASE' — note: otherwise the match is exact; governed by the collation of the field's single-column unique index | explicit/intended | ev: code,test | caveats: PB-017.unc
+[PB-017.e1] EXAMPLE of PB-017.1: given identity_field.unique_index.collation = "NOCASE"; expect identity.match_case_insensitive = true | explicit/intended | ev: code,test | caveats: PB-017.unc
+[PB-014.7] INDISTINGUISHABLE on status, message, body: cases not record.found | record.found and not password.matches (rules PB-014.4, PB-014.5) | explicit/intended | ev: code,test
+[PB-017.2] INVARIANT identity_field.has_single_column_unique_index (scope http:POST /api/collections/{collection}/auth-with-password) | explicit/intended | ev: code,test | caveats: PB-017.unc
+[PB-017.3] WHEN http:POST /api/collections/{collection}/auth-with-password IF not identity_field.has_single_column_unique_index THEN respond 500 — note: lookup errors; untested, collection validation may make the state unreachable | inferred/intended !INFERRED | ev: code,test | caveats: PB-017.unc

@@ -1,0 +1,27 @@
+# Functional specification (projection)
+
+## immich
+
+### Asset lifecycle status and its observed transitions [#IMM-007.a]
+
+Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'. [#IMM-007.a]
+
+- Status: inferred, observed [#IMM-007.a]
+- Modality: is-defined-as, must-not [#IMM-007.a]
+- Detail: states: active; trashed; deleted; (removed) [#IMM-007.a]
+- Detail: transitions[1]: active; trashed; DELETE /assets [#IMM-007.a]
+- Detail: transitions[2]: active; deleted; DELETE /assets force [#IMM-007.a]
+- Detail: transitions[3]: trashed; deleted; DELETE /assets force | POST /trash/empty [#IMM-007.a]
+- Detail: transitions[4]: trashed; active; POST /trash/restore | /trash/restore/assets [#IMM-007.a]
+- Detail: transitions[5]: deleted; (removed); job AssetDelete [#IMM-007.a]
+- Detail: transitions[6]: any with deletedAt<=cutoff; (removed); nightly AssetDeleteCheck -> AssetDelete [#IMM-007.a]
+- Uncertainty: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [#IMM-007.u]
+- together-imply IMM-001.a: active to trashed [#IMM-007.a]
+- together-imply IMM-002.a: to deleted by force [#IMM-007.a]
+- together-imply IMM-009.a: trashed to active [#IMM-007.a]
+- together-imply IMM-012.a: trashed to deleted [#IMM-007.a]
+- together-imply IMM-021.a: row removal [#IMM-007.a]
+- Evidence [code] server/src/enum.ts:463-469 [#IMM-007.a]
+- Evidence [code] server/src/repositories/trash.repository.ts:29-35 [#IMM-007.a]
+- Evidence [code] server/src/repositories/trash.repository.ts:45-51 [#IMM-007.a]
+- Evidence [code] server/src/services/asset.service.ts:373-377 [#IMM-007.a]

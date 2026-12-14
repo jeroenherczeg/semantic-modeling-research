@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### MFA second step: conditions for completing the login [#PB-023.a]
+
+MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one. Any two distinct methods are accepted; there is no required pairing or order. [#PB-023.a]
+
+- Status: explicit, intended [#PB-023.a]
+- Modality: only-if [#PB-023.a]
+- Detail: mfaId sources: query ?mfaId=; body field mfaId [#PB-023.a]
+- Detail: conditions: mfa exists; not expired; mfa.recordRef == record.id; mfa.collectionRef == collection.id; mfa.method != current method [#PB-023.a]
+- Uncertainty: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. [#PB-023.u]
+- depends-on PB-022.a: the MFA record created by the first step [#PB-023.a]
+- depends-on PB-027.a: defines the MFA duration and expiry [#PB-023.a]
+- Evidence [comment] apis/record_helpers.go:186-190 [#PB-023.a]
+- Evidence [code] apis/record_helpers.go:247-251 [#PB-023.a]
+- Evidence [changelog] CHANGELOG_23_39.md:1148-1152 [#PB-023.a]
+- Evidence [test] apis/record_helpers_test.go:666-670 (TestRecordAuthResponseMFACheck/mfa second-time with the different auth method (body param)) [#PB-023.a]

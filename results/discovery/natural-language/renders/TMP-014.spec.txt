@@ -1,0 +1,27 @@
+# Functional specification (projection)
+
+## temporal
+
+### Workflow closes without a new run: abort outcome depends on Update state [#TMP-014.a]
+
+When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests. [#TMP-014.a]
+
+- Status: explicit, intended [#TMP-014.a]
+- Modality: must [#TMP-014.a]
+- Detail: matrix row: AbortReasonWorkflowCompleted [#TMP-014.a]
+- Detail: pre accepted.channel: error [#TMP-014.a]
+- Detail: pre accepted.type: NotFound [#TMP-014.a]
+- Detail: pre accepted.retryable: false [#TMP-014.a]
+- Detail: accepted.channel: outcome.failure [#TMP-014.a]
+- Detail: accepted.failure type: AcceptedUpdateCompletedWorkflow [#TMP-014.a]
+- Detail: accepted.non retryable: true [#TMP-014.a]
+- Detail: accepted.source: Server [#TMP-014.a]
+- Detail: terminal states: unaffected [#TMP-014.a]
+- Evidence [code] service/history/workflow/update/abort_reason.go:51-64 [#TMP-014.a]
+- Evidence [comment] service/history/workflow/update/abort_reason.go:56-57 [#TMP-014.a]
+- Evidence [code] service/history/workflow/update/errors_failures.go:13-13 [#TMP-014.a]
+- Evidence [code] service/history/workflow/update/errors_failures.go:27-34 [#TMP-014.a]
+- Evidence [test] tests/update_workflow_test.go:3179-3197 (WorkflowUpdateSuite/TestCompleteWorkflow_AbortUpdates) [#TMP-014.a]
+- Evidence [test] tests/update_workflow_test.go:1077-1081 (WorkflowUpdateSuite/TestCompletedWorkflow/receive update failure from accepted Update) [#TMP-014.a]
+- Evidence [doc] docs/architecture/workflow-update.md:190-194 [#TMP-014.a]
+- Evidence [doc] docs/architecture/workflow-update.md:163-165 [#TMP-014.a]

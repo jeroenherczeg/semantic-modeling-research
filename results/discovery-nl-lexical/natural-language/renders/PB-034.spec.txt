@@ -1,0 +1,33 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### Impersonation: superuser only, non-refreshable token [#PB-034.a]
+
+Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser. [#PB-034.a]
+
+- Status: explicit, intended [#PB-034.a]
+- Modality: only-if, must, must-not [#PB-034.a]
+- Detail: authz[1].caller: guest [#PB-034.a]
+- Detail: authz[1].status: 401 [#PB-034.a]
+- Detail: authz[2].caller: other user [#PB-034.a]
+- Detail: authz[2].status: 403 [#PB-034.a]
+- Detail: authz[3].caller: same user [#PB-034.a]
+- Detail: authz[3].status: 403 [#PB-034.a]
+- Detail: authz[4].caller: superuser [#PB-034.a]
+- Detail: authz[4].status: 200 [#PB-034.a]
+- Detail: duration.unit: seconds [#PB-034.a]
+- Detail: duration.min: 0 [#PB-034.a]
+- Detail: duration.zero: collection default [#PB-034.a]
+- Detail: duration.max: none found [#PB-034.a]
+- Detail: token.refreshable: false [#PB-034.a]
+- Detail: skips: MFA; auth alert [#PB-034.a]
+- Uncertainty: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [#PB-034.u]
+- depends-on PB-018.a: passes through the shared gate [#PB-034.a]
+- depends-on PB-019.a: the caller is a superuser so the AuthRule is bypassed [#PB-034.a]
+- depends-on PB-030.a: fallback to the collection's auth token duration [#PB-034.a]
+- Evidence [code] apis/record_auth_impersonate.go:11-15 [#PB-034.a]
+- Evidence [comment] core/record_tokens.go:39-43 [#PB-034.a]
+- Evidence [test] apis/record_auth_impersonate_test.go:33-37 (TestRecordAuthImpersonate/authorized as the same user) [#PB-034.a]
+- Evidence [test] apis/record_auth_impersonate_test.go:57-61 (TestRecordAuthImpersonate/authorized as superuser) [#PB-034.a]
+- Evidence [changelog] CHANGELOG_23_39.md:1145-1149 [#PB-034.a]

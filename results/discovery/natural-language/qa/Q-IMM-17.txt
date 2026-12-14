@@ -1,0 +1,26 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, observed; only-if, must-not) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship. [#IMM-004.a]
+  detail: matrix.owner: allow [#IMM-004.a]
+  detail: matrix.partner: deny [#IMM-004.a]
+  detail: matrix.album editor: deny [#IMM-004.a]
+  detail: matrix.shared link: deny [#IMM-004.a]
+  detail: matrix.admin (non-owner): deny (no admin branch found) [#IMM-004.a]
+  UNCERTAIN: Derived from the access switch; I found no test asserting that a partner or album editor is refused. [#IMM-004.u]
+  refines IMM-003.a: what 'access' means [#IMM-004.a]
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]
+
+RULE (inferred, intended; must) (inferred, not stated by a source): The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'. [#IMM-019.a]
+  UNCERTAIN: That offline assets are expired by this path is inferred from the query plus IMM-008/IMM-032; the only e2e test for it is skipped (IMM-034). [#IMM-019.u]
+  SOURCES DISAGREE: docs/features/libraries.md hard-codes 'After 30 days' while the code uses the admin-configurable trash.days (and 0 when trash is disabled). [#IMM-019.c]
+  refines IMM-015.a: which assets the sweep selects [#IMM-019.a]
+  depends-on IMM-008.a: deletedAt and status can disagree [#IMM-019.a]
+  depends-on IMM-032.a: offline assets have deletedAt set [#IMM-019.a]
+
+RULE (explicit, intended; must-not): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous. [#IMM-028.a]
+  SOURCES DISAGREE: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [#IMM-028.c]
+  see-also IMM-004.a: partners get no delete or restore right either [#IMM-028.a]

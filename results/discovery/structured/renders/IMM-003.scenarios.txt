@@ -1,0 +1,26 @@
+# [IMM-001.ids] no scenario form for term: TERM req.ids: input set — list of asset uuids
+
+Scenario: bulk delete: any unknown id fails the whole request  [IMM-003.1]
+  Given any_id(req.ids, not asset.exists)  [IMM-003.1]
+  When http:DELETE /assets  [IMM-003.1]
+  Then respond 400 "Not found or no asset.delete access"  [IMM-003.1]
+  And NOT set asset.status := 'trashed' (note: no listed asset is changed)  [IMM-003.1]
+
+Scenario: bulk delete: any non-owned id fails the whole request  [IMM-003.2]
+  Given any_id(req.ids, asset.exists and asset.owner_id != caller.id)  [IMM-003.2]
+  When http:DELETE /assets  [IMM-003.2]
+  Then respond 400 "Not found or no asset.delete access"  [IMM-003.2]
+  And NOT set asset.status := 'trashed' (note: no listed asset is changed)  [IMM-003.2]
+
+Scenario Outline: indistinguishable outcomes  [IMM-003.3]
+  Given <case>  [IMM-003.3]
+  Then status, message are identical across all cases  [IMM-003.3]
+  Examples: | case |  [IMM-003.3]
+    | not asset.exists |  [IMM-003.3]
+    | asset.exists and asset.owner_id != caller.id |  [IMM-003.3]
+
+# [IMM-003.4] no scenario form for constraint/ordering: ORDER access check of the full id set < any update
+
+# [IMM-003.5] no scenario form for constraint/absence: ABSENT operation on http:DELETE /assets: 'partial success mode (per-id results)'
+
+# [IMM-003.any] no scenario form for term: TERM any_id: predicate bool — any_id(ids, p): predicate p holds for at least one listed id

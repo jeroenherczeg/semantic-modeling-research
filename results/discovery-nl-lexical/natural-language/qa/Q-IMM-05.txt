@@ -1,0 +1,34 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (inferred, unclear; not-guaranteed, only-if) (intent unclear) (inferred, not stated by a source): Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting. [#IMM-020.a]
+  detail: paths.DELETE /assets: client decides via force [#IMM-020.a]
+  detail: paths.duplicate resolve: server reads trash.enabled [#IMM-020.a]
+  detail: paths.integrity report delete: always trashed [#IMM-020.a]
+  detail: paths.nightly sweep: days=0 when disabled [#IMM-020.a]
+  UNCERTAIN: I checked the web client only at the cited sites; mobile behaviour was not examined. [#IMM-020.u]
+  SOURCES DISAGREE: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [#IMM-020.c]
+  depends-on IMM-001.a: force absent or false [#IMM-020.a]
+  depends-on IMM-002.a: force true [#IMM-020.a]
+  depends-on IMM-016.a: the nightly sweep that purges soft-deleted assets when trash is disabled [#IMM-020.a]
+
+RULE (inferred, observed; only-if, eventually, not-guaranteed) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true). Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron. Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off. [#IMM-017.a]
+  detail: schedule: cron "<min> <hour> * * *" from nightlyTasks.startTime [#IMM-017.a]
+  detail: gates: nightlyTasks.databaseCleanup; NightlyJobs DB lock held [#IMM-017.a]
+  detail: derived bound: [days, days + ~24h + queue latency] [#IMM-017.a]
+  UNCERTAIN: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [#IMM-017.u]
+  refines IMM-015.a: when the check actually runs [#IMM-017.a]
+
+RULE (inferred, unclear; must, not-guaranteed) (intent unclear) (inferred, not stated by a source): Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again. [#ACT-015.a]
+  UNCERTAIN: The test asserts the flag reaches the last existing month. That later-created months do not inherit it is inferred from the per-month storage and the default of false; I found no code that propagates the flag when the horizon grows. [#ACT-015.u]
+  SOURCES DISAGREE: Docs: 'For all future months'. Code: only months existing when the action runs. [#ACT-015.c]
+  depends-on ACT-016.a: which months exist is set by the month range rule [#ACT-015.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination. [#IMM-036.q]
+  UNCERTAIN: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.u]
+  questions IMM-016.a: disabled trash is treated as 0 days [#IMM-036.q]
+  questions IMM-015.a: the retention period [#IMM-036.q]

@@ -1,0 +1,11 @@
+## IMM-015 (immich)
+- [IMM-015.enabled] TERM config.trash.enabled: config bool, default true (explicit/intended)
+
+## IMM-020 (immich)
+- [IMM-020.2] web client derives force from the feature flag: WHEN ui:delete asset by web_client via web THEN set req.force := ui.force_requested or not features.trash (inferred/unclear)
+- [IMM-020.3] duplicate resolution reads the setting server-side: WHEN call:duplicates.resolve via server IF config.trash.enabled == false THEN set asset.status := 'deleted' (inferred/unclear)
+- [IMM-020.4] integrity-report deletion always trashes: WHEN call:integrity_report.delete via server THEN set asset.status := 'trashed' — NOT REQUIRED: config.trash.enabled == true (inferred/unclear)
+- [IMM-020.5] API soft delete with trash disabled: WHEN http:DELETE /assets via api IF req.force == false AND config.trash.enabled == false THEN set asset.status := 'trashed'; delete asset [scheduled] (note: at the next nightly run) — derived_from IMM-001.1 — derived_from IMM-016.1 (inferred/unclear)
+- [IMM-020.1] server does not consult trash.enabled on DELETE /assets: ABSENT guard on http:DELETE /assets: config.trash.enabled == true (inferred/unclear)
+- [IMM-020.conf] SOURCE CONFLICT: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. (about IMM-020.1, IMM-020.2, IMM-020.3, IMM-020.4, IMM-020.5) | doc says: admin doc: with trash disabled deleted files 'will be permanently deleted' [asset.status = deleted] | code says: server obeys client force flag; force=false gives a soft delete purged at the next nightly run [asset.status = trashed] — see IMM-016 (inferred/unclear)
+- [IMM-020.unc] UNCERTAIN: I checked the web client only at the cited sites; mobile behaviour was not examined. (about IMM-020.1, IMM-020.2, IMM-020.3, IMM-020.4, IMM-020.5) (inferred/unclear)

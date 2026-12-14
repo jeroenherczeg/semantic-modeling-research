@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### A superuser request context bypasses the AuthRule [#PB-019.a]
+
+AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject. [#PB-019.a]
+
+- Status: inferred, observed [#PB-019.a]
+- Modality: may [#PB-019.a]
+- Detail: matrix[1].caller: guest or regular record [#PB-019.a]
+- Detail: matrix[1].authRule: nil [#PB-019.a]
+- Detail: matrix[1].result: 403 [#PB-019.a]
+- Detail: matrix[2].caller: superuser token present [#PB-019.a]
+- Detail: matrix[2].authRule: nil or unsatisfied [#PB-019.a]
+- Detail: matrix[2].result: allowed (inferred) [#PB-019.a]
+- Uncertainty: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [#PB-019.u]
+- Sources disagree: Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. [#PB-019.c]
+- exception-of PB-018.a: even a nil rule does not block a superuser-authenticated request [#PB-019.a]
+- see-also PB-034.a: impersonation is the superuser path through the gate [#PB-019.a]
+- Evidence [comment] core/record_query.go:598-602 [#PB-019.a]
+- Evidence [code] apis/record_helpers.go:51-55 [#PB-019.a]
+- Evidence [comment] core/collection_model_auth_options.go:108-112 [#PB-019.a]

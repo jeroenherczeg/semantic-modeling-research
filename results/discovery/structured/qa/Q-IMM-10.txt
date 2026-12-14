@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-022.3] WHEN job:AssetDelete IF asset.is_offline == true THEN NOT delete file:original; NOT delete file:sidecar | explicit/intended | ev: code,test | caveats: IMM-022.unc
+[IMM-022.4] WHEN job:AssetDelete IF job.delete_on_disk == false THEN NOT delete file:original; NOT delete file:sidecar | explicit/intended | ev: code,test | caveats: IMM-022.unc
+[IMM-022.2] WHEN job:AssetDelete IF job.delete_on_disk == true AND asset.is_offline == false THEN delete file:original [async]; delete file:sidecar [async] | explicit/intended | ev: code,test | caveats: IMM-022.unc
+[IMM-022.1] WHEN job:AssetDelete THEN delete file:thumbnail [async]; delete file:preview [async]; delete file:fullsize [async]; delete file:edited_variants [async]; delete file:encoded_video [async] | explicit/intended | ev: code,test | caveats: IMM-022.unc
+[IMM-022.unc] UNCERTAIN: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). (about IMM-022.1, IMM-022.2, IMM-022.3, IMM-022.4) — see IMM-032 | explicit/intended | ev: code,test

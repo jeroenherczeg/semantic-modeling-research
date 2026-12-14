@@ -1,0 +1,38 @@
+# Behaviour context (projection; each line cites its source unit)
+
+OPEN QUESTION — not established, do not assume an answer: Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes. A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry. [#PB-033.q]
+  detail: open questions: Is the pre-refresh token intended to stay valid?; Is there any absolute session lifetime? [#PB-033.q]
+  detail: searched: apis/*.go; core/*.go for 'logout' [#PB-033.q]
+  UNCERTAIN: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh. [#PB-033.u]
+  questions PB-032.a: what happens to the old token on refresh [#PB-033.q]
+  depends-on PB-029.a: tokens are stateless [#PB-033.q]
+  depends-on PB-030.a: each token has its own duration [#PB-033.q]
+
+RULE (explicit, intended; must, must-not, only-if): MFA first step: when the collection has MFA enabled, the auth method name is non-empty, and the MFA rule (if any) matches the record, a successful first-factor authentication without an mfaId does NOT return a token; it creates an MFA record (collection, record, method) and responds 401 with body {mfaId}. An internal ErrMFA is returned so middlewares can tell an extra step is required. [#PB-022.a]
+  detail: state machine.states: no session; first factor passed (MFA record: method=m1, created=t); authenticated [#PB-022.a]
+  detail: state machine.transitions[1].from: no session [#PB-022.a]
+  detail: state machine.transitions[1].event: valid auth via m1, no mfaId [#PB-022.a]
+  detail: state machine.transitions[1].to: first factor passed [#PB-022.a]
+  detail: state machine.transitions[1].response: 401 {mfaId} [#PB-022.a]
+  detail: state machine.transitions[2].from: first factor passed [#PB-022.a]
+  detail: state machine.transitions[2].event: valid auth via m2 != m1 with mfaId within duration [#PB-022.a]
+  detail: state machine.transitions[2].to: authenticated [#PB-022.a]
+  detail: state machine.transitions[2].response: 200 {token, record} [#PB-022.a]
+  depends-on PB-025.a: when MFA applies [#PB-022.a]
+
+RULE (explicit, intended; must, only-if): Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept. [#PB-013.a]
+  detail: chain: OTP validated & sentTo==email & unverified; verified=true; MFA disabled -> SetRandomPassword -> RefreshTokenKey; record update hooks; delete all OTPs of record; delete all external auths of record; all older JWTs fail signature check [#PB-013.a]
+  UNCERTAIN: Token invalidation (a) is inferred from the signing-key construction (PB-029), not asserted in this test. The 200 response's token is issued after the save, so it is signed with the new key (inferred from order). [#PB-013.u]
+  together-imply PB-012.a: the password reset that starts the cascade [#PB-013.a]
+  together-imply PB-029.a: a password change rotates tokenKey and invalidates tokens [#PB-013.a]
+
+RULE (explicit, intended; must, only-if): State transitions triggered by worker messages are two-phase: the Update first enters a provisional state (ProvisionallyAccepted / ProvisionallyCompleted / ProvisionallyAborted); the externally observable effect (resolving the accepted/outcome futures, final state) happens only in an after-commit callback once the persistence write succeeds, and an after-rollback callback restores the previous state if the write fails. Effects must be applied immediately after a successful persistence write. [#TMP-009.a]
+  detail: pattern: provisional state + OnAfterCommit/OnAfterRollback [#TMP-009.a]
+  detail: invariant: waiters are unblocked only after durable commit [#TMP-009.a]
+  refines TMP-008.a: how each accepted message changes state [#TMP-009.a]
+
+RULE (explicit, intended; must-not, not-guaranteed): The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job). [#IMM-034.a]
+  UNCERTAIN: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative. [#IMM-034.u]
+  SOURCES DISAGREE: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0). [#IMM-034.c]
+  depends-on IMM-022.a: the rule that the original of an offline asset is left on disk [#IMM-034.a]
+  see-also IMM-014.a: the active test on offline assets [#IMM-034.a]

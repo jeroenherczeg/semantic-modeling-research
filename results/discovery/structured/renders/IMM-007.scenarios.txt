@@ -1,0 +1,53 @@
+# [IMM-001.status] no scenario form for term: TERM asset.status: state enum, values ["active","trashed","deleted"], initial active — lifecycle status of an asset row; physical removal is delete(asset)
+
+Scenario: transition active -> trashed  [IMM-007.1]
+  Given asset.status == 'active'  [IMM-007.1]
+  Given req.force == null or req.force == false  [IMM-007.1]
+  When http:DELETE /assets  [IMM-007.1]
+  Then set asset.status := 'trashed'  [IMM-007.1]
+
+Scenario: transition active|trashed -> deleted  [IMM-007.2]
+  Given asset.status in ['active', 'trashed']  [IMM-007.2]
+  Given req.force == true  [IMM-007.2]
+  When http:DELETE /assets  [IMM-007.2]
+  Then set asset.status := 'deleted'  [IMM-007.2]
+
+Scenario: no transition  [IMM-007.3]
+  Given asset.status == "deleted"  [IMM-007.3]
+  When any operation  [IMM-007.3]
+  Then asset.status never becomes "active"  [IMM-007.3]
+
+# [IMM-007.4] no scenario form for constraint/absence: ABSENT evidence: 'document or test stating the lifecycle state machine as a whole'
+
+# [IMM-007.unc] no scenario form for caveat: UNCERTAIN: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. (about IMM-007.1, IMM-007.2, IMM-007.3, IMM-007.4) — see IMM-031
+
+Scenario: restore all: transition trashed -> active  [IMM-009.1]
+  Given asset.owner_id == caller.id  [IMM-009.1]
+  Given asset.status == 'trashed'  [IMM-009.1]
+  When http:POST /trash/restore by asset_owner  [IMM-009.1]
+  Then set asset.status := 'active'  [IMM-009.1]
+  And set asset.deleted_at := null  [IMM-009.1]
+
+Scenario: restore by ids: count = ids submitted  [IMM-010.3]
+  When http:POST /trash/restore/assets  [IMM-010.3]
+  Then set asset.status := 'active' when asset.status == 'trashed'  [IMM-010.3]
+  And set asset.deleted_at := null when asset.status == 'trashed'  [IMM-010.3]
+  And respond 200 body {"count":"len(req.ids)"}  [IMM-010.3]
+  And emit event:AssetRestoreAll (note: emitted even when zero rows changed)  [IMM-010.3]
+  And emit ws:on_asset_restore to acting_user (note: payload: all submitted ids)  [IMM-010.3]
+  And emit notify:resource_change to acting_user when restored_rows > 0  [IMM-010.3]
+
+Scenario: empty trash: transition trashed -> deleted  [IMM-012.1]
+  Given asset.owner_id == caller.id  [IMM-012.1]
+  Given asset.status == 'trashed'  [IMM-012.1]
+  When http:POST /trash/empty by asset_owner  [IMM-012.1]
+  Then set asset.status := 'deleted'  [IMM-012.1]
+  And delete asset [eventually]  [IMM-012.1]
+  And delete file:original [eventually]  [IMM-012.1]
+
+Scenario: delete job removes the row and notifies  [IMM-021.2]
+  Given asset.exists  [IMM-021.2]
+  When job:AssetDelete  [IMM-021.2]
+  Then delete asset  [IMM-021.2]
+  And emit event:AssetDelete  [IMM-021.2]
+  And emit ws:on_asset_delete to owner (note: single id)  [IMM-021.2]

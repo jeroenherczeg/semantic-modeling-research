@@ -1,0 +1,29 @@
+# Functional specification (projection)
+
+## actual
+
+### Budget month range: 3 months back to at least 12 ahead, extended up to 60 [#ACT-016.a]
+
+Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month. [#ACT-016.a]
+
+- Status: explicit, intended [#ACT-016.a]
+- Modality: is-defined-as, at-least, at-most [#ACT-016.a]
+- Detail: before earliest: 3 [#ACT-016.a]
+- Detail: min after current: 12 [#ACT-016.a]
+- Detail: after latest allocation: 3 [#ACT-016.a]
+- Detail: max after current: 60 [#ACT-016.a]
+- Detail: unit: months [#ACT-016.a]
+- Detail: examples[1].start: 2026-01 [#ACT-016.a]
+- Detail: examples[1].end: 2026-10 [#ACT-016.a]
+- Detail: examples[1].range: 2025-10..2027-10 [#ACT-016.a]
+- Detail: examples[2].latest allocation: 2028-12 [#ACT-016.a]
+- Detail: examples[2].current: 2026-10 [#ACT-016.a]
+- Detail: examples[2].end: 2029-03 [#ACT-016.a]
+- Detail: examples[3].latest allocation: 2099-01 [#ACT-016.a]
+- Detail: examples[3].current: 2026-10 [#ACT-016.a]
+- Detail: examples[3].end: 2031-10 [#ACT-016.a]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:13-15 (keeps 3 months before the start and 12 months after the end) [#ACT-016.a]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:23-25 (extends 3 months past the latest allocation) [#ACT-016.a]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:27-29 (never extends more than 5 years ahead) [#ACT-016.a]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:76-78 [#ACT-016.a]
+- Evidence [code] packages/loot-core/src/server/budget/base.ts:18-22 [#ACT-016.a]

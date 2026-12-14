@@ -1,0 +1,11 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): OTP login marks an unverified record verified and may reset its password [#PB-012.a]
+  # status: explicit, intended [#PB-012.a]
+  Verify 1: Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). [#PB-012.a]
+  Verify 2: Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. [#PB-012.a]
+  Verify 3: If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. [#PB-012.a]
+  Verify 4: A failure to save this update is only logged. [#PB-012.a]
+  # existing test: TestRecordAuthWithOTP/valid otp with valid password and empty sentTo (disabled MFA) apis/record_auth_with_otp_test.go:326-330 [#PB-012.a]
+  # existing test: TestRecordAuthWithOTP/valid otp with valid password and nonempty sentTo=email (disabled MFA) apis/record_auth_with_otp_test.go:434-438 [#PB-012.a]
+  # uncertain: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [#PB-012.u]

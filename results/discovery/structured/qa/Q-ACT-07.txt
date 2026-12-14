@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[ACT-027.2] WHEN event:totals computed IF budget.type == 'envelope' AND (category.hidden or category.group_hidden) THEN emit include category in group and month totals | explicit/intended | ev: code,test
+[ACT-027.3] WHEN event:totals computed IF budget.type == 'tracking' AND (category.hidden or category.group_hidden) THEN NOT emit include category in group and month totals — contrasts ACT-027.2 | explicit/intended | ev: code,test
+[ACT-028.conf] SOURCE CONFLICT: Sibling bulk actions disagree on whether hidden categories are in scope. (about ACT-028.1, ACT-028.2, ACT-028.3) | code says: setZero: every non-deleted category incl. hidden [scope = incl_hidden] | code says: copy-last-month and average bulk actions skip hidden categories/groups [scope = excl_hidden] | inferred/unclear !INFERRED | ev: code,test
+[ACT-028.3] WHEN call:setNMonthAvgAll IF (category.hidden or category.group_hidden) THEN do nothing | explicit/unclear | ev: code,test | caveats: ACT-028.conf,ACT-028.unc
+[ACT-023.1] WHEN call:copyPreviousMonth IF exists(budget_row[m-1]) AND not (budget.type == 'envelope' and category.kind == 'income') AND not category.hidden AND not category.group_hidden THEN set budget[m] := budget[m-1] | explicit/unclear | ev: code,test | caveats: ACT-023.conf,ACT-023.unc

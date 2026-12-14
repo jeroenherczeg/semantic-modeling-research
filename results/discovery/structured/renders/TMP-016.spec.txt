@@ -1,0 +1,12 @@
+## TMP-008 (temporal)
+- [TMP-008.state] TERM update.state: state enum, values ["Created","ProvisionallyAdmitted","Admitted","Sent","ProvisionallyAccepted","Accepted","ProvisionallyCompleted","ProvisionallyCompletedAfterAccepted","Completed","ProvisionallyAborted","Aborted"], initial Created, terminal ["Completed","Aborted"] (explicit/intended)
+
+## TMP-013 (temporal)
+- [TMP-013.reason] TERM abort.reason: state enum, values ["RegistryCleared","WorkflowCompleted","WorkflowContinuing","WorkflowTaskFailed"] (explicit/intended)
+
+## TMP-016 (temporal)
+- [TMP-016.1] WHEN call:RespondWorkflowTaskCompleted IF wft.failed_unexpectedly == true THEN set abort.reason := 'WorkflowTaskFailed'; emit event:update_abort — note: e.g. a malformed Update message. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable (explicit/intended)
+- [TMP-016.2] WHEN event:update_abort IF abort.reason == 'WorkflowTaskFailed' AND update.state in ['Created', 'ProvisionallyAdmitted', 'Admitted'] THEN respond Unavailable "workflow update was aborted" (retryable) (note: registryClearedErr) {table tmp.abort_matrix} (explicit/intended)
+- [TMP-016.3] WHEN event:update_abort IF abort.reason == 'WorkflowTaskFailed' AND update.state == 'Sent' THEN respond WorkflowNotReady "Unable to perform workflow execution update due to unexpected workflow task failure." (non-retryable) {table tmp.abort_matrix} (explicit/intended)
+- [TMP-016.4] At or past ProvisionallyAccepted: not aborted: WHEN event:update_abort IF abort.reason == 'WorkflowTaskFailed' AND update.state in ['ProvisionallyAccepted', 'Accepted', 'ProvisionallyCompleted', 'ProvisionallyCompletedAfterAccepted', 'Completed', 'ProvisionallyAborted', 'Aborted'] THEN do nothing {table tmp.abort_matrix} (explicit/intended)
+- [TMP-016.conf] SOURCE CONFLICT: See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. (about TMP-016.1, TMP-016.2, TMP-016.3, TMP-016.4) | doc says: section 'Workflow Task Failure': the caller does not get an error (gets a timeout) [caller gets error on workflow task failure = False] | doc says: section 'Aborting an Update' item 4, and test: caller gets WorkflowNotReady when the failure arises inside RespondWorkflowTaskCompleted [caller gets error on workflow task failure = True] — see TMP-017 (explicit/intended)

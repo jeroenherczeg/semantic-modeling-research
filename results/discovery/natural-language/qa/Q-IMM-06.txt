@@ -1,0 +1,23 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; only-if): When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value. [#IMM-016.a]
+  UNCERTAIN: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. [#IMM-016.u]
+  exception-of IMM-015.a: trash.days is ignored [#IMM-016.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination. [#IMM-036.q]
+  UNCERTAIN: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.u]
+  questions IMM-016.a: disabled trash is treated as 0 days [#IMM-036.q]
+  questions IMM-015.a: the retention period [#IMM-036.q]
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (explicit, intended; must, must-not): DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true. [#IMM-001.a]
+  detail: actor: authenticated asset owner [#IMM-001.a]
+  detail: input.ids: uuid[] [#IMM-001.a]
+  detail: input.force: optional boolean [#IMM-001.a]
+  detail: transition: active -> trashed [#IMM-001.a]
+  detail: http: 204 [#IMM-001.a]
+  detail: side effects: deletedAt=now; event AssetTrashAll; resource-change notification to acting user [#IMM-001.a]

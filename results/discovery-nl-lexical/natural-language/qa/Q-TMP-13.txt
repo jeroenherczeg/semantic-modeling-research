@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, must-not): Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state. [#TMP-006.a]
+  detail: apis.UpdateWorkflowExecution: get-or-create [#TMP-006.a]
+  detail: apis.PollWorkflowExecutionUpdate: get [#TMP-006.a]
+  refines TMP-005.a: dedup after completion [#TMP-006.a]
+
+RULE (explicit, unclear; not-guaranteed, may) (intent unclear): Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run). [#TMP-020.a]
+  detail: guarantee: at-least-once across run boundary; duplicates possible [#TMP-020.a]
+  detail: preconditions: Update Response and new-run command in same WFT; caller retry or internal retry after loss of result/registry [#TMP-020.a]
+  UNCERTAIN: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it. [#TMP-020.u]
+  SOURCES DISAGREE: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it. [#TMP-020.c]
+  exception-of TMP-005.a: dedup scope is a single run [#TMP-020.a]
+  depends-on TMP-015.a: accepted Updates are not carried over to the new run [#TMP-020.a]
+  depends-on TMP-022.a: resurrection on the old run [#TMP-020.a]
+
+RULE (explicit, intended; at-most, only-if): In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check. [#TMP-023.a]
+  detail: config: history.maxInFlightUpdates [#TMP-023.a]
+  detail: default: 10 [#TMP-023.a]
+  detail: comparison: count >= limit -> reject [#TMP-023.a]
+  detail: error.type: ResourceExhausted [#TMP-023.a]
+  detail: error.cause: CONCURRENT_LIMIT [#TMP-023.a]
+  detail: error.scope: NAMESPACE [#TMP-023.a]
+  detail: disabled when: 0 [#TMP-023.a]
+  UNCERTAIN: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [#TMP-023.u]
+
+RULE (explicit, intended; must, only-if): If the target Workflow is not running and no Update with the requested ID exists, UpdateWorkflowExecution fails with NotFound 'workflow execution already completed'. If the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, it fails with NotFound 'workflow execution not found'. [#TMP-007.a]
+  detail: errors[1].when: workflow closed AND update id unknown [#TMP-007.a]
+  detail: errors[1].type: NotFound [#TMP-007.a]
+  detail: errors[2].when: first_execution_run_id set and mismatched [#TMP-007.a]
+  detail: errors[2].type: NotFound [#TMP-007.a]
+  UNCERTAIN: FirstExecutionRunId check is code-only (no doc/test located in the area surveyed). [#TMP-007.u]
+  depends-on TMP-006.a: an existing completed Update is still answered after close [#TMP-007.a]

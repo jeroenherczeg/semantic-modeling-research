@@ -1,0 +1,36 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### MFA failure outcomes and their effect on the MFA record [#PB-024.a]
+
+MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method. On success the MFA record is deleted (single use). [#PB-024.a]
+
+- Status: explicit, intended [#PB-024.a]
+- Modality: must [#PB-024.a]
+- Detail: table[1].cause: mfa not found [#PB-024.a]
+- Detail: table[1].status: 400 [#PB-024.a]
+- Detail: table[1].msg: Invalid or expired MFA session. [#PB-024.a]
+- Detail: table[1].mfa record: n/a [#PB-024.a]
+- Detail: table[2].cause: mfa expired [#PB-024.a]
+- Detail: table[2].status: 400 [#PB-024.a]
+- Detail: table[2].msg: Invalid or expired MFA session. [#PB-024.a]
+- Detail: table[2].mfa record: deleted [#PB-024.a]
+- Detail: table[3].cause: mfa of other record/collection [#PB-024.a]
+- Detail: table[3].status: 400 [#PB-024.a]
+- Detail: table[3].msg: Invalid MFA session. [#PB-024.a]
+- Detail: table[3].mfa record: kept [#PB-024.a]
+- Detail: table[4].cause: same method [#PB-024.a]
+- Detail: table[4].status: 400 [#PB-024.a]
+- Detail: table[4].msg: A different authentication method is required. [#PB-024.a]
+- Detail: table[4].mfa record: kept [#PB-024.a]
+- Detail: table[5].cause: ok [#PB-024.a]
+- Detail: table[5].status: 200 [#PB-024.a]
+- Detail: table[5].mfa record: deleted [#PB-024.a]
+- Uncertainty: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [#PB-024.u]
+- refines PB-023.a: what happens when each condition fails [#PB-024.a]
+- Evidence [code] apis/record_helpers.go:240-244 [#PB-024.a]
+- Evidence [code] apis/record_helpers.go:248-252 [#PB-024.a]
+- Evidence [test] apis/record_helpers_test.go:638-642 (TestRecordAuthResponseMFACheck/mfa second-time with the same auth method) [#PB-024.a]
+- Evidence [test] apis/record_helpers_test.go:728-732 (TestRecordAuthResponseMFACheck/expired mfa) [#PB-024.a]
+- Evidence [test] apis/record_helpers_test.go:756-760 (TestRecordAuthResponseMFACheck/mfa for different auth record) [#PB-024.a]

@@ -1,0 +1,20 @@
+Scenario: Doc: three server layers retry  [TMP-039.1]
+  Given resp.retryable == true  [TMP-039.1]
+  When event:error_response by history gRPC handler | history gRPC client in frontend | frontend gRPC handler  [TMP-039.1]
+  Then the actor should emit call:UpdateWorkflowExecution (note: retry)  [TMP-039.1]
+
+Scenario: Doc: exhaustion surfaces as Unavailable  [TMP-039.2]
+  When event:retries_exhausted  [TMP-039.2]
+  Then respond Unavailable  [TMP-039.2]
+
+# [TMP-039.conf] no scenario form for caveat: SOURCE CONFLICT: See TMP-015. (about TMP-039.1, TMP-039.2, TMP-039.e1) — see TMP-015
+
+Scenario: example of TMP-015.2  [TMP-039.e1]
+  Given abort.reason = "WorkflowContinuing"  [TMP-039.e1]
+  Given update.state = "Admitted"  [TMP-039.e1]
+  When event:update_abort  [TMP-039.e1]
+  Then caller.resp.error = "ResourceExhausted"  [TMP-039.e1]
+
+# [TMP-039.q] no scenario form for caveat: OPEN QUESTION: How many times, for how long and by which component are the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') retried inside the server, and what exactly does the caller see when those retries are exhausted? Sub-questions: retry count / backoff / total budget per layer; is ResourceExhausted(BUSY_WORKFLOW) retried by the frontend or only by SDKs; error surfaced on exhaustion. The retry policy/budget was not located in the update package or handler. (about TMP-039.1, TMP-039.2, TMP-013.2, TMP-015.2) (topic call:UpdateWorkflowExecution, resp.error, retry.policy) (looked at: service/history/workflow/update, updateworkflow handler, not read: common/rpc, client/history retryable client, docs/architecture/retry.md)
+
+# [TMP-039.unc] no scenario form for caveat: UNCERTAIN: Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. (about TMP-039.1, TMP-039.2, TMP-039.e1)

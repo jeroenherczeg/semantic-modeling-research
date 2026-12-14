@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## immich
+
+### DELETE /assets with force marks 'deleted' now and removes asynchronously [#IMM-002.a]
+
+DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent. [#IMM-002.a]
+
+- Status: explicit, intended [#IMM-002.a]
+- Modality: must, eventually [#IMM-002.a]
+- Detail: chain: HTTP DELETE force=true; status=deleted; event AssetDeleteAll; job AssetEmptyTrash (BackgroundTask queue); job AssetDelete per asset; row removed + event AssetDelete; job FileDelete [#IMM-002.a]
+- Detail: temporal: eventually; no bound stated [#IMM-002.a]
+- Uncertainty: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [#IMM-002.u]
+- contrasts-with IMM-001.a: the non-force path queues no job [#IMM-002.a]
+- depends-on IMM-013.a: the AssetEmptyTrash job [#IMM-002.a]
+- depends-on IMM-021.a: the AssetDelete job [#IMM-002.a]
+- Evidence [code] server/src/services/asset.service.ts:423-427 [#IMM-002.a]
+- Evidence [code] server/src/services/trash.service.ts:55-59 [#IMM-002.a]
+- Evidence [code] server/src/services/trash.service.ts:65-69 [#IMM-002.a]
+- Evidence [test] e2e/src/specs/server/api/asset.e2e-spec.ts:517-533 (DELETE /assets > should permanently delete an asset from trash) [#IMM-002.a]
+- Evidence [test] server/src/services/asset.service.spec.ts:599-603 (deleteAll > should force delete a batch of assets) [#IMM-002.a]

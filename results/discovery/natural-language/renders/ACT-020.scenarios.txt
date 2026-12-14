@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Cover overspending moves at most what the source has available [#ACT-020.a]
+  # status: explicit, observed [#ACT-020.a]
+  Verify 1: Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. [#ACT-020.a]
+  Verify 2: Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). [#ACT-020.a]
+  Verify 3: When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount. [#ACT-020.a]
+  # uncertain: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [#ACT-020.u]

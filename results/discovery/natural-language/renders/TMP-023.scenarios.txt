@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: In-flight limit reached [#TMP-023.s1] [#TMP-023.a]
+  Given history.maxInFlightUpdates is 10 [#TMP-023.s1]
+  And 10 Updates are currently in the Registry [#TMP-023.s1]
+  When an Update with a new Update ID is requested [#TMP-023.s1]
+  Then it is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE) [#TMP-023.s1]

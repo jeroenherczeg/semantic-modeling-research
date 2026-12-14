@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-009.2] WHEN http:POST /trash/restore THEN respond 200 body {"count":"restored_rows"} | explicit/intended | ev: code,test
+[IMM-010.4] ABSENT guard on http:POST /trash/restore/assets: restored_rows > 0 — note: guard missing on the AssetRestoreAll event and on the count; present only on the resource-change notification | inferred/unclear !INFERRED | ev: code,test | caveats: IMM-010.conf,IMM-010.unc
+[IMM-038.2] WHEN http:POST /trash/restore THEN NOT emit event:AssetRestoreAll; NOT emit ws:on_asset_restore — contrasts IMM-010.3 | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,test | caveats: IMM-038.unc
+[IMM-006.1] INVARIANT endpoint.required_permission == 'asset.delete' WHERE endpoint in ['DELETE /assets', 'POST /trash/empty', 'POST /trash/restore', 'POST /trash/restore/assets'] | explicit/intended | ev: api-schema,code,test | caveats: IMM-006.conf
+[IMM-010.1] WHEN http:POST /trash/restore/assets IF len(req.ids) == 0 THEN respond 200 body {"count":0}; NOT emit call:access.check asset.delete {table imm.restore_ids, order 1} | inferred/unclear !INFERRED | ev: code,test | caveats: IMM-010.conf,IMM-010.unc

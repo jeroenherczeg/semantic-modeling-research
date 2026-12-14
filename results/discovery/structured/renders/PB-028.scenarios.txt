@@ -1,0 +1,40 @@
+Scenario: new-device login alert  [PB-028.1]
+  Given auth.method != ''  [PB-028.1]
+  Given config.auth_alert.enabled  [PB-028.1]
+  Given len(record.origins) > 0  [PB-028.1]
+  Given origin.fingerprint not in record.origins  [PB-028.1]
+  Given record.email != ''  [PB-028.1]
+  When event:auth_response  [PB-028.1]
+  Then emit email:login_alert to record.email [within const.alert.send_wait; best effort: failure only logged] (note: login waits for the mail up to the bound; failure or timeout only logged)  [PB-028.1]
+
+Scenario: new origin stored; oldest evicted  [PB-028.2]
+  Given auth.method != ''  [PB-028.2]
+  Given config.auth_alert.enabled  [PB-028.2]
+  Given origin.fingerprint not in record.origins  [PB-028.2]
+  When event:auth_response  [PB-028.2]
+  Then create auth_origin  [PB-028.2]
+  And delete auth_origin when len(record.origins) >= const.alert.max_origins (note: oldest dropped)  [PB-028.2]
+
+Scenario: invariant  [PB-028.3]
+  When after any operation  [PB-028.3]
+  Then len(record.origins) <= const.alert.max_origins  [PB-028.3]
+
+Scenario: event:login_alert_send_failed  [PB-028.4]
+  When event:login_alert_send_failed  [PB-028.4]
+  Then NOT create auth_origin  [PB-028.4]
+  And emit log:error  [PB-028.4]
+
+# [PB-028.5] no scenario form for constraint/ordering: ORDER PB-022.1 <= PB-028.1 — note: alert evaluated after the MFA gate, so only the final MFA step can trigger it
+
+# [PB-028.en] no scenario form for term: TERM config.auth_alert.enabled: config bool, scope per auth collection
+
+Scenario: derived value origin.fingerprint  [PB-028.fp]
+  Then origin.fingerprint = md5(concat(client.ip, truncate(req.user_agent, const.alert.ua_max_len)))  [PB-028.fp]
+
+# [PB-028.max] no scenario form for term: TERM const.alert.max_origins: constant int, default 5, scope per record
+
+# [PB-028.ua] no scenario form for term: TERM const.alert.ua_max_len: constant int, unit chars, default 200
+
+# [PB-028.unc] no scenario form for caveat: UNCERTAIN: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). (about PB-028.en, PB-028.ua, PB-028.max, PB-028.wait, PB-028.fp, PB-028.1, PB-028.2, PB-028.3, PB-028.4, PB-028.5)
+
+# [PB-028.wait] no scenario form for term: TERM const.alert.send_wait: constant duration, unit s, default 15

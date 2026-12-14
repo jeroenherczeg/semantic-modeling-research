@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### Identity resolution for password login [#PB-016.a]
+
+Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. A valid credential presented under a mismatched explicit identityField fails with the generic 400. [#PB-016.a]
+
+- Status: explicit, intended [#PB-016.a]
+- Modality: must, only-if [#PB-016.a]
+- Detail: algorithm: if identityField: search only that field; else fields = IdentityFields with 'email' first; skip email if identity not email-formatted; first found record wins; then validate password on that single record [#PB-016.a]
+- Uncertainty: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [#PB-016.u]
+- refines PB-014.a: how the record is looked up [#PB-016.a]
+- Evidence [comment] apis/record_auth_with_password.go:45-49 [#PB-016.a]
+- Evidence [code] apis/record_auth_with_password.go:61-65 [#PB-016.a]
+- Evidence [test] apis/record_auth_with_password_test.go:281-285 (TestRecordAuthWithPassword/valid identity field and valid password with mismatched explicit identityField) [#PB-016.a]
+- Evidence [test] apis/record_auth_with_password_test.go:215-219 (TestRecordAuthWithPassword/valid non-email identity field with a value that is a properly formatted email) [#PB-016.a]

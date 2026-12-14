@@ -1,0 +1,115 @@
+Scenario: every attempt reaching the limiter is counted, also successful ones  [PB-009.1]
+  Given otp.exists  [PB-009.1]
+  Given otp.collection_ref == collection.id  [PB-009.1]
+  Given not otp.expired  [PB-009.1]
+  Given otp.record.exists  [PB-009.1]
+  Given client.ip != ''  [PB-009.1]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.1]
+  Then set otp_attempts.count := otp_attempts.count + 1  [PB-009.1]
+  # holds even when NOT (req.password != otp.password)  [PB-009.1]
+
+Scenario: auth-with-otp: brute-force guard  [PB-009.2]
+  Given otp_attempts.count > const.otp_attempts.max  [PB-009.2]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.2]
+  Then respond 429 "Too many attempts, please try again later with a new OTP."  [PB-009.2]
+  # holds even when NOT (req.password != otp.password)  [PB-009.2]
+
+Scenario: limiter skipped when client IP is empty  [PB-009.3]
+  Given client.ip == ''  [PB-009.3]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.3]
+  Then NOT set otp_attempts.count := otp_attempts.count + 1  [PB-009.3]
+  And emit log:warn  [PB-009.3]
+
+# [PB-009.4] no scenario form for constraint/absence: ABSENT guard on http:POST /api/collections/{collection}/auth-with-otp: config.rate_limits.enabled == true and not caller.is_superuser — contrasts PB-036 — note: hard-coded limiter appears to apply regardless of the configurable rate-limit switches
+
+# [PB-009.5] no scenario form for constraint/ordering: ORDER PB-007.1 < PB-007.2 < PB-007.3 < PB-007.4 < PB-009.2 < PB-007.5
+
+# [PB-009.cnt] no scenario form for term: TERM otp_attempts.count: state int, scope per (auth record, client IP) — auth-with-otp attempts that reached the limiter in the current fixed window, including this one; shared by all OTPs of the record
+
+# [PB-009.conf] no scenario form for caveat: SOURCE CONFLICT: Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). (about PB-009.max, PB-009.win, PB-009.cnt, PB-009.1, PB-009.2, PB-009.n1, PB-009.n2, PB-009.n3, PB-009.n4, PB-009.3, PB-009.4, PB-009.5, PB-009.e1, PB-009.e2, PB-009.e3, PB-009.e4, PB-009.e5, PB-009.e6, PB-009.e7, PB-009.e8, PB-009.e9) | code says: 429 message: retry 'with a new OTP' [message = None] | test says: a different OTP of the same record is rejected until the 180 s window resets [counter_key = [record.id, client.ip]]
+
+Scenario: example of PB-009.2  [PB-009.e1]
+  Given const.otp_attempts.max = 5  [PB-009.e1]
+  Given otp_attempts.count = 1  [PB-009.e1]
+  Given password_correct = false  [PB-009.e1]
+  Given req.otp_id = "A"  [PB-009.e1]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e1]
+  Then resp.status = 400  [PB-009.e1]
+
+Scenario: example of PB-009.2  [PB-009.e2]
+  Given const.otp_attempts.max = 5  [PB-009.e2]
+  Given otp_attempts.count = 2  [PB-009.e2]
+  Given password_correct = false  [PB-009.e2]
+  Given req.otp_id = "A"  [PB-009.e2]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e2]
+  Then resp.status = 400  [PB-009.e2]
+
+Scenario: example of PB-009.2  [PB-009.e3]
+  Given const.otp_attempts.max = 5  [PB-009.e3]
+  Given otp_attempts.count = 3  [PB-009.e3]
+  Given password_correct = false  [PB-009.e3]
+  Given req.otp_id = "B"  [PB-009.e3]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e3]
+  Then resp.status = 400  [PB-009.e3]
+
+Scenario: example of PB-009.2  [PB-009.e4]
+  Given const.otp_attempts.max = 5  [PB-009.e4]
+  Given otp_attempts.count = 4  [PB-009.e4]
+  Given password_correct = false  [PB-009.e4]
+  Given req.otp_id = "B"  [PB-009.e4]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e4]
+  Then resp.status = 400  [PB-009.e4]
+
+Scenario: example of PB-009.2  [PB-009.e5]
+  Given const.otp_attempts.max = 5  [PB-009.e5]
+  Given otp_attempts.count = 5  [PB-009.e5]
+  Given password_correct = false  [PB-009.e5]
+  Given req.otp_id = "B"  [PB-009.e5]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e5]
+  Then resp.status = 400  [PB-009.e5]
+
+Scenario: example of PB-009.2  [PB-009.e6]
+  Given const.otp_attempts.max = 5  [PB-009.e6]
+  Given otp_attempts.count = 6  [PB-009.e6]
+  Given password_correct = false  [PB-009.e6]
+  Given req.otp_id = "A"  [PB-009.e6]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e6]
+  Then resp.status = 429  [PB-009.e6]
+
+Scenario: example of PB-009.2  [PB-009.e7]
+  Given const.otp_attempts.max = 5  [PB-009.e7]
+  Given otp_attempts.count = 7  [PB-009.e7]
+  Given password_correct = true  [PB-009.e7]
+  Given req.otp_id = "A"  [PB-009.e7]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e7]
+  Then resp.status = 429  [PB-009.e7]
+
+Scenario: example of PB-009.2  [PB-009.e8]
+  Given const.otp_attempts.max = 5  [PB-009.e8]
+  Given otp_attempts.count = 8  [PB-009.e8]
+  Given password_correct = true  [PB-009.e8]
+  Given req.otp_id = "A"  [PB-009.e8]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e8]
+  Then resp.status = 429  [PB-009.e8]
+
+Scenario: example of PB-009.2  [PB-009.e9]
+  Given const.otp_attempts.max = 5  [PB-009.e9]
+  Given otp_attempts.count = 9  [PB-009.e9]
+  Given password_correct = true  [PB-009.e9]
+  Given req.otp_id = "B"  [PB-009.e9]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-009.e9]
+  Then resp.status = 429  [PB-009.e9]
+
+# [PB-009.max] no scenario form for term: TERM const.otp_attempts.max: constant int, default 5, scope per (auth record, client IP)
+
+# [PB-009.n1] no scenario form for constraint/absence: ABSENT effect on http:POST /api/collections/{collection}/auth-with-otp: set otp_attempts.count := otp_attempts.count + 1 WHERE not otp.exists
+
+# [PB-009.n2] no scenario form for constraint/absence: ABSENT effect on http:POST /api/collections/{collection}/auth-with-otp: set otp_attempts.count := otp_attempts.count + 1 WHERE otp.collection_ref != collection.id
+
+# [PB-009.n3] no scenario form for constraint/absence: ABSENT effect on http:POST /api/collections/{collection}/auth-with-otp: set otp_attempts.count := otp_attempts.count + 1 WHERE otp.expired
+
+# [PB-009.n4] no scenario form for constraint/absence: ABSENT effect on http:POST /api/collections/{collection}/auth-with-otp: set otp_attempts.count := otp_attempts.count + 1 WHERE not otp.record.exists
+
+# [PB-009.unc] no scenario form for caveat: UNCERTAIN: Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning. (about PB-009.max, PB-009.win, PB-009.cnt, PB-009.1, PB-009.2, PB-009.n1, PB-009.n2, PB-009.n3, PB-009.n4, PB-009.3, PB-009.4, PB-009.5, PB-009.e1, PB-009.e2, PB-009.e3, PB-009.e4, PB-009.e5, PB-009.e6, PB-009.e7, PB-009.e8, PB-009.e9)
+
+# [PB-009.win] no scenario form for term: TERM const.otp_attempts.window: constant duration, unit s, default 180 — fixed window, in-memory

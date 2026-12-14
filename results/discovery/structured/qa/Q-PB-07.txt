@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[PB-006.dur] TERM config.otp.duration: config duration, unit s, default 180, min 10, max 86400, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: PB-006.unc
+[PB-006.len] TERM config.otp.length: config int, unit chars, default 8, min 4, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled; no upper bound | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: PB-006.unc
+[PB-006.en] TERM config.otp.enabled: config bool, default false, scope per auth collection | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: PB-006.unc
+[PB-006.2] ABSENT guard on event:collection_validation: config.otp.enabled == false and (config.otp.duration < 10 or config.otp.length < 4) | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: PB-006.unc
+[PB-026.dur] TERM config.mfa.duration: config duration, unit s, default 600, min 10, max 86400, scope per auth collection, applies when config.mfa.enabled | explicit/observed !IMPLEMENTATION-ONLY | ev: code,comment | caveats: PB-026.unc

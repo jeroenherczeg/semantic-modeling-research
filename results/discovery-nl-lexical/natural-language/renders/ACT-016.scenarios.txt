@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Budget month range: 3 months back to at least 12 ahead, extended up to 60 [#ACT-016.a]
+  # status: explicit, intended [#ACT-016.a]
+  Verify 1: Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. [#ACT-016.a]
+  Verify 2: If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month. [#ACT-016.a]
+  # existing test: keeps 3 months before the start and 12 months after the end packages/loot-core/src/server/budget/base.test.ts:13-15 [#ACT-016.a]
+  # existing test: extends 3 months past the latest allocation packages/loot-core/src/server/budget/base.test.ts:23-25 [#ACT-016.a]
+  # existing test: never extends more than 5 years ahead packages/loot-core/src/server/budget/base.test.ts:27-29 [#ACT-016.a]
+  # existing test:  packages/loot-core/src/server/budget/base.test.ts:76-78 [#ACT-016.a]

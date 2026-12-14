@@ -1,0 +1,29 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as): In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month. [#ACT-001.a]
+  detail: formula: leftover[m] = budget[m] + sum_amount[m] + (carryover[m-1] ? leftover[m-1] : max(0, leftover[m-1])) [#ACT-001.a]
+  detail: applies to: non-income categories only (income categories get no budget/leftover cells in envelope mode) [#ACT-001.a]
+  detail: units: integer minor currency units [#ACT-001.a]
+  depends-on ACT-032.a: the recurrence needs the blank month before the first budget month as its base case [#ACT-001.a]
+  depends-on ACT-027.a: 'spent' is the category activity defined there [#ACT-001.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN: No automated test was found for the core envelope carryover arithmetic itself (positive rollover, overspending deducted from next month's To Budget, rollover-overspending flag, hold/auto-hold precedence) in the budget test files examined; those rules are supported by docs and code only. The tests found exercise them only indirectly, through fixtures of other tests (e.g. January budgets of 100, -20 with rollover on, and 10, no income, giving an expected February To Budget of -90 and a 100 balance carried in the first category). [#ACT-038.q]
+  UNCERTAIN: Searched loot-core budget tests and main.test.ts by keyword (carryover, last-month-overspent, hold, buffered); desktop-client component tests and e2e tests were not examined, so coverage may exist there. [#ACT-038.u]
+  questions ACT-001.a: positive rollover [#ACT-038.q]
+  questions ACT-002.a: overspending deduction [#ACT-038.q]
+  questions ACT-003.a: rollover-overspending flag [#ACT-038.q]
+  questions ACT-006.a: hold precedence [#ACT-038.q]
+
+RULE (explicit, intended; must-not, only-if): In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received. [#ACT-034.a]
+  UNCERTAIN: Tracking budget was read only as a contrast to the envelope rules; its summary cells were not analysed. [#ACT-034.u]
+  contrasts-with ACT-001.a: envelope budgets carry positive balances [#ACT-034.a]
+  same-term ACT-003.a: rollover overspending carries the whole balance here, positive or negative [#ACT-034.a]
+
+RULE (explicit, intended; must, must-not): By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set. [#ACT-002.a]
+  detail: cell: last-month-overspent [#ACT-002.a]
+  detail: sign: always <= 0 [#ACT-002.a]
+  detail: aggregates over: all non-income categories, including hidden ones (see ACT-027) [#ACT-002.a]
+  depends-on ACT-001.a: the category restarts from zero because of the floor in the balance formula [#ACT-002.a]
+  together-imply ACT-003.a: the two rules read the same flag so a deficit is counted exactly once: in the category or in To Budget [#ACT-002.a]
+
+RULE (explicit, observed; is-defined-as) (implementation behaviour; no source states it is intended): The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary. [#ACT-032.a]

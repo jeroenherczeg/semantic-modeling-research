@@ -1,0 +1,5 @@
+## IMM-014 (immich)
+- [IMM-014.1] empty trash leaves offline library assets: WHEN http:POST /trash/empty IF asset.is_offline == true AND asset.library.external == true THEN NOT delete asset [eventually]; NOT set asset.status := 'deleted' (explicit/unclear)
+- [IMM-014.e1] EXAMPLE of IMM-014.1: given asset.is_offline = true, background_queue = "drained"; when http:POST /trash/empty; expect asset.exists = true, asset.is_offline = true, asset.is_trashed = true (explicit/unclear)
+- [IMM-014.conf] SOURCE CONFLICT: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. (about IMM-014.1, IMM-014.e1) | test says: e2e title: 'should remove offline assets' [asset.exists = False] | test says: same test's assertions: asset still present, isTrashed true, isOffline true [asset.exists = True] (explicit/unclear)
+- [IMM-014.unc] UNCERTAIN: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). (about IMM-014.1, IMM-014.e1) (explicit/unclear)

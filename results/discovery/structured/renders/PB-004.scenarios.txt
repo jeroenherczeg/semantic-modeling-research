@@ -1,0 +1,47 @@
+Scenario: request-otp: issuance cap reuses last OTP  [PB-004.1]
+  Given record.exists  [PB-004.1]
+  Given otp.non_expired_count > const.otp.reuse_threshold  [PB-004.1]
+  Given not app.is_dev  [PB-004.1]
+  When http:POST /api/collections/{collection}/request-otp by anyone  [PB-004.1]
+  Then NOT create otp  [PB-004.1]
+  And NOT emit email:otp_code  [PB-004.1]
+  And respond 200 body {"otpId":"string"} (note: otpId of the most recently issued existing OTP)  [PB-004.1]
+  And emit log:warn (note: Too many OTP requests - reusing the last issued)  [PB-004.1]
+
+Scenario Outline: indistinguishable outcomes  [PB-004.2]
+  Given <case>  [PB-004.2]
+  Then status, body are identical across all cases  [PB-004.2]
+  Examples: | case |  [PB-004.2]
+    | otp.non_expired_count > const.otp.reuse_threshold |  [PB-004.2]
+    | otp.non_expired_count <= const.otp.reuse_threshold |  [PB-004.2]
+
+# [PB-004.cnt] no scenario form for term: TERM otp.non_expired_count: state int, scope per auth record — OTPs of the record that are not expired (window = config.otp.duration)
+
+# [PB-004.conf] no scenario form for caveat: SOURCE CONFLICT: Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule. (about PB-004.thr, PB-004.cnt, PB-004.1, PB-004.2, PB-004.e1, PB-004.e2, PB-004.e3) | test says: scenario names '< 9 non-expired' / '> 9 non-expired' [threshold = 9] | test says: fixtures insert 8 and 10 non-expired OTPs [tested_counts = [8, 10]] | code says: running count of non-expired > 9 [condition = otp.non_expired_count > 9]
+
+Scenario: example of PB-003.1  [PB-004.e1]
+  Given app.is_dev = false  [PB-004.e1]
+  Given otp.non_expired_count = 8  [PB-004.e1]
+  Given record.exists = true  [PB-004.e1]
+  When http:POST /api/collections/{collection}/request-otp  [PB-004.e1]
+  Then otp.created = true  [PB-004.e1]
+  And resp.status = 200  [PB-004.e1]
+
+Scenario: example of PB-004.1  [PB-004.e2]
+  Given app.is_dev = false  [PB-004.e2]
+  Given otp.non_expired_count = 10  [PB-004.e2]
+  Given record.exists = true  [PB-004.e2]
+  When http:POST /api/collections/{collection}/request-otp  [PB-004.e2]
+  Then otp.created = false  [PB-004.e2]
+  And resp.status = 200  [PB-004.e2]
+
+Scenario: example of PB-003.1  [PB-004.e3]
+  Given app.is_dev = false  [PB-004.e3]
+  Given otp.non_expired_count = 9  [PB-004.e3]
+  Given record.exists = true  [PB-004.e3]
+  When http:POST /api/collections/{collection}/request-otp  [PB-004.e3]
+  Then otp.created = true  [PB-004.e3]
+
+# [PB-004.thr] no scenario form for term: TERM const.otp.reuse_threshold: constant int, default 9, scope per auth record — a new OTP is refused when the count of non-expired OTPs is > this (i.e. 10 or more)
+
+# [PB-004.unc] no scenario form for caveat: UNCERTAIN: Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). With exactly 9 non-expired existing OTPs the code creates a 10th; that boundary is untested. (about PB-004.thr, PB-004.cnt, PB-004.1, PB-004.2, PB-004.e1, PB-004.e2, PB-004.e3)

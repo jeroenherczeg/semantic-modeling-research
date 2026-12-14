@@ -1,0 +1,7 @@
+## PB-006 (pocketbase)
+- [PB-006.dur] TERM config.otp.duration: config duration, unit s, default 180, min 10, max 86400, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled (explicit/observed)
+- [PB-006.en] TERM config.otp.enabled: config bool, default false, scope per auth collection (explicit/observed)
+- [PB-006.len] TERM config.otp.length: config int, unit chars, default 8, min 4, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled; no upper bound (explicit/observed)
+- [PB-006.1] ABSENT limit: config.otp.length <= req.password.max_len — see PB-007.pw — note: a configured length above the auth-with-otp password maximum yields codes that can never be submitted (inferred/observed)
+- [PB-006.2] bounds are not validated while OTP is disabled: ABSENT guard on event:collection_validation: config.otp.enabled == false and (config.otp.duration < 10 or config.otp.length < 4) (explicit/observed)
+- [PB-006.unc] UNCERTAIN: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). (about PB-006.en, PB-006.dur, PB-006.len, PB-006.1, PB-006.2) (explicit/observed)

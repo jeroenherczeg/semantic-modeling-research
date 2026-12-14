@@ -1,0 +1,29 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as, only-if): A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals. [#ACT-027.a]
+  see-also ACT-029.a: envelope versus tracking mode [#ACT-027.a]
+
+RULE (inferred, unclear; must, must-not) (intent unclear) (inferred, not stated by a source): 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0. [#ACT-023.a]
+  UNCERTAIN: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [#ACT-023.u]
+  SOURCES DISAGREE: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [#ACT-023.c]
+  contrasts-with ACT-028.a: sibling bulk action with a different hidden-category scope [#ACT-023.a]
+  see-also ACT-024.a: another copy action [#ACT-023.a]
+
+RULE (inferred, unclear; must) (intent unclear) (inferred, not stated by a source): Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups. [#ACT-028.a]
+  UNCERTAIN: Whether setZero touching hidden categories is deliberate is not stated; no test of setZero with hidden categories was found. `v_categories` was assumed not to filter hidden rows (view definition not read). [#ACT-028.u]
+  SOURCES DISAGREE: Sibling bulk actions disagree on whether hidden categories are in scope. [#ACT-028.c]
+  contrasts-with ACT-023.a: copy last month skips hidden categories [#ACT-028.a]
+  contrasts-with ACT-025.a: the average action skips hidden categories [#ACT-028.a]
+
+RULE (explicit, intended; must, must-not): 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group. [#ACT-024.a]
+  detail: target months: {m in created_months | selected < m <= December of selected year} [#ACT-024.a]
+  UNCERTAIN: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared. [#ACT-024.u]
+  depends-on ACT-016.a: only existing months are written [#ACT-024.a]
+  see-also ACT-023.a: another copy action [#ACT-024.a]
+
+RULE (explicit, intended; must, must-not): By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set. [#ACT-002.a]
+  detail: cell: last-month-overspent [#ACT-002.a]
+  detail: sign: always <= 0 [#ACT-002.a]
+  detail: aggregates over: all non-income categories, including hidden ones (see ACT-027) [#ACT-002.a]
+  depends-on ACT-001.a: the category restarts from zero because of the floor in the balance formula [#ACT-002.a]
+  together-imply ACT-003.a: the two rules read the same flag so a deficit is counted exactly once: in the category or in To Budget [#ACT-002.a]

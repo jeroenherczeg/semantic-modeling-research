@@ -12,6 +12,9 @@ Read `DESIGN.md` §2 for the exact schema. This guide is the procedure.
   (they only build the same dicts). One file per repository: `data/src/<repo>.py`.
 - Validate: `.venv/bin/python models/structured/build.py <repo>` (schema + expression parsing + reference check).
 - Build everything: `.venv/bin/python models/structured/build.py` → `data/discovery.json`.
+- Another repository: `.venv/bin/python models/structured/build.py --source observations/<repo>/observations.jsonl
+  --out models/structured/data/<repo>.json path/to/<repo>.py` (the unit file may also be a `.json` list of unit
+  objects). The output file is what `Model.load()` ingests.
 - The evidence envelope (id, repo, sha, epistemic, intent, researcher, evidence) is copied by `build.py`; you never
   retype evidence. `uncertainty` and `conflicts` envelope text is copied verbatim into auto caveat units
   (`<OBS>.unc`, `<OBS>.conf`). You do **not** get the claim copied: whatever you do not encode is lost.

@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-015.enabled] TERM config.trash.enabled: config bool, default true | explicit/intended | ev: api-schema,code,config,doc,test
+[IMM-015.ret] DEFINE trash.retention := config.trash.days * 1d WHERE config.trash.enabled == true | explicit/intended | ev: code,config,doc,test
+[IMM-015.days] TERM config.trash.days: config int, unit d, default 30, min 0 | explicit/intended | ev: api-schema,code,config,doc,test
+[IMM-036.q] OPEN QUESTION: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? No doc or test addresses this combination. (about IMM-036.1, IMM-036.2) (topic config.trash.days, config.trash.enabled, features.trash) (looked at: docs/docs/administration/system-settings.md, config.dto.ts, asset service specs) | unknown/unclear !UNKNOWN | ev: api-schema,code
+[IMM-015.1] WHEN job:AssetDeleteCheck IF asset.deleted_at <= now - trash.retention THEN emit job:AssetDelete (note: deleteOnDisk: true) | explicit/intended | ev: code,config,doc,test

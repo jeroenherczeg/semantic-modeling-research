@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## temporal
+
+### Workflow Task fails inside RespondWorkflowTaskCompleted: abort by state [#TMP-016.a]
+
+When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable. [#TMP-016.a]
+
+- Status: explicit, intended [#TMP-016.a]
+- Modality: must, must-not [#TMP-016.a]
+- Detail: matrix row: AbortReasonWorkflowTaskFailed [#TMP-016.a]
+- Detail: Created|ProvisionallyAdmitted|Admitted: registryClearedErr -> Unavailable (retryable) [#TMP-016.a]
+- Detail: Sent: WorkflowNotReady (non-retryable) [#TMP-016.a]
+- Detail: >=ProvisionallyAccepted: not aborted [#TMP-016.a]
+- Sources disagree: See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. [#TMP-016.c]
+- contrasts-with TMP-017.a: a worker-reported failure does not abort [#TMP-016.a]
+- depends-on TMP-013.a: the registry-cleared error given to not-yet-sent Updates [#TMP-016.a]
+- Evidence [code] service/history/workflow/update/abort_reason.go:86-103 [#TMP-016.a]
+- Evidence [comment] service/history/workflow/update/abort_reason.go:93-94 [#TMP-016.a]
+- Evidence [code] service/history/api/respondworkflowtaskcompleted/api.go:537-542 [#TMP-016.a]
+- Evidence [test] tests/update_workflow_test.go:2307-2311 (WorkflowUpdateSuite/TestSpeculativeWorkflowTask_Fail) [#TMP-016.a]

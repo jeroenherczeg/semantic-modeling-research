@@ -1,0 +1,25 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### At most 5 auth-with-otp attempts per 180 s per record and client IP [#PB-009.a]
+
+Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones. [#PB-009.a]
+
+- Status: explicit, intended [#PB-009.a]
+- Modality: at-most, must-not [#PB-009.a]
+- Detail: limit.max: 5 [#PB-009.a]
+- Detail: limit.window seconds: 180 [#PB-009.a]
+- Detail: limit.strategy: fixed window, in-memory [#PB-009.a]
+- Detail: limit.key: auth record id; client IP [#PB-009.a]
+- Detail: tested sequence: A wrong 400; A wrong 400; B wrong 400; B wrong 400; B wrong 400; A wrong 429; A correct 429; A correct 429; B correct 429 [#PB-009.a]
+- Detail: check order: otp exists; collection matches; not expired; record exists; RATE LIMIT; password matches [#PB-009.a]
+- Uncertainty: Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning. [#PB-009.u]
+- Sources disagree: Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). [#PB-009.c]
+- refines PB-007.a: failures that happen before the limiter are not counted [#PB-009.a]
+- contrasts-with PB-036.a: the configurable rate limiter has exemptions this hard-coded one lacks [#PB-009.a]
+- Evidence [code] apis/record_auth_with_otp.go:55-59 [#PB-009.a]
+- Evidence [code] apis/record_auth_with_otp.go:57-61 [#PB-009.a]
+- Evidence [test] apis/record_auth_with_otp_test.go:596-600 (TestRecordAuthWithOTPManualRateLimiterCheck) [#PB-009.a]
+- Evidence [code] apis/middlewares_rate_limit.go:176-180 [#PB-009.a]
+- Evidence [comment] apis/middlewares_rate_limit.go:330-334 [#PB-009.a]

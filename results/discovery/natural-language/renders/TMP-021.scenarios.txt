@@ -1,0 +1,11 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): A Sent Update the worker ignores is rejected by the server on its behalf [#TMP-021.a]
+  # status: explicit, intended [#TMP-021.a]
+  Verify 1: An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. [#TMP-021.a]
+  Verify 2: If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. [#TMP-021.a]
+  Verify 3: Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. [#TMP-021.a]
+  Verify 4: Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). [#TMP-021.a]
+  Verify 5: Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not. [#TMP-021.a]
+  # existing test: TestRejectUnprocessed service/history/workflow/update/registry_test.go:697-705 [#TMP-021.a]
+  # existing test: WorkflowUpdateSuite/TestSpeculativeWorkflowTask_WorkerSkippedProcessing_RejectByServer tests/update_workflow_test.go:4619-4625 [#TMP-021.a]

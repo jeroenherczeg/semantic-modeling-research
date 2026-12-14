@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## temporal
+
+### Worker messages are accepted only in specific Update states [#TMP-008.a]
+
+The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted. [#TMP-008.a]
+
+- Status: explicit, intended [#TMP-008.a]
+- Modality: only-if, must-not [#TMP-008.a]
+- Detail: states: Created; ProvisionallyAdmitted; Admitted; Sent; ProvisionallyAccepted; Accepted; ProvisionallyCompleted; ProvisionallyCompletedAfterAccepted; Completed; ProvisionallyAborted; Aborted [#TMP-008.a]
+- Detail: message guards.Acceptance: Sent; Admitted [#TMP-008.a]
+- Detail: message guards.Rejection: Sent; Admitted [#TMP-008.a]
+- Detail: message guards.Response: ProvisionallyAccepted; Accepted [#TMP-008.a]
+- Detail: violation: InvalidArgument -> WorkflowTaskFailed(BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE) [#TMP-008.a]
+- see-also TMP-022.a: why Admitted is tolerated [#TMP-008.a]
+- see-also TMP-009.a: how a transition is applied [#TMP-008.a]
+- Evidence [code] service/history/workflow/update/update.go:662-670 [#TMP-008.a]
+- Evidence [comment] service/history/workflow/update/update.go:664-667 [#TMP-008.a]
+- Evidence [code] service/history/workflow/update/update.go:825-827 [#TMP-008.a]
+- Evidence [code] service/history/workflow/update/update.go:864-871 [#TMP-008.a]
+- Evidence [code] service/history/api/respondworkflowtaskcompleted/workflow_task_completed_handler.go:425-428 [#TMP-008.a]
+- Evidence [comment] service/history/workflow/update/update.go:609-613 [#TMP-008.a]
+- Evidence [doc] docs/architecture/workflow-update.md:92-114 [#TMP-008.a]

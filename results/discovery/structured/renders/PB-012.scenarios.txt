@@ -1,0 +1,20 @@
+Scenario: OTP login marks record verified  [PB-012.1]
+  Given req.password == otp.password  [PB-012.1]
+  Given record.verified == false  [PB-012.1]
+  Given otp.sent_to != ''  [PB-012.1]
+  Given otp.sent_to == record.email  [PB-012.1]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-012.1]
+  Then set record.verified := true [best effort: failure only logged] (note: save failure only logged)  [PB-012.1]
+  And set record.password := random_string(30) when config.mfa.enabled == false [best effort: failure only logged] (note: ~30 chars; comment: hardening against pre-hijacking, 'technically not required')  [PB-012.1]
+  # holds even when NOT (resp.status == 200)  [PB-012.1]
+
+Scenario: no upgrade when sentTo is empty or differs from email  [PB-012.2]
+  Given req.password == otp.password  [PB-012.2]
+  Given otp.sent_to == '' or otp.sent_to != record.email  [PB-012.2]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-012.2]
+  Then NOT set record.verified := true  [PB-012.2]
+  And NOT set record.password := random_string(30)  [PB-012.2]
+
+# [PB-012.3] no scenario form for constraint/ordering: ORDER PB-012.1 < event:auth_response — note: upgrade happens before and regardless of login completion (e.g. MFA pending)
+
+# [PB-012.unc] no scenario form for caveat: UNCERTAIN: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. (about PB-012.1, PB-012.2, PB-012.3)

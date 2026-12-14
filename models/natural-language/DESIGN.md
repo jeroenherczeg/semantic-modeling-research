@@ -98,8 +98,8 @@ inserted, which numbers disappeared or appeared, and which modality marker words
 - Exact: `get`, `units_for_observation`, `observations_for_unit`, `provenance` (caveats, conflicts and
   scenarios return the evidence of the unit they are attached to, marked `inherited_from`).
 - `search`: BM25 (own implementation, k1 1.2, b 0.75) over one weighted bag per family: title ×3, text ×2,
-  notes ×1, attached caveat/conflict/scenario text ×0.5 relative, evidence quote/path/test id ×0.5,
-  modeling note ×0.3. Tokens are lower-cased, stop-word filtered, suffix-stripped; identifiers also yield a
+  notes ×1, evidence quote/path/test id ×0.5, modeling note ×0.3; attached caveats, conflicts and scenarios
+  are added at half weight. Tokens are lower-cased, stop-word filtered, suffix-stripped; identifiers also yield a
   joined token so `requestOTP`, `request-otp` match. The result is the family's primary unit, followed by an
   attached unit when that unit alone matches the query better than the primary.
 - Dense ranker, **on by default because I measured a benefit** (section 7): `BAAI/bge-small-en-v1.5` over
@@ -164,7 +164,8 @@ reasons, 25 scenarios. Copied verbatim by `tools/build_data.py`: every claim, un
 evidence entry; `detail` flattened to notes. Nothing left out, so there is no `NOT_ENCODED.md`.
 
 Run times (lexical mode, this machine): load 0.01 s, first search 0.06 s (builds the index), later searches
-0.4 ms, `check` 0.09 s, render of all units 2 ms. Hybrid mode: first search ≈ 0.2 s plus model load.
+0.4 ms, `check` 0.09 s, render of all units 2 ms. Hybrid mode: first search in a fresh process 3.5 s (loads the encoder and embeds 153 texts), then
+5.6 ms per search.
 Sqlite file after load 720,896 bytes; each further revision stores a 25 kB tree plus the changed blobs.
 
 Granularity: primary units have 2.14 sentences on average (max 5), 388 characters on average (max 759);
@@ -183,8 +184,9 @@ unanswerable (12 near-domain, 4 far). Hit = a unit of an expected observation in
 | adapter default (BM25 + bge-small, RRF) | 45/56 | 54/56 | 55/56 | 23/25 |
 
 Abstention, *self-test*: lexical rule 7/16 unanswerable refused, 1/56 answerable wrongly refused; hybrid rule
-10/16 refused, 0/56 wrongly refused. Every far-domain question is refused; near-domain questions ("How are
-Temporal signals deduplicated?") mostly are not. The lexical coverage threshold cannot be raised: at 0.5 it
+10/16 refused, 0/56 wrongly refused. Every far-domain question is refused; near-domain questions ("What is the
+retention period of a closed workflow's history?", "What is the minimum password length for new users?")
+mostly are not: 6 of 12 answered in hybrid mode, 9 of 12 lexically. The lexical coverage threshold cannot be raised: at 0.5 it
 refuses 13/56 answerable questions.
 
 Controlled modality vocabulary: agreement between my hand tags and marker words found in the verbatim prose
@@ -259,6 +261,10 @@ the rest render as a checklist of their own sentences, which is not a scenario. 
 values from its assertion (PB-009.s1 repeats 5 and 180); when the assertion changes the pin marks the
 scenario STALE, but nothing can tell whether it is still correct.
 
+**L8b. Notes duplicate numbers from the text and can drift silently.** PB-004.a says "10 or more" in the text
+and `limit.max non expired otps per record: 10` in a note. Changing the text to 5 leaves the note at 10 and no
+check reports it (text and notes of one unit are never compared).
+
 **L9. Rules by omission, absent transitions and non-guarantees are storable but not checkable.** IMM-037
 (no transition out of `deleted`), ACT-019 (no overdraft check), ACT-033 (hold never re-validated), TMP-003
 (admitted Updates are not durable) are plain sentences and read well. But "there is no X" has no formal
@@ -268,8 +274,8 @@ without any signal.
 **L10. Order and precedence.** PB-021 ("the check precedes the AuthRule and MFA checks") and TMP-030 (four
 guards in a fixed order) state order in prose; a unit that states a different order is not detected.
 
-**L11. Abstention is weak.** Near-domain unanswerable questions return plausible units (6/16 in hybrid mode,
-9/16 lexical, *self-test*). The store has no notion of coverage: it cannot say "OAuth2 is out of scope",
+**L11. Abstention is weak.** Near-domain unanswerable questions return plausible units (6/12 in hybrid mode,
+9/12 lexical, *self-test*). The store has no notion of coverage: it cannot say "OAuth2 is out of scope",
 although the PocketBase report says so, because scope boundaries were not part of the observations.
 
 **L12. The modality tags are unverified and unused by any check** (section 7). I cannot show they are needed.

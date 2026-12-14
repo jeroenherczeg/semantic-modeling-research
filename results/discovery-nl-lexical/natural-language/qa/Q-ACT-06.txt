@@ -1,0 +1,37 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, observed; must, must-not, only-if) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month. [#ACT-010.a]
+  UNCERTAIN: The interaction 'reset does not free auto-held money' is derived from combining resetHold with the buffered-selected rule; it is not asserted by a test or doc. [#ACT-010.u]
+  depends-on ACT-006.a: a manual hold of 0 falls back to the automatic hold [#ACT-010.a]
+  see-also ACT-012.a: the UI action that disables the current auto hold [#ACT-010.a]
+
+RULE (inferred, observed; not-guaranteed, may) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold. [#ACT-033.a]
+  UNCERTAIN: Inferred from the hold cell having no dependencies and the clamp existing only inside holdForNextMonth; not asserted by a test. [#ACT-033.u]
+  SOURCES DISAGREE: The comment's invariant ('shouldn't be allowed to pull non-existent money') holds only at the instant of holding, not as a standing invariant. [#ACT-033.c]
+  exception-of ACT-008.a: the 'cannot hold non-existent money' intent holds only at the instant of holding [#ACT-033.a]
+  depends-on ACT-004.a: the hold is subtracted in the To Budget formula [#ACT-033.a]
+
+RULE (explicit, observed; only-if, at-most, at-least, must-not) (implementation behaviour; no source states it is intended): Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held. [#ACT-008.a]
+  detail: precondition: to_budget > 0 [#ACT-008.a]
+  detail: new hold: old_hold + clamp(amount, -old_hold, max(to_budget, 0)) [#ACT-008.a]
+  detail: returns: true if written, false otherwise [#ACT-008.a]
+  detail: negative amount: releases up to the existing hold, but only while to_budget > 0 [#ACT-008.a]
+  UNCERTAIN: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [#ACT-008.u]
+  SOURCES DISAGREE: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [#ACT-008.c]
+  depends-on ACT-004.a: the guard and clamp read To Budget [#ACT-008.a]
+  depends-on ACT-006.a: the amount is added to the manual hold defined there [#ACT-008.a]
+  contrasts-with ACT-009.a: the public API forbids amounts this internal action accepts [#ACT-008.a]
+
+RULE (explicit, intended; must, must-not): By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set. [#ACT-002.a]
+  detail: cell: last-month-overspent [#ACT-002.a]
+  detail: sign: always <= 0 [#ACT-002.a]
+  detail: aggregates over: all non-income categories, including hidden ones (see ACT-027) [#ACT-002.a]
+  depends-on ACT-001.a: the category restarts from zero because of the floor in the balance formula [#ACT-002.a]
+  together-imply ACT-003.a: the two rules read the same flag so a deficit is counted exactly once: in the category or in To Budget [#ACT-002.a]
+
+RULE (explicit, intended; is-defined-as): In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month. [#ACT-001.a]
+  detail: formula: leftover[m] = budget[m] + sum_amount[m] + (carryover[m-1] ? leftover[m-1] : max(0, leftover[m-1])) [#ACT-001.a]
+  detail: applies to: non-income categories only (income categories get no budget/leftover cells in envelope mode) [#ACT-001.a]
+  detail: units: integer minor currency units [#ACT-001.a]
+  depends-on ACT-032.a: the recurrence needs the blank month before the first budget month as its base case [#ACT-001.a]
+  depends-on ACT-027.a: 'spent' is the category activity defined there [#ACT-001.a]

@@ -1,0 +1,31 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched. [#IMM-026.a]
+  detail: cases[1].remaining: <2 [#IMM-026.a]
+  detail: cases[1].action: delete stack [#IMM-026.a]
+  detail: cases[2].remaining: >=2 [#IMM-026.a]
+  detail: cases[2].deleted is primary: true [#IMM-026.a]
+  detail: cases[2].action: promote remainingStackAssetIds[0] [#IMM-026.a]
+  detail: cases[3].remaining: >=2 [#IMM-026.a]
+  detail: cases[3].deleted is primary: false [#IMM-026.a]
+  detail: cases[3].action: none [#IMM-026.a]
+
+RULE (inferred, observed; is-defined-as) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack. [#IMM-027.a]
+  UNCERTAIN: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found. [#IMM-027.u]
+  SOURCES DISAGREE: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary. [#IMM-027.c]
+  refines IMM-026.a: the count used by the repair [#IMM-027.a]
+  depends-on IMM-007.a: status values trashed and deleted [#IMM-027.a]
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (inferred, observed; only-if, must-not) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship. [#IMM-004.a]
+  detail: matrix.owner: allow [#IMM-004.a]
+  detail: matrix.partner: deny [#IMM-004.a]
+  detail: matrix.album editor: deny [#IMM-004.a]
+  detail: matrix.shared link: deny [#IMM-004.a]
+  detail: matrix.admin (non-owner): deny (no admin branch found) [#IMM-004.a]
+  UNCERTAIN: Derived from the access switch; I found no test asserting that a partner or album editor is refused. [#IMM-004.u]
+  refines IMM-003.a: what 'access' means [#IMM-004.a]

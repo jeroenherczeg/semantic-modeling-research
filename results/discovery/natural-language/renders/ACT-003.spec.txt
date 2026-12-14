@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## actual
+
+### Rollover overspending keeps the deficit in the category; the previous month's flag decides [#ACT-003.a]
+
+When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate. [#ACT-003.a]
+
+- Status: explicit, intended [#ACT-003.a]
+- Modality: must, must-not, only-if [#ACT-003.a]
+- Detail: invariant: for each expense category and month boundary, min(0, leftover[m-1]) is counted in exactly one of {leftover[m], last-month-overspent[m]} [#ACT-003.a]
+- Uncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [#ACT-003.u]
+- Sources disagree: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [#ACT-003.c]
+- exception-of ACT-002.a: with the flag set the deficit is not deducted from To Budget [#ACT-003.a]
+- depends-on ACT-015.a: the flag only exists for months that existed when it was set [#ACT-003.a]
+- same-term ACT-007.a: the same carryover field means auto hold on income categories [#ACT-003.a]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:103-105 [#ACT-003.a]
+- Evidence [code] packages/loot-core/src/server/budget/envelope.ts:52-54 [#ACT-003.a]
+- Evidence [code] packages/loot-core/src/server/budget/envelope.ts:133-135 [#ACT-003.a]

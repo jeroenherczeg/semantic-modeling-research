@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Total Updates limit per run (default 2000) [#TMP-025.a]
+  # status: explicit, intended [#TMP-025.a]
+  Verify 1: Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). [#TMP-025.a]
+  Verify 2: Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not. [#TMP-025.a]
+  # existing test: TestFindOrCreate/enforce total update limit service/history/workflow/update/registry_test.go:434-443 [#TMP-025.a]
+  # existing test: TestFindOrCreate/enforce total update limit service/history/workflow/update/registry_test.go:455-465 [#TMP-025.a]
+  # uncertain: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [#TMP-025.u]

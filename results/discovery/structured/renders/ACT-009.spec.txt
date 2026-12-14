@@ -1,0 +1,7 @@
+## ACT-009 (actual)
+- [ACT-009.1] WHEN call:holdBudgetForNextMonth via api IF not file.open THEN respond APIError {table act.api_hold, order 1} (explicit/unclear)
+- [ACT-009.2] WHEN call:holdBudgetForNextMonth via api IF not valid_month(req.month) THEN respond APIError {table act.api_hold, order 2} (explicit/unclear)
+- [ACT-009.3] WHEN call:holdBudgetForNextMonth via api IF req.amount <= 0 THEN respond APIError "Amount to hold needs to be greater than 0" {table act.api_hold, order 3} — contrasts ACT-008.5 (explicit/unclear)
+- [ACT-009.4] WHEN call:holdBudgetForNextMonth via api IF req.amount > 0 THEN emit call:holdForNextMonth; respond body boolean result of call:holdForNextMonth {table act.api_hold, order 4} — depends_on ACT-008.2 (explicit/unclear)
+- [ACT-009.conf] SOURCE CONFLICT: API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. (about ACT-009.1, ACT-009.2, ACT-009.3, ACT-009.4) | doc says: second argument is `value`, returns Promise<null> [ACT-009.4.then = null] | code says: argument is `amount`; handler returns the action's boolean [ACT-009.4.then = boolean] | code says: internal action accepts negative amounts (ACT-008); API forbids amount <= 0 — see ACT-008 (explicit/unclear)
+- [ACT-009.unc] UNCERTAIN: Whether the boolean actually reaches an API caller was not traced through the connection layer. (about ACT-009.1, ACT-009.2, ACT-009.3, ACT-009.4) (explicit/unclear)

@@ -1,0 +1,18 @@
+Scenario: MFA second step completes login  [PB-023.1]
+  Given mfa.required  [PB-023.1]
+  Given req.mfa_id != ''  [PB-023.1]
+  Given mfa_session.exists  [PB-023.1]
+  Given not mfa_session.expired  [PB-023.1]
+  Given mfa_session.record_ref == record.id  [PB-023.1]
+  Given mfa_session.collection_ref == collection.id  [PB-023.1]
+  Given mfa_session.method != auth.method  [PB-023.1]
+  When event:auth_response  [PB-023.1]
+  Then set mfa.state := 'authenticated'  [PB-023.1]
+  And delete mfa_session  [PB-023.1]
+
+# [PB-023.2] no scenario form for constraint/absence: ABSENT guard on event:auth_response: 'required pairing or order of the two auth methods' — note: any two distinct method names are accepted; names are free strings compared for inequality
+
+Scenario: derived value req.mfa_id  [PB-023.id]
+  Then req.mfa_id = if(query.mfa_id != '', query.mfa_id, body.mfa_id)  [PB-023.id]
+
+# [PB-023.unc] no scenario form for caveat: UNCERTAIN: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. (about PB-023.id, PB-023.1, PB-023.2)

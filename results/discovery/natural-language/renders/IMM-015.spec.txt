@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## immich
+
+### Trashed assets are permanently deleted after the retention period (default 30 days) [#IMM-015.a]
+
+Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+
+- Status: explicit, intended [#IMM-015.a]
+- Modality: eventually, must [#IMM-015.a]
+- Detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+- Detail: comparison: deletedAt <= now - days [#IMM-015.a]
+- Detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+- Evidence [code] server/src/services/asset.service.ts:315-327 [#IMM-015.a]
+- Evidence [test] server/src/services/asset.service.spec.ts:683-687 (handleAssetDeletionCheck > should queue assets for deletion after trash duration) [#IMM-015.a]
+- Evidence [config] server/src/dtos/config.dto.ts:889-895 [#IMM-015.a]
+- Evidence [doc] docs/docs/administration/system-settings.md:197-197 [#IMM-015.a]

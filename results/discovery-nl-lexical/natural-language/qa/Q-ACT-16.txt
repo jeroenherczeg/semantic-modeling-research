@@ -1,0 +1,30 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, must-not, only-if): Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them. [#ACT-029.a]
+  UNCERTAIN: holdForNextMonth itself has no guard on budget type; what calling it in a tracking budget does was not established. [#ACT-029.u]
+  see-also ACT-034.a: tracking-budget carry-over rules [#ACT-029.a]
+  depends-on ACT-016.a: values of the other type do not extend the month range [#ACT-029.a]
+
+RULE (explicit, intended; must, only-if): Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months. [#ACT-035.a]
+  depends-on ACT-027.a: the activity cell being recomputed [#ACT-035.a]
+
+RULE (explicit, observed; must, must-not) (implementation behaviour; no source states it is intended): Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note. [#ACT-022.a]
+  UNCERTAIN: Not verified how `db.update('notes', ...)` behaves when no notes row exists yet for the month (whether it upserts). No test or doc for the note text was found. [#ACT-022.u]
+  refines ACT-019.a: side effect of the category transfer [#ACT-022.a]
+  refines ACT-020.a: side effect of cover overspending [#ACT-022.a]
+  refines ACT-021.a: side effect of cover over-budgeted [#ACT-022.a]
+  contrasts-with ACT-018.a: that action writes no note [#ACT-022.a]
+
+RULE (explicit, intended; must, must-not): Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion. [#ACT-030.a]
+  UNCERTAIN: The budget transfer is skipped for income categories even in tracking mode (acknowledged TODO), so budgeted income of a deleted income category is not moved. Deleting without a transfer target drops the budgeted amounts from totals. [#ACT-030.u]
+  depends-on ACT-031.a: when a transfer target is required [#ACT-030.a]
+  together-imply ACT-002.a: the deleted category contributes nothing to last-month-overspent [#ACT-030.a]
+
+RULE (explicit, observed; at-most, only-if) (implementation behaviour; no source states it is intended): Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount. [#ACT-020.a]
+  detail: moved: min(abs(amount ?? leftover[to]), available[from]) [#ACT-020.a]
+  detail: no op when: amount_to_cover >= 0; available[from] <= 0 [#ACT-020.a]
+  detail: from special values: to-budget [#ACT-020.a]
+  detail: side effect: appends a movement note (ACT-022) [#ACT-020.a]
+  UNCERTAIN: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [#ACT-020.u]
+  depends-on ACT-001.a: overspent means a negative category balance [#ACT-020.a]
+  see-also ACT-021.a: sibling cover action for an over-budgeted month [#ACT-020.a]

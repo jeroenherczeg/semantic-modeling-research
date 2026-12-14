@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Library scan and trash share the deletedAt column [#IMM-032.a]
+  # status: explicit, intended [#IMM-032.a]
+  Verify 1: External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved. [#IMM-032.a]
+  # existing test:  server/test/medium/specs/services/library.service.spec.ts:1105-1107 [#IMM-032.a]
+  # existing test: should keep a trashed asset in the trash while it goes offline and comes back server/test/medium/specs/services/library.service.spec.ts:1121-1125 [#IMM-032.a]
+  # uncertain: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.u]

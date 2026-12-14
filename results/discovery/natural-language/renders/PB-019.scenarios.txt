@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): A superuser request context bypasses the AuthRule [#PB-019.a]
+  # status: inferred, observed [#PB-019.a]
+  Verify 1: AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. [#PB-019.a]
+  Verify 2: Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject. [#PB-019.a]
+  # uncertain: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [#PB-019.u]

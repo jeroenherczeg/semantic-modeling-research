@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[ACT-036.1] ABSENT operation: 'money-moving action records a delta' — note: every money-moving action (transfer, cover, hold) reads the current budgeted value and writes a new absolute value per category, in two separate per-category writes | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: ACT-036.q,ACT-036.unc
+[ACT-018.2] INVARIANT to_budget[m] >= 0 or to_budget[m] == to_budget_before (scope call:transferAvailable) — enforced only at: call:transferAvailable | explicit/intended | ev: code,test
+[ACT-022.4] WHEN call:transferAvailable THEN NOT set notes[m] := concat(notes[m], newline, movement_line) — contrasts ACT-022.1 | explicit/observed !IMPLEMENTATION-ONLY | ev: code | caveats: ACT-022.unc
+[ACT-018.4] WHEN call:transferAvailable IF req.amount < 0 THEN NOT set budget[m] := budget[m] + req.amount — derived_from ACT-018.1 | explicit/intended | ev: code,test
+[ACT-018.1] WHEN call:transferAvailable THEN set budget[m] := budget[m] + clamp(req.amount, 0, max(to_budget[m], 0)) — contrasts ACT-019.1 | explicit/intended | ev: code,test

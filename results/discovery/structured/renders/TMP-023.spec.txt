@@ -1,0 +1,8 @@
+## TMP-023 (temporal)
+- [TMP-023.max] TERM config.history.maxInFlightUpdates: config int, default 10, scope per namespace, dynamic config read at each check — 0 disables the limit (explicit/intended)
+- [TMP-023.count] DEFINE registry.inflight_count := count(registry.updates) — note: in-flight = admitted but not yet completed (explicit/intended)
+- [TMP-023.2] Rejection or completion frees a slot: WHEN event:update_rejected_or_completed THEN set registry.inflight_count := registry.inflight_count - 1 (explicit/intended)
+- [TMP-023.3] Admitting or sending does not free a slot: WHEN event:update_admitted_or_sent THEN NOT set registry.inflight_count := registry.inflight_count - 1 (explicit/intended)
+- [TMP-023.1] In-flight Update count limit: WHEN call:UpdateWorkflowExecution IF config.history.maxInFlightUpdates != 0 AND registry.inflight_count >= config.history.maxInFlightUpdates AND update.exists == false THEN respond ResourceExhausted "limit on number of concurrent in-flight updates has been reached (N)" body {"cause":"CONCURRENT_LIMIT","scope":"NAMESPACE"} {table tmp.admission, order 7} (explicit/intended)
+- [TMP-023.e1] EXAMPLE of TMP-023.1: given config.history.maxInFlightUpdates = 10, registry.inflight_count = 10, update.exists = false; expect resp.error = "ResourceExhausted" (explicit/intended)
+- [TMP-023.unc] UNCERTAIN: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. (about TMP-023.max, TMP-023.count, TMP-023.1, TMP-023.2, TMP-023.3, TMP-023.e1) (explicit/intended)

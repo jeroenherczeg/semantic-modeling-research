@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, observed; at-most, only-if) (implementation behaviour; no source states it is intended): Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount. [#ACT-020.a]
+  detail: moved: min(abs(amount ?? leftover[to]), available[from]) [#ACT-020.a]
+  detail: no op when: amount_to_cover >= 0; available[from] <= 0 [#ACT-020.a]
+  detail: from special values: to-budget [#ACT-020.a]
+  detail: side effect: appends a movement note (ACT-022) [#ACT-020.a]
+  UNCERTAIN: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [#ACT-020.u]
+  depends-on ACT-001.a: overspent means a negative category balance [#ACT-020.a]
+  see-also ACT-021.a: sibling cover action for an over-budgeted month [#ACT-020.a]
+
+RULE (explicit, intended; at-most, only-if): Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0. [#ACT-021.a]
+  detail: examples[1].to budget: -90 [#ACT-021.a]
+  detail: examples[1].category balance: 100 [#ACT-021.a]
+  detail: examples[1].after.to budget: 0 [#ACT-021.a]
+  detail: examples[1].after.category balance: 10 [#ACT-021.a]
+  detail: examples[2].to budget: -90 [#ACT-021.a]
+  detail: examples[2].category balance: 10 [#ACT-021.a]
+  detail: examples[2].after.to budget: -80 [#ACT-021.a]
+  detail: examples[2].after.category balance: 0 [#ACT-021.a]
+  depends-on ACT-004.a: over-budgeted means a negative To Budget [#ACT-021.a]
+
+RULE (explicit, intended; must, must-not): By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set. [#ACT-002.a]
+  detail: cell: last-month-overspent [#ACT-002.a]
+  detail: sign: always <= 0 [#ACT-002.a]
+  detail: aggregates over: all non-income categories, including hidden ones (see ACT-027) [#ACT-002.a]
+  depends-on ACT-001.a: the category restarts from zero because of the floor in the balance formula [#ACT-002.a]
+  together-imply ACT-003.a: the two rules read the same flag so a deficit is counted exactly once: in the category or in To Budget [#ACT-002.a]
+
+RULE (explicit, intended; must, must-not): Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion. [#ACT-030.a]
+  UNCERTAIN: The budget transfer is skipped for income categories even in tracking mode (acknowledged TODO), so budgeted income of a deleted income category is not moved. Deleting without a transfer target drops the budgeted amounts from totals. [#ACT-030.u]
+  depends-on ACT-031.a: when a transfer target is required [#ACT-030.a]
+  together-imply ACT-002.a: the deleted category contributes nothing to last-month-overspent [#ACT-030.a]

@@ -1,0 +1,19 @@
+Scenario: Total Updates limit per workflow run  [TMP-025.1]
+  Given config.history.maxTotalUpdates != 0  [TMP-025.1]
+  Given registry.inflight_count + registry.completed_count >= config.history.maxTotalUpdates  [TMP-025.1]
+  When call:UpdateWorkflowExecution  [TMP-025.1]
+  Then respond FailedPrecondition "The limit on the total number of distinct updates in this workflow has been reached (N)..." (note: message suggests Continue-as-New)  [TMP-025.1]
+
+Scenario: Only accepted Updates are counted on completion  [TMP-025.2]
+  Given update.has_accepted_event == true  [TMP-025.2]
+  When event:update_completed  [TMP-025.2]
+  Then set registry.completed_count := registry.completed_count + 1  [TMP-025.2]
+
+Scenario: Rejected Updates do not count; rejecting frees capacity  [TMP-025.3]
+  When msg:Rejection  [TMP-025.3]
+  Then NOT set registry.completed_count := registry.completed_count + 1  [TMP-025.3]
+  And set registry.inflight_count := registry.inflight_count - 1  [TMP-025.3]
+
+# [TMP-025.max] no scenario form for term: TERM config.history.maxTotalUpdates: config int, default 2000, scope per namespace — 0 disables the limit
+
+# [TMP-025.unc] no scenario form for caveat: UNCERTAIN: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. (about TMP-025.max, TMP-025.1, TMP-025.2, TMP-025.3)

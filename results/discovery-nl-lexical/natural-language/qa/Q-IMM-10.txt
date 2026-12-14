@@ -1,0 +1,23 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if, must-not): On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk. [#IMM-022.a]
+  UNCERTAIN: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [#IMM-022.u]
+  refines IMM-021.a: file handling of the job [#IMM-022.a]
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]
+
+RULE (explicit, intended; must, only-if, eventually): POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously. [#IMM-012.a]
+  depends-on IMM-013.a: the job that is queued [#IMM-012.a]
+
+RULE (explicit, intended; must-not): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk. [#IMM-033.a]
+  UNCERTAIN: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [#IMM-033.u]
+  exception-of IMM-032.a: status 'deleted' is not brought back online [#IMM-033.a]
+
+RULE (explicit, intended; must-not, not-guaranteed): The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job). [#IMM-034.a]
+  UNCERTAIN: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative. [#IMM-034.u]
+  SOURCES DISAGREE: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0). [#IMM-034.c]
+  depends-on IMM-022.a: the rule that the original of an offline asset is left on disk [#IMM-034.a]
+  see-also IMM-014.a: the active test on offline assets [#IMM-034.a]

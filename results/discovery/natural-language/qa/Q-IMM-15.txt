@@ -1,0 +1,26 @@
+# Behaviour context (projection; each line cites its source unit)
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated. [#IMM-037.q]
+  UNCERTAIN: Absence of a transition is inferred from the code sites I read (trash repository, asset service); see IMM-031(b) for an accidental path back to 'trashed'. [#IMM-037.u]
+  questions IMM-007.a: no transition out of 'deleted' [#IMM-037.q]
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (inferred, observed; must, not-guaranteed) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The AssetEmptyTrash background job is not scoped to the user who triggered it: it streams every asset in the database with status 'deleted' (any owner) and queues an AssetDelete job with deleteOnDisk: true for each. [#IMM-013.a]
+  UNCERTAIN: Harmless in effect because only already-'deleted' rows are selected, but it means one user's action can drain another user's pending deletions, and repeated triggers can queue duplicate AssetDelete jobs for the same id (the second would return Failed, IMM-021). [#IMM-013.u]
+  depends-on IMM-021.a: the per-asset job it queues [#IMM-013.a]
+
+RULE (explicit, intended; must, eventually): DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent. [#IMM-002.a]
+  detail: chain: HTTP DELETE force=true; status=deleted; event AssetDeleteAll; job AssetEmptyTrash (BackgroundTask queue); job AssetDelete per asset; row removed + event AssetDelete; job FileDelete [#IMM-002.a]
+  detail: temporal: eventually; no bound stated [#IMM-002.a]
+  UNCERTAIN: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [#IMM-002.u]
+  contrasts-with IMM-001.a: the non-force path queues no job [#IMM-002.a]
+  depends-on IMM-013.a: the AssetEmptyTrash job [#IMM-002.a]
+  depends-on IMM-021.a: the AssetDelete job [#IMM-002.a]
+
+RULE (explicit, intended; must, only-if): Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage. [#IMM-024.a]
+  UNCERTAIN: The library exclusion is code-only (no test found). Inferred consequence: trashed-but-not-yet-deleted assets still count against usage/quota, since usage changes only in this job. [#IMM-024.u]
+  refines IMM-021.a: usage accounting of the job [#IMM-024.a]

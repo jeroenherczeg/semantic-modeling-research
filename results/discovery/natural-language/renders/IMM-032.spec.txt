@@ -1,0 +1,36 @@
+# Functional specification (projection)
+
+## immich
+
+### Library scan and trash share the deletedAt column [#IMM-032.a]
+
+External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved. [#IMM-032.a]
+
+- Status: explicit, intended [#IMM-032.a]
+- Modality: must, only-if [#IMM-032.a]
+- Detail: truth table[1].status: active [#IMM-032.a]
+- Detail: truth table[1].offline: false [#IMM-032.a]
+- Detail: truth table[1].deletedAt: None [#IMM-032.a]
+- Detail: truth table[1].meaning: normal [#IMM-032.a]
+- Detail: truth table[2].status: active [#IMM-032.a]
+- Detail: truth table[2].offline: true [#IMM-032.a]
+- Detail: truth table[2].deletedAt: set [#IMM-032.a]
+- Detail: truth table[2].meaning: offline, shown in trash, not restorable via API [#IMM-032.a]
+- Detail: truth table[3].status: trashed [#IMM-032.a]
+- Detail: truth table[3].offline: false [#IMM-032.a]
+- Detail: truth table[3].deletedAt: set [#IMM-032.a]
+- Detail: truth table[3].meaning: user-trashed [#IMM-032.a]
+- Detail: truth table[4].status: trashed [#IMM-032.a]
+- Detail: truth table[4].offline: true [#IMM-032.a]
+- Detail: truth table[4].deletedAt: set (original) [#IMM-032.a]
+- Detail: truth table[4].meaning: user-trashed and offline [#IMM-032.a]
+- Detail: truth table[5].status: deleted [#IMM-032.a]
+- Detail: truth table[5].offline: true [#IMM-032.a]
+- Detail: truth table[5].meaning: pending deletion; scan ignores it [#IMM-032.a]
+- Uncertainty: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.u]
+- same-term IMM-008.a: deletedAt set does not mean the user trashed the asset [#IMM-032.a]
+- Evidence [code] server/src/repositories/asset.repository.ts:1133-1137 [#IMM-032.a]
+- Evidence [code] server/src/repositories/asset.repository.ts:1145-1149 [#IMM-032.a]
+- Evidence [test] server/test/medium/specs/services/library.service.spec.ts:1105-1107 [#IMM-032.a]
+- Evidence [test] server/test/medium/specs/services/library.service.spec.ts:1121-1125 (should keep a trashed asset in the trash while it goes offline and comes back) [#IMM-032.a]
+- Evidence [doc] docs/docs/features/libraries.md:11-11 [#IMM-032.a]

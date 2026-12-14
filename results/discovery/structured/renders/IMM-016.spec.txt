@@ -1,0 +1,10 @@
+## IMM-015 (immich)
+- [IMM-015.days] TERM config.trash.days: config int, unit d, default 30, min 0 (explicit/intended)
+- [IMM-015.enabled] TERM config.trash.enabled: config bool, default true (explicit/intended)
+
+## IMM-016 (immich)
+- [IMM-016.ret] DEFINE trash.retention := 0d WHERE config.trash.enabled == false — contrasts IMM-015.ret — note: configured config.trash.days is ignored (explicit/intended)
+- [IMM-016.1] trash disabled: every past deletedAt is queued: WHEN job:AssetDeleteCheck IF config.trash.enabled == false AND asset.deleted_at < now THEN emit job:AssetDelete (explicit/intended)
+- [IMM-016.2] WHEN job:AssetDeleteCheck IF config.trash.enabled == false AND 'asset was trashed while trash was enabled' THEN emit job:AssetDelete — derived_from IMM-016.1 (inferred/intended)
+- [IMM-016.e1] EXAMPLE of IMM-016.ret: given config.trash.days = 30, config.trash.enabled = false; expect trash.retention = 0 (explicit/intended)
+- [IMM-016.unc] UNCERTAIN: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. (about IMM-016.ret, IMM-016.1, IMM-016.2, IMM-016.e1) — see IMM-017 (explicit/intended)

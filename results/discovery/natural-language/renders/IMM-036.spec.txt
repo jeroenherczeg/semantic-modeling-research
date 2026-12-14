@@ -1,0 +1,15 @@
+# Functional specification (projection)
+
+## immich
+
+### OPEN QUESTION: Open: is trash.days = 0 meant to equal disabling the trash [#IMM-036.q]
+
+OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination. [#IMM-036.q]
+
+- Status: unknown, unclear [#IMM-036.q]
+- Modality: unknown [#IMM-036.q]
+- Uncertainty: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.u]
+- questions IMM-016.a: disabled trash is treated as 0 days [#IMM-036.q]
+- questions IMM-015.a: the retention period [#IMM-036.q]
+- Evidence [api-schema] server/src/dtos/config.dto.ts:437-441 [#IMM-036.q]
+- Evidence [code] server/src/services/server.service.ts:102-106 [#IMM-036.q]

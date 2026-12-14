@@ -1,0 +1,27 @@
+Scenario: derived value leftover[m]  [ACT-001.1]
+  Given budget.type == 'envelope'  [ACT-001.1]
+  Given category.kind == 'expense'  [ACT-001.1]
+  Then leftover[m] = budget[m] + sum_amount[m] + if(carryover[m-1], leftover[m-1], max(0, leftover[m-1]))  [ACT-001.1]
+
+# [ACT-001.2] no scenario form for constraint/absence: ABSENT operation on call:createBudgetCells: exists(budget[m]) or exists(leftover[m]) WHERE budget.type == 'envelope' AND category.kind == 'income' — note: income categories get no budget/leftover cells in envelope mode
+
+Scenario: money left over rolls into the same category next month  [ACT-001.3]
+  Given budget.type == 'envelope'  [ACT-001.3]
+  Given category.kind == 'expense'  [ACT-001.3]
+  Given leftover[m-1] > 0  [ACT-001.3]
+  When time:month boundary m-1 -> m  [ACT-001.3]
+  Then set leftover[m] := leftover[m] + leftover[m-1]  [ACT-001.3]
+
+Scenario: example of ACT-001.1  [ACT-001.e1]
+  Given budget[m] = 0  [ACT-001.e1]
+  Given carryover[m-1] = false  [ACT-001.e1]
+  Given leftover[m-1] = 100  [ACT-001.e1]
+  Given sum_amount[m] = 0  [ACT-001.e1]
+  When the value is computed  [ACT-001.e1]
+  Then leftover[m] = 100  [ACT-001.e1]
+
+# [ACT-001.kind] no scenario form for term: TERM category.kind: entity enum, values ["expense","income"]
+
+# [ACT-001.spent] no scenario form for term: TERM sum_amount[m]: entity int, unit minor currency units — signed sum of the category's transactions in month m; spending is negative
+
+# [ACT-029.type] no scenario form for term: TERM budget.type: config enum, values ["envelope","tracking"], scope budget file — file-level preference selecting the budget mode

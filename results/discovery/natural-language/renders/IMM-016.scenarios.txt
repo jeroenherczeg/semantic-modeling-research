@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: Disabled trash ignores trash.days [#IMM-016.s1] [#IMM-016.a]
+  Given trash.enabled is false and trash.days has any configured value [#IMM-016.s1]
+  And an asset whose deletedAt is in the past [#IMM-016.s1]
+  When the deletion check runs [#IMM-016.s1]
+  Then an AssetDelete job is queued for that asset [#IMM-016.s1]

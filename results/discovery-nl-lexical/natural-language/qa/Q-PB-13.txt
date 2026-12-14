@@ -1,0 +1,32 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as, only-if): Case sensitivity of the identity match is not a fixed rule: it follows the collation of the identity field's single-column unique index. With a NOCASE collation the identity matches case-insensitively; otherwise the match is exact. The identity field must have a single-column unique index, else the lookup errors. [#PB-017.a]
+  detail: depends on: collection.Indexes -> unique index on identity field -> column collation [#PB-017.a]
+  detail: nocase: case-insensitive match [#PB-017.a]
+  detail: other: exact match [#PB-017.a]
+  UNCERTAIN: A missing-index error is not sql.ErrNoRows, so by reading the handler it would surface as a 500 rather than the generic 400; untested here (collection validation may make the state unreachable). [#PB-017.u]
+  refines PB-016.a: how an identity value is matched [#PB-017.a]
+
+RULE (explicit, intended; must, only-if): Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path. If the collection has no records at all, no dummy check runs. [#PB-015.a]
+  detail: property: timing equivalence between unknown-identity and wrong-password [#PB-015.a]
+  detail: mechanism: ValidatePassword('') on any one record [#PB-015.a]
+  detail: gap: empty collection -> no dummy work [#PB-015.a]
+  UNCERTAIN: No test asserts timing. The changelog scopes the motivation to 'when registrations are disabled'; the code applies it unconditionally. [#PB-015.u]
+  SOURCES DISAGREE: Changelog wording ('when registrations are disabled') is narrower than the implementation (always on the not-found path). [#PB-015.c]
+  refines PB-014.a: timing of the generic failure [#PB-015.a]
+
+RULE (explicit, intended; must, only-if): auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data. [#PB-014.a]
+  detail: endpoint: POST /api/collections/{collection}/auth-with-password [#PB-014.a]
+  detail: inputs.identity: required 1-255 [#PB-014.a]
+  detail: inputs.password: required 1-255 [#PB-014.a]
+  detail: inputs.identityField: optional; must be one of collection.PasswordAuth.IdentityFields [#PB-014.a]
+  detail: outcomes.404: not an auth collection [#PB-014.a]
+  detail: outcomes.403: password auth disabled [#PB-014.a]
+  detail: outcomes.400: validation error OR unknown identity OR wrong password [#PB-014.a]
+  detail: outcomes.200: token+record [#PB-014.a]
+  detail: outcomes.401: mfaId (MFA first step) [#PB-014.a]
+  see-also PB-007.a: the equivalent generic failure of the OTP flow [#PB-014.a]
+
+RULE (explicit, intended; may): Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity. [#PB-020.a]
+  detail: precondition absent: no requirement to be unauthenticated [#PB-020.a]
+  see-also PB-031.a: how the existing Authorization token is treated [#PB-020.a]

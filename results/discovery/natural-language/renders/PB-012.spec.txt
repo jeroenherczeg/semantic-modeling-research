@@ -1,0 +1,25 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### OTP login marks an unverified record verified and may reset its password [#PB-012.a]
+
+Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged. [#PB-012.a]
+
+- Status: explicit, intended [#PB-012.a]
+- Modality: must, only-if [#PB-012.a]
+- Detail: trigger: OTP password validated [#PB-012.a]
+- Detail: conditions: record.verified == false; otp.sentTo != ''; otp.sentTo == record.email [#PB-012.a]
+- Detail: effects[1]: record.verified = true [#PB-012.a]
+- Detail: effects[2].if: collection.MFA.Enabled == false [#PB-012.a]
+- Detail: effects[2].then: record.password = random (~30 chars), tokenKey refreshed [#PB-012.a]
+- Detail: independent of: final auth outcome (200/401/403) [#PB-012.a]
+- Uncertainty: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [#PB-012.u]
+- depends-on PB-005.a: sentTo is filled only after a successful send [#PB-012.a]
+- depends-on PB-025.a: whether MFA is enabled decides the password reset [#PB-012.a]
+- see-also PB-010.a: both effects happen before the login outcome [#PB-012.a]
+- Evidence [code] apis/record_auth_with_otp.go:79-83 [#PB-012.a]
+- Evidence [comment] apis/record_auth_with_otp.go:78-82 [#PB-012.a]
+- Evidence [code] apis/record_auth_with_otp.go:85-89 [#PB-012.a]
+- Evidence [test] apis/record_auth_with_otp_test.go:326-330 (TestRecordAuthWithOTP/valid otp with valid password and empty sentTo (disabled MFA)) [#PB-012.a]
+- Evidence [test] apis/record_auth_with_otp_test.go:434-438 (TestRecordAuthWithOTP/valid otp with valid password and nonempty sentTo=email (disabled MFA)) [#PB-012.a]

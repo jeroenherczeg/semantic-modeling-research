@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Worker messages are accepted only in specific Update states [#TMP-008.a]
+  # status: explicit, intended [#TMP-008.a]
+  Verify 1: The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. [#TMP-008.a]
+  Verify 2: Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. [#TMP-008.a]
+  Verify 3: Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. [#TMP-008.a]
+  Verify 4: Once Sent, an Update never moves back to Admitted. [#TMP-008.a]

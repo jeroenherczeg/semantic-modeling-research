@@ -2,6 +2,8 @@
 
   .venv/bin/python models/structured/build.py            # build all
   .venv/bin/python models/structured/build.py actual     # validate only one source file (no output written)
+  .venv/bin/python models/structured/build.py --source observations/<repo>/observations.jsonl \
+        --out models/structured/data/<repo>.json path/to/<repo>.py   # another repository (.py or .json units)
 
 What is mechanical here (not hand-encoded): the evidence envelope of every observation (id, repo, sha, epistemic,
 intent, researcher, evidence[]) is copied from observations/_combined/discovery.jsonl; and for every observation
@@ -28,22 +30,31 @@ OBS_REF = re.compile(r"\b([A-Z]{2,5}-\d{3})\b")
 
 
 def load_units(repo):
+    """repo = module name in data/src, or a path to a .py (same helpers) or .json (list of unit dicts) file."""
     import _dsl
     _dsl.UNITS.clear()
     _dsl.SIDES.clear()
-    name = repo
-    if name in sys.modules:
-        del sys.modules[name]
-    importlib.import_module(name)
+    if repo.endswith(".json"):
+        with open(repo) as fh:
+            data = json.load(fh)
+        return [dict(u) for u in (data["units"] if isinstance(data, dict) else data)]
+    if repo.endswith(".py"):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(repo)))
+        repo = os.path.splitext(os.path.basename(repo))[0]
+    if repo in sys.modules:
+        del sys.modules[repo]
+    importlib.import_module(repo)
     ALL_SIDES.update({k: list(v) for k, v in _dsl.SIDES.items()})
     return [dict(u) for u in _dsl.UNITS]
 
 
-def envelopes():
+def envelopes(source=None):
     out = {}
-    for line in open(SOURCE):
-        o = json.loads(line)
-        out[o["id"]] = o
+    with open(source or SOURCE) as fh:
+        for line in fh:
+            if line.strip():
+                o = json.loads(line)
+                out[o["id"]] = o
     return out
 
 
@@ -125,14 +136,24 @@ def stats(units):
 
 
 def main(argv):
-    env = envelopes()
-    only = argv[1:] or None
+    args, source, out_path = [], None, None
+    it = iter(argv[1:])
+    for a in it:
+        if a == "--source":
+            source = next(it)
+        elif a == "--out":
+            out_path = next(it)
+        else:
+            args.append(a)
+    env = envelopes(source)
+    only = args or None
+    custom = bool(source or out_path)
     units = []
     for repo in (only or REPOS):
         units += load_units(repo)
     units, problems = finish(units, env)
     covered = {o for u in units for o in u["obs"]}
-    wanted = [o for o in env if (not only) or env[o]["repo"] in only]
+    wanted = [o for o in env if (not only) or custom or env[o]["repo"] in only]
     missing = [o for o in wanted if o not in covered]
     st = stats(units)
     print(json.dumps(st, indent=1))
@@ -141,7 +162,7 @@ def main(argv):
         print("MISSING:", " ".join(missing))
     for p in problems:
         print("PROBLEM:", p)
-    if only:
+    if only and not out_path:
         return 1 if problems else 0
     if problems:
         print("not written (problems)")
@@ -149,7 +170,7 @@ def main(argv):
     observations = [{k: o[k] for k in ("id", "repo", "sha", "epistemic", "intent", "researcher", "evidence")}
                     for o in env.values() if o["id"] in covered]
     out = {"format": "structured-behavior/1", "observations": observations, "units": units}
-    path = os.path.join(HERE, "data", "discovery.json")
+    path = out_path or os.path.join(HERE, "data", "discovery.json")
     with open(path, "w") as f:
         json.dump(out, f, ensure_ascii=False, indent=None, separators=(",", ":"))
         f.write("\n")

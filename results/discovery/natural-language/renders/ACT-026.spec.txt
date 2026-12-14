@@ -1,0 +1,18 @@
+# Functional specification (projection)
+
+## actual
+
+### Budget arithmetic is integer-only and range-guarded [#ACT-026.a]
+
+All budget arithmetic is done on integers (minor currency units). Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1). When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws. Cell inputs that are not numbers are read as 0, and numeric strings are parsed. [#ACT-026.a]
+
+- Status: explicit, observed [#ACT-026.a]
+- Modality: must, must-not, only-if [#ACT-026.a]
+- Detail: bounds: ±(2**51 - 1) [#ACT-026.a]
+- Detail: non number budget input: becomes 0 [#ACT-026.a]
+- Detail: non integer budget input: throws Error [#ACT-026.a]
+- Uncertainty: The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [#ACT-026.u]
+- Evidence [code] packages/loot-core/src/shared/util.ts:430-436 [#ACT-026.a]
+- Evidence [code] packages/loot-core/src/shared/util.ts:426-428 [#ACT-026.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:138-140 [#ACT-026.a]
+- Evidence [code] packages/loot-core/src/server/spreadsheet/globals.ts:1-9 [#ACT-026.a]

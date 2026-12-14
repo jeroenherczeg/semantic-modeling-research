@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## temporal
+
+### Total Updates limit per run (default 2000) [#TMP-025.a]
+
+Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not. [#TMP-025.a]
+
+- Status: explicit, intended [#TMP-025.a]
+- Modality: at-most, only-if [#TMP-025.a]
+- Detail: config: history.maxTotalUpdates [#TMP-025.a]
+- Detail: default: 2000 [#TMP-025.a]
+- Detail: counts: in-flight + completed(accepted) [#TMP-025.a]
+- Detail: excludes: rejected [#TMP-025.a]
+- Detail: error: FailedPrecondition [#TMP-025.a]
+- Detail: remedy in message: Continue-as-New [#TMP-025.a]
+- Uncertainty: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [#TMP-025.u]
+- Evidence [code] service/history/workflow/update/registry.go:474-489 [#TMP-025.a]
+- Evidence [comment] service/history/workflow/update/registry.go:415-419 [#TMP-025.a]
+- Evidence [config] common/dynamicconfig/constants.go:2930-2934 [#TMP-025.a]
+- Evidence [config] common/dynamicconfig/constants.go:2931-2933 [#TMP-025.a]
+- Evidence [test] service/history/workflow/update/registry_test.go:434-443 (TestFindOrCreate/enforce total update limit) [#TMP-025.a]
+- Evidence [test] service/history/workflow/update/registry_test.go:455-465 (TestFindOrCreate/enforce total update limit) [#TMP-025.a]
+- Evidence [doc] docs/architecture/workflow-update.md:328-329 [#TMP-025.a]

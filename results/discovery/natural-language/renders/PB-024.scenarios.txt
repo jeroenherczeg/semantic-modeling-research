@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: Second factor with the same method is refused but the session survives [#PB-024.s1] [#PB-024.a]
+  Given an MFA record created by one auth method [#PB-024.s1]
+  When the second step supplies that mfaId using the same auth method [#PB-024.s1]
+  Then the response is 400 'A different authentication method is required.' [#PB-024.s1]
+  And the MFA record is kept [#PB-024.s1]

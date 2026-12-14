@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## immich
+
+### Trash versus permanent delete is decided by the client's force flag, not by the server setting [#IMM-020.a]
+
+Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting. [#IMM-020.a]
+
+- Status: inferred, unclear [#IMM-020.a]
+- Modality: not-guaranteed, only-if [#IMM-020.a]
+- Detail: paths.DELETE /assets: client decides via force [#IMM-020.a]
+- Detail: paths.duplicate resolve: server reads trash.enabled [#IMM-020.a]
+- Detail: paths.integrity report delete: always trashed [#IMM-020.a]
+- Detail: paths.nightly sweep: days=0 when disabled [#IMM-020.a]
+- Uncertainty: I checked the web client only at the cited sites; mobile behaviour was not examined. [#IMM-020.u]
+- Sources disagree: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run. [#IMM-020.c]
+- depends-on IMM-001.a: force absent or false [#IMM-020.a]
+- depends-on IMM-002.a: force true [#IMM-020.a]
+- depends-on IMM-016.a: the nightly sweep that purges soft-deleted assets when trash is disabled [#IMM-020.a]
+- Evidence [code] server/src/services/asset.service.ts:408-420 [#IMM-020.a]
+- Evidence [code] web/src/lib/components/timeline/actions/DeleteAssetsAction.svelte:19-23 [#IMM-020.a]
+- Evidence [code] server/src/services/duplicate.service.ts:233-239 [#IMM-020.a]
+- Evidence [code] server/src/services/integrity.service.ts:180-186 [#IMM-020.a]
+- Evidence [doc] docs/docs/administration/system-settings.md:199-199 [#IMM-020.a]

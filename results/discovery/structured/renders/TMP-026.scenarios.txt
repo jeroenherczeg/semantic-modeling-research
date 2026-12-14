@@ -1,0 +1,47 @@
+# [TMP-025.max] no scenario form for term: TERM config.history.maxTotalUpdates: config int, default 2000, scope per namespace — 0 disables the limit
+
+Scenario: Continue-as-new suggestion on WorkflowTaskStarted  [TMP-026.1]
+  Given registry.inflight_count + registry.completed_count >= updates.suggest_can_at  [TMP-026.1]
+  Given config.history.maxTotalUpdates.suggestContinueAsNewThreshold != 0  [TMP-026.1]
+  Given config.history.maxTotalUpdates != 0  [TMP-026.1]
+  When event:workflow_task_started  [TMP-026.1]
+  Then set wft_started.suggest_continue_as_new := true  [TMP-026.1]
+  And set wft_started.suggest_reason := 'TOO_MANY_UPDATES'  [TMP-026.1]
+  # holds even when NOT (registry.inflight_count >= config.history.maxInFlightUpdates)  [TMP-026.1]
+
+Scenario: example of TMP-026.limit  [TMP-026.e1]
+  Given config.history.maxTotalUpdates = 3  [TMP-026.e1]
+  Given config.history.maxTotalUpdates.suggestContinueAsNewThreshold = 0.5  [TMP-026.e1]
+  When the value is computed  [TMP-026.e1]
+  Then updates.suggest_can_at = 2  [TMP-026.e1]
+
+Scenario: example of TMP-026.limit  [TMP-026.e2]
+  Given config.history.maxTotalUpdates = 2000  [TMP-026.e2]
+  Given config.history.maxTotalUpdates.suggestContinueAsNewThreshold = 0.9  [TMP-026.e2]
+  When the value is computed  [TMP-026.e2]
+  Then updates.suggest_can_at = 1800  [TMP-026.e2]
+
+Scenario: example of TMP-026.1  [TMP-026.e3]
+  Given config.history.maxTotalUpdates = 3  [TMP-026.e3]
+  Given config.history.maxTotalUpdates.suggestContinueAsNewThreshold = 0.5  [TMP-026.e3]
+  Given registry.completed_count = 0  [TMP-026.e3]
+  Given registry.inflight_count = 1  [TMP-026.e3]
+  Given updates.suggest_can_at = 2  [TMP-026.e3]
+  Given wft_started.suggest_continue_as_new = false  [TMP-026.e3]
+  When event:workflow_task_started  [TMP-026.e3]
+  Then wft_started.suggest_continue_as_new = false  [TMP-026.e3]
+
+Scenario: example of TMP-026.1  [TMP-026.e4]
+  Given config.history.maxTotalUpdates = 3  [TMP-026.e4]
+  Given config.history.maxTotalUpdates.suggestContinueAsNewThreshold = 0.5  [TMP-026.e4]
+  Given registry.completed_count = 0  [TMP-026.e4]
+  Given registry.inflight_count = 2  [TMP-026.e4]
+  Given updates.suggest_can_at = 2  [TMP-026.e4]
+  Given wft_started.suggest_continue_as_new = false  [TMP-026.e4]
+  When event:workflow_task_started  [TMP-026.e4]
+  Then wft_started.suggest_continue_as_new = true  [TMP-026.e4]
+
+Scenario: derived value updates.suggest_can_at  [TMP-026.limit]
+  Then updates.suggest_can_at = ceil(config.history.maxTotalUpdates * config.history.maxTotalUpdates.suggestContinueAsNewThreshold)  [TMP-026.limit]
+
+# [TMP-026.thr] no scenario form for term: TERM config.history.maxTotalUpdates.suggestContinueAsNewThreshold: config number, default 0.9

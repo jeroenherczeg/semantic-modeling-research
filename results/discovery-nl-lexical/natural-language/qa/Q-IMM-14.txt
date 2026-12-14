@@ -1,0 +1,19 @@
+# Behaviour context (projection; each line cites its source unit)
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination. [#IMM-036.q]
+  UNCERTAIN: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.u]
+  questions IMM-016.a: disabled trash is treated as 0 days [#IMM-036.q]
+  questions IMM-015.a: the retention period [#IMM-036.q]
+
+RULE (explicit, intended; only-if): When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value. [#IMM-016.a]
+  UNCERTAIN: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled. [#IMM-016.u]
+  exception-of IMM-015.a: trash.days is ignored [#IMM-016.a]
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (inferred, observed; is-defined-as) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash. [#IMM-018.a]
+  UNCERTAIN: Retroactivity is a consequence of the implementation; no doc or test addresses a config change while assets are in the trash. The system-settings doc phrase 'until the deletion date' could be read as a per-asset fixed date, which the code does not have. [#IMM-018.u]
+  refines IMM-015.a: how the cutoff is computed [#IMM-018.a]

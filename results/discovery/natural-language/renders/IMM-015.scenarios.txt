@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Trashed assets are permanently deleted after the retention period (default 30 days) [#IMM-015.a]
+  # status: explicit, intended [#IMM-015.a]
+  Verify 1: Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. [#IMM-015.a]
+  Verify 2: Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  # existing test: handleAssetDeletionCheck > should queue assets for deletion after trash duration server/src/services/asset.service.spec.ts:683-687 [#IMM-015.a]

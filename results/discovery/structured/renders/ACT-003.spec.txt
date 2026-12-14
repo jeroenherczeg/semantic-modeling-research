@@ -1,0 +1,9 @@
+## ACT-003 (actual)
+- [ACT-003.1] rollover overspending: deficit stays in the category: WHEN time:month boundary m-1 -> m IF budget.type == 'envelope' AND category.kind == 'expense' AND carryover[m-1] == true AND leftover[m-1] < 0 THEN set leftover[m] := budget[m] + sum_amount[m] + leftover[m-1]; NOT set to_budget[m] := to_budget[m] + leftover[m-1] — exception_of ACT-002.3 — see ACT-015 (explicit/intended)
+- [ACT-003.2] ORDER carryover[m-1] <= leftover[m] <= last_month_overspent[m] by carryover[m-1] — note: the flag governing the transition M -> M+1 is the one stored on month M (previous month), for both the category balance and the last-month-overspent aggregate; not an ordering in time but 'which month's flag is read' (inferred/intended)
+- [ACT-003.3] a deficit is counted exactly once (category or To Budget): INVARIANT counted_in(min(0, leftover[m-1]), leftover[m]) != counted_in(min(0, leftover[m-1]), last_month_overspent[m]) WHERE budget.type == 'envelope' AND category.kind == 'expense' — derived_from ACT-001.1 — derived_from ACT-002.1 — note: conservation; stated nowhere, emerges from two formulas reading the same flag (inferred/unclear)
+- [ACT-003.conf] SOURCE CONFLICT: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). (about ACT-003.1, ACT-003.2, ACT-003.3) — see ACT-015 (explicit/intended)
+- [ACT-003.unc] UNCERTAIN: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. (about ACT-003.1, ACT-003.2, ACT-003.3) (explicit/intended)
+
+## ACT-007 (actual)
+- [ACT-007.exp] TERM carryover[m]: state bool, default false, scope per category, per month, applies when category.kind == 'expense' — rollover overspending; read from month m-1 when computing month m — contrasts ACT-007.inc (explicit/intended)

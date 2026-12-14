@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Asset lifecycle status and its observed transitions [#IMM-007.a]
+  # status: inferred, observed [#IMM-007.a]
+  Verify 1: Assets have a three-valued lifecycle status: active, trashed, deleted. [#IMM-007.a]
+  Verify 2: Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. [#IMM-007.a]
+  Verify 3: No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'. [#IMM-007.a]
+  # uncertain: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [#IMM-007.u]

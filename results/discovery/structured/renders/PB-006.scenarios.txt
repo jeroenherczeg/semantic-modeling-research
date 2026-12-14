@@ -1,0 +1,11 @@
+# [PB-006.1] no scenario form for constraint/absence: ABSENT limit: config.otp.length <= req.password.max_len — see PB-007.pw — note: a configured length above the auth-with-otp password maximum yields codes that can never be submitted
+
+# [PB-006.2] no scenario form for constraint/absence: ABSENT guard on event:collection_validation: config.otp.enabled == false and (config.otp.duration < 10 or config.otp.length < 4)
+
+# [PB-006.dur] no scenario form for term: TERM config.otp.duration: config duration, unit s, default 180, min 10, max 86400, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled
+
+# [PB-006.en] no scenario form for term: TERM config.otp.enabled: config bool, default false, scope per auth collection
+
+# [PB-006.len] no scenario form for term: TERM config.otp.length: config int, unit chars, default 8, min 4, scope per auth collection, applies when config.otp.enabled — required when OTP is enabled; no upper bound
+
+# [PB-006.unc] no scenario form for caveat: UNCERTAIN: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). (about PB-006.en, PB-006.dur, PB-006.len, PB-006.1, PB-006.2)

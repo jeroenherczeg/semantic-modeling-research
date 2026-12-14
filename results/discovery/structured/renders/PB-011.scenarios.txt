@@ -1,0 +1,5 @@
+# [PB-011.1] no scenario form for constraint/absence: ABSENT guard on http:POST /api/collections/{collection}/auth-with-otp: 'lock, transaction or compare-and-delete around redemption' (searched: apis/record_auth_with_otp.go, core/otp_model.go, core/otp_query.go)
+
+# [PB-011.q] no scenario form for caveat: OPEN QUESTION: Is OTP redemption atomic under concurrent requests? Can two simultaneous auth-with-otp requests with the same otpId and correct code both succeed? No lock, transaction or compare-and-delete was found in the handler; the delete result is only logged. Whether it is prevented elsewhere (e.g. DB serialization) could not be established. (about PB-011.1, PB-010.2) (topic http:POST /api/collections/{collection}/auth-with-otp, otp.id) (looked at: apis/record_auth_with_otp.go, core/otp_model.go, core/otp_query.go)
+
+# [PB-011.unc] no scenario form for caveat: UNCERTAIN: Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window. (about PB-011.1)

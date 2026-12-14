@@ -1,0 +1,29 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+RULE (inferred, intended; must) (inferred, not stated by a source): The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'. [#IMM-019.a]
+  UNCERTAIN: That offline assets are expired by this path is inferred from the query plus IMM-008/IMM-032; the only e2e test for it is skipped (IMM-034). [#IMM-019.u]
+  SOURCES DISAGREE: docs/features/libraries.md hard-codes 'After 30 days' while the code uses the admin-configurable trash.days (and 0 when trash is disabled). [#IMM-019.c]
+  refines IMM-015.a: which assets the sweep selects [#IMM-019.a]
+  depends-on IMM-008.a: deletedAt and status can disagree [#IMM-019.a]
+  depends-on IMM-032.a: offline assets have deletedAt set [#IMM-019.a]
+
+RULE (explicit, observed; at-least, at-most) (implementation behaviour; no source states it is intended): Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s. [#PB-030.a]
+  detail: duration seconds.min: 10 [#PB-030.a]
+  detail: duration seconds.max: 94670856 [#PB-030.a]
+  detail: defaults.auth: 432000 [#PB-030.a]
+  detail: defaults.passwordReset: 1800 [#PB-030.a]
+  detail: defaults.emailChange: 1800 [#PB-030.a]
+  detail: defaults.verification: 86400 [#PB-030.a]
+  detail: defaults.file: 180 [#PB-030.a]
+  detail: secret length.min: 30 [#PB-030.a]
+  detail: secret length.max: 255 [#PB-030.a]
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]

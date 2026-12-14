@@ -1,0 +1,21 @@
+# [IMM-015.days] no scenario form for term: TERM config.trash.days: config int, unit d, default 30, min 0
+
+# [IMM-015.enabled] no scenario form for term: TERM config.trash.enabled: config bool, default true
+
+Scenario: days = 0: everything expires at the next nightly run  [IMM-036.1]
+  Given config.trash.days == 0  [IMM-036.1]
+  Given config.trash.enabled == true  [IMM-036.1]
+  Given asset.deleted_at <= now  [IMM-036.1]
+  When job:AssetDeleteCheck  [IMM-036.1]
+  Then emit job:AssetDelete  [IMM-036.1]
+
+Scenario: clients still soft-delete and show a trash  [IMM-036.2]
+  Given config.trash.days == 0  [IMM-036.2]
+  Given config.trash.enabled == true  [IMM-036.2]
+  When ui:delete asset by client  [IMM-036.2]
+  Then set req.force := false  [IMM-036.2]
+  And set features.trash := true  [IMM-036.2]
+
+# [IMM-036.q] no scenario form for caveat: OPEN QUESTION: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? No doc or test addresses this combination. (about IMM-036.1, IMM-036.2) (topic config.trash.days, config.trash.enabled, features.trash) (looked at: docs/docs/administration/system-settings.md, config.dto.ts, asset service specs)
+
+# [IMM-036.unc] no scenario form for caveat: UNCERTAIN: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. (about IMM-036.1, IMM-036.2)
