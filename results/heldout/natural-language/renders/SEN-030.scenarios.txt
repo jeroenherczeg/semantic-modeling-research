@@ -1,0 +1,12 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Auto-resolve by age: resolveAge hours, scheduler every 10 minutes, chunks of 1000 [#SEN-030.a]
+  # status: explicit, intended [#SEN-030.a]
+  Verify 1: Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes. [#SEN-030.a]
+  Verify 2: The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff. [#SEN-030.a]
+  Verify 3: Processing is chunked (1000 per run, self-rescheduling with a fixed cutoff while a full chunk is found). [#SEN-030.a]
+  Verify 4: Each resolve is a guarded write that re-checks all conditions; on success: RESOLVED with substatus cleared, SET_RESOLVED_BY_AGE activity, AUTO_RESOLVED history, open period closed, integration status sync, analytics, and the generic 'issue_resolved' signal with resolution_type 'autoresolve'. [#SEN-030.a]
+  Verify 5: Projects with the bookkeeping option but no resolve age get the options deleted. [#SEN-030.a]
+  # existing test: ScheduleAutoResolutionTest.test_simple tests/sentry/tasks/test_auto_resolve_issues.py:53-99 [#SEN-030.a]
+  # existing test: AutoResolutionReopeningTest.test_reopening_after_selection_preserves_status tests/sentry/tasks/test_auto_resolve_issues.py:219-246 [#SEN-030.a]
+  # uncertain: The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [#SEN-030.u]

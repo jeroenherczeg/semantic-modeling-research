@@ -1,0 +1,21 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; at-most-once, must): A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup. Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values. [#FA-014.a]
+  detail: states: not started; started (value in lifespan state); shut down [#FA-014.a]
+  detail: cleanup order: reverse of startup [#FA-014.a]
+  UNCERTAIN: The per-lifespan-run isolation is asserted by the test (a nested TestClient sees count 1 while the outer one continues to 6) but not stated in prose docs. [#FA-014.u]
+  contrasts-with FA-001.a: once per lifespan run and shared across requests, instead of once per request [#FA-014.a]
+  see-also FA-023.a: the same reverse-order teardown for yield dependencies inside a request [#FA-014.a]
+
+RULE (explicit, intended; at-most-once, must): When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request. The cache does not span requests: a second request calls the dependency again. [#FA-001.a]
+  detail: actors: application developer (declares); framework (resolves); HTTP client (triggers request) [#FA-001.a]
+  detail: cardinality: at most one call per cache key per request [#FA-001.a]
+  detail: cache lifetime: one request (HTTP or WebSocket connection handler invocation) [#FA-001.a]
+  UNCERTAIN: 'Once per request' holds only for declarations that produce the same cache key (see FA-004, FA-006, FA-007); the docs state the rule without those qualifications. [#FA-001.u]
+  depends-on FA-007.a: 'the same dependency' means the same cache key; scope is a component of that key [#FA-001.a]
+
+RULE (explicit, intended; must-not, only-if): When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present). [#RED-017.a]
+  detail: actor: master client on replica [#RED-017.a]
+  detail: rule: expireIfNeeded -> KEY_VALID regardless of TTL [#RED-017.a]
+  UNCERTAIN: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path. [#RED-017.u]
+  refines RED-015.a: replicated writes operate on keys that are logically expired but still stored on the replica [#RED-017.a]

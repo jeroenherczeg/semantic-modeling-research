@@ -73,7 +73,8 @@ class Runner:
         wd = self.tmp / f"w{self.n}"
         wd.mkdir()
         m = self.Model(str(wd))
-        m.load(self.a.data)
+        for f in self.a.data.split(","):
+            m.load(f)
         return m, wd
 
     def obs_of(self, m, units, ref=None):
@@ -96,7 +97,7 @@ class Runner:
         fp = m.fingerprint()
         m2, _ = self.fresh()
         res = dict(units=len(units), load_seconds=round(load_s, 3), store_bytes=dirsize(wd),
-                   data_file_bytes=Path(self.a.data).stat().st_size,
+                   data_file_bytes=sum(Path(f).stat().st_size for f in self.a.data.split(",")),
                    fingerprint_reproducible=(m2.fingerprint() == fp))
         # exact retrieval: every unit readable, deterministic, has provenance or declares none
         same = sum(1 for u in units if json.dumps(m.get(u), sort_keys=True, default=str) == json.dumps(m2.get(u), sort_keys=True, default=str))
@@ -316,7 +317,7 @@ if __name__ == "__main__":
     ap.add_argument("--fixtures", default=str(ROOT / "evaluations" / "fixtures"))
     ap.add_argument("--encoded", default=None)
     a = ap.parse_args()
-    a.data = str(Path(a.data).resolve())
+    a.data = ",".join(str(Path(f).resolve()) for f in a.data.split(","))
     a.encoded = a.encoded or str(ROOT / "evaluations" / "encoded" / a.model)
     os.chdir(ROOT)
     Runner(a).run()

@@ -1,0 +1,78 @@
+@ CAL-003
+s 0 formula is | slot_interval:def frequency:rd env_schedule_interval:cfg | c=none of 60, 30, 20, 15, 10, 5 divides frequency => env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 | f=slot_interval.fallback[no-divisor-no-env] = 1 | u=The env-var branch is code-only
+s 1 rule is | slot_generation:def slot_interval:rd show_optimized_slots:cfg availability_ranges:rd | c=range's first possible start is not on a multiple of the interval ;; showOptimizedSlots is off
+l depends-on CAL-003.1 | 'that interval' is defined there
+s 2 rule is | slot_interval:def frequency:rd slot_generation:m
+l jointly-imply CAL-003.1 | 8 is divided by none of the listed intervals, so the interval is 1 (no rounding)
+l jointly-imply CAL-003.2 | rounding to a multiple of 1 leaves 07:22 unchanged
+@ CAL-009
+s * rule is | slot_generation:def busy_times:rd availability_ranges:wr booking:m | c=day with an accepted booking 04:00-04:15 ;; 45-minute slots and availability from 04:00Z | f=slot_generation.busy_subtracted = before-generation
+l depends-on CAL-003.2 | alignment still applies after re-anchoring (04:15 is a multiple of 15)
+@ CAL-012
+s 0 definition is | busy_times:def host:act booking:rd | c=host owns the booking OR is listed as an attendee of it (matched by email)
+s 1 rule is | busy_times:def booking:rd host:m | c=organizer is also an attendee of their own booking
+l refines CAL-012.1 | de-duplication between the two ways of matching
+@ CAL-013
+s 0 definition is | buffers:def busy_times:wr slot_generation:m
+s 1 formula is | busy_times:def buffers:rd booking:rd | c=existing Cal booking | u=Summation across two *different* event types' buffers is code-only.
+l refines CAL-013.1
+s 2 formula is | busy_times:def buffers:rd external_calendar:rd | c=external calendar busy time
+l contrasts CAL-013.2 | calendar busy time gets only the requested event type's buffers, a Cal booking gets both event types' buffers
+s 3 rule is | buffers:def booking:m external_calendar:m slot_generation:m
+l depends-on CAL-013.2 | test outcome for the Cal booking formula
+l depends-on CAL-013.3 | test outcome for the calendar formula
+@ CAL-015
+s 0 rule is | seated:def busy_times:wr seats_per_slot:cfg buffers:rd booking:rd | c=booking has seat references on the SAME event type being queried ;; count of such bookings at that exact start/end is below seatsPerTimeSlot | f=seated.blocks_slot[same-event-type-below-seats] = no ;; seated.blocks_slot[other-event-type] = yes
+l exception-of CAL-012.1 | an owned booking normally makes the host busy
+l depends-on CAL-013.2 | 'only its buffers are added as busy time'
+s 1 rule is | external_calendar:def seated:rd busy_times:wr
+l depends-on CAL-015.1 | 'such an open seated booking'
+s 2 rule is | conflict_checker:def seated:rd booking:rd | c=slot start equals an existing seated booking's start | in=intended | u=Only the conflict-checker clause is unit-tested here.
+l depends-on CAL-015.1 | 'likewise'
+@ CAL-018
+s 0 limit is | reservation:lim minutes_to_book:cfg reserve_slot:def | w=reserve a slot | f=minutes_to_book.default = 5 ;; reservation.lifetime[default] = 5 minutes ;; reservation.lifetime[api-v2-default] = 5 minutes
+s 1 conflict is | reservation:def reserve_slot:m | f=reservation.lifetime[docs] = 10 minutes
+l contradicts CAL-018.1 | Doc (10 minutes) vs code default (5 minutes)
+@ CAL-021
+s 0 rule is | host_aggregation:def scheduling_type:cfg availability_ranges:rd | c=no scheduling type or COLLECTIVE
+l depends-on CAL-023.1 | what 'intersection' means at touching endpoints
+s 1 rule must | host_aggregation:def scheduling_type:cfg rr_host:rd availability_ranges:rd | c=ROUND_ROBIN | f=host_aggregation.min_rr_hosts_per_group >= 1
+l contrasts CAL-021.1 | COLLECTIVE intersects all hosts; ROUND_ROBIN needs only one host per group
+s 2 rule is | host_aggregation:def rr_host:m | c=there are fixed hosts ;; their common availability is empty
+l refines CAL-021.2 | empty fixed availability is not read as 'no constraint'
+@ CAL-022
+s 0 invariant must | rr_host:def availability_ranges:rd slot_generation:m
+l depends-on CAL-021.2 | 'within a group ranges are unioned' - the union keeps per-host ranges separate
+s 1 rule is | rr_host:def availability_ranges:m
+l refines CAL-022.1 | example
+s 2 rule is | availability_ranges:def rr_host:m
+@ CAL-023
+s * invariant must-not | range_intersection:def availability_ranges:rd | c=two ranges only touch at an endpoint | f=range_intersection.touching_endpoints_intersect = no
+@ CAL-028
+s 0 rule is | date_override:def slots_service:m | c=override date falls within the requested window widened by one day on each side | f=date_override.window_widening = 1 day
+s 1 rule only-if | slots_service:def booker_tz:rd date_override:rd | c=a time zone was supplied
+l depends-on CAL-028.1 | compensating filter for the slots leaked by the widening
+@ CAL-029
+s 0 limit at-most | period_limit:lim booker_tz:rd slots_service:m | c=period type ROLLING ;; periodCountCalendarDays => calendar days, otherwise business days | f=period_limit.reference_tz[rolling] = booker ;; period_limit.granularity[rolling] = end-of-day
+s 1 rule is | period_limit:def booker_tz:rd
+l refines CAL-029.1 | tested example
+@ CAL-033
+s 0 absence is | is_out_of_bounds:def rolling_window:rd period_limit:m | f=is_out_of_bounds.enforces_rolling_window = no
+l contrasts CAL-029.1 | future limit applied on slot listing vs knowingly not at booking time (ROLLING there, ROLLING_WINDOW here)
+s 1 conflict must | is_out_of_bounds:def rolling_window:m
+l contradicts CAL-033.1 | comment says the limit 'absolutely' needs to be checked for API bookings; the code in the same file skips it
+@ CAL-034
+s 0 limit is | booking_limits:def busy_times:wr slots_service:m | c=number of counted bookings in a period (day/week/month/year) reaches the limit
+l depends-on CAL-036.1 | the rescheduled booking is excluded from the count (hard_to_model)
+s 1 rule is | booking_limits:def slots_service:m
+l refines CAL-034.1 | tested example
+s 2 rule is | booking_limits:def host:rd
+l depends-on CAL-034.1 | 'period' boundaries of the limit
+s 3 open unknown | duration_limits:def booking_limits:m
+@ CAL-036
+s * rule is | reschedule_uid:trg busy_times:wr booking:rd external_calendar:rd host:m | w=slots requested with a rescheduleUid
+l exception-of CAL-012.1 | the booking being rescheduled is not counted as busy for its host
+@ CAL-040
+s 0 rule is | restriction_schedule:def slots_service:m booker_tz:rd | c=useBookerTimezone => booker's time zone, else the restriction schedule's zone ;; restriction schedule's zone missing => error
+s 1 conflict is | restriction_gate:def restriction_schedule:rd | f=restriction_gate.returns = false
+l contradicts CAL-040.1 | Test (restriction respected) vs implementation (feature gate hard-wired off)

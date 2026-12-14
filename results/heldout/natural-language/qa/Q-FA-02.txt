@@ -1,0 +1,38 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope="request" leaves the client with the 200 result. This holds for dependencies declared on include_router and on the FastAPI app. [#FA-027.a]
+  detail: decision table[1].scope: function [#FA-027.a]
+  detail: decision table[1].raise after yield: HTTPException(503) [#FA-027.a]
+  detail: decision table[1].client sees: 503 [#FA-027.a]
+  detail: decision table[2].scope: request [#FA-027.a]
+  detail: decision table[2].raise after yield: HTTPException(503) [#FA-027.a]
+  detail: decision table[2].client sees: 200 from path operation [#FA-027.a]
+  depends-on FA-009.a: the outcome follows from exit code running before or after the response is sent [#FA-027.a]
+  contrasts-with FA-024.a: here the exception originates in the dependency's exit code, not in the path operation [#FA-027.a]
+
+RULE (explicit, intended; must, only-if): An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException). [#FA-024.a]
+  detail: propagation: path operation raises; function-scope deps (LIFO); request-scope deps (LIFO); exception handlers; client [#FA-024.a]
+  depends-on FA-023.a: the dependencies receive the exception in their teardown order [#FA-024.a]
+
+RULE (inferred, unclear; only-if) (intent unclear) (inferred, not stated by a source): Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200. [#MED-029.a]
+  detail: paths[1].module throws: MedusaError [#MED-029.a]
+  detail: paths[1].result: same error rethrown [#MED-029.a]
+  detail: paths[2].module throws: other error [#MED-029.a]
+  detail: paths[2].session.status: requires_more [#MED-029.a]
+  detail: paths[2].result: payment_requires_more_error [#MED-029.a]
+  detail: paths[3].module throws: other error [#MED-029.a]
+  detail: paths[3].session.status: != authorized or no payment [#MED-029.a]
+  detail: paths[3].result: payment_authorization_error [#MED-029.a]
+  UNCERTAIN: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [#MED-029.u]
+  SOURCES DISAGREE: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved. [#MED-029.c]
+  depends-on MED-028.a: the two special error types are the ones the store route maps to HTTP 200 [#MED-029.a]
+  see-also MED-027.a: pending_authorization is among the statuses for which the Payment Module does not throw [#MED-029.a]
+
+RULE (explicit, intended; must, only-if): At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created. [#MED-010.a]
+  detail: http status: 400 [#MED-010.a]
+  detail: guard: if (regionId) [#MED-010.a]
+  UNCERTAIN: The 'only when region_id is set' clause is code-only. [#MED-010.u]
+
+RULE (explicit, intended; only-if, must-not): A dependency declared with scope="lifespan" may only have parameters that are themselves dependencies with scope="lifespan". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered. [#FA-012.a]
+  UNCERTAIN: 'Any other parameter' is from the code: the condition rejects every parameter for which no Depends is found, which includes query/header/body parameters, not only Request (only Request and a non-lifespan Depends are tested). [#FA-012.u]
+  depends-on FA-014.a: a lifespan-scoped dependency is called at application startup, outside any request [#FA-012.a]

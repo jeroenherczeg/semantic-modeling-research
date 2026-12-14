@@ -1,0 +1,33 @@
+complete_cart | endpoint | POST /store/carts/:id/complete (completeCartWorkflow) | cart completion, complete a cart, completion, completeCartWorkflow, store route
+cart | concept | cart | cart snapshot, completed_at, carts
+line_items | concept | cart line items | items, line item, cart item, requires_shipping
+payment_validation | action | payment validation step (validate-cart-payments) | validation step, validate payment, validate-cart-payments
+payment_session | concept | payment session | session, pending_authorization, requires_more, processable payment session
+payment_collection | concept | payment collection | payment collection, payments
+payment_amount | quantity | authorized / captured payment amount | amount, authorized_amount, captured_amount, stale amount
+credit_lines | concept | cart credit lines | credit_line_total, credit line
+cart_total | quantity | cart total | total, cart total
+payment_provider | concept | payment provider enabled in region | provider, providers, provider disabled
+region | concept | cart region | region_id, region
+shipping_validation | action | shipping validation at completion | shipping validation, No shipping method selected
+shipping_method | concept | cart shipping method | shipping methods, shipping option
+shipping_profile | concept | shipping profile | shipping profiles, profile
+order | concept | order created from the cart | created order, order status, payment_status, pending, order transactions
+promotions | concept | promotions / promo codes | promo codes, promotion, adjustments, cart.promotions
+promotion_usage | action | promotion usage registration | registering promotion usage, register usage, registration
+usage_limit | quantity | promotion usage limit / campaign budget counters | usage limit, campaign budget, usage-type budget, usage totals
+row_lock | concept | promotion / budget row locks (SELECT ... FOR UPDATE) | FOR UPDATE, lock_timeout, row locks
+inventory_reservation | concept | inventory reservation | reservations, reserving inventory, reserved_quantity
+manage_inventory | setting | variant manage_inventory flag | manage_inventory, managed-inventory variants
+inventory_kit | concept | inventory items linked to a variant (inventory kit) | inventory item, required_quantity, inventory kits
+sales_channel | concept | sales channel / stock location links | sales channel, stock location, stocked at
+backorder | setting | allow backorder (variant or item) | backorder, allow_backorder
+order_placed_event | concept | order.placed event | order.placed, CRITICAL priority
+authorize_payment | action | authorize payment session step | payment authorization, authorize step, authorizing the session
+payment_error_types | term | payment_authorization_error / payment_requires_more_error | payment_authorization_error, payment_requires_more_error, special error types
+payment_module | concept | Payment Module (and provider answer) | Payment Module, MedusaError, not_allowed
+client | actor | storefront client | clients, shopper, storefront
+webhook | actor | payment provider webhook | provider webhook, webhook, webhooks, admin-triggered re-check
+webhook_workflow | action | processPaymentWorkflow (webhook processing) | processPaymentWorkflow, webhook workflow, webhook processing
+webhook_subscriber | action | payment webhook subscriber | subscriber, event subscriber
+cart_lock | concept | cart-id lock | lock, dead locks, TTL

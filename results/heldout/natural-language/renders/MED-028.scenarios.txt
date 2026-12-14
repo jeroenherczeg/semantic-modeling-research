@@ -1,0 +1,6 @@
+# Acceptance scenarios (projection)
+
+Scenario: A payment authorization error is answered with HTTP 200 and type 'cart' [#MED-028.s1] [#MED-028.a]
+  Given a cart whose completion workflow fails with an error of type payment_authorization_error or payment_requires_more_error [#MED-028.s1]
+  When POST /store/carts/:id/complete is called [#MED-028.s1]
+  Then the answer is HTTP 200 with { type: 'cart', cart, error: { message, name, type } } [#MED-028.s1]

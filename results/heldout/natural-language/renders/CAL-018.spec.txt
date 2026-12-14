@@ -1,0 +1,20 @@
+# Functional specification (projection)
+
+## calcom
+
+### Reservation lifetime: MINUTES_TO_BOOK, default 5 minutes; a shipped doc says 10 [#CAL-018.a]
+
+Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to "5"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well. The API reference text shipped in the repo says reservations 'typically' expire after 10 minutes. [#CAL-018.a]
+
+- Status: explicit, unclear [#CAL-018.a]
+- Modality: is-defined-as, eventually [#CAL-018.a]
+- Detail: default minutes: 5 [#CAL-018.a]
+- Detail: doc minutes: 10 [#CAL-018.a]
+- Detail: config: NEXT_PUBLIC_MINUTES_TO_BOOK [#CAL-018.a]
+- Uncertainty: The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10. [#CAL-018.u]
+- Sources disagree: Doc (10 minutes) vs code default (5 minutes). [#CAL-018.c]
+- see-also CAL-009.a: its pipeline lists the 'filter reserved' step that these reservations feed [#CAL-018.a]
+- Evidence [config] packages/lib/constants.ts:135-135 [#CAL-018.a]
+- Evidence [code] packages/trpc/server/routers/viewer/slots/reserveSlot.handler.ts:28-29 [#CAL-018.a]
+- Evidence [code] apps/api/v2/src/modules/slots/slots-2024-09-04/services/slots.service.ts:41-41 [#CAL-018.a]
+- Evidence [doc] agents/skills/calcom-api/references/slots-availability.md:123-123 [#CAL-018.a]

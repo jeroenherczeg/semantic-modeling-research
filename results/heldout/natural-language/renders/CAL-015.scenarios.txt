@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Seated bookings do not block their own event type while below seatsPerTimeSlot [#CAL-015.a]
+  # status: explicit, observed [#CAL-015.a]
+  Verify 1: Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. [#CAL-015.a]
+  Verify 2: External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. [#CAL-015.a]
+  Verify 3: The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting. [#CAL-015.a]
+  # existing test: should return false if slot exists in currentSeats packages/features/bookings/lib/conflictChecker/checkForConflicts.test.ts:16-33 [#CAL-015.a]
+  # uncertain: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here. [#CAL-015.u]

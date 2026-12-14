@@ -1,0 +1,65 @@
+@ RED-001
+s * rule is | lazy_expire:def active_expire:def physical_deletion:rd logical_expiry:m | c=key is accessed and found expired => reclaimed lazily ;; no client access => reclaimed by the background active expire scan ;; active expiry disabled => keys stay counted in DBSIZE until a read touches them
+@ RED-002
+s 0 rule is | expiry_boundary:def logical_expiry:m
+s 1 rule only-if | expiry_boundary:def logical_expiry:def lazy_expire:rd command_time:rd | f=expiry_boundary.expired_when_now[lazy] > when
+l contrasts RED-002.3 | strict vs non-strict comparison; snapshot time vs real time
+s 2 rule only-if | expiry_boundary:def active_expire:rd command_time:rd | f=expiry_boundary.expired_when_now[active] >= when
+s 3 rule is | expiry_boundary:def past_time_delete:def expire_cmd:rd set_cmd:rd getex:rd command_time:rd | f=expiry_boundary.expired_when_now[command-past-time] >= when
+l contrasts RED-002.2 | when <= snapshot here, now > when in the lookup
+s 4 rule is | expiry_boundary:def logical_expiry:rd active_expire:rd expire_cmd:rd | c=exactly now == when
+l jointly-imply RED-002.2 | lookup is strict
+l jointly-imply RED-002.3 | active cycle is non-strict
+l jointly-imply RED-002.4 | EXPIREAT to that instant counts as already expired
+@ RED-003
+s 0 rule is | logical_expiry:def server_loading:cfg allow_access_expired:cfg lazy_expire:m | c=server is loading data or the allow_access_expired flag is set
+l exception-of RED-002.2 | keyIsExpired answers 'not expired' whatever the comparison says
+s 1 definition must-not | logical_expiry:def absolute_expiry:rd | c=key has no expire (stored value < 0)
+@ RED-009
+s 0 rule is | past_time_delete:def expire_cmd:def keyspace_event:trg propagation:wr lazyfree_lazy_expire:cfg master:act | w=EXPIRE-family command on a master ;; c=resulting absolute time is not in the future | f=expire_cmd.reply[past-time] = 1 ;; expire_cmd.ttl_after[past-time] = -2 ;; expire_cmd.keyspace_event[past-time] = del ;; expire_cmd.propagated_as[past-time] = DEL ;; expire_cmd.propagated_as[past-time,lazyfree-lazy-expire] = UNLINK
+l depends-on RED-002.4 | 'not in the future' is the when <= command-time check
+l depends-on RED-034.1 | same DEL vs UNLINK choice by lazyfree-lazy-expire
+s 1 rule is | past_time_delete:def expire_cmd:rd absolute_expiry:rd | c=key had no TTL
+l refines RED-009.1
+@ RED-012
+s * rule is | ttl_validation:def set_cmd:def getex:def expire_cmd:rd past_time_delete:m | c=expire value <= 0, or second-unit value > LLONG_MAX/1000, or relative value overflows when added to the current time => ERR invalid expire time ;; EXPIRE family with zero or negative value => accepted, delete now | f=set_cmd.rejected_expire_value <= 0 ;; expire_cmd.accepts_non_positive = yes
+l contrasts RED-009.1 | source names RED-009: the EXPIRE family treats the same input as delete-now
+@ RED-014
+s 0-2 rule is | propagation:def absolute_expiry:wr set_cmd:rd expire_cmd:rd getex:rd | w=TTL-setting command | f=set_cmd.propagated_ttl_option = PXAT ;; expire_cmd.propagated_as[future-time] = PEXPIREAT ;; getex.propagated_as[new-expiry] = PEXPIREAT
+s 3 invariant is | absolute_expiry:def master:rd replica:rd propagation:rd
+l jointly-imply RED-014.1 | follows from propagating absolute timestamps
+@ RED-015
+s 0 rule is | physical_deletion:def replica:act master:act propagation:rd
+l exception-of RED-001.1 | on a replica neither mechanism deletes locally; deletion arrives from the master
+l depends-on RED-034.1 | DEL or UNLINK chosen by lazyfree-lazy-expire
+s 1 rule is | logical_expiry:def replica:act physical_deletion:rd master:m
+l depends-on RED-015.1 | key stays stored because the replica does not delete on its own
+@ RED-017
+s * rule must-not | logical_expiry:def master_client:act replica:rd lazy_expire:rd physical_deletion:m | c=commands come from the master over the replication link (CLIENT_MASTER)
+l exception-of RED-015.2 | for the master client the key is not treated as expired, while ordinary reads on the replica see it as absent
+@ RED-021
+s 0 rule must-not | fast_cycle:def stale_estimate:rd active_expire:rd | c=previous cycle did not exit on its time limit and stale-key estimate below the acceptable-stale threshold => skipped ;; within 2x the fast-cycle duration of the previous fast cycle's start => never started | f=fast_cycle.min_interval_factor = 2 ;; fast_cycle.duration[default-effort] = 1000 us
+s 1 limit is | fast_cycle:lim
+s 2 formula is | stale_estimate:def active_expire:m | f=stale_estimate.ewma_weight_new = 0.05 ;; stale_estimate.ewma_weight_old = 0.95
+@ RED-024
+s 0-2 rule is | nested_arbitrary_cfg:cfg lazy_expire:def nested_exec:rd propagation:wr | c=set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated ;; set to no and the command runs directly => still deleted ;; set to yes => DEL propagated in all three modes | f=nested_arbitrary_cfg.default = yes ;; nested_arbitrary_cfg.hidden = yes ;; nested_arbitrary_cfg.runtime_modifiable = yes
+s 3 rule is | lazy_expire:def nested_arbitrary_cfg:rd | c=lookup that forces deletion (write command) | in=observed
+l exception-of RED-024.1 | write-command lookups ignore the config
+@ RED-025
+s * rule is | client_pause:cfg active_expire:def lazy_expire:def logical_expiry:rd expired_keys_stat:rd physical_deletion:m | c=clients are paused (CLIENT PAUSE WRITE, also ALL) => expiration suspended, expired keys absent to reads but not deleted ;; after CLIENT UNPAUSE, key accessed => expired, expired_keys increases
+l exception-of RED-001.1 | both reclamation mechanisms are suspended during a pause
+@ RED-029
+s 0-1 rule must-not | getex:def propagation:wr past_time_delete:rd lazyfree_lazy_expire:m | w=GETEX | c=PERSIST and a TTL was actually removed => PERSIST ;; EXAT/PXAT timestamp already elapsed => DEL or UNLINK, key deleted after its value is returned ;; a new expiry was set => PEXPIREAT <ms> ;; no option, or PERSIST on a key without TTL => nothing | f=getex.propagated_as[persist-had-ttl] = PERSIST ;; getex.propagated_as[timestamp-elapsed] = DEL|UNLINK ;; getex.propagated_as[new-expiry] = PEXPIREAT ;; getex.propagated_as[no-option] = nothing ;; getex.propagated_as[persist-no-ttl] = nothing
+l refines RED-014.1 | GETEX row of the absolute-timestamp rewriting
+l depends-on RED-002.4 | 'already elapsed' is the command-time check for past times
+s 2 rule is | getex:def absolute_expiry:wr | w=GETEX PERSIST | f=getex.ttl_after[persist] = -1
+@ RED-031
+s * rule is | watch:def logical_expiry:rd lazy_expire:rd active_expire:rd expire_cmd:rd physical_deletion:m | c=key not expired at WATCH time, logically expired when EXEC runs => EXEC aborted (nil), even if not physically deleted ;; key already logically expired at WATCH => ignored; later lazy deletion or FLUSHDB does not abort EXEC ;; EXPIRE on a watched key => EXEC aborted ;; watched key removed by active expiry => EXEC aborted
+@ RED-034
+s 0 rule is | physical_deletion:def lazyfree_lazy_expire:cfg propagation:wr | f=physical_deletion.propagated_as[default] = DEL ;; physical_deletion.propagated_as[lazyfree-lazy-expire] = UNLINK
+s 1 definition is | lazyfree_lazy_expire:def | f=lazyfree_lazy_expire.default = no
+@ RED-035
+s 0 rule is | keyspace_event:def lazy_expire:trg active_expire:trg physical_deletion:rd logical_expiry:m
+l depends-on RED-001.1 | event timing follows whichever of the two mechanisms reclaims the key
+s 1 rule is | keyspace_event:def past_time_delete:trg expire_cmd:rd getex:rd set_cmd:rd | f=expire_cmd.keyspace_event[past-time] = del
+l depends-on RED-009.1 | the delete-now path that emits 'del'

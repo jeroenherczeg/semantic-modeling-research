@@ -1,0 +1,20 @@
+# Functional specification (projection)
+
+## medusa
+
+### Payment validation is skipped when credit_line_total >= 0 and total <= 0 [#MED-008.a]
+
+Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection. A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection. [#MED-008.a]
+
+- Status: explicit, intended [#MED-008.a]
+- Modality: only-if, must-not [#MED-008.a]
+- Detail: predicate: credit_line_total >= 0 AND total <= 0 [#MED-008.a]
+- Detail: effect: payment sessions = []; authorize step returns null [#MED-008.a]
+- Uncertainty: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only. [#MED-008.u]
+- Sources disagree: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0). [#MED-008.c]
+- see-also MED-010.a: the provider check concerns processable payment sessions, of which there are none when validation is skipped [#MED-008.a]
+- exception-of MED-016.a: no payment session is authorized, so the 'payment authorization last' operation has nothing to authorize [#MED-008.a]
+- Evidence [code] packages/core/core-flows/src/cart/steps/validate-cart-payments.ts:53-58 [#MED-008.a]
+- Evidence [doc] packages/core/core-flows/src/cart/workflows/complete-cart.ts:98-98 [#MED-008.a]
+- Evidence [code] packages/core/core-flows/src/payment/steps/authorize-payment-session.ts:48-50 [#MED-008.a]
+- Evidence [test] integration-tests/http/__tests__/cart/store/cart.spec.ts:3227-3238 (should successfully complete cart with credit lines alone) [#MED-008.a]

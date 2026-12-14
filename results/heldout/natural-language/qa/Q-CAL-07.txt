@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, observed; only-if, must-not, at-most) (implementation behaviour; no source states it is intended): Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting. [#CAL-015.a]
+  detail: same event type: non-blocking (buffers only) while count < seatsPerTimeSlot [#CAL-015.a]
+  detail: other event type: blocking [#CAL-015.a]
+  detail: calendar duplicate: subtracted for open seated ranges [#CAL-015.a]
+  UNCERTAIN: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here. [#CAL-015.u]
+  exception-of CAL-012.a: a seated booking on the queried event type is not busy time for its host while seats remain [#CAL-015.a]
+  depends-on CAL-013.a: only the booking's buffers are added as busy time; the buffer rule is stated there [#CAL-015.a]
+
+RULE (explicit, intended; is-defined-as, must): Buffers are applied by widening busy blocks, not by padding candidate slots. For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [#CAL-013.a]
+  detail: formula.cal booking.before: booked.beforeEventBuffer + requested.afterEventBuffer [#CAL-013.a]
+  detail: formula.cal booking.after: booked.afterEventBuffer + requested.beforeEventBuffer [#CAL-013.a]
+  detail: formula.calendar event.before: requested.afterEventBuffer [#CAL-013.a]
+  detail: formula.calendar event.after: requested.beforeEventBuffer [#CAL-013.a]
+  detail: allowed buffer values min: 5; 10; 15; 20; 30; 45; 60; 90; 120 [#CAL-013.a]
+  UNCERTAIN: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [#CAL-013.u]
+  depends-on CAL-012.a: the bookings whose blocks are widened are the ones counted as busy there [#CAL-013.a]
+  refines CAL-009.a: the busy blocks subtracted before slot generation are these buffer-widened windows [#CAL-013.a]
+
+RULE (explicit, intended; at-most, must): Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots. Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots. Period boundaries are computed in the event schedule's time zone, falling back to the first host's time zone, then UTC. Tests for PER_WEEK duration limits, team-wide duration limits and combined booking+duration limits are skipped. [#CAL-034.a]
+  detail: units: PER_DAY; PER_WEEK; PER_MONTH; PER_YEAR [#CAL-034.a]
+  detail: tz precedence: eventType.schedule.timeZone; first host timeZone; UTC [#CAL-034.a]
+  UNCERTAIN: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [#CAL-034.u]
+  depends-on CAL-009.a: the whole-period blocks act as busy time, which is removed before slots are generated [#CAL-034.a]
+  see-also CAL-036.a: the booking being rescheduled is excluded from busy time (and, per the modeling note, from the count) [#CAL-034.a]
+
+RULE (inferred, intended; must) (inferred, not stated by a source): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ... [#CAL-009.a]
+  detail: pipeline: working hours/overrides -> ranges; minus busy times; aggregate across hosts; generate slots; filter reserved; filter bounds [#CAL-009.a]
+  UNCERTAIN: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [#CAL-009.u]
+  SOURCES DISAGREE: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [#CAL-009.c]
+  depends-on CAL-003.a: starts on the re-anchored range are still rounded to the alignment interval defined there (04:15 is a multiple of 15) [#CAL-009.a]
+  depends-on CAL-012.a: which bookings count as a host's busy time is defined there [#CAL-009.a]

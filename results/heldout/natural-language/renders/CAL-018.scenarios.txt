@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Reservation lifetime: MINUTES_TO_BOOK, default 5 minutes; a shipped doc says 10 [#CAL-018.a]
+  # status: explicit, unclear [#CAL-018.a]
+  Verify 1: Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to "5"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well. [#CAL-018.a]
+  Verify 2: The API reference text shipped in the repo says reservations 'typically' expire after 10 minutes. [#CAL-018.a]
+  # uncertain: The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10. [#CAL-018.u]

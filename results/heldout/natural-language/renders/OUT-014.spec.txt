@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## outline
+
+### Optional archive/delete reason: trimmed, at most 2000 characters, blank stores null [#OUT-014.a]
+
+Archive and delete requests accept an optional 'reason'. It is trimmed and limited to 2000 characters; undefined leaves the stored reason untouched, while null, empty or whitespace-only values store null. A reason longer than the limit is rejected with 400 before any state change (the document stays active and its reason stays null). [#OUT-014.a]
+
+- Status: explicit, intended [#OUT-014.a]
+- Modality: may, at-most, must-not [#OUT-014.a]
+- Detail: input: reason: string|null|undefined [#OUT-014.a]
+- Detail: max length: 2000 [#OUT-014.a]
+- Detail: normalisation: trim; ''/whitespace/null -> null [#OUT-014.a]
+- Detail: error.status: 400 [#OUT-014.a]
+- Detail: error.when: length > 2000 [#OUT-014.a]
+- Detail: error.atomic: no archive/delete performed [#OUT-014.a]
+- see-also OUT-018.a: the delete request that carries the reason [#OUT-014.a]
+- see-also OUT-013.a: the archived state reached by the archive request that carries the reason [#OUT-014.a]
+- Evidence [api-schema] server/routes/api/documents/schema.ts:524-533 [#OUT-014.a]
+- Evidence [code] shared/validations.ts:76-76 [#OUT-014.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:8397-8417 (#documents.archive > should archive with reason %j) [#OUT-014.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:8419-8435 (#documents.archive > should reject an oversized reason before archive) [#OUT-014.a]
+- Evidence [test] server/routes/api/documents/documents.test.ts:8534-8544 (#documents.delete > should allow deleting document) [#OUT-014.a]

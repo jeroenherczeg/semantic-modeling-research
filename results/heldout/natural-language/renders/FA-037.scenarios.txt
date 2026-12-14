@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Declaration-time rules for Depends markers: AssertionError, last marker decides, TypeError [#FA-037.a]
+  # status: explicit, intended [#FA-037.a]
+  Verify 1: Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError. [#FA-037.a]
+  # existing test: test_multiple_annotations tests/test_ambiguous_params.py:41-50 [#FA-037.a]
+  # existing test: test_invalid_parameterless_annotation tests/test_dependency_paramless.py:141-147 [#FA-037.a]
+  # uncertain: (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation. [#FA-037.u]

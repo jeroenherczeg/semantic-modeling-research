@@ -1,0 +1,22 @@
+# Functional specification (projection)
+
+## redis
+
+### Config lazyexpire-nested-arbitrary-keys (default yes) gates lazy expiry in MULTI/Lua [#RED-024.a]
+
+A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes. Lookups that force deletion (write commands) are not affected by this config. [#RED-024.a]
+
+- Status: explicit, intended [#RED-024.a]
+- Modality: only-if, must-not [#RED-024.a]
+- Detail: matrix.yes.direct: DEL [#RED-024.a]
+- Detail: matrix.yes.multi: DEL [#RED-024.a]
+- Detail: matrix.yes.lua: DEL [#RED-024.a]
+- Detail: matrix.no.direct: DEL [#RED-024.a]
+- Detail: matrix.no.multi: none [#RED-024.a]
+- Detail: matrix.no.lua: none [#RED-024.a]
+- Uncertainty: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [#RED-024.u]
+- exception-of RED-001.a: with the config set to no, an arbitrary-keys command inside MULTI/EXEC or Lua does not lazily delete expired keys [#RED-024.a]
+- Evidence [test] tests/unit/expire.tcl:960-1014 (Config lazyexpire-nested-arbitrary-keys ($option, $mode)) [#RED-024.a]
+- Evidence [code] src/db.c:3088-3097 [#RED-024.a]
+- Evidence [code] src/db.c:3179-3182 [#RED-024.a]
+- Evidence [config] src/config.c:4254-4254 [#RED-024.a]

@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): A dependency whose parameters fail validation is not invoked; one 422 reports all errors [#FA-035.a]
+  # status: inferred, observed [#FA-035.a]
+  Verify 1: When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them. [#FA-035.a]
+  Verify 2: Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected. [#FA-035.a]
+  Verify 3: For WebSockets the analogous error is WebSocketRequestValidationError. [#FA-035.a]
+  # existing test: test_main_depends tests/test_dependency_overrides.py:51-63 [#FA-035.a]
+  # uncertain: The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [#FA-035.u]

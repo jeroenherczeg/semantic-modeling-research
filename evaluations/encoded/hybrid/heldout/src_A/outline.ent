@@ -1,0 +1,36 @@
+lifecycle_state | concept | document lifecycle state (derived from publishedAt / archivedAt / deletedAt) | lifecycle status, publishedAt, archivedAt, deletedAt, state, timestamps
+st_draft | state | draft (publishedAt empty) | isDraft, draft, unpublished, drafts
+st_active | state | active (neither archived nor deleted) | isActive, active document
+st_archived | state | archived (archivedAt set) | archived, archive, archived document
+st_deleted | state | deleted / in trash (deletedAt set) | isDeleted, deleted, trashed, trash, soft-deleted, soft delete
+publish | action | publish a document | Document.publish, published again, re-publish, documents.publish
+unpublish | endpoint | documents.unpublish | unpublish, unpublishing, unpublishWithCtx
+documents_update | endpoint | documents.update | update, updated, update ability
+archive | endpoint | archive a document | documents.archive, archive request
+delete | endpoint | delete a document (soft delete) | documents.delete, destroyWithCtx, deleting a document, BeforeDestroy hook
+restore_endpoint | endpoint | documents.restore | documents.restore, restoreTo
+restore_term | term | "restore" (content rollback vs un-delete vs unarchive) | restore, restores, restored
+restore_ability | action | restore ability (un-delete a trashed document) | restore ability, restoring a deleted document, un-delete, updateDeprecatedReason
+unarchive | action | unarchive ability / unarchiving | unarchive, unarchiving
+permanent_delete | action | permanent deletion of documents | permanently deleted, permanently destroys, purge, permanentDelete
+empty_trash | endpoint | documents.empty_trash | empty trash, empty_trash
+cleanup_task | job | hourly trash cleanup task | background task, cleanup, hourly cron, next run
+trash_retention | quantity | trash retention period | 30 days, retention, purge date
+web_client | actor | web client (trash purge-date display) | UI, client, will be permanently deleted in
+parent_link | field | parentDocumentId (parent document link) | parent, parentDocumentId, stale parent link
+descendants | concept | child documents / descendants | children, descendants, child documents, cascade
+collection | concept | collection (and its document structure) | collection structure, destination collection, archived collection
+personal_collection | concept | personal collection | personal collection, another user's personal collection
+collection_update_ability | concept | collection-level updateDocument ability | updateDocument, collection write access
+memberships | concept | document user/group memberships | UserMembership, GroupMembership, read_write, admin membership, document membership
+guest_viewer | actor | guest / viewer role | guest, viewer, guests, viewers
+member | actor | member (role Member or collection member) | Member role, collection member, UserRole.Member
+admin | actor | workspace admin | admins, calling admin
+share | concept | public share link | shares, share links, shares.info, published share
+deprecated_reason | field | archive/delete reason (deprecatedReason) | reason, deprecatedReason, stored reason
+attribution | field | modification attribution fields | lastModifiedById, deletedById, updatedAt, updatedBy
+revision | concept | document revision | revisionId, revision
+attachment | concept | attachment | attachments, attachment id, DeleteAttachmentTask
+pins | concept | document pins | pins, pin
+collection_delete | action | collection deletion (bulk trash of its documents) | collection deletion, collection-delete path, bulk update
+event | concept | audit event | delete event, documents.empty_trash event, events

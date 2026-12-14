@@ -1,0 +1,28 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; eventually, at-least, must): Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'. [#OUT-031.a]
+  detail: retention days: 30 [#OUT-031.a]
+  detail: schedule: hourly cron, partitionWindow 15 min [#OUT-031.a]
+  detail: retry.attempts: 3 [#OUT-031.a]
+  detail: retry.backoff: exponential, 15 min [#OUT-031.a]
+  detail: bound: deletedAt < now - 30d (strict) [#OUT-031.a]
+  detail: actor: system [#OUT-031.a]
+  UNCERTAIN: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [#OUT-031.u]
+  depends-on OUT-018.a: the deletedAt timestamp the 30 days are counted from is set by the soft delete described there [#OUT-031.a]
+
+RULE (explicit, intended; must, eventually): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them. [#RED-001.a]
+  detail: mechanisms: lazy (on access); active (background cycle) [#RED-001.a]
+  detail: observable gap: DBSIZE counts logically expired but unreclaimed keys [#RED-001.a]
+  detail: debug switch: DEBUG SET-ACTIVE-EXPIRE 0|1 [#RED-001.a]
+  UNCERTAIN: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [#RED-001.u]
+
+RULE (explicit, intended; is-defined-as, only-if): When a user sets status=unresolved without a substatus, the substatus is inferred from the PREVIOUS status, but only for single-issue updates: previously IGNORED -> NEW if the issue was first seen less than 7 days ago, else ONGOING; previously RESOLVED -> REGRESSED; otherwise ONGOING. For a bulk update (more than one issue in the request) every issue gets ONGOING regardless of its previous status or age. [#SEN-005.a]
+  detail: single.from IGNORED & first seen > now-7d: NEW [#SEN-005.a]
+  detail: single.from IGNORED & older: ONGOING [#SEN-005.a]
+  detail: single.from RESOLVED: REGRESSED [#SEN-005.a]
+  detail: single.else: ONGOING [#SEN-005.a]
+  detail: bulk(>1): ONGOING [#SEN-005.a]
+  detail: window days: 7 [#SEN-005.a]
+  UNCERTAIN: Single-issue cases are tested. The bulk fallback to ONGOING is read from code only (the len==1 guard); whether that asymmetry is intended is unclear. [#SEN-005.u]
+  same-term SEN-026.a: REGRESSED here labels a manually reopened resolved issue; there it marks a regression by a new event [#SEN-005.a]
+  contrasts-with SEN-014.a: automatic un-archiving chooses ONGOING/ESCALATING by snooze kind, not by previous status and 7-day age [#SEN-005.a]

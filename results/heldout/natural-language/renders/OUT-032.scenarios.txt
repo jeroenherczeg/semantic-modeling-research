@@ -1,0 +1,11 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): documents.empty_trash: admins only, 10 requests per hour, purges only what the admin may [#OUT-032.a]
+  # status: explicit, intended [#OUT-032.a]
+  Verify 1: documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour. [#OUT-032.a]
+  Verify 2: It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash. [#OUT-032.a]
+  Verify 3: Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies. [#OUT-032.a]
+  # existing test: #documents.empty_trash > should not delete trashed drafts of other collection members server/routes/api/documents/documents.test.ts:10567-10590 [#OUT-032.a]
+  # existing test: #documents.empty_trash > should not delete trashed documents in another user's personal collection server/routes/api/documents/documents.test.ts:10591-10614 [#OUT-032.a]
+  # existing test: #documents.empty_trash > should not allow non-admin users server/routes/api/documents/documents.test.ts:10560-10566 [#OUT-032.a]
+  # existing test: EmptyTrashTask > should destroy deleted documents and keep others server/queues/tasks/EmptyTrashTask.test.ts:9-28 [#OUT-032.a]

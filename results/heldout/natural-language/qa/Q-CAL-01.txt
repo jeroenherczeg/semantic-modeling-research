@@ -1,0 +1,35 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as, only-if): Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding). When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour. An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded. [#CAL-003.a]
+  detail: table: 60; 30; 20; 15; 10; 5 [#CAL-003.a]
+  detail: fallback: env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL || 1 [#CAL-003.a]
+  detail: example.frequency: 8 [#CAL-003.a]
+  detail: example.range start: 07:22 [#CAL-003.a]
+  detail: example.slots: 07:22; 07:30; 07:38; 07:46 [#CAL-003.a]
+  UNCERTAIN: The env-var branch is code-only: the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [#CAL-003.u]
+
+RULE (inferred, intended; must) (inferred, not stated by a source): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ... [#CAL-009.a]
+  detail: pipeline: working hours/overrides -> ranges; minus busy times; aggregate across hosts; generate slots; filter reserved; filter bounds [#CAL-009.a]
+  UNCERTAIN: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [#CAL-009.u]
+  SOURCES DISAGREE: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [#CAL-009.c]
+  depends-on CAL-003.a: starts on the re-anchored range are still rounded to the alignment interval defined there (04:15 is a multiple of 15) [#CAL-009.a]
+  depends-on CAL-012.a: which bookings count as a host's busy time is defined there [#CAL-009.a]
+
+RULE (explicit, observed; only-if, must-not, at-most) (implementation behaviour; no source states it is intended): Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting. [#CAL-015.a]
+  detail: same event type: non-blocking (buffers only) while count < seatsPerTimeSlot [#CAL-015.a]
+  detail: other event type: blocking [#CAL-015.a]
+  detail: calendar duplicate: subtracted for open seated ranges [#CAL-015.a]
+  UNCERTAIN: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here. [#CAL-015.u]
+  exception-of CAL-012.a: a seated booking on the queried event type is not busy time for its host while seats remain [#CAL-015.a]
+  depends-on CAL-013.a: only the booking's buffers are added as busy time; the buffer rule is stated there [#CAL-015.a]
+
+RULE (inferred, unclear; only-if, not-guaranteed) (intent unclear) (inferred, not stated by a source): Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult. [#CAL-040.a]
+  detail: gate: checkRestrictionScheduleEnabled() => false [#CAL-040.a]
+  detail: rule if enabled: slot.start >= range.start && slot.end <= range.end for some restriction range [#CAL-040.a]
+  UNCERTAIN: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [#CAL-040.u]
+  SOURCES DISAGREE: Test (restriction respected) vs implementation (feature gate hard-wired off). [#CAL-040.c]
+  see-also CAL-028.a: another slots-service filter evaluated in the booker's time zone [#CAL-040.a]
+
+RULE (explicit, intended; must-not, must): Round-robin availability of different hosts is not merged into one continuous range: a slot must fit entirely inside a single host's free range. Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is. Ranges fully contained in another range are dropped as redundant; identical ranges are de-duplicated. [#CAL-022.a]
+  detail: invariant: for every offered slot there exists one RR host (per group) free for the whole slot [#CAL-022.a]
+  refines CAL-021.a: says what 'unioned within a group' means: ranges are kept per host, not merged into one continuous range [#CAL-022.a]

@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## medusa
+
+### Completion does not validate payment amounts; a stale session amount is used as-is [#MED-011.a]
+
+NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount. [#MED-011.a]
+
+- Status: explicit, intended [#MED-011.a]
+- Modality: not-guaranteed, must-not [#MED-011.a]
+- Detail: non invariant: order.total == payment.amount [#MED-011.a]
+- Detail: relies on: payment collection refresh in cart-mutating workflows [#MED-011.a]
+- Uncertainty: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [#MED-011.u]
+- see-also MED-008.a: the one rule in this set where cart totals do influence payment handling at completion [#MED-011.a]
+- Evidence [doc] packages/core/core-flows/src/cart/workflows/complete-cart.ts:85-85 [#MED-011.a]
+- Evidence [doc] packages/core/core-flows/src/cart/workflows/complete-cart.ts:92-96 [#MED-011.a]
+- Evidence [code] packages/modules/payment/src/services/payment-module.ts:673-683 [#MED-011.a]

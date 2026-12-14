@@ -1,0 +1,74 @@
+@ MED-007
+s * rule must-not | complete_cart:def line_items:rd cart:rd payment_collection:m | w=complete the cart ;; c=cart has no line items | f=complete_cart.status[no-items] = 400 ;; complete_cart.error_type[no-items] = INVALID_DATA
+@ MED-008
+s 0 rule is | payment_validation:def credit_lines:rd cart_total:rd payment_session:rd payment_collection:m complete_cart:m | c=cart's credit_line_total is >= 0 ;; its total is <= 0 | f=payment_validation.skip_when_credit_line_total >= 0 ;; payment_validation.skip_when_total <= 0
+s 1 rule is | payment_validation:def credit_lines:rd payment_collection:m
+l refines MED-008.1 | tested example of the skip
+@ MED-010
+s 0 rule must | payment_provider:def region:rd payment_session:rd complete_cart:rd | w=cart completion ;; c=a processable payment session's provider is no longer enabled in the cart's region | f=complete_cart.status[provider-disabled] = 400 ;; complete_cart.error_type[provider-disabled] = INVALID_DATA
+s 1 rule only-if | payment_provider:def region:rd | c=cart has a region_id | in=observed | u=The 'only when region_id is set' clause is code-only.
+l refines MED-010.1 | when the check runs at all
+s 2 rule is | payment_provider:def payment_session:m
+l depends-on MED-010.1 | 'This' is the completion-time check
+@ MED-011
+s 0 nonguarantee is | payment_amount:def complete_cart:rd payment_validation:m | f=complete_cart.validates_payment_amount = no
+s 1 nonguarantee is | payment_amount:def payment_session:rd payment_collection:rd cart_total:rd order:wr | c=cart changed after its payment collection was created without a refresh
+l refines MED-011.1 | what 'does not validate' covers and its consequence
+@ MED-013
+s 0 rule must | shipping_validation:def shipping_method:rd shipping_profile:rd line_items:rd complete_cart:m | w=first-time completion ;; c=any cart item has requires_shipping and the cart has no shipping method => 'No shipping method selected ...' ;; a required shipping profile is matched by none of the shipping methods' options => 'The cart items require shipping profiles that are not satisfied ...' | f=complete_cart.status[shipping-invalid] = 400 ;; complete_cart.error_type[shipping-invalid] = INVALID_DATA
+s 1 rule is | shipping_validation:def shipping_method:rd shipping_profile:rd line_items:rd
+l refines MED-013.1 | the passing cases
+@ MED-015
+s 0 rule is | order:wr cart:rd line_items:rd shipping_method:rd credit_lines:rd | w=order is created from the cart
+s 1 rule is | order:def promotions:rd cart:m | f=order.status[created] = pending ;; order.no_notification[created] = false
+@ MED-016
+s 0 sideeffect is | complete_cart:def order:rd cart:wr inventory_reservation:trg promotion_usage:trg order_placed_event:trg payment_collection:m promotions:m | c=after the order is created | f=complete_cart.parallel_operations_after_order = 5 ;; order_placed_event.priority = CRITICAL
+l depends-on MED-015.1 | the order creation this follows
+s 1 rule only-if | authorize_payment:def complete_cart:rd
+l depends-on MED-016.1 | 'all of these' are the five parallel operations
+@ MED-017
+s 0 rule only-if | inventory_reservation:def manage_inventory:cfg inventory_kit:rd line_items:rd order:rd complete_cart:trg | w=placing an order through cart completion ;; c=line item's variant has manage_inventory = true
+l refines MED-016.1 | details the 'reserving inventory' operation
+s 1 rule is | inventory_reservation:def manage_inventory:cfg | c=no variant in the cart manages inventory
+l refines MED-017.1
+s 2 rule is | inventory_reservation:def inventory_kit:rd
+l refines MED-017.1 | tested example of the quantity rule
+@ MED-022
+s * rule is | sales_channel:def manage_inventory:cfg backorder:cfg inventory_kit:rd complete_cart:rd | c=cart has a sales channel ;; a variant with manage_inventory = true is not stocked at any location linked to that sales channel ;; variant has no inventory items => 'Variant <id> does not have any inventory items associated with it.' ;; neither the variant nor the item allows backorder | f=complete_cart.error_type[no-stock-location] = INVALID_DATA
+l depends-on MED-017.1 | same managed-inventory variants; this precondition precedes their reservation
+@ MED-025
+s 0-1 rule must | promotion_usage:def row_lock:rd usage_limit:rd | c=not inside a database transaction => throws UNEXPECTED_STATE | f=row_lock.lock_timeout = 3 s
+l refines MED-016.1 | details the 'registering promotion usage' operation
+s 2 formula is | usage_limit:def promotion_usage:rd promotions:rd | f=usage_limit.increment[promotion-limit-per-registration] = 1 ;; usage_limit.increment[usage-budget-per-code-per-registration] = 1
+l depends-on MED-025.1 | counted under the locks taken there
+@ MED-027
+s 0 rule is | authorize_payment:def payment_session:rd order:m complete_cart:rd | c=authorizing the session leaves it in status pending_authorization
+l depends-on MED-016.2 | authorization is the last operation, so the order already exists
+s 1 rule is | complete_cart:def order:rd payment_collection:rd payment_session:rd | f=complete_cart.response_type[deferred-authorization] = order ;; order.status[deferred-authorization] = pending ;; order.payment_status[deferred-authorization] = awaiting ;; payment_collection.payments[deferred-authorization] = 0
+l depends-on MED-027.1 | the deferred-authorization case
+s 2 sideeffect eventually | payment_collection:wr webhook:act payment_session:m
+l depends-on MED-027.1 | 'The payment' is the one not returned there
+l depends-on MED-037.2 | which webhook actions get past the subscriber
+@ MED-028
+s 0 rule is | complete_cart:def payment_error_types:rd cart:m | w=POST /store/carts/:id/complete ;; c=workflow fails with payment_authorization_error or payment_requires_more_error => HTTP 200 with type 'cart' and error ;; any other workflow error => rethrown | f=complete_cart.status[payment-error] = 200 ;; complete_cart.response_type[payment-error] = cart
+l depends-on MED-007.1 | an example of a validation error that is rethrown as 400
+s 1 rule is | complete_cart:def order:rd | c=success | f=complete_cart.status[success] = 200 ;; complete_cart.response_type[success] = order
+s 2 obligation must | client:act complete_cart:def
+l jointly-imply MED-028.1 | failure is also a 200
+l jointly-imply MED-028.2 | success is a 200
+@ MED-029
+s 0 rule is | authorize_payment:def payment_module:rd payment_error_types:wr payment_session:rd | c=MedusaError thrown by the Payment Module => rethrown unchanged ;; non-Medusa error => logged and swallowed, session re-read ;; session status requires_more => payment_requires_more_error ;; not authorized or no payment returned => payment_authorization_error
+s 1 conflict is | payment_module:def payment_error_types:rd payment_session:wr complete_cart:m | c=provider returns a status other than authorized/captured/pending_authorization | u=Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved.
+l contradicts MED-029.1 | step maps requires_more to the special error types; the module's not_allowed MedusaError would be rethrown unchanged instead
+l depends-on MED-028.1 | 'the two special types the store route maps to HTTP 200'
+@ MED-035
+s 0 invariant is | complete_cart:def webhook_workflow:rd webhook:act client:act order:rd payment_collection:rd payment_amount:rd | c=completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) run simultaneously | f=order.payment_status[webhook-race-captured] = captured ;; payment_collection.status[webhook-race-captured] = completed
+s 1 rule is | webhook_workflow:def complete_cart:rd order:rd | c=webhook arrives first
+l refines MED-035.1 | the sequential ordering of the same race
+l depends-on MED-037.3 | the workflow's own condition for completing the cart
+s 2 rule is | cart_lock:def webhook_workflow:rd complete_cart:m | f=cart_lock.timeout = 30 s ;; cart_lock.ttl = 120 s
+@ MED-037
+s 0 rule is | webhook_subscriber:def webhook_workflow:def webhook:m complete_cart:m
+s 1 rule must-not | webhook_subscriber:def webhook:rd payment_session:rd complete_cart:m | c=webhook without a session id ;; action is not_supported, canceled, failed, requires_more, pending_authorization or pending
+s 2 absence is | webhook_workflow:def complete_cart:trg order:rd payment_session:rd | c=processPaymentWorkflow invoked directly with any action ;; cart without an order
+l exception-of MED-037.2 | callers that bypass the subscriber are not filtered by action

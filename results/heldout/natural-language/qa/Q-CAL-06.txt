@@ -1,0 +1,28 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, intended; must) (inferred, not stated by a source): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ... [#CAL-009.a]
+  detail: pipeline: working hours/overrides -> ranges; minus busy times; aggregate across hosts; generate slots; filter reserved; filter bounds [#CAL-009.a]
+  UNCERTAIN: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [#CAL-009.u]
+  SOURCES DISAGREE: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [#CAL-009.c]
+  depends-on CAL-003.a: starts on the re-anchored range are still rounded to the alignment interval defined there (04:15 is a multiple of 15) [#CAL-009.a]
+  depends-on CAL-012.a: which bookings count as a host's busy time is defined there [#CAL-009.a]
+
+RULE (explicit, intended; at-most, must): Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots. Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots. Period boundaries are computed in the event schedule's time zone, falling back to the first host's time zone, then UTC. Tests for PER_WEEK duration limits, team-wide duration limits and combined booking+duration limits are skipped. [#CAL-034.a]
+  detail: units: PER_DAY; PER_WEEK; PER_MONTH; PER_YEAR [#CAL-034.a]
+  detail: tz precedence: eventType.schedule.timeZone; first host timeZone; UTC [#CAL-034.a]
+  UNCERTAIN: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [#CAL-034.u]
+  depends-on CAL-009.a: the whole-period blocks act as busy time, which is removed before slots are generated [#CAL-034.a]
+  see-also CAL-036.a: the booking being rescheduled is excluded from busy time (and, per the modeling note, from the count) [#CAL-034.a]
+
+RULE (explicit, intended; must-not, must): Round-robin availability of different hosts is not merged into one continuous range: a slot must fit entirely inside a single host's free range. Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is. Ranges fully contained in another range are dropped as redundant; identical ranges are de-duplicated. [#CAL-022.a]
+  detail: invariant: for every offered slot there exists one RR host (per group) free for the whole slot [#CAL-022.a]
+  refines CAL-021.a: says what 'unioned within a group' means: ranges are kept per host, not merged into one continuous range [#CAL-022.a]
+
+RULE (explicit, intended; only-if, at-most): Future booking limit, period type ROLLING: slots are bookable only up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays) - calendar days if periodCountCalendarDays, otherwise business days. With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled. [#CAL-029.a]
+  detail: reference tz: booker [#CAL-029.a]
+  detail: granularity: end of day [#CAL-029.a]
+  detail: count: calendar days | business days [#CAL-029.a]
+  detail: example.now IST: 2024-05-31T07:00 [#CAL-029.a]
+  detail: example.periodDays: 2 [#CAL-029.a]
+  detail: example.last bookable date IST: 2024-06-02 [#CAL-029.a]
+  UNCERTAIN: Booker offset is derived once from the booker's time zone at request time (getUTCOffsetByTimezone), i.e. a fixed UTC offset; behaviour when the rolling window crosses a DST change in the booker's zone was not established. [#CAL-029.u]

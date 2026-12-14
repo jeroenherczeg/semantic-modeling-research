@@ -1,0 +1,6 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Documented hazard: a request can deadlock on a limited dependency it already holds [#FA-041.a]
+  # status: explicit, intended [#FA-041.a]
+  Verify 1: Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). [#FA-041.a]
+  Verify 2: Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance. [#FA-041.a]

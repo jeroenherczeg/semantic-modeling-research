@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Fast expire cycle: when it is skipped; never within 2x its duration; stale-key estimate [#RED-021.a]
+  # status: inferred, observed [#RED-021.a]
+  Verify 1: A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. [#RED-021.a]
+  Verify 2: Its own time limit is the fast-cycle duration. [#RED-021.a]
+  Verify 3: The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old. [#RED-021.a]
+  # uncertain: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [#RED-021.u]

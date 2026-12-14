@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## calcom
+
+### Buffers widen busy blocks: booked and requested event types' buffers are summed crosswise [#CAL-013.a]
+
+Buffers are applied by widening busy blocks, not by padding candidate slots. For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [#CAL-013.a]
+
+- Status: explicit, intended [#CAL-013.a]
+- Modality: is-defined-as, must [#CAL-013.a]
+- Detail: formula.cal booking.before: booked.beforeEventBuffer + requested.afterEventBuffer [#CAL-013.a]
+- Detail: formula.cal booking.after: booked.afterEventBuffer + requested.beforeEventBuffer [#CAL-013.a]
+- Detail: formula.calendar event.before: requested.afterEventBuffer [#CAL-013.a]
+- Detail: formula.calendar event.after: requested.beforeEventBuffer [#CAL-013.a]
+- Detail: allowed buffer values min: 5; 10; 15; 20; 30; 45; 60; 90; 120 [#CAL-013.a]
+- Uncertainty: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [#CAL-013.u]
+- depends-on CAL-012.a: the bookings whose blocks are widened are the ones counted as busy there [#CAL-013.a]
+- refines CAL-009.a: the busy blocks subtracted before slot generation are these buffer-widened windows [#CAL-013.a]
+- Evidence [code] packages/features/busyTimes/services/getBusyTimes.ts:135-136 [#CAL-013.a]
+- Evidence [code] packages/features/busyTimes/services/getBusyTimes.ts:176-178 [#CAL-013.a]
+- Evidence [code] packages/features/busyTimes/services/getBusyTimes.ts:263-268 [#CAL-013.a]
+- Evidence [test] apps/web/test/lib/getSchedule.test.ts:1349-1423 (afterBuffer and beforeBuffer tests - Cal Busy Time) [#CAL-013.a]
+- Evidence [test] apps/web/test/lib/getSchedule.test.ts:1283-1347 (afterBuffer and beforeBuffer tests - Non Cal Busy Time) [#CAL-013.a]

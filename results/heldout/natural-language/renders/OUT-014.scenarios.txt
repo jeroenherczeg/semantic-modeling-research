@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario: A reason longer than 2000 characters is rejected before any state change [#OUT-014.s1] [#OUT-014.a]
+  Given an active document whose reason is null [#OUT-014.s1]
+  When an archive or delete request is sent with a reason longer than 2000 characters [#OUT-014.s1]
+  Then the request is rejected with 400 [#OUT-014.s1]
+  And the document stays active [#OUT-014.s1]
+  And its reason stays null [#OUT-014.s1]

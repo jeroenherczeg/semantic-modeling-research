@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): After order creation five operations run in parallel; payment authorization comes last [#MED-016.a]
+  # status: explicit, intended [#MED-016.a]
+  Verify 1: After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. [#MED-016.a]
+  Verify 2: Payment authorization happens only after all of these, as the last major operation. [#MED-016.a]
+  # uncertain: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [#MED-016.u]

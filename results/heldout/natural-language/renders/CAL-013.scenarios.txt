@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+
+Scenario: A Cal booking blocks with summed buffers; the same block from a calendar blocks less [#CAL-013.s1] [#CAL-013.a]
+  Given a 120-min event with 120/120 buffers [#CAL-013.s1]
+  And an accepted booking 04:00-05:59Z [#CAL-013.s1]
+  When slots are listed [#CAL-013.s1]
+  Then only 10:30Z is left [#CAL-013.s1]
+  And 05:30 and 08:30 are lost [#CAL-013.s1]
+  When the same block comes from a calendar instead [#CAL-013.s1]
+  Then 08:30Z and 10:30Z remain [#CAL-013.s1]

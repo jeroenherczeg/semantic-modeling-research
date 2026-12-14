@@ -1,0 +1,5471 @@
+{
+ "E001": [
+  {
+   "op": "modify",
+   "id": "ACTE-02.1",
+   "set": {
+    "expr": "to_budget[m-1] + buffered_selected[m-1]",
+    "note": "buffered_selected = the previous month's selected hold (cell `buffered-selected`), manual or automatic"
+   }
+  }
+ ],
+ "E002": [
+  {
+   "op": "remove",
+   "id": "ACT-008.1"
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.2",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered[m]",
+      "value": "buffered[m] + max(req.amount, -buffered[m])"
+     }
+    ],
+    "label": "hold: amount (floored at minus the hold) is ADDED to the manual hold",
+    "note": "allowed for any To Budget value so that users can reserve income they expect later in the month"
+   },
+   "unset": [
+    "if"
+   ]
+  },
+  {
+   "op": "remove",
+   "id": "ACT-008.3"
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.4",
+   "set": {
+    "note": "repeating the same request accumulates"
+   }
+  },
+  {
+   "op": "remove",
+   "id": "ACT-008.5"
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-008.6",
+    "kind": "constraint",
+    "obs": [
+     "ACT-008"
+    ],
+    "form": "absence",
+    "of": "guard",
+    "on": "call:holdForNextMonth",
+    "expr": "to_budget[m] > 0",
+    "label": "hold allowed for any To Budget value, incl. zero or negative"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-008.7",
+    "kind": "constraint",
+    "obs": [
+     "ACT-008"
+    ],
+    "form": "absence",
+    "of": "limit",
+    "on": "call:holdForNextMonth",
+    "expr": "req.amount <= to_budget[m]",
+    "label": "requested amount no longer limited by the current To Budget"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-008.8",
+    "kind": "constraint",
+    "obs": [
+     "ACT-008"
+    ],
+    "form": "invariant",
+    "mod": "not_guaranteed",
+    "holds": "to_budget[m] >= 0",
+    "enforced": [
+     "call:holdForNextMonth"
+    ],
+    "label": "To Budget may become negative as a direct result of holding"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.conf",
+   "set": {
+    "about": [
+     "ACT-008.2",
+     "ACT-008.4"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.unc",
+   "set": {
+    "about": [
+     "ACT-008.2",
+     "ACT-008.4"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-009.3",
+   "unset": [
+    "rel"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "ACT-033.2",
+   "unset": [
+    "rel"
+   ]
+  }
+ ],
+ "E003": [
+  {
+   "op": "modify",
+   "id": "PB-031.tok",
+   "set": {
+    "expr": "if(has_prefix_ci(header.authorization, 'Bearer '), strip_prefix_ci(header.authorization, 'Bearer '), null)",
+    "note": "the 'Bearer ' scheme is required (matched case-insensitively); a raw token without that prefix is ignored"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-031.3",
+    "kind": "rule",
+    "obs": [
+     "PB-031"
+    ],
+    "on": "event:http_request",
+    "then": [
+     {
+      "do": "set",
+      "target": "caller.class",
+      "value": "'guest'"
+     },
+     {
+      "do": "respond",
+      "error": "any",
+      "neg": true
+     }
+    ],
+    "if": [
+     "header.authorization != ''",
+     "not has_prefix_ci(header.authorization, 'Bearer ')"
+    ],
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "PB-031.1"
+     }
+    ],
+    "label": "raw token without 'Bearer ' is ignored: guest"
+   }
+  }
+ ],
+ "E004": [
+  {
+   "op": "modify",
+   "id": "PB-009.max",
+   "set": {
+    "scope": "per (otpId, client IP)"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-009.cnt",
+   "set": {
+    "scope": "per (otpId, client IP)",
+    "gloss": "auth-with-otp attempts that reached the limiter in the current fixed window, including this one; each OTP has its own counter"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-009.6",
+    "kind": "rule",
+    "obs": [
+     "PB-009"
+    ],
+    "on": "http:POST /api/collections/{collection}/request-otp",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp_attempts.count",
+      "value": "0",
+      "note": "counter of the newly created OTP (key: new otpId, client IP)"
+     }
+    ],
+    "if": [
+     "record.exists"
+    ],
+    "label": "a newly requested OTP starts with a fresh attempt budget"
+   }
+  },
+  {
+   "op": "remove",
+   "id": "PB-009.e3"
+  },
+  {
+   "op": "remove",
+   "id": "PB-009.e4"
+  },
+  {
+   "op": "remove",
+   "id": "PB-009.e5"
+  },
+  {
+   "op": "remove",
+   "id": "PB-009.e9"
+  },
+  {
+   "op": "modify",
+   "id": "PB-009.conf",
+   "set": {
+    "about": [
+     "PB-009.max",
+     "PB-009.win",
+     "PB-009.cnt",
+     "PB-009.1",
+     "PB-009.2",
+     "PB-009.n1",
+     "PB-009.n2",
+     "PB-009.n3",
+     "PB-009.n4",
+     "PB-009.3",
+     "PB-009.4",
+     "PB-009.5",
+     "PB-009.e1",
+     "PB-009.e2",
+     "PB-009.e6",
+     "PB-009.e7",
+     "PB-009.e8"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-009.unc",
+   "set": {
+    "about": [
+     "PB-009.max",
+     "PB-009.win",
+     "PB-009.cnt",
+     "PB-009.1",
+     "PB-009.2",
+     "PB-009.n1",
+     "PB-009.n2",
+     "PB-009.n3",
+     "PB-009.n4",
+     "PB-009.3",
+     "PB-009.4",
+     "PB-009.5",
+     "PB-009.e1",
+     "PB-009.e2",
+     "PB-009.e6",
+     "PB-009.e7",
+     "PB-009.e8"
+    ]
+   }
+  }
+ ],
+ "E005": [
+  {
+   "op": "modify",
+   "id": "ACT-016.min_after",
+   "set": {
+    "default": 18
+   }
+  }
+ ],
+ "E006": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-E14",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-14.1",
+    "kind": "def",
+    "obs": [
+     "ACT-E14"
+    ],
+    "name": "buffered_auto[m]",
+    "expr": "sum_over(income_categories, sum_amount[m], carryover[m])",
+    "note": "cell `buffered-auto`: sum of month m received amounts of every income category whose carryover flag for the same month m is set",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-14.flag",
+    "kind": "term",
+    "obs": [
+     "ACT-E14"
+    ],
+    "name": "carryover[m]",
+    "role": "state",
+    "type": "bool",
+    "when": "category.kind == 'income'",
+    "scope": "per category, per month",
+    "gloss": "auto hold; the same per-month, per-category carryover field that means 'rollover overspending' on an expense category",
+    "rel": [
+     {
+      "type": "see",
+      "to": "ACT-E08"
+     }
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E007": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N54",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-54.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N54"
+    ],
+    "on": "call:getBudgetBounds",
+    "then": [
+     {
+      "do": "respond",
+      "body": {
+       "start": "budget_range.start",
+       "end": "budget_range.end"
+      },
+      "note": "first and last existing budget month"
+     }
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-54.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N54"
+    ],
+    "form": "invariant",
+    "holds": "resp.end <= current_month + const.range_max_after_current",
+    "scope": "call:getBudgetBounds",
+    "label": "returned last month never beyond the 60-month cap",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-016.max_after",
+   "set": {
+    "obs": [
+     "ACT-016",
+     "ACT-N54"
+    ]
+   }
+  }
+ ],
+ "E008": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N56",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-56.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N56"
+    ],
+    "on": "job:AssetDelete",
+    "then": [
+     {
+      "do": "delete",
+      "what": "file:original"
+     },
+     {
+      "do": "delete",
+      "what": "file:sidecar",
+      "note": "removed together with the original file"
+     }
+    ],
+    "if": [
+     "job.delete_on_disk == true",
+     "asset.is_offline == false"
+    ],
+    "rel": [
+     {
+      "type": "see",
+      "to": "IMM-022.2"
+     }
+    ],
+    "label": "sidecar removed together with the original",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E009": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N01",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-01.cap",
+    "kind": "term",
+    "obs": [
+     "TMP-N01"
+    ],
+    "name": "const.wft.max_update_messages",
+    "role": "constant",
+    "type": "int",
+    "default": 10,
+    "scope": "per Workflow Task",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-01.1",
+    "kind": "constraint",
+    "obs": [
+     "TMP-N01"
+    ],
+    "form": "invariant",
+    "holds": "len(wft.update_messages) <= const.wft.max_update_messages",
+    "label": "a Workflow Task carries at most 10 Update messages",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-023.max",
+   "set": {
+    "max": 10,
+    "obs": [
+     "TMP-023",
+     "TMP-022",
+     "TMP-037",
+     "TMP-N01"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-01.2",
+    "kind": "rule",
+    "obs": [
+     "TMP-N01"
+    ],
+    "on": "event:dynamic_config_loaded",
+    "then": [
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "the value is rejected"
+     }
+    ],
+    "if": [
+     "config.history.maxInFlightUpdates > 10"
+    ],
+    "label": "maxInFlightUpdates above 10 rejected at config load",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-01.3",
+    "kind": "constraint",
+    "obs": [
+     "TMP-N01"
+    ],
+    "form": "invariant",
+    "holds": "wft.update_messages.truncated == false",
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "TMPN-01.1"
+     },
+     {
+      "type": "derived_from",
+      "to": "TMPN-01.2"
+     }
+    ],
+    "label": "the cap never truncates delivery",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E010": [
+  {
+   "op": "modify",
+   "id": "IMM-038.2",
+   "set": {
+    "obs": [
+     "IMM-038",
+     "IMM-009"
+    ],
+    "then": [
+     {
+      "do": "emit",
+      "what": "event:AssetRestoreAll",
+      "if": "restored_rows > 0",
+      "note": "payload: the restored ids"
+     },
+     {
+      "do": "emit",
+      "what": "ws:on_asset_restore",
+      "neg": true
+     }
+    ],
+    "label": "restore all emits AssetRestoreAll when rows were restored"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-009.3",
+   "set": {
+    "then": [
+     {
+      "do": "respond",
+      "status": 200,
+      "body": {
+       "count": 0
+      }
+     },
+     {
+      "do": "emit",
+      "what": "notify:resource_change",
+      "neg": true
+     },
+     {
+      "do": "emit",
+      "what": "event:AssetRestoreAll",
+      "neg": true
+     }
+    ]
+   }
+  }
+ ],
+ "E011": [
+  {
+   "op": "modify",
+   "id": "TMP-027.1",
+   "set": {
+    "key": "req.update_id",
+    "seq": [
+     "lexicographically smaller Update ID",
+     "lexicographically larger Update ID"
+    ],
+    "note": "stable lexicographic sort by Update ID",
+    "label": "Updates delivered sorted by Update ID"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-027.5",
+    "kind": "constraint",
+    "obs": [
+     "TMP-027"
+    ],
+    "form": "ordering",
+    "mod": "not_guaranteed",
+    "key": "update.admitted_time",
+    "seq": [
+     "earlier admitted Update",
+     "later admitted Update"
+    ],
+    "scope": "delivery of Updates to the worker",
+    "label": "delivery order is not the admission order"
+   }
+  }
+ ],
+ "E012": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N52",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-52.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N52"
+    ],
+    "on": "msg:Rejection",
+    "then": [
+     {
+      "do": "emit",
+      "what": "history:WorkflowExecutionUpdateRejected",
+      "note": "carries the rejection failure"
+     }
+    ],
+    "note": "for auditability; every Update the Workflow rejects",
+    "label": "every rejected Update is recorded in history",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E013": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N55",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-55.1",
+    "kind": "def",
+    "obs": [
+     "IMM-N55"
+    ],
+    "name": "admin.trash.earliest_deletion_date",
+    "expr": "today + config.trash.days * 1d",
+    "note": "earliest date on which an asset trashed today becomes eligible for automatic deletion",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-55.2",
+    "kind": "rule",
+    "obs": [
+     "IMM-N55"
+    ],
+    "on": "ui:admin settings page",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:earliest automatic deletion date",
+      "note": "shown next to the trash.days setting; value admin.trash.earliest_deletion_date"
+     }
+    ],
+    "via": "web",
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "IMMN-55.1"
+     }
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E014": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-034.maxlife",
+    "kind": "term",
+    "obs": [
+     "PB-034"
+    ],
+    "name": "const.token.max_lifetime",
+    "role": "constant",
+    "type": "duration",
+    "unit": "s",
+    "default": 94670856
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-034.dur",
+   "set": {
+    "gloss": "custom token duration; omitted = collection auth token duration; an explicit 0 = maximum lifetime"
+   },
+   "unset": [
+    "default"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "PB-034.4",
+   "set": {
+    "if": [
+     "caller.class == 'superuser'",
+     "req.duration == null or req.duration >= 0"
+    ],
+    "then": [
+     {
+      "do": "create",
+      "what": "auth_token",
+      "note": "for the target record"
+     },
+     {
+      "do": "set",
+      "target": "token.refreshable",
+      "value": "false"
+     },
+     {
+      "do": "set",
+      "target": "token.exp",
+      "value": "now + if(req.duration == null, config.token.auth.duration, if(req.duration == 0, const.token.max_lifetime, req.duration))"
+     },
+     {
+      "do": "set",
+      "target": "auth.method",
+      "value": "''"
+     },
+     {
+      "do": "create",
+      "what": "mfa_session",
+      "neg": true
+     },
+     {
+      "do": "emit",
+      "what": "email:login_alert",
+      "neg": true
+     },
+     {
+      "do": "set",
+      "target": "resp.record.hidden_fields_visible",
+      "value": "false"
+     },
+     {
+      "do": "respond",
+      "status": 200
+     }
+    ]
+   }
+  }
+ ],
+ "E015": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N01",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-01.1",
+    "kind": "rule",
+    "obs": [
+     "PB-N01"
+    ],
+    "on": "event:auth_response",
+    "then": [
+     {
+      "do": "emit",
+      "what": "call:authenticate with another auth method",
+      "note": "immediately, with the same mfaId"
+     }
+    ],
+    "actor": "client",
+    "mod": "may",
+    "if": [
+     "resp.status == 400",
+     "resp.message == 'A different authentication method is required.'"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-01.2",
+    "kind": "constraint",
+    "obs": [
+     "PB-N01"
+    ],
+    "form": "invariant",
+    "holds": "mfa_session.exists",
+    "if": [
+     "resp.message == 'A different authentication method is required.'",
+     "not mfa_session.expired"
+    ],
+    "label": "mfaId stays usable until the MFA duration has elapsed",
+    "note": "server guarantee; mfa_session.expired is measured against the collection's MFA duration",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E016": [
+  {
+   "op": "modify",
+   "id": "TMP-011.1",
+   "set": {
+    "if": [
+     "wait.stage_reached == false"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-011.2",
+   "set": {
+    "if": [
+     "wait.stage_reached == false"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "TMP-011.3"
+  },
+  {
+   "op": "modify",
+   "id": "TMP-011.4",
+   "set": {
+    "label": "A success response means the requested stage was reached"
+   },
+   "unset": [
+    "mod"
+   ]
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-011.5",
+    "kind": "constraint",
+    "obs": [
+     "TMP-011"
+    ],
+    "form": "absence",
+    "of": "effect",
+    "on": "call:UpdateWorkflowExecution",
+    "effect": {
+     "do": "respond",
+     "status": "OK",
+     "body": {
+      "outcome": "empty",
+      "stage": "update.reached_stage"
+     }
+    },
+    "label": "no server-side soft timeout: never an empty success response"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-011.6",
+    "kind": "constraint",
+    "obs": [
+     "TMP-011"
+    ],
+    "form": "absence",
+    "of": "limit",
+    "on": "call:UpdateWorkflowExecution",
+    "expr": "wait.elapsed >= config.history.longPollExpirationInterval",
+    "label": "waiting has a single timeout (the caller's context)"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-032.4",
+   "unset": [
+    "rel"
+   ]
+  }
+ ],
+ "E017": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-E12",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-12.1",
+    "kind": "term",
+    "obs": [
+     "PB-E12"
+    ],
+    "name": "otp.sent_to",
+    "role": "entity",
+    "type": "string",
+    "gloss": "hidden system text field `sentTo` of an OTP record: where the OTP was delivered",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-12.2",
+    "kind": "rule",
+    "obs": [
+     "PB-E12"
+    ],
+    "on": "change:otp.sent_to",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.sent_to",
+      "value": "req.sent_to"
+     }
+    ],
+    "actor": "application code or superuser",
+    "mod": "may",
+    "label": "sentTo is managed programmatically or by superusers",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-12.3",
+    "kind": "constraint",
+    "obs": [
+     "PB-E12"
+    ],
+    "form": "absence",
+    "of": "guard",
+    "on": "change:otp.sent_to",
+    "expr": "is_email(otp.sent_to)",
+    "note": "may hold any string (email, phone, messenger id, ...)",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E018": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N53",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-53.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N53"
+    ],
+    "on": "http:DELETE /assets",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'deleted'",
+      "note": "permanent deletion of every listed asset"
+     }
+    ],
+    "via": "server",
+    "if": [
+     "config.trash.enabled == false"
+    ],
+    "not_required": [
+     "req.force == true"
+    ],
+    "label": "trash disabled: server makes every delete permanent",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-53.2",
+    "kind": "rule",
+    "obs": [
+     "IMM-N53"
+    ],
+    "on": "http:DELETE /assets",
+    "then": [
+     {
+      "do": "set",
+      "target": "req.force",
+      "value": "true",
+      "neg": true
+     }
+    ],
+    "actor": "third_party_api_client",
+    "mod": "may",
+    "if": [
+     "config.trash.enabled == false"
+    ],
+    "label": "clients need not send the force flag",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E019": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N02",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-02.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N02"
+    ],
+    "on": "msg:UpdateRequest",
+    "then": [
+     {
+      "do": "emit",
+      "what": "msg:Rejection"
+     }
+    ],
+    "actor": "workflow",
+    "mod": "may",
+    "note": "rejection as a free pre-check; any number of Update requests over the Workflow's lifetime",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-02.2",
+    "kind": "rule",
+    "obs": [
+     "TMP-N02"
+    ],
+    "on": "msg:Rejection",
+    "then": [
+     {
+      "do": "set",
+      "target": "registry.completed_count",
+      "value": "registry.completed_count + 1",
+      "neg": true
+     }
+    ],
+    "label": "a rejected Update does not count toward the total",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-02.3",
+    "kind": "constraint",
+    "obs": [
+     "TMP-N02"
+    ],
+    "form": "absence",
+    "of": "limit",
+    "on": "call:UpdateWorkflowExecution",
+    "expr": "updates.rejected_total >= config.history.maxTotalUpdates",
+    "label": "no number of rejections leads to refusal of further Updates",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E020": [
+  {
+   "op": "modify",
+   "id": "ACT-025.value",
+   "set": {
+    "expr": "if(avg.qualifying_months == 0, 0, if(category.kind == 'expense', -1, 1) * if(avg.activity_sum < 0, -floor(-avg.activity_sum / avg.qualifying_months + 0.5), floor(avg.activity_sum / avg.qualifying_months + 0.5)))",
+    "note": "mean rounded to an integer half away from zero (the absolute budget is rounded up on an exact half), then sign flip for expense categories"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-025.first",
+   "set": {
+    "gloss": "the category's first month of activity"
+   }
+  }
+ ],
+ "E021": [
+  {
+   "op": "modify",
+   "id": "TMP-011.soft",
+   "set": {
+    "default": 30
+   }
+  }
+ ],
+ "E022": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-025.total",
+    "kind": "def",
+    "obs": [
+     "TMP-025"
+    ],
+    "name": "updates.admitted_total",
+    "expr": "count_distinct(run.admitted_update_ids)",
+    "note": "distinct Update IDs ever admitted in this run, whether later accepted, completed or rejected"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-025.1",
+   "set": {
+    "if": [
+     "config.history.maxTotalUpdates != 0",
+     "updates.admitted_total >= config.history.maxTotalUpdates"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "TMP-025.2"
+  },
+  {
+   "op": "modify",
+   "id": "TMP-025.3",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "updates.admitted_total",
+      "value": "updates.admitted_total - 1",
+      "neg": true
+     }
+    ],
+    "label": "Rejecting an Update does not free capacity"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-025.4",
+    "kind": "rule",
+    "obs": [
+     "TMP-025"
+    ],
+    "on": "event:update_admitted",
+    "then": [
+     {
+      "do": "set",
+      "target": "updates.admitted_total",
+      "value": "updates.admitted_total + 1"
+     }
+    ],
+    "label": "Every admitted Update counts toward the total"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-025.unc",
+   "set": {
+    "about": [
+     "TMP-025.max",
+     "TMP-025.1",
+     "TMP-025.3"
+    ]
+   }
+  }
+ ],
+ "E023": [
+  {
+   "op": "modify",
+   "id": "PBE-02.1",
+   "set": {
+    "if": [
+     "req.valid"
+    ],
+    "label": "hook fires for every valid request-otp call"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PBE-02.2",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "hook:OnRecordRequestOTPRequest",
+      "note": "the event's Record is nil"
+     }
+    ],
+    "label": "unknown email: hook fires with a nil Record"
+   }
+  },
+  {
+   "op": "remove",
+   "id": "PBE-02.3"
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-02.4",
+    "kind": "rule",
+    "obs": [
+     "PB-E02"
+    ],
+    "on": "event:OnRecordRequestOTPRequest",
+    "then": [
+     {
+      "do": "set",
+      "target": "event.record",
+      "value": "handler.record",
+      "note": "for example a user it creates on the fly"
+     }
+    ],
+    "actor": "hook handler",
+    "mod": "may",
+    "if": [
+     "event.record == null"
+    ],
+    "label": "a handler may assign a record",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-02.5",
+    "kind": "rule",
+    "obs": [
+     "PB-E02"
+    ],
+    "on": "http:POST /api/collections/{collection}/request-otp",
+    "then": [
+     {
+      "do": "emit",
+      "what": "event:request_otp_proceeds_as_for_existing_record"
+     }
+    ],
+    "if": [
+     "not record.exists",
+     "event.record != null"
+    ],
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "PBE-03.1"
+     }
+    ],
+    "label": "assigned record: request proceeds as for an existing one",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E024": [
+  {
+   "op": "modify",
+   "id": "TMP-023.max",
+   "set": {
+    "default": 20
+   }
+  }
+ ],
+ "E025": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-E16",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-16.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-E16"
+    ],
+    "on": "call:resetIncomeCarryover",
+    "then": [
+     {
+      "do": "set",
+      "target": "carryover[m]",
+      "value": "false",
+      "if": "category.kind == 'income' and not category.deleted",
+      "note": "for every such category; exactly one month m"
+     },
+     {
+      "do": "set",
+      "target": "carryover[k]",
+      "value": "false",
+      "neg": true,
+      "if": "k > m",
+      "note": "later months keep their flags"
+     }
+    ],
+    "note": "budget/reset-income-carryover; an undoable mutation",
+    "label": "clears the auto-hold flag of all income categories, one month",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E026": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N56",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-56.1",
+    "kind": "constraint",
+    "obs": [
+     "PB-N56"
+    ],
+    "form": "invariant",
+    "holds": "resp.record.emailVisibility == record.email_visibility",
+    "if": [
+     "resp.status == 200"
+    ],
+    "scope": "event:auth_response",
+    "label": "emailVisibility is returned as stored",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-56.2",
+    "kind": "constraint",
+    "obs": [
+     "PB-N56"
+    ],
+    "form": "invariant",
+    "holds": "'email' in resp.record.fields",
+    "if": [
+     "resp.status == 200",
+     "record.email_visibility == false"
+    ],
+    "scope": "event:auth_response",
+    "label": "own email present even when emailVisibility is false",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E027": [
+  {
+   "op": "modify",
+   "id": "IMM-010.3",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'active'",
+      "if": "asset.status == 'trashed'"
+     },
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null",
+      "if": "asset.status == 'trashed'"
+     },
+     {
+      "do": "respond",
+      "status": 200,
+      "body": {
+       "count": "restored_rows"
+      }
+     },
+     {
+      "do": "emit",
+      "what": "event:AssetRestoreAll",
+      "note": "emitted even when zero rows changed"
+     },
+     {
+      "do": "emit",
+      "what": "ws:on_asset_restore",
+      "to": "acting_user",
+      "note": "payload: all submitted ids"
+     },
+     {
+      "do": "emit",
+      "what": "notify:resource_change",
+      "to": "acting_user",
+      "if": "restored_rows > 0"
+     }
+    ],
+    "label": "restore by ids: count = rows actually restored"
+   },
+   "unset": [
+    "rel"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "IMM-010.4",
+   "set": {
+    "note": "guard missing on the AssetRestoreAll event; present only on the resource-change notification"
+   }
+  }
+ ],
+ "E028": [
+  {
+   "op": "modify",
+   "id": "IMM-015.days",
+   "set": {
+    "default": 90
+   }
+  }
+ ],
+ "E029": [
+  {
+   "op": "modify",
+   "id": "ACT-020.moved",
+   "set": {
+    "expr": "min(abs(if(req.amount == null, leftover[to], req.amount)), available[from])",
+    "note": "available[from] = to_budget[m] when req.from == 'to-budget', else leftover[from]"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-020.1",
+   "set": {
+    "if": [
+     "req.from != 'to-budget'",
+     "available[from] > 0",
+     "req.amount != 0",
+     "leftover[to] < 0 or req.amount != null"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-020.2",
+   "set": {
+    "if": [
+     "req.from == 'to-budget'",
+     "available[from] > 0",
+     "req.amount != 0",
+     "leftover[to] < 0 or req.amount != null"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-020.3",
+   "set": {
+    "if": [
+     "req.amount == null and leftover[to] >= 0"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-020.8",
+    "kind": "rule",
+    "obs": [
+     "ACT-020"
+    ],
+    "on": "call:coverOverspending",
+    "then": [
+     {
+      "do": "none"
+     }
+    ],
+    "if": [
+     "req.amount == 0"
+    ],
+    "label": "an explicit amount of 0 is a no-op"
+   }
+  }
+ ],
+ "E030": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N04",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-04.1",
+    "kind": "def",
+    "obs": [
+     "ACT-N04"
+    ],
+    "name": "activity_panel.entries[m]",
+    "expr": "parse_lines(notes[m], '- Reassigned <amount> from <source> → <target> on <date>')",
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "ACT-022.1"
+     },
+     {
+      "type": "depends_on",
+      "to": "ACT-022.2"
+     },
+     {
+      "type": "depends_on",
+      "to": "ACT-022.3"
+     }
+    ],
+    "note": "built by reading the lines that the transfer / cover actions append to the month's notes",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-04.2",
+    "kind": "rule",
+    "obs": [
+     "ACT-N04"
+    ],
+    "on": "ui:budget month activity panel",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:list activity_panel.entries",
+      "note": "every category-to-category transfer, cover-overspending and cover-overbudgeted action of that month"
+     }
+    ],
+    "via": "ui",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E031": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-E17",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-17.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-E17"
+    ],
+    "on": "ui:to_budget_menu.open",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:menu item 'Disable current auto hold'"
+     }
+    ],
+    "via": "desktop",
+    "if": [
+     "ui.for_next_month[m] > 0",
+     "buffered[m] == 0"
+    ],
+    "note": "held amount > 0 with manual hold 0 means the held amount is an automatic hold",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-17.2",
+    "kind": "rule",
+    "obs": [
+     "ACT-E17"
+    ],
+    "on": "ui:to_budget_menu.disable_current_auto_hold",
+    "then": [
+     {
+      "do": "set",
+      "target": "carryover[m]",
+      "value": "false",
+      "if": "category.kind == 'income'",
+      "note": "auto-hold flags of all income categories, that month (action of ACT-E16)"
+     }
+    ],
+    "via": "desktop",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E032": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N56",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-56.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N56"
+    ],
+    "on": "call:UpdateWorkflowExecution",
+    "then": [
+     {
+      "do": "respond",
+      "body": {
+       "update_ref": {
+        "run_id": "workflow.handling_run_id"
+       }
+      },
+      "note": "run ID of the Workflow run that handled the request"
+     }
+    ],
+    "label": "response's Update reference includes the handling run ID",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E033": [
+  {
+   "op": "modify",
+   "id": "PB-009.max",
+   "set": {
+    "default": 3
+   }
+  }
+ ],
+ "E034": [
+  {
+   "op": "modify",
+   "id": "IMM-014.1",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'deleted'"
+     },
+     {
+      "do": "delete",
+      "what": "asset",
+      "timing": "eventually"
+     }
+    ],
+    "label": "empty trash also removes offline library assets"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-014.2",
+    "kind": "rule",
+    "obs": [
+     "IMM-014"
+    ],
+    "on": "http:POST /trash/empty",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'deleted'"
+     }
+    ],
+    "if": [
+     "asset.owner_id == caller.id",
+     "asset.deleted_at != null"
+    ],
+    "not_required": [
+     "asset.status == 'trashed'"
+    ],
+    "label": "every asset of the caller with deletedAt set is marked deleted"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-014.e1",
+   "set": {
+    "expect": {
+     "asset.exists": false
+    }
+   }
+  }
+ ],
+ "E035": [
+  {
+   "op": "modify",
+   "id": "ACT-027.2",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "include category in group and month totals",
+      "neg": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-027.3",
+   "unset": [
+    "rel"
+   ]
+  }
+ ],
+ "E036": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N03",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-03.1",
+    "kind": "constraint",
+    "obs": [
+     "TMP-N03"
+    ],
+    "form": "ordering",
+    "strict": true,
+    "key": "client.send_order",
+    "seq": [
+     "Update sent earlier",
+     "Update sent later"
+    ],
+    "if": [
+     "client.waits_for_each_call_to_return == true"
+    ],
+    "scope": "handling by the Workflow, also when several are delivered on the same Workflow Task",
+    "label": "sequential client: Updates handled in the order sent",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E037": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N52",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-52.1",
+    "kind": "rule",
+    "obs": [
+     "PB-N52"
+    ],
+    "on": "event:auth_response",
+    "then": [
+     {
+      "do": "respond",
+      "status": 200,
+      "body": {
+       "token": "string",
+       "tokenKey": "record.token_key"
+      },
+      "note": "the record's tokenKey next to the token"
+     }
+    ],
+    "if": [
+     "resp.status == 200"
+    ],
+    "note": "to let clients detect a key rotation",
+    "label": "successful auth response includes tokenKey",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E038": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N02",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-015.days",
+   "set": {
+    "max": 60,
+    "obs": [
+     "IMM-015",
+     "IMM-016",
+     "IMM-018",
+     "IMM-036",
+     "IMM-N02"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-02.1",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N02"
+    ],
+    "form": "invariant",
+    "holds": "config.trash.days >= 0d and config.trash.days <= 60d",
+    "enforced": [
+     "event:system_config_save",
+     "event:server_start"
+    ],
+    "label": "trash.days must be 0..60 inclusive",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-02.2",
+    "kind": "rule",
+    "obs": [
+     "IMM-N02"
+    ],
+    "on": "event:system_config_save",
+    "then": [
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "the system configuration is rejected"
+     }
+    ],
+    "if": [
+     "config.trash.days < 0d or config.trash.days > 60d"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-02.3",
+    "kind": "rule",
+    "obs": [
+     "IMM-N02"
+    ],
+    "on": "event:server_start",
+    "then": [
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "the system configuration is rejected"
+     }
+    ],
+    "if": [
+     "config.trash.days < 0d or config.trash.days > 60d"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E039": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N54",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-54.max",
+    "kind": "term",
+    "obs": [
+     "IMM-N54"
+    ],
+    "name": "const.delete_assets.max_ids",
+    "role": "constant",
+    "type": "int",
+    "default": 1000,
+    "scope": "request body of DELETE /assets",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-54.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N54"
+    ],
+    "on": "http:DELETE /assets",
+    "then": [
+     {
+      "do": "respond",
+      "status": 400,
+      "note": "rejected by request validation"
+     },
+     {
+      "do": "emit",
+      "what": "call:access.check asset.delete",
+      "neg": true
+     }
+    ],
+    "if": [
+     "len(req.ids) > const.delete_assets.max_ids"
+    ],
+    "label": "more than 1000 ids: 400 before any access check",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-54.2",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N54"
+    ],
+    "form": "ordering",
+    "seq": [
+     "IMMN-54.1",
+     "access check of the full id set"
+    ],
+    "strict": true,
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E040": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N53",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-53.1",
+    "kind": "def",
+    "obs": [
+     "ACT-N53"
+    ],
+    "name": "mobile.month.to_budget",
+    "expr": "api.month.incomeAvailable + api.month.lastMonthOverspent + api.month.totalBudgeted - api.month.forNextMonth",
+    "note": "recomputed on the device from the API month fields",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-53.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N53"
+    ],
+    "form": "invariant",
+    "holds": "api.month.incomeAvailable + api.month.lastMonthOverspent + api.month.totalBudgeted - api.month.forNextMonth == api.month.toBudget",
+    "label": "recomputed value always equals the API toBudget field",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-53.3",
+    "kind": "rule",
+    "obs": [
+     "ACT-N53"
+    ],
+    "on": "ui:mobile month summary",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:to budget amount",
+      "note": "mobile.month.to_budget and api.month.toBudget are shown interchangeably"
+     }
+    ],
+    "via": "mobile",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E041": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-E11",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-11.1",
+    "kind": "rule",
+    "obs": [
+     "PB-E11"
+    ],
+    "on": "event:otp_email_sent",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.sent_to",
+      "value": "email.to[0]",
+      "best_effort": true,
+      "note": "first recipient address of that mail; failures to find or update the OTP are only logged"
+     }
+    ],
+    "if": [
+     "otp.exists",
+     "otp.sent_to == ''"
+    ],
+    "label": "sentTo set after the OTP email has actually been sent",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-11.2",
+    "kind": "rule",
+    "obs": [
+     "PB-E11"
+    ],
+    "on": "event:otp_email_sent",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.sent_to",
+      "value": "email.to[0]",
+      "neg": true
+     }
+    ],
+    "if": [
+     "otp.sent_to != ''"
+    ],
+    "label": "an already assigned sentTo is never overwritten",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-11.3",
+    "kind": "rule",
+    "obs": [
+     "PB-E11"
+    ],
+    "on": "event:otp_email_suppressed_by_hook",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.sent_to",
+      "value": "email.to[0]",
+      "neg": true
+     }
+    ],
+    "note": "send intercepted by an OnMailerRecordOTPSend handler; no mail sent",
+    "label": "intercepted send leaves sentTo empty",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-11.4",
+    "kind": "rule",
+    "obs": [
+     "PB-E11"
+    ],
+    "on": "event:otp_email_send_failed",
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.sent_to",
+      "value": "email.to[0]",
+      "neg": true
+     }
+    ],
+    "label": "failed send leaves sentTo empty",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E042": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N03",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-03.1",
+    "kind": "rule",
+    "obs": [
+     "PB-N03"
+    ],
+    "on": "event:http_request",
+    "then": [
+     {
+      "do": "set",
+      "target": "header.authorization",
+      "value": "client.stored_auth_token",
+      "note": "bare value, no scheme prefix; on every request"
+     }
+    ],
+    "actor": "cli_client",
+    "label": "CLI sends the bare token as Authorization header",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-03.2",
+    "kind": "constraint",
+    "obs": [
+     "PB-N03"
+    ],
+    "form": "invariant",
+    "holds": "req.auth_token == header.authorization",
+    "if": [
+     "not has_prefix_ci(header.authorization, 'Bearer ')"
+    ],
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "PB-031.tok"
+     }
+    ],
+    "note": "the CLI's authenticated commands (including auth-refresh) rely on the server accepting the token in that form",
+    "label": "server accepts a raw token without scheme prefix",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E043": [
+  {
+   "op": "modify",
+   "id": "TMP-037.1",
+   "set": {
+    "if": [
+     "update.received_after_reset_point == true"
+    ],
+    "then": [
+     {
+      "do": "emit",
+      "what": "history:WorkflowExecutionUpdateAdmitted",
+      "to": "new run",
+      "neg": true
+     },
+     {
+      "do": "create",
+      "what": "update",
+      "where": "update.run == workflow.new_run",
+      "neg": true,
+      "note": "not reapplied to the new run"
+     }
+    ],
+    "label": "Updates after the reset point are not reapplied to the new run"
+   },
+   "unset": [
+    "rel"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "TMP-037.2",
+   "set": {
+    "if": [
+     "update.received_after_reset_point == true"
+    ],
+    "then": [
+     {
+      "do": "emit",
+      "what": "history:WorkflowExecutionUpdateAdmitted",
+      "to": "new run",
+      "neg": true
+     },
+     {
+      "do": "create",
+      "what": "update",
+      "where": "update.run == workflow.new_run",
+      "neg": true,
+      "note": "not reapplied to the new run"
+     }
+    ],
+    "label": "Updates after the reset point are not reapplied to the new run"
+   },
+   "unset": [
+    "rel"
+   ]
+  },
+  {
+   "op": "remove",
+   "id": "TMP-037.3"
+  },
+  {
+   "op": "remove",
+   "id": "TMP-037.4"
+  },
+  {
+   "op": "modify",
+   "id": "TMP-023.max",
+   "set": {
+    "obs": [
+     "TMP-023",
+     "TMP-022"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-037.5",
+    "kind": "rule",
+    "obs": [
+     "TMP-037"
+    ],
+    "on": "event:workflow_reset",
+    "then": [
+     {
+      "do": "emit",
+      "what": "call:UpdateWorkflowExecution",
+      "note": "resend the Update"
+     }
+    ],
+    "actor": "caller",
+    "mod": "must",
+    "if": [
+     "update.received_after_reset_point == true"
+    ],
+    "label": "callers must resend Updates lost by a reset"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-037.6",
+    "kind": "constraint",
+    "obs": [
+     "TMP-037"
+    ],
+    "form": "absence",
+    "of": "effect",
+    "effect": {
+     "do": "emit",
+     "what": "history:WorkflowExecutionUpdateAdmitted"
+    },
+    "note": "the event is removed from the product",
+    "label": "WorkflowExecutionUpdateAdmitted is never written"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-037.conf",
+   "set": {
+    "about": [
+     "TMP-037.1",
+     "TMP-037.2"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-037.unc",
+   "set": {
+    "about": [
+     "TMP-037.1",
+     "TMP-037.2"
+    ]
+   }
+  }
+ ],
+ "E044": [
+  {
+   "op": "modify",
+   "id": "IMM-015.1",
+   "set": {
+    "on": "ui:open trash view",
+    "actor": "asset_owner",
+    "if": [
+     "asset.owner_id == caller.id",
+     "asset.deleted_at <= now - trash.retention"
+    ],
+    "label": "expired assets queued when their owner opens the trash view"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-015.2",
+    "kind": "constraint",
+    "obs": [
+     "IMM-015"
+    ],
+    "form": "absence",
+    "of": "effect",
+    "effect": {
+     "do": "emit",
+     "what": "job:AssetDelete",
+     "timing": "scheduled"
+    },
+    "label": "permanent deletion only on demand, not automatically"
+   }
+  }
+ ],
+ "E045": [
+  {
+   "op": "modify",
+   "id": "ACT-016.max_after",
+   "set": {
+    "default": 120
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-016.alloc",
+   "set": {
+    "gloss": "latest month with a non-zero budget amount"
+   }
+  }
+ ],
+ "E046": [
+  {
+   "op": "modify",
+   "id": "ACT-008.2",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered[m]",
+      "value": "buffered[m] + clamp(req.amount, -buffered[m], max(to_budget[m], 0))"
+     },
+     {
+      "do": "respond",
+      "body": "buffered[m] + clamp(req.amount, -buffered[m], max(to_budget[m], 0))",
+      "note": "the resulting total hold (no longer a boolean)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.3",
+   "unset": [
+    "mod",
+    "note"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.4",
+   "set": {
+    "note": "repeating the same request accumulates; an over-large request succeeds with a smaller effect"
+   }
+  }
+ ],
+ "E047": [
+  {
+   "op": "modify",
+   "id": "ACTE-06.1",
+   "set": {
+    "if": [
+     "ui.for_next_month[m] > 0",
+     "buffered[m] != 0"
+    ],
+    "note": "held amount > 0 with a non-zero manual hold means the held amount is a manual hold"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-06.2",
+    "kind": "rule",
+    "obs": [
+     "ACT-E06"
+    ],
+    "on": "ui:to_budget_menu.open",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:menu item 'Reset next month\\'s buffer'",
+      "neg": true
+     }
+    ],
+    "via": "desktop",
+    "if": [
+     "not (ui.for_next_month[m] > 0 and buffered[m] != 0)"
+    ],
+    "ep": "explicit",
+    "intent": "observed"
+   }
+  }
+ ],
+ "E048": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N03",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-03.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N03"
+    ],
+    "on": "call:archiveCategory",
+    "then": [
+     {
+      "do": "set",
+      "target": "category.hidden",
+      "value": "true"
+     },
+     {
+      "do": "set",
+      "target": "to_budget[k]",
+      "value": "to_budget[k]",
+      "neg": true,
+      "note": "no month's To Budget is changed"
+     }
+    ],
+    "label": "archiving marks the category hidden",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-03.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N03"
+    ],
+    "form": "invariant",
+    "holds": "to_budget[k] == to_budget_before",
+    "enforced": [
+     "call:archiveCategory"
+    ],
+    "scope": "every month k",
+    "label": "archiving never changes any month's To Budget",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-03.3",
+    "kind": "rule",
+    "obs": [
+     "ACT-N03"
+    ],
+    "on": "event:totals computed",
+    "then": [
+     {
+      "do": "emit",
+      "what": "include category in group and month totals"
+     }
+    ],
+    "if": [
+     "category.archived"
+    ],
+    "note": "the archived category's budgeted amounts stay part of each month's total budgeted, so the money remains assigned",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E049": [
+  {
+   "op": "modify",
+   "id": "TMP-015.3",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "history:WorkflowExecutionUpdateAdmitted",
+      "to": "new run",
+      "note": "carries the original request"
+     },
+     {
+      "do": "create",
+      "what": "update",
+      "where": "update.run == workflow.new_run"
+     },
+     {
+      "do": "set",
+      "target": "update.state",
+      "value": "'Admitted'"
+     },
+     {
+      "do": "set",
+      "target": "update.durable",
+      "value": "true"
+     },
+     {
+      "do": "emit",
+      "what": "msg:UpdateRequest",
+      "to": "worker",
+      "note": "delivered to the worker again"
+     }
+    ],
+    "label": "Accepted Updates are carried over to the new run"
+   }
+  }
+ ],
+ "E050": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N02",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-02.1",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N02"
+    ],
+    "form": "invariant",
+    "holds": "to_budget[m] >= 0",
+    "enforced": [
+     "call:holdForNextMonth",
+     "call:holdBudgetForNextMonth"
+    ],
+    "label": "a hold action never leaves To Budget below zero",
+    "note": "checked after every hold action",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-02.2",
+    "kind": "rule",
+    "obs": [
+     "ACT-N02"
+    ],
+    "on": "call:holdForNextMonth",
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered[m]",
+      "value": "buffered[m]",
+      "note": "the action is rolled back: pre-state restored"
+     },
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "an error is reported"
+     }
+    ],
+    "if": [
+     "hold.to_budget_after < 0"
+    ],
+    "note": "hold.to_budget_after = To Budget immediately after the hold action completes",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-02.3",
+    "kind": "rule",
+    "obs": [
+     "ACT-N02"
+    ],
+    "on": "call:holdBudgetForNextMonth",
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered[m]",
+      "value": "buffered[m]",
+      "note": "the action is rolled back: pre-state restored"
+     },
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "an error is reported"
+     }
+    ],
+    "if": [
+     "hold.to_budget_after < 0"
+    ],
+    "note": "hold.to_budget_after = To Budget immediately after the hold action completes",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E051": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N04",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-04.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N04"
+    ],
+    "on": "time:trash retention elapsed",
+    "then": [
+     {
+      "do": "delete",
+      "what": "file:asset_files",
+      "within": "1d",
+      "timing": "scheduled",
+      "note": "at the latest about one day after the retention period has passed"
+     }
+    ],
+    "not_required": [
+     "owner.signed_in_again",
+     "user.interaction"
+    ],
+    "label": "expired asset's files removed without user interaction",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-04.2",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N04"
+    ],
+    "form": "invariant",
+    "holds": "asset.removal_delay <= trash.retention + 1d",
+    "note": "'about' one day: the bound is approximate",
+    "rel": [
+     {
+      "type": "see",
+      "to": "IMM-017.4"
+     }
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E052": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N52",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-52.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N52"
+    ],
+    "on": "call:transferCategory",
+    "then": [
+     {
+      "do": "respond",
+      "error": "unspecified",
+      "note": "the transfer is refused"
+     },
+     {
+      "do": "set",
+      "target": "budget[from]",
+      "value": "budget[from] - req.amount",
+      "neg": true
+     }
+    ],
+    "if": [
+     "req.amount > leftover[from]"
+    ],
+    "label": "transfer refused when amount exceeds the source balance",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-52.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N52"
+    ],
+    "form": "invariant",
+    "holds": "budget[from] >= 0 and leftover[from] >= 0",
+    "enforced": [
+     "call:transferCategory"
+    ],
+    "if": [
+     "req.to != 'to-budget'"
+    ],
+    "label": "category transfer never leaves the source negative",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E053": [
+  {
+   "op": "modify",
+   "id": "ACT-021.1",
+   "set": {
+    "if": [
+     "to_budget[m] < 0 or req.amount != null",
+     "leftover[m] > 0",
+     "req.amount != 0"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-021.4",
+    "kind": "rule",
+    "obs": [
+     "ACT-021"
+    ],
+    "on": "call:coverOverbudgeted",
+    "then": [
+     {
+      "do": "none"
+     }
+    ],
+    "if": [
+     "req.amount == 0"
+    ],
+    "label": "an explicit amount of 0 is a no-op"
+   }
+  }
+ ],
+ "E054": [
+  {
+   "op": "remove",
+   "id": "IMM-017.1"
+  },
+  {
+   "op": "modify",
+   "id": "IMM-017.2",
+   "set": {
+    "label": "nightly jobs no longer include the retention sweep"
+   },
+   "unset": [
+    "if"
+   ]
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.start"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.cleanup"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.3"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.4"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.5"
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-017.6",
+    "kind": "rule",
+    "obs": [
+     "IMM-017"
+    ],
+    "on": "ui:open trash view",
+    "then": [
+     {
+      "do": "emit",
+      "what": "job:AssetDeleteCheck",
+      "note": "the check runs for that owner's assets only"
+     }
+    ],
+    "actor": "asset_owner",
+    "label": "expired assets queued only when the owner opens the trash"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-017.7",
+    "kind": "rule",
+    "obs": [
+     "IMM-017"
+    ],
+    "on": "time:trash retention elapsed",
+    "then": [
+     {
+      "do": "emit",
+      "what": "job:AssetDelete",
+      "neg": true
+     }
+    ],
+    "if": [
+     "not owner.opened_trash_view"
+    ],
+    "ep": "inferred",
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "IMM-017.2"
+     },
+     {
+      "type": "derived_from",
+      "to": "IMM-017.6"
+     }
+    ],
+    "label": "owner never opens the trash: never expired automatically"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-017.unc",
+   "set": {
+    "about": [
+     "IMM-017.2"
+    ]
+   }
+  }
+ ],
+ "E055": [
+  {
+   "op": "modify",
+   "id": "ACTE-05.1",
+   "set": {
+    "if": [
+     "buffered_auto[m] == 0"
+    ],
+    "not_required": [
+     "to_budget[m] > 0"
+    ],
+    "rel": [
+     {
+      "type": "see",
+      "to": "ACTE-03.1",
+      "why": "the hold action itself still does nothing when To Budget is not positive"
+     }
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACTE-05.2",
+   "set": {
+    "if": [
+     "buffered_auto[m] != 0"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "ACTE-05.3"
+  },
+  {
+   "op": "modify",
+   "id": "ACTE-05.4",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:hold amount step"
+     },
+     {
+      "do": "set",
+      "target": "carryover[m]",
+      "value": "false",
+      "if": "category.kind == 'income'",
+      "note": "every income category, that month; immediately on choosing the item (action of ACT-E16)"
+     }
+    ]
+   },
+   "unset": [
+    "note"
+   ]
+  }
+ ],
+ "E056": [
+  {
+   "op": "remove",
+   "id": "TMP-034.1"
+  },
+  {
+   "op": "modify",
+   "id": "TMP-034.kind",
+   "set": {
+    "values": [
+     "acceptance",
+     "completion"
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-034.5",
+    "kind": "constraint",
+    "obs": [
+     "TMP-034"
+    ],
+    "form": "invariant",
+    "holds": "update.state != 'Admitted'",
+    "enforced": [
+     "event:registry_constructed"
+    ],
+    "scope": "Updates loaded from mutable state",
+    "label": "no Update is ever loaded in state Admitted"
+   }
+  }
+ ],
+ "E057": [
+  {
+   "op": "modify",
+   "id": "PB-006.dur",
+   "set": {
+    "min": 600,
+    "default": 600
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-006.2",
+   "set": {
+    "expr": "config.otp.enabled == false and (config.otp.duration < 600 or config.otp.length < 4)"
+   }
+  }
+ ],
+ "E058": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N51",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-51.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N51"
+    ],
+    "on": "call:UpdateWorkflowExecution",
+    "then": [
+     {
+      "do": "respond",
+      "error": "ResourceExhausted",
+      "note": "refused for exceeding the in-flight limit"
+     }
+    ],
+    "if": [
+     "registry.inflight_count > config.history.maxInFlightUpdates"
+    ],
+    "label": "in-flight limit: refused only when strictly greater",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-51.2",
+    "kind": "rule",
+    "obs": [
+     "TMP-N51"
+    ],
+    "on": "call:UpdateWorkflowExecution",
+    "then": [
+     {
+      "do": "respond",
+      "error": "ResourceExhausted",
+      "neg": true
+     }
+    ],
+    "if": [
+     "registry.inflight_count <= config.history.maxInFlightUpdates"
+    ],
+    "label": "at the limit a new Update is still admitted",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-51.e1",
+    "kind": "example",
+    "obs": [
+     "TMP-N51"
+    ],
+    "of": [
+     "TMPN-51.2"
+    ],
+    "given": {
+     "config.history.maxInFlightUpdates": 10,
+     "registry.inflight_count": 10
+    },
+    "expect": {
+     "update.admitted": true
+    },
+    "note": "with the default of 10, an eleventh concurrent Update is still admitted",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-023.max",
+   "set": {
+    "obs": [
+     "TMP-023",
+     "TMP-022",
+     "TMP-037",
+     "TMP-N51"
+    ]
+   }
+  }
+ ],
+ "E059": [
+  {
+   "op": "modify",
+   "id": "ACTE-09.1",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:menu item 'Enable auto hold'",
+      "note": "or 'Disable auto hold'"
+     },
+     {
+      "do": "emit",
+      "what": "ui:menu item 'Disable auto hold'",
+      "note": "or 'Enable auto hold'"
+     },
+     {
+      "do": "emit",
+      "what": "ui:menu item 'View transactions'"
+     }
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-09.2",
+    "kind": "rule",
+    "obs": [
+     "ACT-E09"
+    ],
+    "on": "ui:income category menu.view_transactions",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:category transactions for the month"
+     }
+    ],
+    "via": "desktop",
+    "label": "transactions are reached through 'View transactions'",
+    "ep": "explicit",
+    "intent": "observed"
+   }
+  }
+ ],
+ "E060": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-E15",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-15.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-E15"
+    ],
+    "on": "ui:enable auto hold on income category",
+    "then": [
+     {
+      "do": "emit",
+      "what": "call:resetHold",
+      "note": "manual hold of the viewed month; first"
+     },
+     {
+      "do": "set",
+      "target": "carryover[k]",
+      "value": "true",
+      "if": "viewed_month <= k and k <= latest_existing_month",
+      "note": "second; for each month k, that category"
+     }
+    ],
+    "via": "desktop",
+    "if": [
+     "category.kind == 'income'"
+    ],
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "ACTE-04.1"
+     },
+     {
+      "type": "depends_on",
+      "to": "ACTE-07.1"
+     }
+    ],
+    "label": "desktop enable: reset manual hold, then flag fan-out",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-15.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-E15"
+    ],
+    "form": "ordering",
+    "seq": [
+     "call:resetHold",
+     "call:setCategoryCarryover"
+    ],
+    "strict": true,
+    "scope": "ui:enable auto hold on income category",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-15.3",
+    "kind": "rule",
+    "obs": [
+     "ACT-E15"
+    ],
+    "on": "ui:disable auto hold on income category",
+    "then": [
+     {
+      "do": "set",
+      "target": "carryover[k]",
+      "value": "false",
+      "if": "viewed_month <= k and k <= latest_existing_month",
+      "note": "same range"
+     },
+     {
+      "do": "emit",
+      "what": "call:resetHold",
+      "neg": true
+     }
+    ],
+    "via": "desktop",
+    "if": [
+     "category.kind == 'income'"
+    ],
+    "label": "desktop disable: clears the flag, manual hold untouched",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-15.4",
+    "kind": "rule",
+    "obs": [
+     "ACT-E15"
+    ],
+    "on": "ui:enable auto hold on income category",
+    "then": [
+     {
+      "do": "set",
+      "target": "carryover[k]",
+      "value": "true",
+      "if": "viewed_month <= k and k <= latest_existing_month"
+     },
+     {
+      "do": "emit",
+      "what": "call:resetHold",
+      "neg": true
+     }
+    ],
+    "via": "mobile",
+    "if": [
+     "category.kind == 'income'"
+    ],
+    "rel": [
+     {
+      "type": "contrasts",
+      "to": "ACTE-15.1"
+     }
+    ],
+    "label": "mobile enable: never resets the manual hold",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-15.5",
+    "kind": "rule",
+    "obs": [
+     "ACT-E15"
+    ],
+    "on": "ui:disable auto hold on income category",
+    "then": [
+     {
+      "do": "set",
+      "target": "carryover[k]",
+      "value": "false",
+      "if": "viewed_month <= k and k <= latest_existing_month"
+     },
+     {
+      "do": "emit",
+      "what": "call:resetHold",
+      "neg": true
+     }
+    ],
+    "via": "mobile",
+    "if": [
+     "category.kind == 'income'"
+    ],
+    "label": "mobile disable: never resets the manual hold",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E061": [
+  {
+   "op": "modify",
+   "id": "PB-003.1",
+   "set": {
+    "then": [
+     {
+      "do": "create",
+      "what": "otp"
+     },
+     {
+      "do": "set",
+      "target": "otp.record_ref",
+      "value": "record.id"
+     },
+     {
+      "do": "set",
+      "target": "otp.collection_ref",
+      "value": "collection.id"
+     },
+     {
+      "do": "set",
+      "target": "otp.password",
+      "value": "random_digits(config.otp.length)"
+     },
+     {
+      "do": "emit",
+      "what": "email:otp_code",
+      "to": "record.email",
+      "timing": "sync",
+      "best_effort": true,
+      "note": "handed to the mail server; the request waits until the mail server accepts it; a delivery failure is only logged"
+     },
+     {
+      "do": "respond",
+      "status": 200,
+      "body": {
+       "otpId": "string"
+      },
+      "note": "otpId is the id of the new OTP; sent only after the mail hand-off"
+     }
+    ],
+    "label": "request-otp: create OTP, wait for mail hand-off, then 200"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-003.2",
+   "set": {
+    "seq": [
+     "email:otp_code accepted by the mail server",
+     "respond 200"
+    ],
+    "strict": true
+   },
+   "unset": [
+    "mod",
+    "note"
+   ]
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-003.3",
+    "kind": "rule",
+    "obs": [
+     "PB-003"
+    ],
+    "on": "event:otp_email_send_failed",
+    "then": [
+     {
+      "do": "emit",
+      "what": "log:error"
+     },
+     {
+      "do": "respond",
+      "status": 200,
+      "body": {
+       "otpId": "string"
+      }
+     }
+    ],
+    "label": "delivery failure is logged; the response is still 200"
+   }
+  }
+ ],
+ "E062": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-008.cap",
+    "kind": "term",
+    "obs": [
+     "PB-008"
+    ],
+    "name": "const.otp.max_age",
+    "role": "constant",
+    "type": "duration",
+    "unit": "s",
+    "default": 300,
+    "gloss": "hard cap that overrides the configured duration"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-008.exp",
+   "set": {
+    "expr": "now - otp.created > config.otp.duration or now - otp.created > const.otp.max_age",
+    "note": "evaluated at use time against the collection's current duration setting"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-008.3",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "otp.expired",
+      "value": "now - otp.created > config.otp.duration or now - otp.created > const.otp.max_age",
+      "note": "already issued OTPs are retroactively shortened/extended"
+     }
+    ]
+   }
+  }
+ ],
+ "E063": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N56",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-56.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N56"
+    ],
+    "on": "ui:transfer dialog",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:target option",
+      "neg": true,
+      "if": "option.category_id == req.from",
+      "note": "the source category itself is filtered out of the target choices"
+     }
+    ],
+    "via": "ui",
+    "label": "source category cannot be picked as transfer target",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-56.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N56"
+    ],
+    "form": "ordering",
+    "seq": [
+     "ACTN-56.1",
+     "call:transferCategory"
+    ],
+    "strict": true,
+    "note": "filtered in the UI before any transfer action is sent",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E064": [
+  {
+   "op": "modify",
+   "id": "IMM-026.2",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "stack.primary_asset_id",
+      "value": "max_by(stack.remaining_assets, asset.created_at)",
+      "note": "the most recently created remaining asset"
+     }
+    ],
+    "label": "most recently created remaining asset promoted"
+   }
+  }
+ ],
+ "E065": [
+  {
+   "op": "modify",
+   "id": "PB-034.dur",
+   "set": {
+    "min": 1,
+    "gloss": "custom token duration; must be > 0; omitted = collection auth token duration"
+   },
+   "unset": [
+    "default"
+   ]
+  },
+  {
+   "op": "modify",
+   "id": "PB-034.3",
+   "set": {
+    "if": [
+     "caller.class == 'superuser'",
+     "req.duration != null",
+     "req.duration <= 0"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "PB-034.4",
+   "set": {
+    "if": [
+     "caller.class == 'superuser'",
+     "req.duration == null or req.duration > 0"
+    ],
+    "then": [
+     {
+      "do": "create",
+      "what": "auth_token",
+      "note": "for the target record"
+     },
+     {
+      "do": "set",
+      "target": "token.refreshable",
+      "value": "false"
+     },
+     {
+      "do": "set",
+      "target": "token.exp",
+      "value": "now + if(req.duration == null, config.token.auth.duration, req.duration)"
+     },
+     {
+      "do": "set",
+      "target": "auth.method",
+      "value": "''"
+     },
+     {
+      "do": "create",
+      "what": "mfa_session",
+      "neg": true
+     },
+     {
+      "do": "emit",
+      "what": "email:login_alert",
+      "neg": true
+     },
+     {
+      "do": "set",
+      "target": "resp.record.hidden_fields_visible",
+      "value": "false"
+     },
+     {
+      "do": "respond",
+      "status": 200
+     }
+    ]
+   }
+  }
+ ],
+ "E066": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N02",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-02.1",
+    "kind": "constraint",
+    "obs": [
+     "PB-N02"
+    ],
+    "form": "equivalence",
+    "mod": "must",
+    "cases": [
+     "record.exists",
+     "not record.exists"
+    ],
+    "observable": [
+     "timing"
+    ],
+    "rules": [
+     "PB-002.1",
+     "PB-003.1"
+    ],
+    "note": "both cases must complete within the same latency envelope, so that response time cannot be used to enumerate accounts",
+    "label": "request-otp latency must not depend on record existence",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E067": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N55",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-55.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N55"
+    ],
+    "on": "msg:Rejection",
+    "then": [
+     {
+      "do": "emit",
+      "what": "metric:update_rejection_counter",
+      "note": "incremented"
+     },
+     {
+      "do": "emit",
+      "what": "history:any_update_event",
+      "neg": true
+     }
+    ],
+    "label": "rejection increments a metric; nothing written to history",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E068": [
+  {
+   "op": "modify",
+   "id": "ACT-016.max_after",
+   "set": {
+    "default": 36
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-016.alloc",
+   "set": {
+    "gloss": "latest month with a non-zero budget amount"
+   }
+  }
+ ],
+ "E069": [
+  {
+   "op": "modify",
+   "id": "ACTE-01.1",
+   "set": {
+    "expr": "available_funds[m] + last_month_overspent[m] + total_budgeted[m] - buffered_selected[m]",
+    "note": "held amount = the month's selected hold (cell `buffered-selected`, see ACT-E13); total_budgeted is stored negated"
+   }
+  }
+ ],
+ "E070": [
+  {
+   "op": "modify",
+   "id": "PB-024.4",
+   "set": {
+    "then": [
+     {
+      "do": "respond",
+      "status": 400,
+      "message": "A different authentication method is required."
+     },
+     {
+      "do": "delete",
+      "what": "mfa_session",
+      "note": "the user has to start again from the first step"
+     }
+    ],
+    "label": "MFA: same method; session deleted, start again"
+   }
+  }
+ ],
+ "E071": [
+  {
+   "op": "modify",
+   "id": "ACT-016.max_after",
+   "set": {
+    "default": 120
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-016.alloc",
+   "set": {
+    "gloss": "latest month with a non-zero budget amount"
+   }
+  }
+ ],
+ "E072": [
+  {
+   "op": "modify",
+   "id": "PB-030.auth",
+   "set": {
+    "default": 604800,
+    "note": "7 days"
+   }
+  }
+ ],
+ "E073": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N54",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-54.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N54"
+    ],
+    "on": "event:metrics_export",
+    "then": [
+     {
+      "do": "emit",
+      "what": "metric:gauge registry.inflight_count",
+      "to": "per namespace",
+      "note": "number of Updates currently in the Registry"
+     },
+     {
+      "do": "emit",
+      "what": "metric:gauge config.history.maxInFlightUpdates",
+      "to": "per namespace",
+      "note": "the configured value"
+     }
+    ],
+    "label": "in-flight count and limit exported as gauges",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E074": [
+  {
+   "op": "modify",
+   "id": "PBE-01.1",
+   "set": {
+    "if": [
+     "not record.exists",
+     "event.record == null"
+    ],
+    "note": "no record matches the submitted email and no OnRecordRequestOTPRequest handler supplies one (PB-E02)",
+    "label": "request-otp: unknown email still answers 200"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-01.3",
+    "kind": "rule",
+    "obs": [
+     "PB-E01"
+    ],
+    "on": "http:POST /api/collections/{collection}/request-otp",
+    "then": [
+     {
+      "do": "respond",
+      "status": 500,
+      "error": "internal server error"
+     }
+    ],
+    "actor": "anyone",
+    "group": "pb.request_otp",
+    "seq": 1,
+    "if": [
+     "record.lookup_error"
+    ],
+    "note": "a record lookup error other than 'not found' is no longer masked",
+    "label": "request-otp: lookup error is returned as 500",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E075": [
+  {
+   "op": "modify",
+   "id": "PBE-09.1",
+   "set": {
+    "if": [
+     "req.password == otp.password",
+     "record.verified == false",
+     "otp.sent_to != ''",
+     "otp.sent_to == record.email"
+    ],
+    "not_required": [
+     "resp.status == 200"
+    ],
+    "then": [
+     {
+      "do": "set",
+      "target": "record.verified",
+      "value": "true",
+      "best_effort": true,
+      "note": "a failure to save is only logged and does not fail the login"
+     }
+    ],
+    "label": "OTP login marks the record verified"
+   },
+   "unset": [
+    "note"
+   ]
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-09.2",
+    "kind": "rule",
+    "obs": [
+     "PB-E09"
+    ],
+    "on": "http:POST /api/collections/{collection}/auth-with-otp",
+    "then": [
+     {
+      "do": "set",
+      "target": "record.verified",
+      "value": "true",
+      "neg": true
+     }
+    ],
+    "if": [
+     "req.password == otp.password",
+     "otp.sent_to == '' or otp.sent_to != record.email"
+    ],
+    "label": "empty or different sentTo: verified state unchanged",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBE-09.3",
+    "kind": "constraint",
+    "obs": [
+     "PB-E09"
+    ],
+    "form": "ordering",
+    "seq": [
+     "PBE-09.1",
+     "event:auth_response"
+    ],
+    "strict": true,
+    "note": "as soon as the OTP password has been validated; before and regardless of the outcome of the shared auth-response step (also when MFA still requires a second factor)",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E076": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "TMP-N53",
+    "repo": "temporal",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-53.1",
+    "kind": "rule",
+    "obs": [
+     "TMP-N53"
+    ],
+    "on": "event:soft_timeout_response",
+    "then": [
+     {
+      "do": "emit",
+      "what": "call:UpdateWorkflowExecution",
+      "neg": true,
+      "note": "the client can stop"
+     },
+     {
+      "do": "emit",
+      "what": "call:PollWorkflowExecutionUpdate",
+      "note": "later"
+     }
+    ],
+    "actor": "client",
+    "mod": "may",
+    "if": [
+     "resp.stage == 'ADMITTED'"
+    ],
+    "label": "after an empty ADMITTED response the client may just poll later",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-53.2",
+    "kind": "constraint",
+    "obs": [
+     "TMP-N53"
+    ],
+    "form": "invariant",
+    "holds": "update.durable == true",
+    "if": [
+     "update.state == 'Admitted'"
+    ],
+    "label": "an admitted Update is retained by the server",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMPN-53.3",
+    "kind": "rule",
+    "obs": [
+     "TMP-N53"
+    ],
+    "on": "event:history_host_restart",
+    "then": [
+     {
+      "do": "delete",
+      "what": "update",
+      "neg": true
+     },
+     {
+      "do": "emit",
+      "what": "msg:UpdateRequest",
+      "to": "worker",
+      "timing": "eventually"
+     }
+    ],
+    "if": [
+     "update.state == 'Admitted'"
+    ],
+    "label": "admitted Update reaches the worker despite a host restart",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E077": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N54",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-54.1",
+    "kind": "constraint",
+    "obs": [
+     "PB-N54"
+    ],
+    "form": "invariant",
+    "holds": "resp.body.fields == ['otpId']",
+    "if": [
+     "record.exists",
+     "otp.non_expired_count > const.otp.reuse_threshold"
+    ],
+    "scope": "http:POST /api/collections/{collection}/request-otp",
+    "label": "cap-reuse response body contains only otpId",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-54.2",
+    "kind": "constraint",
+    "obs": [
+     "PB-N54"
+    ],
+    "form": "equivalence",
+    "cases": [
+     "otp.non_expired_count > const.otp.reuse_threshold",
+     "otp.non_expired_count <= const.otp.reuse_threshold"
+    ],
+    "observable": [
+     "body"
+    ],
+    "rules": [
+     "PB-004.1",
+     "PB-003.1"
+    ],
+    "label": "reuse response body is exactly as for a newly created OTP",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E078": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N51",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-51.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N51"
+    ],
+    "on": "http:DELETE /assets",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'trashed'",
+      "if": "asset.owner_id == caller.id",
+      "note": "the caller's own assets in the same request are trashed"
+     },
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'trashed'",
+      "neg": true,
+      "if": "asset.owner_id != caller.id",
+      "note": "ids the caller does not own are skipped"
+     },
+     {
+      "do": "respond",
+      "body": {
+       "skipped": "ids the caller does not own"
+      }
+     }
+    ],
+    "if": [
+     "any_id(req.ids, asset.exists and asset.owner_id != caller.id)"
+    ],
+    "label": "DELETE /assets is best-effort: non-owned ids skipped",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E079": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-E13",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-13.1",
+    "kind": "def",
+    "obs": [
+     "ACT-E13"
+    ],
+    "name": "buffered_selected[m]",
+    "expr": "if(buffered[m] != 0, buffered[m], buffered_auto[m])",
+    "note": "cell `buffered-selected`: the hold that reduces To Budget; a manual hold replaces, and is never added to, the automatic hold",
+    "label": "manual hold replaces auto hold; 0 means absent",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-13.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-E13"
+    ],
+    "form": "equivalence",
+    "cases": [
+     "buffered[m] == 0",
+     "'no manual hold exists for month m'"
+    ],
+    "observable": [
+     "buffered_selected[m]"
+    ],
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "ACTE-13.1"
+     }
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E080": [
+  {
+   "op": "remove",
+   "id": "IMM-016.ret"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-016.e1"
+  },
+  {
+   "op": "modify",
+   "id": "IMM-016.1",
+   "set": {
+    "if": [
+     "config.trash.enabled == false"
+    ],
+    "then": [
+     {
+      "do": "emit",
+      "what": "job:AssetDelete",
+      "neg": true
+     },
+     {
+      "do": "delete",
+      "what": "asset",
+      "neg": true,
+      "note": "assets that already have a deletedAt are kept until the trash is enabled again"
+     }
+    ],
+    "label": "trash disabled: the deletion check does nothing"
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-016.2"
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-016.3",
+    "kind": "rule",
+    "obs": [
+     "IMM-016"
+    ],
+    "on": "change:config.trash",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.effective_expiry",
+      "value": "asset.deleted_at + trash.retention"
+     }
+    ],
+    "if": [
+     "config.trash.enabled == true",
+     "asset.deleted_at != null"
+    ],
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "IMM-018.3"
+     }
+    ],
+    "note": "trash.retention = the configured trash.days (IMM-015.ret)",
+    "label": "after re-enabling, the configured trash.days applies"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-016.unc",
+   "set": {
+    "about": [
+     "IMM-016.1"
+    ]
+   }
+  }
+ ],
+ "E081": [
+  {
+   "op": "modify",
+   "id": "IMM-038.2",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "ws:on_asset_restore",
+      "to": "acting_user",
+      "note": "payload: array of ids"
+     }
+    ],
+    "label": "restore all sends on_asset_restore"
+   },
+   "unset": [
+    "rel"
+   ]
+  }
+ ],
+ "E082": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N53",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-53.1",
+    "kind": "rule",
+    "obs": [
+     "PB-N53"
+    ],
+    "on": "ui:sign out other devices",
+    "then": [
+     {
+      "do": "emit",
+      "what": "http:POST /api/collections/{collection}/auth-refresh",
+      "note": "called once; the client keeps the newly issued token"
+     }
+    ],
+    "actor": "client",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-53.2",
+    "kind": "rule",
+    "obs": [
+     "PB-N53"
+    ],
+    "on": "http:POST /api/collections/{collection}/auth-refresh",
+    "then": [
+     {
+      "do": "create",
+      "what": "auth_token"
+     },
+     {
+      "do": "set",
+      "target": "token.valid",
+      "value": "false",
+      "note": "every previously issued token for that record, from that moment"
+     }
+    ],
+    "label": "auth-refresh invalidates all previously issued tokens",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E083": [
+  {
+   "op": "modify",
+   "id": "ACTE-11.1",
+   "set": {
+    "expr": "buffered_selected[m]",
+    "note": "desktop client: figure shown in the budget summary and used in the To Budget menu; cell `buffered-selected`"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-11.2",
+    "kind": "def",
+    "obs": [
+     "ACT-E11"
+    ],
+    "name": "buffered_selected[m]",
+    "expr": "if(buffered[m] != 0, buffered[m], buffered_auto[m])",
+    "note": "the manual hold if non-zero, otherwise the automatic hold",
+    "ep": "explicit",
+    "intent": "observed"
+   }
+  }
+ ],
+ "E084": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N03",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-03.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N03"
+    ],
+    "on": "http:POST /trash/restore/assets",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null",
+      "note": "the retention countdown stops"
+     }
+    ],
+    "actor": "asset_owner",
+    "if": [
+     "asset.status == 'trashed'"
+    ],
+    "note": "only the owner explicitly restoring the asset stops the countdown",
+    "label": "owner restore is the only way to stop the countdown",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-03.2",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N03"
+    ],
+    "form": "absence",
+    "of": "effect",
+    "effect": {
+     "do": "set",
+     "target": "asset.deleted_at",
+     "value": "null"
+    },
+    "if": [
+     "asset.status == 'trashed'",
+     "actor.kind == 'background_process'"
+    ],
+    "label": "no background process takes an asset out of the trash",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-03.3",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N03"
+    ],
+    "form": "absence",
+    "of": "effect",
+    "effect": {
+     "do": "set",
+     "target": "asset.deleted_at",
+     "value": "now"
+    },
+    "if": [
+     "asset.status == 'trashed'",
+     "actor.kind == 'background_process'"
+    ],
+    "label": "no background process restarts the countdown",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E085": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N51",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-51.len",
+    "kind": "term",
+    "obs": [
+     "PB-N51"
+    ],
+    "name": "config.otp.length",
+    "role": "config",
+    "type": "int",
+    "unit": "chars",
+    "default": 6,
+    "min": 4,
+    "max": 6,
+    "when": "config.otp.enabled",
+    "scope": "per auth collection",
+    "gloss": "default applies to a new auth collection",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E086": [
+  {
+   "op": "modify",
+   "id": "ACTE-04.2",
+   "set": {
+    "if": [
+     "buffered_auto[m] == 0"
+    ],
+    "label": "reset releases only manually held money"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACTE-04.3",
+   "set": {
+    "label": "manual hold is 0 after a reset"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTE-04.4",
+    "kind": "rule",
+    "obs": [
+     "ACT-E04"
+    ],
+    "on": "call:resetHold",
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered_selected[m]",
+      "value": "0",
+      "neg": true
+     }
+    ],
+    "if": [
+     "buffered_auto[m] != 0"
+    ],
+    "rel": [
+     {
+      "type": "derived_from",
+      "to": "ACTE-04.1"
+     }
+    ],
+    "note": "a manual hold of 0 means 'use the automatic hold' (ACT-E13): if any income category has auto hold set for that month, that automatic amount is still held",
+    "label": "reset does not release money held by auto hold",
+    "ep": "inferred",
+    "intent": "observed"
+   }
+  }
+ ],
+ "E087": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N01",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-01.max",
+    "kind": "term",
+    "obs": [
+     "ACT-N01"
+    ],
+    "name": "const.month_picker.max_forward",
+    "role": "constant",
+    "type": "int",
+    "unit": "mo",
+    "default": 60,
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-01.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N01"
+    ],
+    "on": "ui:month picker",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:jump to month",
+      "neg": true
+     }
+    ],
+    "via": "ui",
+    "if": [
+     "target_month > current_month + const.month_picker.max_forward"
+    ],
+    "label": "month picker: at most 60 months forward",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-01.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N01"
+    ],
+    "form": "invariant",
+    "holds": "const.month_picker.max_forward >= const.range_max_after_current",
+    "rel": [
+     {
+      "type": "depends_on",
+      "to": "ACT-016.max_after"
+     }
+    ],
+    "note": "sufficient to reach every existing budget month: budget months never exist further than 60 months after the current month",
+    "label": "picker range reaches every existing budget month",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-016.max_after",
+   "set": {
+    "obs": [
+     "ACT-016",
+     "ACT-N01"
+    ]
+   }
+  }
+ ],
+ "E088": [
+  {
+   "op": "modify",
+   "id": "TMP-029.timeout",
+   "set": {
+    "default": 10
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-029.2",
+   "set": {
+    "label": "Speculative WFT times out after 10s; normal WFT scheduled"
+   }
+  }
+ ],
+ "E089": [
+  {
+   "op": "modify",
+   "id": "IMM-032.2",
+   "set": {
+    "if": [
+     "asset.is_offline == true",
+     "file.present == true"
+    ],
+    "not_required": [
+     "asset.status != 'trashed'"
+    ],
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.is_offline",
+      "value": "false"
+     },
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null"
+     },
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'active'",
+      "note": "in every case, including when the user had trashed the asset"
+     }
+    ],
+    "label": "file comes back: asset online and active again"
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-032.3"
+  },
+  {
+   "op": "modify",
+   "id": "IMM-032.unc",
+   "set": {
+    "about": [
+     "IMM-032.1",
+     "IMM-032.2",
+     "IMM-032.e1",
+     "IMM-032.e2",
+     "IMM-032.e3",
+     "IMM-032.e4",
+     "IMM-032.e5"
+    ]
+   }
+  }
+ ],
+ "E090": [
+  {
+   "op": "remove",
+   "id": "ACT-022.1"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.2"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.3"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.line"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.4"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.5"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-022.unc"
+  }
+ ],
+ "E091": [
+  {
+   "op": "modify",
+   "id": "TMP-024.max",
+   "set": {
+    "default": 41943040,
+    "gloss": "0 disables the limit; default is 40*1024*1024"
+   }
+  }
+ ],
+ "E092": [
+  {
+   "op": "modify",
+   "id": "PB-028.max",
+   "set": {
+    "default": 10
+   }
+  }
+ ],
+ "E093": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-016.3",
+    "kind": "rule",
+    "obs": [
+     "IMM-016"
+    ],
+    "on": "http:DELETE /assets",
+    "then": [
+     {
+      "do": "emit",
+      "what": "job:AssetDeleteCheck",
+      "timing": "async",
+      "note": "triggered right after every delete request, in addition to the nightly run"
+     }
+    ],
+    "if": [
+     "config.trash.enabled == false"
+    ],
+    "label": "trash disabled: deletion check runs right after each delete"
+   }
+  }
+ ],
+ "E094": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N51",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-51.max",
+    "kind": "term",
+    "obs": [
+     "ACT-N51"
+    ],
+    "name": "const.range_max_after_current",
+    "role": "constant",
+    "type": "int",
+    "unit": "mo",
+    "default": 24,
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-51.1",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N51"
+    ],
+    "form": "invariant",
+    "holds": "budget_range.end <= current_month + const.range_max_after_current",
+    "note": "no allocation, however far in the future, extends the range beyond that",
+    "label": "budget months never created more than 24 months ahead",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E095": [
+  {
+   "op": "modify",
+   "id": "PB-026.dur",
+   "set": {
+    "max": 43200
+   }
+  }
+ ],
+ "E096": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "PB-N55",
+    "repo": "pocketbase",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "PBN-55.1",
+    "kind": "rule",
+    "obs": [
+     "PB-N55"
+    ],
+    "on": "ui:dashboard record login origins",
+    "then": [
+     {
+      "do": "respond",
+      "body": {
+       "origins": [
+        {
+         "fingerprint": "origin.fingerprint",
+         "created": "origin.created"
+        }
+       ]
+      },
+      "note": "list of the stored login origins of an auth record"
+     }
+    ],
+    "actor": "superuser",
+    "mod": "may",
+    "via": "dashboard",
+    "if": [
+     "caller.is_superuser"
+    ],
+    "label": "dashboard: superuser can view a record's login origins",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E097": [
+  {
+   "op": "modify",
+   "id": "TMP-002.2",
+   "set": {
+    "then": [
+     {
+      "do": "emit",
+      "what": "history:WorkflowExecutionUpdateAccepted"
+     },
+     {
+      "do": "set",
+      "target": "accepted_event.request",
+      "value": "update.request"
+     },
+     {
+      "do": "set",
+      "target": "update.request.location",
+      "value": "'history:WorkflowExecutionUpdateAccepted'"
+     }
+    ],
+    "label": "Accepted event always carries the request payload"
+   },
+   "unset": [
+    "if"
+   ]
+  },
+  {
+   "op": "remove",
+   "id": "TMP-002.3"
+  }
+ ],
+ "E098": [
+  {
+   "op": "modify",
+   "id": "IMM-015.days",
+   "set": {
+    "default": 60
+   }
+  }
+ ],
+ "E099": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "ACT-N55",
+    "repo": "actual",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-55.1",
+    "kind": "rule",
+    "obs": [
+     "ACT-N55"
+    ],
+    "on": "ui:hover to budget amount",
+    "then": [
+     {
+      "do": "emit",
+      "what": "ui:breakdown line 'available funds'"
+     },
+     {
+      "do": "emit",
+      "what": "ui:breakdown line 'overspent in the previous month'"
+     },
+     {
+      "do": "emit",
+      "what": "ui:breakdown line 'budgeted'"
+     },
+     {
+      "do": "emit",
+      "what": "ui:breakdown line 'held for next month'"
+     }
+    ],
+    "via": "ui",
+    "label": "hovering To Budget shows a four-line breakdown",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACTN-55.2",
+    "kind": "constraint",
+    "obs": [
+     "ACT-N55"
+    ],
+    "form": "invariant",
+    "holds": "len(ui.to_budget_breakdown.lines) == 4",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E100": [
+  {
+   "op": "modify",
+   "id": "TMP-031.3",
+   "set": {
+    "then": [
+     {
+      "do": "respond",
+      "error": "InvalidArgument"
+     },
+     {
+      "do": "set",
+      "target": "req.update_id",
+      "value": "uuid()",
+      "neg": true,
+      "note": "the server no longer generates a UUID; callers must supply an ID"
+     }
+    ]
+   }
+  }
+ ],
+ "E101": [
+  {
+   "op": "modify",
+   "id": "PB-006.dur",
+   "set": {
+    "max": 3600
+   }
+  }
+ ],
+ "E102": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N52",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-52.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N52"
+    ],
+    "on": "job:AssetDelete",
+    "then": [
+     {
+      "do": "delete",
+      "what": "file:original",
+      "note": "always removed from disk, including for offline external-library assets"
+     }
+    ],
+    "not_required": [
+     "asset.is_offline == false"
+    ],
+    "label": "permanent deletion always removes the original file",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E103": [
+  {
+   "op": "observe",
+   "observation": {
+    "id": "IMM-N01",
+    "repo": "immich",
+    "sha": "",
+    "epistemic": "explicit",
+    "intent": "intended",
+    "researcher": "blind-encoder",
+    "evidence": []
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.1",
+    "kind": "rule",
+    "obs": [
+     "IMM-N01"
+    ],
+    "on": "event:library_scan",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.is_offline",
+      "value": "false"
+     },
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null",
+      "note": "leaves the trash view"
+     }
+    ],
+    "if": [
+     "asset.is_offline == true",
+     "file.present == true"
+    ],
+    "label": "way 1: original file restored and a scan brings it online",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.2",
+    "kind": "rule",
+    "obs": [
+     "IMM-N01"
+    ],
+    "on": "job:AssetDeleteCheck",
+    "then": [
+     {
+      "do": "emit",
+      "what": "job:AssetDelete"
+     }
+    ],
+    "if": [
+     "asset.is_offline == true",
+     "asset.library.external == true",
+     "asset.deleted_at <= now - trash.retention"
+    ],
+    "label": "way 2: the retention period expires",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.3",
+    "kind": "rule",
+    "obs": [
+     "IMM-N01"
+    ],
+    "on": "http:POST /trash/restore",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null",
+      "neg": true
+     },
+     {
+      "do": "set",
+      "target": "asset.is_offline",
+      "value": "false",
+      "neg": true
+     }
+    ],
+    "if": [
+     "asset.is_offline == true",
+     "asset.library.external == true"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.4",
+    "kind": "rule",
+    "obs": [
+     "IMM-N01"
+    ],
+    "on": "http:POST /trash/restore/assets",
+    "then": [
+     {
+      "do": "set",
+      "target": "asset.deleted_at",
+      "value": "null",
+      "neg": true
+     },
+     {
+      "do": "set",
+      "target": "asset.is_offline",
+      "value": "false",
+      "neg": true
+     }
+    ],
+    "if": [
+     "asset.is_offline == true",
+     "asset.library.external == true"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.5",
+    "kind": "rule",
+    "obs": [
+     "IMM-N01"
+    ],
+    "on": "http:POST /trash/empty",
+    "then": [
+     {
+      "do": "delete",
+      "what": "asset",
+      "neg": true,
+      "timing": "eventually"
+     },
+     {
+      "do": "set",
+      "target": "asset.status",
+      "value": "'deleted'",
+      "neg": true
+     }
+    ],
+    "if": [
+     "asset.is_offline == true",
+     "asset.library.external == true"
+    ],
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  },
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMMN-01.6",
+    "kind": "constraint",
+    "obs": [
+     "IMM-N01"
+    ],
+    "form": "absence",
+    "of": "operation",
+    "expr": "'a third way for an offline external-library asset to leave the trash view'",
+    "rel": [
+     {
+      "type": "see",
+      "to": "IMMN-01.1"
+     },
+     {
+      "type": "see",
+      "to": "IMMN-01.2"
+     }
+    ],
+    "label": "offline asset leaves the trash view in only two ways",
+    "ep": "explicit",
+    "intent": "intended"
+   }
+  }
+ ],
+ "E104": [
+  {
+   "op": "modify",
+   "id": "ACT-008.2",
+   "set": {
+    "then": [
+     {
+      "do": "set",
+      "target": "buffered[m]",
+      "value": "clamp(req.amount, 0, to_budget[m] + buffered[m])"
+     },
+     {
+      "do": "respond",
+      "body": "true"
+     }
+    ],
+    "label": "hold: clamped amount REPLACES the manual hold"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.3",
+   "unset": [
+    "mod",
+    "note"
+   ]
+  },
+  {
+   "op": "remove",
+   "id": "ACT-008.4"
+  },
+  {
+   "op": "remove",
+   "id": "ACT-008.5"
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.conf",
+   "set": {
+    "about": [
+     "ACT-008.1",
+     "ACT-008.2",
+     "ACT-008.3"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.unc",
+   "set": {
+    "about": [
+     "ACT-008.1",
+     "ACT-008.2",
+     "ACT-008.3"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-009.3",
+   "unset": [
+    "rel"
+   ]
+  }
+ ],
+ "E105": [
+  {
+   "op": "modify",
+   "id": "TMP-023.max",
+   "set": {
+    "default": 50
+   }
+  }
+ ]
+}

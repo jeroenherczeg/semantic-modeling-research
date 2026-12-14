@@ -1,0 +1,26 @@
+# Functional specification (projection)
+
+## redis
+
+### Expiry boundary differs by path: lookup now > when; active cycle and past-time commands >= [#RED-002.a]
+
+The three places that decide 'is this expiry time already past' use different boundary comparisons. Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid. [#RED-002.a]
+
+- Status: inferred, observed [#RED-002.a]
+- Modality: is-defined-as, only-if [#RED-002.a]
+- Detail: paths[1].actor: client lookup (lazy) [#RED-002.a]
+- Detail: paths[1].predicate: now > when [#RED-002.a]
+- Detail: paths[1].clock: commandTimeSnapshot() [#RED-002.a]
+- Detail: paths[2].actor: server cron active cycle [#RED-002.a]
+- Detail: paths[2].predicate: now >= when [#RED-002.a]
+- Detail: paths[2].clock: mstime() inside cycle [#RED-002.a]
+- Detail: paths[3].actor: EXPIRE/SET/GETEX with past time [#RED-002.a]
+- Detail: paths[3].predicate: when <= now [#RED-002.a]
+- Detail: paths[3].clock: commandTimeSnapshot() [#RED-002.a]
+- Uncertainty: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [#RED-002.u]
+- Sources disagree: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [#RED-002.c]
+- depends-on RED-001.a: compares the boundary used by the lazy and the active mechanism described there [#RED-002.a]
+- Evidence [code] src/db.c:3077-3086 [#RED-002.a]
+- Evidence [code] src/expire.c:40-42 [#RED-002.a]
+- Evidence [code] src/expire.c:668-677 [#RED-002.a]
+- Evidence [code] src/expire.c:421-421 [#RED-002.a]

@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## medusa
+
+### After order creation five operations run in parallel; payment authorization comes last [#MED-016.a]
+
+After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation. [#MED-016.a]
+
+- Status: explicit, intended [#MED-016.a]
+- Modality: must, only-if [#MED-016.a]
+- Detail: sequence: create order; parallel{links, cart.completed_at, reserve inventory, register promotion usage, emit order.placed}; emit reservation-item.created; beforePaymentAuthorization hook; authorize payment; add order transactions; orderCreated hook; release lock [#MED-016.a]
+- Uncertainty: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [#MED-016.u]
+- depends-on MED-015.a: 'the order is created' is the creation from the cart snapshot described there [#MED-016.a]
+- Evidence [code] packages/core/core-flows/src/cart/workflows/complete-cart.ts:652-664 [#MED-016.a]
+- Evidence [code] packages/core/core-flows/src/cart/workflows/complete-cart.ts:657-663 [#MED-016.a]
+- Evidence [code] packages/core/core-flows/src/cart/workflows/complete-cart.ts:620-650 [#MED-016.a]
+- Evidence [doc] packages/core/core-flows/src/cart/workflows/complete-cart.ts:116-118 [#MED-016.a]

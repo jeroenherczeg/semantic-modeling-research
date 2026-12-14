@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): isOutOfBounds does not enforce the ROLLING_WINDOW future limit at booking time [#CAL-033.a]
+  # status: explicit, observed [#CAL-033.a]
+  Verify 1: The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. [#CAL-033.a]
+  Verify 2: The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked. [#CAL-033.a]
+  # uncertain: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [#CAL-033.u]

@@ -1,0 +1,89 @@
+@ OUT-001
+s 0 absence is | lifecycle_state:def | f=lifecycle_state.stored_status = no
+s 1 definition is | lifecycle_state:def st_draft:def st_deleted:def st_active:def st_archived:m
+l depends-on OUT-001.1 | derived because nothing is stored
+s 2 invariant may | lifecycle_state:def st_archived:rd st_deleted:rd st_draft:rd collection:m | ep=inferred
+l depends-on OUT-001.2 | the three flags
+l jointly-imply OUT-018.3 | destroy accepts archived documents, so 'archived and deleted' is reachable
+@ OUT-006
+s 0 rule is | publish:def parent_link:wr collection:rd st_draft:rd | w=publish a draft with a parent ;; c=parent document is not in the destination collection
+s 1 sideeffect is | memberships:wr publish:trg parent_link:rd | c=a parent is kept | in=observed | u=Membership copying on publish is code+comment only.
+l contrasts OUT-006.1 | parent kept vs parent dropped
+@ OUT-007
+s 0 permission only-if | unpublish:def guest_viewer:act st_active:rd st_draft:rd personal_collection:rd collection_update_ability:rd | w=documents.unpublish ;; c=actor is not a guest and not a viewer ;; document is active (not archived, not deleted) and not already a draft ;; its collection is not a personal collection ;; actor has updateDocument on the collection ;; actor and document are in the same team
+s 1 rule is | unpublish:def st_draft:rd st_deleted:rd st_archived:rd | w=documents.unpublish ;; c=document is a draft, deleted or archived | f=unpublish.status[draft] = 403 ;; unpublish.status[deleted] = 403 ;; unpublish.status[archived] = 403
+l refines OUT-007.1 | the tested rejections
+@ OUT-010
+s 0 sideeffect is | share:wr unpublish:trg | w=unpublish a document ;; c=share of the document is published and not revoked | f=share.published[after-unpublish] = false ;; share.info_status[after-unpublish] = 404
+l depends-on OUT-007.1 | when unpublish is allowed at all
+s 1 absence is | publish:def share:rd | ep=inferred | f=publish.reenables_shares = no
+l depends-on OUT-010.1 | 'those shares' are the ones disabled by unpublish
+@ OUT-013
+s * permission must-not | st_archived:def member:act documents_update:rd delete:m unarchive:m share:m memberships:m descendants:m | c=document is archived ;; member with collection write access | f=documents_update.status[archived] = 403
+l depends-on OUT-001.2 | what 'archived' is
+@ OUT-014
+s 0 definition may | deprecated_reason:def archive:rd delete:rd
+s 1 limit at-most | deprecated_reason:lim | c=undefined => stored reason untouched ;; null, empty or whitespace-only => store null | f=deprecated_reason.max_length = 2000 characters
+s 2 rule is | deprecated_reason:def archive:rd delete:rd st_active:m | c=reason longer than the limit | f=deprecated_reason.status[too-long] = 400
+l depends-on OUT-014.2 | 'the limit' is the 2000 characters
+@ OUT-015
+s 0 permission only-if | deprecated_reason:wr documents_update:def st_archived:rd st_deleted:rd | w=documents.update ;; c=request body contains nothing except id and deprecatedReason
+l exception-of OUT-013.1 | an archived document cannot be updated, except for its reason
+s 1 rule is | documents_update:def deprecated_reason:wr attribution:rd unarchive:rd restore_ability:rd st_deleted:rd | c=request body contains nothing except id and deprecatedReason | f=documents_update.changes_updated_at[reason-only] = no
+l depends-on OUT-020.1 | updateDeprecatedReason = the actor could restore
+l depends-on OUT-020.2 | updateDeprecatedReason = the actor could unarchive
+l depends-on OUT-014.2 | same trimming / blank -> null normalisation of the reason
+s 2 rule is | documents_update:def deprecated_reason:rd st_archived:rd st_deleted:rd | c=any other field accompanies deprecatedReason on an archived/deleted document | f=documents_update.status[reason-with-other-fields] = 403 or 404
+l refines OUT-015.1
+s 3 rule is | documents_update:def deprecated_reason:rd st_active:rd | c=document is active | in=observed | u=The active-document rejection is code only (not seen in a test I read).
+l refines OUT-015.1
+@ OUT-018
+s 0 transition is | delete:def st_deleted:wr attribution:wr event:trg | w=delete a document
+s 1 sideeffect is | descendants:wr delete:def collection:wr attribution:wr st_archived:rd | c=document is in a collection ;; it is not archived, or both it and its collection are archived
+l depends-on OUT-018.1 | soft delete
+s 2 rule is | delete:def descendants:rd st_archived:rd collection:rd | c=document is archived inside a non-archived collection, or has no collection | ep=inferred | u=deleted WITHOUT cascading to its (archived) children is inferred from the branch at Document.ts 1639-1647; no test read covers children in that case.
+l exception-of OUT-018.2 | no descendant cascade in this branch
+@ OUT-020
+s 0 permission only-if | restore_ability:def guest_viewer:act st_deleted:rd memberships:rd collection_update_ability:rd st_draft:rd | c=actor is not a guest and not a viewer ;; document is deleted and in the actor's team ;; read_write/admin document membership, OR not a draft AND updateDocument on its collection, OR a draft AND the actor created it
+s 1 permission only-if | unarchive:def guest_viewer:act st_archived:rd memberships:rd collection_update_ability:rd st_draft:rd st_deleted:rd | c=not guest, not viewer ;; published, not deleted, archived ;; can read ;; membership read_write/admin or collection updateDocument | u=The unarchive policy contains a branch 'isDraft && creator' that can never be true because the same rule requires !isDraft (dead clause).
+l contrasts OUT-020.1 | parallel rule; restore additionally lets the creator restore a draft
+s 2 permission must-not | restore_ability:def unarchive:def guest_viewer:act member:act memberships:rd st_draft:rd
+l refines OUT-020.1 | negative cases of the restore rule
+l refines OUT-020.2 | negative cases of the unarchive rule
+@ OUT-022
+s 0 definition is | restore_endpoint:def restore_term:def lifecycle_state:rd
+s 1 permission must | restore_endpoint:def
+s 2 rule only-if | restore_endpoint:def restore_term:def revision:rd st_active:rd documents_update:m collection:m | w=documents.restore ;; c=active document ;; no revisionId => 'revisionId is required' parameter error ;; revision belongs to this document
+s 3 transition only-if | restore_endpoint:def restore_term:def restore_ability:rd st_deleted:wr | w=documents.restore ;; c=deleted document
+l depends-on OUT-020.1 | the restore ability
+l same-term OUT-022.3 | 'restore' is a content rollback there, an un-delete here
+s 4 transition only-if | restore_endpoint:def restore_term:def unarchive:rd st_archived:wr | w=documents.restore ;; c=archived (not deleted) document
+l depends-on OUT-020.2 | the unarchive ability
+l same-term OUT-022.3 | 'restore' is a content rollback there, an unarchive here
+s 5 rule is | restore_endpoint:def restore_ability:rd st_deleted:rd st_archived:rd | c=document is both deleted and archived
+l refines OUT-022.4 | deleted takes precedence over archived
+s 6 permission at-least | restore_endpoint:def member:act | f=restore_endpoint.min_role = Member
+@ OUT-030
+s * sideeffect only-if | attachment:wr permanent_delete:trg | w=documents are permanently deleted ;; c=attachment was uploaded to the document or is referenced in its content, same team ;; no other document of that team outside the batch still references the attachment id
+@ OUT-031
+s 0 limit is | trash_retention:lim cleanup_task:def permanent_delete:trg st_deleted:rd st_draft:m | c=deletedAt is more than 30 days old | f=trash_retention.period = 30 days ;; trash_retention.age_condition > 30 days ;; cleanup_task.schedule = hourly ;; cleanup_task.policy_check = no
+s 1 rule is | trash_retention:def cleanup_task:m
+l refines OUT-031.1 | tested examples on both sides of the bound
+s 2 rule is | web_client:def trash_retention:rd cleanup_task:m | f=web_client.purge_date_offset = 30 days
+l depends-on OUT-031.1 | the client hard-codes the same 30 days independently of the task; the two can drift
+@ OUT-032
+s 0 limit at-most | empty_trash:def admin:act | w=documents.empty_trash | f=empty_trash.max_requests_per_hour = 10 ;; empty_trash.required_role = admin
+s 1 nonguarantee is | empty_trash:def permanent_delete:rd st_deleted:rd personal_collection:rd st_draft:m admin:act
+l contrasts OUT-031.1 | the cleanup task purges without a policy check; empty_trash keeps only what the caller may permanently delete
+s 2 sideeffect eventually | empty_trash:def permanent_delete:trg event:trg st_deleted:rd | f=empty_trash.asynchronous = yes
+l depends-on OUT-032.2 | which documents qualify
+@ OUT-035
+s * sideeffect is | pins:wr delete:trg collection_delete:rd st_deleted:m event:m | w=delete a document
+l depends-on OUT-018.1 | the soft delete whose hook removes the pins
+@ OUT-036
+s 0 open unknown | descendants:def restore_endpoint:rd st_deleted:m
+s 1 rule is | descendants:def restore_endpoint:rd parent_link:rd st_deleted:rd | ep=explicit
+l depends-on OUT-018.2 | the delete cascade that trashed the descendants
+l depends-on OUT-022.4 | restore un-deletes only the requested document
+s 2 open unknown | descendants:def
+l depends-on OUT-036.1 | 'this' is the fate of descendants asked there

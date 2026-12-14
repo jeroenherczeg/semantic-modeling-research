@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Expiry boundary differs by path: lookup now > when; active cycle and past-time commands >= [#RED-002.a]
+  # status: inferred, observed [#RED-002.a]
+  Verify 1: The three places that decide 'is this expiry time already past' use different boundary comparisons. [#RED-002.a]
+  Verify 2: Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. [#RED-002.a]
+  Verify 3: Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. [#RED-002.a]
+  Verify 4: Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. [#RED-002.a]
+  Verify 5: So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid. [#RED-002.a]
+  # uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [#RED-002.u]

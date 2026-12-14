@@ -1,0 +1,11 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Archived-until-escalating: clock-hour event count above today's forecast escalates [#SEN-015.a]
+  # status: explicit, intended [#SEN-015.a]
+  Verify 1: Archived-until-escalating: on each event for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), the system compares the number of events in the current clock hour (count cached for 60 s) with today's value of a stored per-issue forecast; if the count is greater the issue becomes UNRESOLVED/ESCALATING, with the forecast recorded in the SET_ESCALATING activity. [#SEN-015.a]
+  Verify 2: If no forecast is stored, a default forecast of 10 per day is used and regeneration is scheduled asynchronously. [#SEN-015.a]
+  Verify 3: Issues younger than 24 hours skip this check. [#SEN-015.a]
+  Verify 4: Issue types with escalation detection disabled skip the whole step. [#SEN-015.a]
+  # existing test: test_forecast_in_activity tests/sentry/tasks/test_post_process.py:2097-2122 [#SEN-015.a]
+  # existing test: test_skip_escalation_logic_for_new_groups tests/sentry/tasks/test_post_process.py:2124-2143 [#SEN-015.a]
+  # uncertain: How the forecast itself is computed was not analysed. For an UNTIL_ESCALATING issue younger than 24h the code falls through to the snooze check, which finds no snooze and does nothing - so, as far as I can tell, such an issue cannot escalate until it is a day old (the 'new -> escalating' detector only acts on substatus NEW, see SEN-016). [#SEN-015.u]

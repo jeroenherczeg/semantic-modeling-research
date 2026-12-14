@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): GETEX is never propagated verbatim: PERSIST, DEL/UNLINK, PEXPIREAT <ms> or nothing [#RED-029.a]
+  # status: explicit, intended [#RED-029.a]
+  Verify 1: GETEX is never propagated verbatim. [#RED-029.a]
+  Verify 2: Depending on the option and state it is propagated as: PERSIST (only if a TTL was actually removed), DEL or UNLINK (EXAT/PXAT timestamp already elapsed: the key is deleted after its value has been returned to the client), PEXPIREAT <ms> (a new expiry was set), or nothing at all (no option given, or PERSIST on a key without TTL). [#RED-029.a]
+  Verify 3: GETEX PERSIST removes the TTL (TTL -1), also after an AOF reload. [#RED-029.a]
+  # existing test: GETEX propagate as to replica as PERSIST, DEL, or nothing tests/unit/expire.tcl:647-663 [#RED-029.a]
+  # existing test: GETEX use of PERSIST option should remove TTL tests/unit/expire.tcl:633-645 [#RED-029.a]
+  # uncertain: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only. [#RED-029.u]

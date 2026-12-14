@@ -1,0 +1,26 @@
+# Functional specification (projection)
+
+## sentry
+
+### Auto-resolve by age: resolveAge hours, scheduler every 10 minutes, chunks of 1000 [#SEN-030.a]
+
+Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes. The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff. Processing is chunked (1000 per run, self-rescheduling with a fixed cutoff while a full chunk is found). Each resolve is a guarded write that re-checks all conditions; on success: RESOLVED with substatus cleared, SET_RESOLVED_BY_AGE activity, AUTO_RESOLVED history, open period closed, integration status sync, analytics, and the generic 'issue_resolved' signal with resolution_type 'autoresolve'. Projects with the bookkeeping option but no resolve age get the options deleted. [#SEN-030.a]
+
+- Status: explicit, intended [#SEN-030.a]
+- Modality: eventually, only-if, at-most [#SEN-030.a]
+- Detail: option: sentry:resolve_age (hours) [#SEN-030.a]
+- Detail: schedule: */10 * * * * [#SEN-030.a]
+- Detail: min interval s: 600 [#SEN-030.a]
+- Detail: chunk: 1000 [#SEN-030.a]
+- Detail: excluded types: enable_auto_resolve = False (e.g. metric issues) [#SEN-030.a]
+- Uncertainty: The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [#SEN-030.u]
+- contrasts-with SEN-022.a: manual resolution is a user request; this is the scheduled variant with resolution_type 'autoresolve' [#SEN-030.a]
+- see-also SEN-026.a: what happens when an event arrives for a resolved issue [#SEN-030.a]
+- Evidence [code] src/sentry/tasks/auto_resolve_issues.py:37-61 [#SEN-030.a]
+- Evidence [code] src/sentry/tasks/auto_resolve_issues.py:83-108 [#SEN-030.a]
+- Evidence [comment] src/sentry/tasks/auto_resolve_issues.py:112-123 [#SEN-030.a]
+- Evidence [comment] src/sentry/tasks/auto_resolve_issues.py:156-167 [#SEN-030.a]
+- Evidence [api-schema] src/sentry/core/endpoints/project_details.py:258-262 [#SEN-030.a]
+- Evidence [config] src/sentry/conf/server.py:1158-1161 [#SEN-030.a]
+- Evidence [test] tests/sentry/tasks/test_auto_resolve_issues.py:53-99 (ScheduleAutoResolutionTest.test_simple) [#SEN-030.a]
+- Evidence [test] tests/sentry/tasks/test_auto_resolve_issues.py:219-246 (AutoResolutionReopeningTest.test_reopening_after_selection_preserves_status) [#SEN-030.a]

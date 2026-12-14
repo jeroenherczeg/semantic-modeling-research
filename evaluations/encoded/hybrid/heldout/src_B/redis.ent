@@ -1,0 +1,27 @@
+lazy_expire | action | lazy expiration (on key access) | lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup
+active_expire | job | active expire cycle (background scan) | active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron
+fast_cycle | job | fast expire cycle | ACTIVE_EXPIRE_CYCLE_FAST, fast cycle, fast-cycle duration, timelimit_exit, last_fast_cycle
+logical_expiry | term | logically expired key (is the key expired?) | keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads
+physical_deletion | concept | physical deletion / reclamation of an expired key | reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT
+expiry_boundary | concept | expiry boundary comparison (now vs when) | now > when, now >= when, when <= now, strictly greater, exact millisecond boundary
+command_time | concept | per-command time snapshot vs real clock | commandTimeSnapshot, mstime, command time snapshot, server clock
+server_loading | state | server loading data | server.loading, loading
+allow_access_expired | setting | allow_access_expired flag | server.allow_access_expired
+expire_cmd | endpoint | EXPIRE-family commands | EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand
+set_cmd | endpoint | SET with EX/PX/EXAT/PXAT, SETEX, PSETEX | SET EX, SET PX, SET EXAT, SET PXAT, SETEX, PSETEX
+getex | endpoint | GETEX command | GETEX, GETEX PERSIST, GETEX EX, GETEX PXAT
+past_time_delete | concept | delete-now on a past or non-positive expire time | checkAlreadyExpired, already expired, not in the future, negative TTL, zero TTL, past timestamp, delete now
+ttl_validation | concept | expire-time input validation | invalid expire time, expire value <= 0, overflow, LLONG_MAX
+propagation | concept | propagation to replicas and AOF | replication stream, AOF, propagated as, rewritten command, synthesized DEL
+absolute_expiry | field | absolute expiry timestamp of a key (ms) | PEXPIRETIME, absolute millisecond timestamp, when, TTL, no expire, PXAT ms, ABSTTL
+lazyfree_lazy_expire | setting | lazyfree-lazy-expire | lazyfree-lazy-expire yes, UNLINK instead of DEL, non-blocking free
+keyspace_event | concept | keyspace notification events for expiry ('expired', 'del') | expired event, del event, keyevent, class x, generic class, notify-keyspace-events
+master | actor | master / primary | master, primary
+replica | actor | replica | replica, slave, server.masterhost
+master_client | actor | master client on a replica (replication link) | CLIENT_MASTER, replication link, replicated write, fake master client
+stale_estimate | quantity | stale-key fraction running estimate | stat_expired_stale_perc, acceptable-stale threshold, expired/sampled, EWMA
+nested_arbitrary_cfg | setting | lazyexpire-nested-arbitrary-keys (hidden config) | lazyexpire-nested-arbitrary-keys, hidden config
+nested_exec | state | nested execution (MULTI/EXEC or Lua script) | MULTI/EXEC, Lua script, nested execution, touches arbitrary keys, SCAN
+client_pause | state | clients paused | CLIENT PAUSE, CLIENT PAUSE WRITE, CLIENT PAUSE ALL, CLIENT UNPAUSE, PAUSE_ACTION_EXPIRE
+expired_keys_stat | quantity | expired_keys statistic | expired_keys, stat_expiredkeys, expired-keys statistic
+watch | action | WATCH / MULTI / EXEC optimistic locking | WATCH, EXEC aborted, watched key, touching a watched key

@@ -1,0 +1,25 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, eventually): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them. [#RED-001.a]
+  detail: mechanisms: lazy (on access); active (background cycle) [#RED-001.a]
+  detail: observable gap: DBSIZE counts logically expired but unreclaimed keys [#RED-001.a]
+  detail: debug switch: DEBUG SET-ACTIVE-EXPIRE 0|1 [#RED-001.a]
+  UNCERTAIN: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [#RED-001.u]
+
+RULE (explicit, intended; must-not, must, eventually): A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands. Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives. [#RED-015.a]
+  detail: actors.master: decides and propagates deletions [#RED-015.a]
+  detail: actors.replica: hides expired keys from reads, keeps them stored [#RED-015.a]
+  detail: observable: DBSIZE still counts the key [#RED-015.a]
+  UNCERTAIN: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [#RED-015.u]
+  exception-of RED-001.a: on a replica neither access nor a local scan reclaims the key; the master drives deletion [#RED-015.a]
+  depends-on RED-034.a: the master's synthesized deletion is DEL or UNLINK as chosen there [#RED-015.a]
+
+RULE (inferred, observed; must, eventually, not-guaranteed) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens. A key removed by an explicit EXPIRE/GETEX/SET with an already-past time produces a 'del' event instead of 'expired'. [#RED-035.a]
+  detail: event: __keyevent@<db>__:expired [#RED-035.a]
+  detail: emitted by: lazy expiry on access; active expire cycle [#RED-035.a]
+  detail: not emitted by: EXPIRE/GETEX/SET with past time (emits 'del') [#RED-035.a]
+  UNCERTAIN: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [#RED-035.u]
+  SOURCES DISAGREE: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [#RED-035.c]
+  depends-on RED-001.a: the event is emitted by the lazy and active reclaim mechanisms and inherits their timing [#RED-035.a]
+  depends-on RED-009.a: a past-time EXPIRE emits 'del' as stated there [#RED-035.a]
+  see-also RED-015.a: replicas do not delete expired keys locally; whether the event fires there is not established [#RED-035.a]

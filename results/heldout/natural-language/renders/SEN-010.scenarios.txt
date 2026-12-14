@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Emergent: ignoreCount=0 yields IGNORED/UNTIL_CONDITION_MET with no snooze row [#SEN-010.a]
+  # status: inferred, observed [#SEN-010.a]
+  Verify 1: EMERGENT (code-only): a zero-valued condition such as ignoreCount=0 passes validation (min 0), is counted as 'a condition is present' by substatus inference (not None), but is treated as absent by the snooze builder (falsy). [#SEN-010.a]
+  Verify 2: The combined effect is an issue stored as IGNORED/UNTIL_CONDITION_MET with no snooze row; since un-archiving on events requires a snooze row, such an issue would behave like archived-forever while being labelled 'until condition met'. [#SEN-010.a]
+  # uncertain: Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. Whether this is intended ('0 means no limit') or an accident is unknown. [#SEN-010.u]

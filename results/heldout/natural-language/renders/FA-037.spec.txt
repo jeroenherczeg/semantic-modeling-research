@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## fastapi
+
+### Declaration-time rules for Depends markers: AssertionError, last marker decides, TypeError [#FA-037.a]
+
+Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError. [#FA-037.a]
+
+- Status: explicit, intended [#FA-037.a]
+- Modality: must-not, only-if, is-defined-as [#FA-037.a]
+- Detail: errors.a: AssertionError [#FA-037.a]
+- Detail: errors.c: TypeError [#FA-037.a]
+- Detail: when: route declaration [#FA-037.a]
+- Uncertainty: (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation. [#FA-037.u]
+- see-also FA-012.a: another error raised at declaration/registration time for an invalid Depends [#FA-037.a]
+- Evidence [test] tests/test_ambiguous_params.py:41-50 (test_multiple_annotations) [#FA-037.a]
+- Evidence [code] fastapi/dependencies/utils.py:153-161 [#FA-037.a]
+- Evidence [test] tests/test_dependency_paramless.py:141-147 (test_invalid_parameterless_annotation) [#FA-037.a]
+- Evidence [code] fastapi/dependencies/utils.py:173-179 [#FA-037.a]

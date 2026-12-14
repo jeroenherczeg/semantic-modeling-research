@@ -1,0 +1,74 @@
+@ SEN-002
+s 0 absence is | status_substatus_rule:def group_status:rd substatus:rd | w=Group is saved ;; c=substatus illegal for its status, or any substatus on a status that has none | f=status_substatus_rule.enforced = no
+s 1 rule is | status_substatus_rule:def | in=intended
+l depends-on SEN-002.1 | the planned ValueError would replace the log-only behavior
+@ SEN-005
+s 0 rule is | substatus_inference:def update_api:trg substatus:wr group_status:rd first_seen:rd sub_regressed:rd sub_ongoing:m user:act | w=user sets status=unresolved without a substatus ;; c=single-issue update ;; previously IGNORED and first seen less than 7 days ago => NEW ;; previously IGNORED, older => ONGOING ;; previously RESOLVED => REGRESSED ;; otherwise => ONGOING | f=substatus_inference.new_if_first_seen_within < 7 days
+l same-term SEN-026.1 | REGRESSED here labels a manually reopened resolved issue; there it means a new event arrived after resolution
+s 1 rule is | substatus_inference:def update_api:rd sub_ongoing:m | c=bulk update (more than one issue in the request) | in=observed
+l exception-of SEN-005.1 | bulk requests skip the previous-status inference
+@ SEN-006
+s 0 open unknown | until_escalating_detail:def update_api:rd
+l depends-on SEN-006.2 | the findings the question rests on
+s 1 definition is | until_escalating_detail:def status_details_validator:rd substatus_inference:rd activity:rd sub_until_escalating:m user:m
+@ SEN-008
+s * transition is | st_ignored:def snooze:wr substatus:wr activity:wr update_api:trg | w=archive without any condition (archive forever) | f=update_api.status_details[archive-forever] = empty
+@ SEN-010
+s 0 rule is | snooze:def status_details_validator:rd substatus_inference:rd | c=zero-valued condition such as ignoreCount=0 | f=status_details_validator.min[ignoreCount] = 0
+s 1 rule is | st_ignored:def snooze:rd substatus:rd snooze_check:rd
+l jointly-imply SEN-010.1 | validation, inference and snooze builder disagree about 'absent'
+l jointly-imply SEN-014.3 | without a snooze row an event changes nothing
+l depends-on SEN-002.1 | SEN-002 names SEN-010: a state the invariant's spirit would forbid, possible because the rule is not enforced
+@ SEN-012
+s 0 rule is | snooze_check:def snooze_counter:rd snooze:rd | c=count-within-window snooze ;; counter below the threshold => still valid, no time-series query ;; at/after the threshold => real count over the last 'window' minutes fetched | f=snooze_check.lift_when_rate >= count
+s 1 limit is | snooze_counter:lim | f=snooze_counter.ttl = window*60 seconds
+@ SEN-014
+s 0 transition is | snooze_check:def snooze:wr st_ignored:rd st_unresolved:m sub_ongoing:m sub_escalating:m signals:trg has_reappeared:wr system:act | w=event arrives for an existing archived issue ;; c=snooze condition no longer holds ;; snooze had a time limit ('until' set) => UNRESOLVED/ONGOING ;; otherwise (count / user-count conditions) => UNRESOLVED/ESCALATING
+l depends-on SEN-012.1 | how 'no longer holds' is decided for count-within-window snoozes
+s 1 rule is | snooze_check:def | c=reprocessed event, or event that created the issue
+l exception-of SEN-014.1
+s 2 rule is | has_reappeared:def snooze:rd snooze_check:rd | c=issue has no snooze, or the snooze still holds | f=has_reappeared.value[no-snooze-or-still-valid] = False
+@ SEN-015
+s 0 rule is | escalation_check:def sub_until_escalating:rd escalation_forecast:rd first_seen:rd sub_escalating:m st_unresolved:m activity:wr system:act | w=event for an issue that is IGNORED/UNTIL_ESCALATING ;; c=issue at least 24 hours old (since first_seen) ;; events in the current clock hour greater than today's forecast value | f=escalation_check.min_age >= 24 hours ;; escalation_check.count_cache_ttl = 60 s ;; escalation_check.count_vs_forecast > forecast
+l contrasts SEN-014.1 | sibling un-archive paths on an event: forecast-based vs snooze-based
+s 1 definition is | escalation_forecast:def | c=no forecast is stored | f=escalation_forecast.default_per_day = 10
+s 2 rule is | escalation_check:def first_seen:rd | c=issue younger than 24 hours
+l exception-of SEN-015.1
+l depends-on SEN-014.3 | the check falls through to the snooze check, which finds no snooze and does nothing
+s 3 rule is | escalation_check:def issue_type_cfg:cfg | c=issue type with escalation detection disabled
+l exception-of SEN-015.1
+@ SEN-022
+s 0 definition is | resolve_action:def update_api:rd resolve_next_release:m resolve_in_commit:m resolution_record:m release:m user:act
+s 1 rule is | resolve_action:def update_api:rd resolve_next_release:rd resolve_in_commit:rd | c=release/commit variant and the selected issues span more than one project => HTTP 400 ;; plain resolve => allowed across projects | f=update_api.status[resolve-variant-multi-project] = 400
+s 2 rule is | resolve_action:def st_resolved:rd activity:m signals:m resolution_record:m | c=issue is already resolved
+s 3 transition is | st_resolved:def group_status:wr substatus:wr update_api:rd | f=update_api.response_status[resolve] = resolved
+@ SEN-023
+s 0 rule only-if | resolve_next_release:def release:rd st_unresolved:m | c=project has no release | f=update_api.status[no-releases] = 400 ;; update_api.error_code[no-releases] = no_releases
+l refines SEN-022.1 | the 'next release' variant
+s 1-2 transition is | resolve_next_release:def resolution_record:wr st_resolved:m release:rd activity:wr | c=project has at least one release
+s 3 rule is | resolution_record:def resolve_next_release:rd release:rd activity:m | c=project follows semver and the issue has a current release => in_release / resolved anchored at that release ;; non-semver and a release newer than the last release the issue was seen in already exists => that release becomes the resolved-in release
+l exception-of SEN-023.2 | short-circuits replace the pending in_next_release record
+@ SEN-024
+s 0 transition is | resolve_in_commit:def commit_link:wr activity:wr st_resolved:m
+l refines SEN-022.1 | the 'in commit' variant
+s 1 rule is | resolve_in_commit:def resolution_record:wr release:rd | c=some release already contains the commit => most recent such release recorded as in_release / resolved ;; no release contains it => no release resolution record
+@ SEN-026
+s 0 transition is | regression:def st_resolved:rd sub_regressed:def st_unresolved:m resolution_record:rd resolve_in_commit:m system:act | w=new event is ingested into a RESOLVED issue ;; c=no resolution record says the event's release is not newer than the fix ;; no commit resolution still pending release
+s 1 rule only-if | guarded_write:def regression:def signals:trg resolution_record:wr activity:wr open_period:wr | c=row is still RESOLVED ;; active_at more than 5 seconds older than the event/last-seen time ;; first event to win the write | f=guarded_write.active_at_margin[regression] > 5 seconds
+@ SEN-030
+s 0 rule is | auto_resolve:def resolve_age:cfg system:act | c=project sets resolveAge ;; project did not run within the last 10 minutes | f=auto_resolve.schedule_interval = 10 minutes ;; auto_resolve.min_project_interval = 10 minutes ;; resolve_age.disabled_value = 0
+s 1 rule is | auto_resolve:def st_unresolved:rd issue_type_cfg:cfg last_seen:rd activity:rd resolve_age:rd | c=issue is UNRESOLVED ;; issue type has auto-resolve enabled ;; last_seen at or before now - age hours ;; no 'set unresolved' activity newer than that cutoff | f=auto_resolve.last_seen_vs_cutoff <= cutoff
+s 2 limit is | auto_resolve:lim | f=auto_resolve.chunk_size = 1000
+s 3 transition is | auto_resolve:def guarded_write:rd st_resolved:m substatus:wr activity:wr open_period:wr signals:trg | f=signals.resolution_type[auto-resolve] = autoresolve
+l depends-on SEN-030.2 | the conditions the guarded write re-checks
+s 4 sideeffect is | resolve_age:wr auto_resolve:rd | c=project has the bookkeeping option but no resolve age
+@ SEN-031
+s 0 rule is | auto_resolve:def last_seen:rd activity:rd update_api:m snooze:m resolve_age:rd | c=issue reopened, last_seen unchanged
+l refines SEN-030.2 | details the 'set unresolved' activity exception to the last_seen cutoff
+s 1 rule only-if | auto_resolve:def activity:rd
+l refines SEN-031.1 | which reopenings reset the interval
+s 2 rule must-not | auto_resolve:def st_ignored:rd st_unresolved:rd group_status:rd
+l depends-on SEN-030.2 | the candidate filter requires stored status UNRESOLVED
+@ SEN-032
+s * sideeffect is | snooze:wr resolution_record:wr commit_link:wr signals:rd update_api:trg auto_resolve:m st_resolved:m st_unresolved:m st_ignored:m | c=issue resolved (any 'issue_resolved' signal, including auto-resolve) => its snooze is deleted ;; issue set to unresolved or archived => its release-resolution record and 'resolves' commit links are deleted, for every issue named in the request
+l depends-on SEN-030.4 | auto-resolve sends the generic 'issue_resolved' signal that triggers the snooze cleanup

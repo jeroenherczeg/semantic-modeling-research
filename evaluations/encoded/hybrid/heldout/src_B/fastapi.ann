@@ -1,0 +1,57 @@
+@ FA-001
+s 0 rule at-most | dep_cache:def dep_resolution:rd cache_key:rd path_operation:m | c=same dependency declared more than once for one path operation | f=dep_cache.calls_per_request = 1
+l depends-on FA-007.2 | source names FA-007: 'once per request' holds only for declarations with the same cache key
+s 1 rule is | dep_cache:def | c=second request | f=dep_cache.spans_requests = no
+@ FA-002
+s * rule is | use_cache:cfg dep_cache:def dep_resolution:rd | c=declared with Depends(dep, use_cache=False)
+l exception-of FA-001.1 | opt-out of the once-per-request rule
+@ FA-007
+s 0 definition is | dep_scope:def non_yield_dep:rd | f=dep_scope.computed[non-yield,no-explicit-scope] = none
+l depends-on FA-008.2 | same defaulting rule stated there
+s 1 rule is | cache_key:def dep_scope:rd dep_cache:rd non_yield_dep:m | c=non-yield dependency declared with differing scopes in one request
+l jointly-imply FA-007.1 | computed scope differs between Depends(f) and Depends(f, scope=...)
+@ FA-008
+s 0 definition is | dep_scope:def yield_dep:rd | c=scope not specified and the dependency uses yield | f=dep_scope.computed[yield,no-explicit-scope] = request
+s 1 definition is | dep_scope:def non_yield_dep:rd | in=observed ;; f=dep_scope.computed[non-yield,no-explicit-scope] = none
+@ FA-009
+s 0 rule is | exit_code:def dep_scope:cfg response_sent:rd path_operation:rd | c=scope="function" => after the path operation returns, before the response is sent ;; scope="request" (default) => after the response is sent | f=exit_code.timing[scope-function] = before-response-sent ;; exit_code.timing[scope-request] = after-response-sent
+l depends-on FA-008.1 | request is the default scope of a yield dependency
+s 1 rule is | exit_code:def dep_scope:cfg response_sent:rd background_tasks:rd | c=StreamingResponse and background tasks
+l refines FA-009.1 | order relative to the stream body and background tasks
+@ FA-012
+s 0 rule only-if | scope_lifespan:def dep_scope:cfg
+s 1 rule is | scope_error:def scope_lifespan:rd | w=dependency is registered ;; c=parameter that is not a lifespan-scoped dependency (Request, or a Depends without lifespan scope) | f=scope_lifespan.error[non-lifespan-parameter] = DependencyScopeError
+l refines FA-012.1 | how and when the restriction is enforced
+@ FA-014
+s 0 rule is | scope_lifespan:def lifespan:trg exit_code:rd websocket:m | w=application startup | f=scope_lifespan.calls_per_lifespan = 1 ;; scope_lifespan.exit_order = reverse-of-startup
+s 1 rule is | scope_lifespan:def lifespan:rd | c=two concurrently active lifespans of the same app
+l refines FA-014.1 | 'once' means once per lifespan run
+@ FA-016
+s 0 obligation must | dep_overrides:def scope_lifespan:rd lifespan:rd developer:act | c=override for a lifespan dependency
+l depends-on FA-014.1 | lifespan dependencies are called once at startup
+s 1 rule is | scope_lifespan:def dep_overrides:rd dep_resolution:rd | c=request time
+@ FA-023
+s * rule is | exit_code:def yield_dep:rd use_cache:m | f=exit_code.order = LIFO
+l depends-on FA-009.1 | source names FA-009: LIFO holds within one scope stack; function-scoped teardowns precede request-scoped ones
+@ FA-024
+s * rule is | yield_dep:def exit_code:rd path_operation:trg http_exception:rd client:m | w=path operation function raises an exception | c=except block matches => runs ;; non-matching except => does not run ;; finally => always runs ;; dependency re-raises => client still gets the normal handling of the original exception
+@ FA-027
+s 0-1 rule is | exit_code:def dep_scope:cfg http_exception:rd response_sent:rd client:m | c=exit code of a function-scoped yield dependency raises HTTPException => client receives that error response ;; identical dependency with scope="request" => client keeps the 200 result | f=exit_code.client_sees[scope-function,exit-raises-503] = 503 ;; exit_code.client_sees[scope-request,exit-raises-503] = 200
+l jointly-imply FA-009.1 | function-scope exit code runs before the response is sent
+s 2 rule is | exit_code:def dep_scope:rd | c=dependency declared on include_router or on the FastAPI app
+l refines FA-027.1
+@ FA-029
+s * rule is | exit_code:def fastapi_version:rd response_sent:rd background_tasks:m dep_scope:m | f=exit_code.timing[before-0.106.0] = after-response-sent ;; exit_code.timing[0.106.0-0.117.x] = before-response-sent ;; exit_code.timing[0.118.0] = after-response-sent ;; dep_scope.function_scope_added_in = 0.121.0
+l depends-on FA-009.1 | the current (scope-selected) timing
+@ FA-035
+s 0 rule is | validation_error:def dep_resolution:def path_operation:rd | c=request-derived parameters of a dependency (or of its sub-dependencies) fail validation | f=validation_error.status[default] = 422
+s 1 sideeffect is | dep_resolution:def yield_dep:rd exit_code:trg validation_error:rd | c=sibling dependency whose own inputs are valid
+l exception-of FA-035.1 | valid siblings still run although the request is rejected
+s 2 rule is | validation_error:def websocket:rd
+l refines FA-035.1 | WebSocket analogue
+@ FA-037
+s * rule is | depends_marker:def | w=declaration time | c=Depends both inside Annotated and as the default value of the same parameter => AssertionError ;; Annotated carries several FastAPI markers => the LAST one decides ;; item of a dependencies= list is not a Depends() or an Annotated type whose effective marker is Depends => TypeError | f=depends_marker.error[annotated-and-default] = AssertionError ;; depends_marker.error[bad-dependencies-item] = TypeError ;; depends_marker.deciding_marker = last
+@ FA-041
+s 0 nonguarantee may | max_concurrency:def developer:m use_cache:rd dep_resolution:m | c=request needs a second slot of a limited dependency while holding one released only at the end of the request | f=max_concurrency.deadlock_prevented = no
+l depends-on FA-041.2 | no reservation in advance is why the request can block on itself
+s 1 rule is | max_concurrency:def dep_resolution:rd | f=max_concurrency.reserved_in_advance = no

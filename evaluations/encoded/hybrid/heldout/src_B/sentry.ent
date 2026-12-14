@@ -1,0 +1,38 @@
+group_status | field | Group status | status, GroupStatus, stored status
+substatus | field | Group substatus | substatus, GroupSubStatus, NEW, FOREVER, UNTIL_CONDITION_MET, substatus cleared
+status_substatus_rule | concept | status/substatus consistency rule | illegal substatus, pre-save hook, pre_save, consistency rule
+st_unresolved | state | UNRESOLVED | unresolved, reopened, un-archived
+st_resolved | state | RESOLVED | resolved, resolved_at, already resolved
+st_ignored | state | IGNORED (archived) | ignored, archived, archive forever, IGNORED/FOREVER, ARCHIVED_FOREVER
+sub_ongoing | state | substatus ONGOING | ONGOING
+sub_regressed | term | substatus REGRESSED | REGRESSED, regressed
+sub_escalating | state | substatus ESCALATING | ESCALATING, has_escalated
+sub_until_escalating | state | substatus UNTIL_ESCALATING (archived until escalating) | UNTIL_ESCALATING, archived_until_escalating, archive until escalating
+until_escalating_detail | term | 'untilEscalating' status detail (and its other spellings) | untilEscalating, ignoreUntilEscalating, archiveDuration: until_escalating
+update_api | endpoint | issue update API (single and bulk status update) | issue-update API, status=unresolved, status=ignored, statusDetails, bulk update, update helper
+status_details_validator | concept | statusDetails request validator | request validator, validation, ignoreCount min 0, serializer
+substatus_inference | concept | substatus inference when none is given | infer substatus, inferred from the previous status, a condition is present
+snooze | concept | snooze row (GroupSnooze) | snooze, GroupSnooze, ignoreCount, ignoreDuration, until, count-within-window, user-count condition, snooze builder
+snooze_check | action | per-event snooze check and un-archive in post-processing | snooze still valid, is_valid, un-archive, issue_unignored, reprocessed events
+snooze_counter | quantity | per-snooze cache counter | cache counter, counter TTL, calls since last sync
+has_reappeared | field | has_reappeared / has_escalated event flags | has_reappeared, has_escalated
+signals | concept | issue status signals | issue_unignored, issue_unresolved, issue_resolved, transition_type automatic, resolution_type autoresolve, send_robust
+activity | concept | Activity / GroupHistory records of status changes | SET_ESCALATING, SET_REGRESSION, SET_UNRESOLVED, set unresolved, SET_RESOLVED_BY_AGE, SET_RESOLVED_IN_COMMIT, AUTO_RESOLVED, GroupHistory
+escalation_check | action | archived-until-escalating check on each event | escalation detection, is_escalating, events in the current clock hour
+escalation_forecast | quantity | per-issue escalating forecast | forecast, default forecast, weekly forecast, forecast regeneration
+issue_type_cfg | setting | issue-type capability flags | escalation detection disabled, enable_auto_resolve, issue type with auto-resolve enabled
+first_seen | field | Group first_seen | first_seen, first seen, issue age
+last_seen | field | Group last_seen | last_seen, idle time
+resolve_action | action | manual resolution | resolve, plain resolve, resolve now, resolve branch
+resolve_next_release | action | resolve in next release | resolvedInNextRelease, inNextRelease, in_next_release, no_releases
+resolve_in_commit | action | resolve in commit | inCommit, SET_RESOLVED_IN_COMMIT, commit resolution
+resolution_record | concept | release-resolution record (GroupResolution) | resolution record, GroupResolution, in_release, in_next_release, pending, resolved-in release, inRelease
+commit_link | concept | 'resolves' commit link (GroupLink) | resolves link, commit link, GroupLink
+release | concept | project release | latest release, current release, semver, non-semver, release order
+regression | action | regression (new event reopens a RESOLVED issue) | regression, is_regression, reopened as REGRESSED
+guarded_write | concept | guarded (compare-and-set) status write | guarded write, wins the write, still RESOLVED, re-checks all conditions, race
+open_period | concept | issue open period | open period, GroupOpenPeriod
+auto_resolve | job | auto-resolve by age | auto-resolve, autoresolve, schedule_auto_resolution, resolve by age
+resolve_age | setting | project resolveAge option (hours) | resolveAge, sentry:resolve_age, resolve age
+user | actor | user (via API / UI) | user, web UI, manual
+system | actor | system (ingest / post-processing / scheduler) | post-processing, ingest, scheduler, periodic task
