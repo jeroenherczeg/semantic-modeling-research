@@ -1,0 +1,2843 @@
+{
+ "entities": [
+  {
+   "aliases": [
+    "delete assets",
+    "soft delete",
+    "force delete"
+   ],
+   "id": "immich:delete_assets",
+   "kind": "endpoint",
+   "label": "DELETE /assets",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "force: true",
+    "force delete",
+    "permanent delete request"
+   ],
+   "id": "immich:force_flag",
+   "kind": "field",
+   "label": "force flag on DELETE /assets",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "empty trash",
+    "emptying the trash"
+   ],
+   "id": "immich:trash_empty",
+   "kind": "endpoint",
+   "label": "POST /trash/empty",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "restore all",
+    "restore trash"
+   ],
+   "id": "immich:trash_restore",
+   "kind": "endpoint",
+   "label": "POST /trash/restore (restore all)",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "restore by ids",
+    "restore assets"
+   ],
+   "id": "immich:trash_restore_assets",
+   "kind": "endpoint",
+   "label": "POST /trash/restore/assets (restore by ids)",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "active"
+   ],
+   "id": "immich:st_active",
+   "kind": "state",
+   "label": "asset status active",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "trashed",
+    "in trash",
+    "soft-deleted"
+   ],
+   "id": "immich:st_trashed",
+   "kind": "state",
+   "label": "asset status trashed",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "deleted",
+    "pending deletion",
+    "permanently deleted"
+   ],
+   "id": "immich:st_deleted",
+   "kind": "state",
+   "label": "asset status deleted (pending physical removal)",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "deletedAt",
+    "isTrashed"
+   ],
+   "id": "immich:deleted_at",
+   "kind": "field",
+   "label": "asset deletedAt timestamp",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "isTrashed",
+    "in the trash"
+   ],
+   "id": "immich:trashed_term",
+   "kind": "term",
+   "label": "'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff)",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "asset.delete",
+    "delete permission",
+    "restore permission"
+   ],
+   "id": "immich:perm_asset_delete",
+   "kind": "concept",
+   "label": "permission asset.delete",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "owner",
+    "caller's own assets"
+   ],
+   "id": "immich:owner",
+   "kind": "actor",
+   "label": "asset owner",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "partner sharing"
+   ],
+   "id": "immich:partner",
+   "kind": "actor",
+   "label": "partner (user the library is shared with)",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "album editor",
+    "shared link",
+    "shared album"
+   ],
+   "id": "immich:shared_access",
+   "kind": "actor",
+   "label": "album members / shared-link holders",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "locked folder",
+    "elevated permission"
+   ],
+   "id": "immich:locked",
+   "kind": "concept",
+   "label": "locked visibility / elevated session",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "AssetEmptyTrash",
+    "AssetDeleteAll event"
+   ],
+   "id": "immich:job_empty_trash",
+   "kind": "job",
+   "label": "AssetEmptyTrash background job",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "AssetDelete",
+    "deleteOnDisk",
+    "physical removal"
+   ],
+   "id": "immich:job_asset_delete",
+   "kind": "job",
+   "label": "AssetDelete job",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "AssetDeleteCheck",
+    "retention sweep",
+    "deletion check",
+    "expiry"
+   ],
+   "id": "immich:job_delete_check",
+   "kind": "job",
+   "label": "AssetDeleteCheck retention sweep",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "FileDelete",
+    "unlink",
+    "original file on disk",
+    "sidecar"
+   ],
+   "id": "immich:job_file_delete",
+   "kind": "job",
+   "label": "FileDelete job",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "retention period",
+    "retention window",
+    "30 days"
+   ],
+   "id": "immich:trash_days",
+   "kind": "setting",
+   "label": "trash.days",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "trash disabled",
+    "trash feature flag"
+   ],
+   "id": "immich:trash_enabled",
+   "kind": "setting",
+   "label": "trash.enabled",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "nightly jobs",
+    "cron",
+    "00:00"
+   ],
+   "id": "immich:nightly_start",
+   "kind": "setting",
+   "label": "nightlyTasks.startTime",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "databaseCleanup"
+   ],
+   "id": "immich:nightly_db_cleanup",
+   "kind": "setting",
+   "label": "nightlyTasks.databaseCleanup",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "offline",
+    "isOffline",
+    "external library",
+    "file missing from disk"
+   ],
+   "id": "immich:offline",
+   "kind": "concept",
+   "label": "offline external-library asset",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "library scan",
+    "file comes back"
+   ],
+   "id": "immich:library_scan",
+   "kind": "job",
+   "label": "external-library scan",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "usage",
+    "quota",
+    "fileSizeInByte"
+   ],
+   "id": "immich:storage_usage",
+   "kind": "quantity",
+   "label": "owner storage usage / quota",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "motion video",
+    "livePhotoVideoId"
+   ],
+   "id": "immich:live_photo",
+   "kind": "concept",
+   "label": "live photo motion-video asset",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "stack",
+    "primary asset"
+   ],
+   "id": "immich:stack",
+   "kind": "concept",
+   "label": "asset stack",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "album statistics",
+    "assetCount",
+    "membership"
+   ],
+   "id": "immich:albums",
+   "kind": "concept",
+   "label": "albums and shared links",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "duplicate",
+    "checksum",
+    "re-upload"
+   ],
+   "id": "immich:upload_dedup",
+   "kind": "concept",
+   "label": "upload duplicate (checksum) check",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "on_asset_trash",
+    "on_asset_restore",
+    "on_asset_delete",
+    "websocket"
+   ],
+   "id": "immich:notifications",
+   "kind": "concept",
+   "label": "websocket events and resource-change notifications",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "client",
+    "features.trash"
+   ],
+   "id": "immich:web_client",
+   "kind": "actor",
+   "label": "web client",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "duplicate resolve",
+    "integrity report"
+   ],
+   "id": "immich:duplicate_resolution",
+   "kind": "concept",
+   "label": "duplicate-resolution / integrity-report deletion paths",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "re-appear in the main timeline"
+   ],
+   "id": "immich:readonly_library",
+   "kind": "concept",
+   "label": "read-only external library file re-appearing",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "skipped test",
+    "test title"
+   ],
+   "id": "immich:e2e_test",
+   "kind": "concept",
+   "label": "end-to-end test evidence",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "undo",
+    "irreversibility"
+   ],
+   "id": "immich:undo",
+   "kind": "concept",
+   "label": "cancelling a permanent deletion",
+   "repo": "immich"
+  },
+  {
+   "aliases": [
+    "request-otp",
+    "requestOTP",
+    "request a one-time password"
+   ],
+   "id": "pocketbase:request_otp",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/request-otp",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "auth-with-otp",
+    "OTP login",
+    "redeem OTP",
+    "OTP verification"
+   ],
+   "id": "pocketbase:auth_with_otp",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/auth-with-otp",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "auth-with-password",
+    "password login"
+   ],
+   "id": "pocketbase:auth_with_password",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/auth-with-password",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "auth-refresh",
+    "refresh token",
+    "authRefresh"
+   ],
+   "id": "pocketbase:auth_refresh",
+   "kind": "endpoint",
+   "label": "auth-refresh endpoint",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "impersonate",
+    "impersonation"
+   ],
+   "id": "pocketbase:impersonate",
+   "kind": "endpoint",
+   "label": "POST /api/collections/{collection}/impersonate/{id}",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP",
+    "one-time code",
+    "otpId"
+   ],
+   "id": "pocketbase:otp",
+   "kind": "concept",
+   "label": "OTP record (one-time password)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP disabled",
+    "OTP.Enabled"
+   ],
+   "id": "pocketbase:otp_enabled",
+   "kind": "setting",
+   "label": "collection OTP enabled flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP.Duration",
+    "OTP expiry"
+   ],
+   "id": "pocketbase:otp_duration",
+   "kind": "setting",
+   "label": "collection OTP duration (seconds)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OTP.Length",
+    "code length"
+   ],
+   "id": "pocketbase:otp_length",
+   "kind": "setting",
+   "label": "collection OTP length",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "too many OTP requests",
+    "non-expired OTPs"
+   ],
+   "id": "pocketbase:otp_cap",
+   "kind": "concept",
+   "label": "per-record OTP issuance cap",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "too many attempts",
+    "429",
+    "attempts per window"
+   ],
+   "id": "pocketbase:otp_attempt_limit",
+   "kind": "concept",
+   "label": "OTP verification attempt limiter (brute-force guard)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "sentTo"
+   ],
+   "id": "pocketbase:otp_sent_to",
+   "kind": "field",
+   "label": "OTP sentTo field",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "IsDev"
+   ],
+   "id": "pocketbase:dev_mode",
+   "kind": "setting",
+   "label": "app dev mode",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "enumeration protection",
+    "reveal whether an email exists",
+    "generic failure"
+   ],
+   "id": "pocketbase:email_enumeration",
+   "kind": "concept",
+   "label": "non-disclosure of account existence",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "mail",
+    "email send"
+   ],
+   "id": "pocketbase:otp_email",
+   "kind": "concept",
+   "label": "OTP email send (background)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "verified upgrade",
+    "unverified record"
+   ],
+   "id": "pocketbase:verified",
+   "kind": "field",
+   "label": "record verified flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "random password",
+    "password hash",
+    "password change"
+   ],
+   "id": "pocketbase:record_password",
+   "kind": "field",
+   "label": "record password",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "tokenKey rotation",
+    "RefreshTokenKey"
+   ],
+   "id": "pocketbase:token_key",
+   "kind": "field",
+   "label": "record tokenKey",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "token",
+    "JWT",
+    "refreshable claim",
+    "token secret"
+   ],
+   "id": "pocketbase:auth_token",
+   "kind": "concept",
+   "label": "record auth token (stateless JWT)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "token lifetime",
+    "auth token duration"
+   ],
+   "id": "pocketbase:token_duration",
+   "kind": "setting",
+   "label": "per-collection token durations and secrets",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "external auths",
+    "OAuth2"
+   ],
+   "id": "pocketbase:external_auth",
+   "kind": "concept",
+   "label": "OAuth2 external-auth links",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "AuthRule",
+    "collection requirements to authenticate"
+   ],
+   "id": "pocketbase:auth_rule",
+   "kind": "setting",
+   "label": "collection AuthRule",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "superuser token",
+    "superusers collection"
+   ],
+   "id": "pocketbase:superuser",
+   "kind": "actor",
+   "label": "superuser",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "SuperuserIPs"
+   ],
+   "id": "pocketbase:superuser_ips",
+   "kind": "setting",
+   "label": "Settings.SuperuserIPs allow-list",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "unauthenticated",
+    "anyone"
+   ],
+   "id": "pocketbase:guest",
+   "kind": "actor",
+   "label": "guest / unauthenticated request",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA",
+    "second factor",
+    "two-step login"
+   ],
+   "id": "pocketbase:mfa",
+   "kind": "concept",
+   "label": "multi-factor authentication (MFA)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "mfaId",
+    "MFA session",
+    "first factor passed"
+   ],
+   "id": "pocketbase:mfa_record",
+   "kind": "state",
+   "label": "pending MFA session record",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA.Enabled"
+   ],
+   "id": "pocketbase:mfa_enabled",
+   "kind": "setting",
+   "label": "collection MFA enabled flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA.Duration"
+   ],
+   "id": "pocketbase:mfa_duration",
+   "kind": "setting",
+   "label": "collection MFA duration (seconds)",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "MFA.Rule"
+   ],
+   "id": "pocketbase:mfa_rule",
+   "kind": "setting",
+   "label": "collection MFA rule",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "authMethod",
+    "password/OTP/OAuth2 method"
+   ],
+   "id": "pocketbase:auth_method",
+   "kind": "concept",
+   "label": "auth method name",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "AuthAlert",
+    "alert email",
+    "origins",
+    "fingerprint"
+   ],
+   "id": "pocketbase:auth_alert",
+   "kind": "concept",
+   "label": "new-device login alert",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "identityField",
+    "IdentityFields",
+    "identity"
+   ],
+   "id": "pocketbase:identity_field",
+   "kind": "setting",
+   "label": "password-auth identity fields",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "NOCASE",
+    "collation",
+    "case sensitivity"
+   ],
+   "id": "pocketbase:unique_index",
+   "kind": "setting",
+   "label": "unique index collation of the identity field",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "PasswordAuth"
+   ],
+   "id": "pocketbase:password_auth_enabled",
+   "kind": "setting",
+   "label": "collection password auth enabled flag",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "RecordAuthResponse",
+    "token+record response",
+    "emailVisibility"
+   ],
+   "id": "pocketbase:auth_response",
+   "kind": "concept",
+   "label": "shared auth response / gate",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "RateLimits",
+    "rate limiting",
+    "excluded IPs"
+   ],
+   "id": "pocketbase:rate_limits",
+   "kind": "setting",
+   "label": "configurable rate limit rules",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "OnRecordRequestOTPRequest",
+    "hook"
+   ],
+   "id": "pocketbase:hooks",
+   "kind": "concept",
+   "label": "hook / event extensibility",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "hourly cron",
+    "purge expired"
+   ],
+   "id": "pocketbase:cron_cleanup",
+   "kind": "job",
+   "label": "hourly cleanup cron job",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "race",
+    "double redemption"
+   ],
+   "id": "pocketbase:concurrency",
+   "kind": "concept",
+   "label": "concurrent requests / atomicity",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "revoke",
+    "blacklist",
+    "logout"
+   ],
+   "id": "pocketbase:token_revocation",
+   "kind": "concept",
+   "label": "token revocation / logout",
+   "repo": "pocketbase"
+  },
+  {
+   "aliases": [
+    "external documentation site",
+    "in-repo intent"
+   ],
+   "id": "pocketbase:api_docs",
+   "kind": "concept",
+   "label": "public API documentation",
+   "repo": "pocketbase"
+  }
+ ],
+ "format": "hybrid-graph/1",
+ "observations": [
+  {
+   "conflicts": "",
+   "detail": {
+    "kind": "non-disclosure",
+    "observable_equivalence": {
+     "existing_email": "200 {otpId: <real id>}",
+     "unknown_email": "200 {otpId: <random fake id>}"
+    },
+    "side_effects_when_unknown": {
+     "email_sent": false,
+     "hook_fired": "OnRecordRequestOTPRequest x1",
+     "otp_created": false
+    }
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "comment",
+     "lines": "50-54",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "// write a dummy 200 response as a very rudimentary emails enumeration \"protection\""
+    },
+    {
+     "kind": "code",
+     "lines": "52-56",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "\"otpId\": core.GenerateDefaultRandomId(),"
+    },
+    {
+     "kind": "test",
+     "lines": "85-89",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "`\"otpId\":\"`, // some fake random generated string",
+     "test_id": "TestRecordRequestOTP/missing auth record"
+    },
+    {
+     "kind": "test",
+     "lines": "93-97",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "t.Fatalf(\"Expected zero emails, got %d\", app.TestMailer.TotalSend())",
+     "test_id": "TestRecordRequestOTP/missing auth record"
+    }
+   ],
+   "hard_to_model": "Negative, indistinguishability requirement: the property is about two different internal states (record exists / does not exist) producing the same observable response, not about any single response. The handler 'succeeds' on the wire while failing internally.",
+   "id": "PB-002",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "The source itself calls the protection 'very rudimentary'; the response body shape is identical but nothing asserts timing equivalence. Internally the handler returns an error after writing the 200, so logging/hook-visible outcome differs from the wire outcome."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "client_visible": "nothing (already answered 200)",
+    "on_send_error": [
+     "delete OTP",
+     "log error"
+    ],
+    "sentTo_set": "after Mailer.Send succeeds, to first To address, only if currently empty"
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "104-108",
+     "path": "apis/record_auth_otp_request.go",
+     "quote": "originalApp.Logger().Error(\"Failed to send OTP email\", \"error\", errors.Join(err, originalApp.Delete(otp)))"
+    },
+    {
+     "kind": "code",
+     "lines": "108-112",
+     "path": "mails/record.go",
+     "quote": "return nil // was already sent to another target"
+    },
+    {
+     "kind": "test",
+     "lines": "206-210",
+     "path": "apis/record_auth_otp_request_test.go",
+     "quote": "t.Fatalf(\"Expected to find 0 OTPs with sentTo %q, found %d\", \"test@example.com\", len(otps))",
+     "test_id": "TestRecordRequestOTP/existing auth record with intercepted email (with < 9 non-expired)"
+    }
+   ],
+   "hard_to_model": "Eventual/compensating behavior: a successful response can later be invalidated by an asynchronous failure the client never learns about. sentTo is provenance metadata that later gates a different feature (verified upgrade, see PB-012).",
+   "id": "PB-005",
+   "intent": "observed",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "boundary": "strictly greater than",
+    "cleanup": {
+     "schedule": "0 * * * *",
+     "scope": "all auth collections"
+    },
+    "expiry": "now - otp.created > collection.OTP.Duration"
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "115-119",
+     "path": "core/otp_model.go",
+     "quote": "return time.Since(m.Created().Time()) > maxElapsed"
+    },
+    {
+     "kind": "code",
+     "lines": "45-49",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "if event.OTP.HasExpired(collection.OTP.DurationTime()) {"
+    },
+    {
+     "kind": "code",
+     "lines": "122-126",
+     "path": "core/otp_model.go",
+     "quote": "app.Cron().Add(\"__pbOTPCleanup__\", \"0 * * * *\", func() {"
+    },
+    {
+     "kind": "comment",
+     "lines": "89-93",
+     "path": "core/otp_query.go",
+     "quote": "// note: perform even if OTP is disabled to ensure that there are no dangling old records"
+    }
+   ],
+   "hard_to_model": "Temporal rule whose parameter is mutable configuration: validity of an existing artifact changes when an unrelated admin action edits the collection. Logical expiry (checked on use) and physical deletion (hourly) are separate events up to an hour apart.",
+   "id": "PB-008",
+   "intent": "observed",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "That changing the duration retroactively shortens/extends already issued OTPs is my inference from the code; no test or doc states it."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "looked_at": [
+     "apis/record_auth_with_otp.go",
+     "core/otp_model.go",
+     "core/otp_query.go"
+    ],
+    "open_question": "Is OTP redemption atomic under concurrent requests?"
+   },
+   "epistemic": "unknown",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "70-76",
+     "path": "apis/record_auth_with_otp.go",
+     "quote": "err := e.App.Delete(e.OTP)"
+    }
+   ],
+   "hard_to_model": "Concurrency property (exactly-once under races) that no source states either way; absence of evidence must be representable as such.",
+   "id": "PB-011",
+   "intent": "unclear",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "conditions": [
+     "mfa exists",
+     "not expired",
+     "mfa.recordRef == record.id",
+     "mfa.collectionRef == collection.id",
+     "mfa.method != current method"
+    ],
+    "mfaId_sources": [
+     "query ?mfaId=",
+     "body field mfaId"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "comment",
+     "lines": "186-190",
+     "path": "apis/record_helpers.go",
+     "quote": "// (note: all auth methods are treated as equal and there is no requirement for \"pairing\")."
+    },
+    {
+     "kind": "code",
+     "lines": "247-251",
+     "path": "apis/record_helpers.go",
+     "quote": "if mfa.Method() == currentAuthMethod {"
+    },
+    {
+     "kind": "changelog",
+     "lines": "1148-1152",
+     "path": "CHANGELOG_23_39.md",
+     "quote": "Multi-Factor Authentication (MFA) support (_currently requires any 2 different auth methods to be used_)."
+    },
+    {
+     "kind": "test",
+     "lines": "666-670",
+     "path": "apis/record_helpers_test.go",
+     "quote": "t.Run(\"mfa second-time with the different auth method (body param)\", func(t *testing.T) {",
+     "test_id": "TestRecordAuthResponseMFACheck/mfa second-time with the different auth method (body param)"
+    }
+   ],
+   "hard_to_model": "Relational constraint across two requests separated in time (method2 != method1, same principal, within a window), with the first request's facts held in server state referenced by an opaque id.",
+   "id": "PB-023",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "mfa_required_iff": [
+     "collection.MFA.Enabled",
+     "authMethod != ''",
+     "MFA.Rule == '' OR rule matches record in this request"
+    ],
+    "on_rule_error": "400 Failed to authenticate.",
+    "request_contexts": [
+     "password auth",
+     "otp",
+     "oauth2"
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "188-192",
+     "path": "apis/record_helpers.go",
+     "quote": "if !authRecord.Collection().MFA.Enabled || currentAuthMethod == \"\" {"
+    },
+    {
+     "kind": "comment",
+     "lines": "145-149",
+     "path": "apis/record_helpers.go",
+     "quote": "// (note: returns true even in case of an error as a safer default)."
+    },
+    {
+     "kind": "code",
+     "lines": "194-198",
+     "path": "apis/record_helpers.go",
+     "quote": "return \"\", e.BadRequestError(\"Failed to authenticate.\", fmt.Errorf(\"MFA rule failure: %w\", err))"
+    },
+    {
+     "kind": "test",
+     "lines": "492-496",
+     "path": "apis/record_auth_with_password_test.go",
+     "quote": "Name:   \"with enabled mfa but unsatisfied mfa rule (aka. skip the mfa check)\",",
+     "test_id": "TestRecordAuthWithPassword/with enabled mfa but unsatisfied mfa rule (aka. skip the mfa check)"
+    },
+    {
+     "kind": "changelog",
+     "lines": "812-816",
+     "path": "CHANGELOG_23_39.md",
+     "quote": "For example, to disable MFA for the OAuth2 auth could be expressed as `@request.context != \"oauth2\"` MFA rule."
+    }
+   ],
+   "hard_to_model": "Fail-closed semantics and a user-authored predicate over (record, request) decide whether a whole protocol phase exists. The rule is evaluated on each step, so a request-context-dependent rule can make step 1 and step 2 disagree about whether MFA applies.",
+   "id": "PB-025",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "The helper comment says errors default to 'MFA wanted', but the caller turns any rule error into a 400, so the 'safer default' is effectively 'deny' - my reading of the two functions together."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "authz": [
+     {
+      "caller": "guest",
+      "status": 401
+     },
+     {
+      "caller": "record of other collection",
+      "status": 403
+     },
+     {
+      "caller": "superuser on non-superuser collection",
+      "status": 403
+     },
+     {
+      "caller": "record of same collection",
+      "status": 200
+     }
+    ],
+    "token_out": {
+     "refreshable=false or missing": "same token",
+     "refreshable=true": "new token"
+    }
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "comment",
+     "lines": "21-25",
+     "path": "apis/record_auth_refresh.go",
+     "quote": "// skip token renewal if the token's payload doesn't explicitly allow it (e.g. impersonate tokens)"
+    },
+    {
+     "kind": "code",
+     "lines": "31-35",
+     "path": "apis/record_auth_refresh.go",
+     "quote": "return recordAuthResponse(e.RequestEvent, e.Record, token, \"\", nil)"
+    },
+    {
+     "kind": "test",
+     "lines": "22-26",
+     "path": "apis/record_auth_refresh_test.go",
+     "quote": "Name:   \"superuser trying to refresh the auth of another auth collection\",",
+     "test_id": "TestRecordAuthRefresh/superuser trying to refresh the auth of another auth collection"
+    },
+    {
+     "kind": "test",
+     "lines": "93-97",
+     "path": "apis/record_auth_refresh_test.go",
+     "quote": "// should return the same token",
+     "test_id": "TestRecordAuthRefresh/auth record + same auth collection as the token but static/unrefreshable"
+    },
+    {
+     "kind": "changelog",
+     "lines": "635-639",
+     "path": "CHANGELOG_23_39.md",
+     "quote": "_When used with nonrenewable tokens (e.g. impersonate) the endpoint will simply return the same token with the up-to-date user data associated with it._"
+    }
+   ],
+   "hard_to_model": "Same endpoint, same status 200, two different effects selected by a claim inside the caller's own credential; superuser privilege explicitly does NOT override the same-collection requirement here (unlike most of the API).",
+   "id": "PB-032",
+   "intent": "intended",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "in_repo_intent_sources": [
+     "CHANGELOG_23_39.md",
+     "doc comments",
+     "apis/*_test.go"
+    ],
+    "open_question": "Which of the hard-coded limits are documented guarantees vs implementation details?"
+   },
+   "epistemic": "unknown",
+   "evidence": [
+    {
+     "kind": "changelog",
+     "lines": "1147-1151",
+     "path": "CHANGELOG_23_39.md",
+     "quote": "One-Time Password (OTP) auth method (_via email code_)."
+    },
+    {
+     "kind": "changelog",
+     "lines": "1178-1182",
+     "path": "CHANGELOG_23_39.md",
+     "quote": "New `POST /api/collections/{collection}/request-otp` endpoint."
+    }
+   ],
+   "hard_to_model": "Intent provenance: several security-relevant numbers exist only as literals in code plus a test, so 'intended vs merely implemented' cannot be settled from the repository alone.",
+   "id": "PB-037",
+   "intent": "unclear",
+   "repo": "pocketbase",
+   "researcher": "A-pocketbase",
+   "sha": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+   "uncertainty": "The external docs were deliberately not consulted (repository-only extraction). The ui/ directory may contain embedded API previews; I searched changelogs and Go sources, not the UI bundle."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "actor": "authenticated asset owner",
+    "http": 204,
+    "input": {
+     "force": "optional boolean",
+     "ids": "uuid[]"
+    },
+    "side_effects": [
+     "deletedAt=now",
+     "event AssetTrashAll",
+     "resource-change notification to acting user"
+    ],
+    "transition": "active -> trashed"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "417-421",
+     "path": "server/src/services/asset.service.ts",
+     "quote": "status: force ? AssetStatus.Deleted : AssetStatus.Trashed,"
+    },
+    {
+     "kind": "test",
+     "lines": "614-618",
+     "path": "server/src/services/asset.service.spec.ts",
+     "quote": "expect(mocks.job.queue.mock.calls).toEqual([]);",
+     "test_id": "deleteAll > should soft delete a batch of assets"
+    },
+    {
+     "kind": "test",
+     "lines": "498-502",
+     "path": "e2e/src/specs/server/api/asset.e2e-spec.ts",
+     "quote": "expect(after.isTrashed).toBe(true);",
+     "test_id": "DELETE /assets > should move an asset to trash"
+    },
+    {
+     "kind": "code",
+     "lines": "77-81",
+     "path": "server/src/controllers/asset.controller.ts",
+     "quote": "@HttpCode(HttpStatus.NO_CONTENT)"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "IMM-001",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "matrix": {
+     "admin (non-owner)": "deny (no admin branch found)",
+     "album editor": "deny",
+     "owner": "allow",
+     "partner": "deny",
+     "shared link": "deny"
+    }
+   },
+   "epistemic": "inferred",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "237-241",
+     "path": "server/src/utils/access.ts",
+     "quote": "case Permission.AssetDelete: {"
+    },
+    {
+     "kind": "code",
+     "lines": "194-202",
+     "path": "server/src/repositories/access.repository.ts",
+     "quote": ".where('asset.ownerId', '=', userId)"
+    },
+    {
+     "kind": "code",
+     "lines": "18-22",
+     "path": "server/src/services/trash.service.ts",
+     "quote": "await this.requireAccess({ auth, permission: Permission.AssetDelete, ids });"
+    }
+   ],
+   "hard_to_model": "It is one row of a permission matrix (actor-relationship x operation); the rule is the absence of grants for every non-owner relationship, which is only visible by reading the whole switch.",
+   "id": "IMM-004",
+   "intent": "observed",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": "Derived from the access switch; I found no test asserting that a partner or album editor is refused."
+  },
+  {
+   "conflicts": "The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched.",
+   "detail": {},
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "27-51",
+     "path": "server/src/controllers/trash.controller.ts",
+     "quote": "@Authenticated({ permission: Permission.AssetDelete })"
+    },
+    {
+     "kind": "api-schema",
+     "lines": "17585-17589",
+     "path": "open-api/immich-openapi-specs.json",
+     "quote": "\"x-immich-permission\": \"asset.delete\","
+    },
+    {
+     "kind": "test",
+     "lines": "38-42",
+     "path": "server/src/services/trash.service.spec.ts",
+     "quote": "it('should require asset restore access for all ids', async () => {"
+    }
+   ],
+   "hard_to_model": "A permission named for one operation gates its inverse; a requirement phrased per-operation would mis-state the grant model.",
+   "id": "IMM-006",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {},
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "349-353",
+     "path": "server/src/services/asset.service.ts",
+     "quote": "const deleteOnDisk = isDeleteOnDiskRequest && !asset.isOffline;"
+    },
+    {
+     "kind": "code",
+     "lines": "403-407",
+     "path": "server/src/services/asset.service.ts",
+     "quote": "files.push(assetFiles.sidecarFile?.path, asset.originalPath);"
+    },
+    {
+     "kind": "test",
+     "lines": "344-348",
+     "path": "server/test/medium/specs/services/asset.service.spec.ts",
+     "quote": "data: { files: [thumbnailPath, previewPath] },",
+     "test_id": "should not delete offline assets"
+    },
+    {
+     "kind": "test",
+     "lines": "262-266",
+     "path": "server/test/medium/specs/services/asset.service.spec.ts",
+     "quote": "data: { files: [thumbnailPath, previewPath, sidecarPath, asset.originalPath] },",
+     "test_id": "should delete asset"
+    }
+   ],
+   "hard_to_model": "Outcome depends on a job parameter AND an attribute of a different feature (library offline state); the test name 'should not delete offline assets' actually means 'should not delete the offline asset's original files' (the row is still removed).",
+   "id": "IMM-022",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": "The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032)."
+  },
+  {
+   "conflicts": "",
+   "detail": {},
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "test",
+     "lines": "791-795",
+     "path": "server/src/services/asset.service.spec.ts",
+     "quote": "expect(mocks.user.updateUsage).toHaveBeenCalledWith(asset.ownerId, -5000);",
+     "test_id": "handleAssetDeletion > should update usage"
+    },
+    {
+     "kind": "code",
+     "lines": "375-379",
+     "path": "server/src/services/asset.service.ts",
+     "quote": "await this.userRepository.updateUsage(asset.ownerId, -(asset.exifInfo?.fileSizeInByte || 0));"
+    }
+   ],
+   "hard_to_model": "Quantitative invariant (usage == sum of sizes of non-library assets) maintained incrementally by a background job, so it lags the user-visible delete.",
+   "id": "IMM-024",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": "The library exclusion is code-only (no test found). Inferred consequence: trashed-but-not-yet-deleted assets still count against usage/quota, since usage changes only in this job."
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "cascade": "new AssetDelete job for the motion asset",
+    "condition": "getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset"
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "comment",
+     "lines": "374-390",
+     "path": "server/src/services/asset.service.ts",
+     "quote": "// delete the motion if it is not used by another asset"
+    },
+    {
+     "kind": "test",
+     "lines": "774-780",
+     "path": "server/src/services/asset.service.spec.ts",
+     "quote": "it('should not delete a live motion part if it is being used by another asset', async () => {"
+    },
+    {
+     "kind": "test",
+     "lines": "578-582",
+     "path": "e2e/src/specs/server/api/asset.e2e-spec.ts",
+     "quote": "await expect(utils.getAssetInfo(admin.accessToken, motionId)).resolves.toMatchObject({ id: motionId });",
+     "test_id": "DELETE /assets > should not delete a shared motion asset"
+    },
+    {
+     "kind": "test",
+     "lines": "552-556",
+     "path": "e2e/src/specs/server/api/asset.e2e-spec.ts",
+     "quote": "await utils.waitForWebsocketEvent({ event: 'assetDelete', id: motionId });",
+     "test_id": "DELETE /assets > should clean up live photos"
+    }
+   ],
+   "hard_to_model": "Cascading delete conditional on a reference count evaluated at job time, after the referencing row is already gone.",
+   "id": "IMM-025",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": ""
+  },
+  {
+   "conflicts": "",
+   "detail": {
+    "truth_table": [
+     {
+      "deletedAt": null,
+      "meaning": "normal",
+      "offline": false,
+      "status": "active"
+     },
+     {
+      "deletedAt": "set",
+      "meaning": "offline, shown in trash, not restorable via API",
+      "offline": true,
+      "status": "active"
+     },
+     {
+      "deletedAt": "set",
+      "meaning": "user-trashed",
+      "offline": false,
+      "status": "trashed"
+     },
+     {
+      "deletedAt": "set (original)",
+      "meaning": "user-trashed and offline",
+      "offline": true,
+      "status": "trashed"
+     },
+     {
+      "meaning": "pending deletion; scan ignores it",
+      "offline": true,
+      "status": "deleted"
+     }
+    ]
+   },
+   "epistemic": "explicit",
+   "evidence": [
+    {
+     "kind": "code",
+     "lines": "1133-1137",
+     "path": "server/src/repositories/asset.repository.ts",
+     "quote": ".set((eb) => ({ isOffline: true, deletedAt: eb.fn.coalesce('deletedAt', eb.val(createdBefore)) }))"
+    },
+    {
+     "kind": "code",
+     "lines": "1145-1149",
+     "path": "server/src/repositories/asset.repository.ts",
+     "quote": "deletedAt: eb.case().when('status', '=', sql.lit(AssetStatus.Trashed)).then(eb.ref('deletedAt')).end(),"
+    },
+    {
+     "kind": "test",
+     "lines": "1105-1107",
+     "path": "server/test/medium/specs/services/library.service.spec.ts",
+     "quote": "it('should keep a trashed asset in the trash while it goes offline and comes back', async () => {"
+    },
+    {
+     "kind": "test",
+     "lines": "1121-1125",
+     "path": "server/test/medium/specs/services/library.service.spec.ts",
+     "quote": "expect.objectContaining({ isOffline: false, status: AssetStatus.Trashed, deletedAt: expect.any(Date) }),",
+     "test_id": "should keep a trashed asset in the trash while it goes offline and comes back"
+    },
+    {
+     "kind": "doc",
+     "lines": "11-11",
+     "path": "docs/docs/features/libraries.md",
+     "quote": "If an external asset is deleted from disk, Immich will move it to trash on rescan."
+    }
+   ],
+   "hard_to_model": "Two independent causes (user trashing, file going offline) write the same timestamp; the transition back must remember which cause applied, encoded as a combination of status + isOffline + deletedAt.",
+   "id": "IMM-032",
+   "intent": "intended",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": "Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008)."
+  },
+  {
+   "conflicts": "",
+   "detail": {},
+   "epistemic": "unknown",
+   "evidence": [
+    {
+     "kind": "api-schema",
+     "lines": "437-441",
+     "path": "server/src/dtos/config.dto.ts",
+     "quote": "days: z.int().min(0).describe('Days').meta({ visibility: User }),"
+    },
+    {
+     "kind": "code",
+     "lines": "102-106",
+     "path": "server/src/services/server.service.ts",
+     "quote": "trash: trash.enabled,"
+    }
+   ],
+   "hard_to_model": "",
+   "id": "IMM-036",
+   "intent": "unclear",
+   "repo": "immich",
+   "researcher": "A-immich",
+   "sha": "b7f4c807a1bd94d3569484bc5a6d0265df8631b0",
+   "uncertainty": "Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0."
+  }
+ ],
+ "statements": [
+  {
+   "about": [
+    {
+     "entity": "immich:delete_assets",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:force_flag",
+     "role": "reads"
+    },
+    {
+     "entity": "immich:st_trashed",
+     "role": "writes"
+    },
+    {
+     "entity": "immich:deleted_at",
+     "role": "writes"
+    },
+    {
+     "entity": "immich:owner",
+     "role": "actor"
+    },
+    {
+     "entity": "immich:job_empty_trash",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "force absent or false"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "soft",
+     "subject": "immich:delete_assets",
+     "unit": "",
+     "value": "204"
+    },
+    {
+     "attr": "queues_deletion_job",
+     "op": "=",
+     "qualifier": "soft",
+     "subject": "immich:delete_assets",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-001.1",
+   "intent": "intended",
+   "kind": "transition",
+   "links": [
+    {
+     "note": "same endpoint with force: true marks 'deleted' and queues jobs",
+     "target": "IMM-002.1",
+     "type": "contrasts"
+    }
+   ],
+   "modality": "is",
+   "obs": "IMM-001",
+   "repo": "immich",
+   "seq": 1,
+   "text": "DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.",
+   "trigger": "DELETE /assets",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:perm_asset_delete",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:owner",
+     "role": "actor"
+    },
+    {
+     "entity": "immich:partner",
+     "role": "actor"
+    },
+    {
+     "entity": "immich:shared_access",
+     "role": "actor"
+    },
+    {
+     "entity": "immich:delete_assets",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "inferred",
+   "facts": [
+    {
+     "attr": "granted",
+     "op": "=",
+     "qualifier": "partner",
+     "subject": "immich:perm_asset_delete",
+     "unit": "",
+     "value": "no"
+    },
+    {
+     "attr": "granted",
+     "op": "=",
+     "qualifier": "shared-access",
+     "subject": "immich:perm_asset_delete",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-004.1",
+   "intent": "observed",
+   "kind": "permission",
+   "links": [
+    {
+     "note": "restore is covered because it is gated by the same asset.delete permission",
+     "target": "IMM-006.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "IMM-004",
+   "repo": "immich",
+   "seq": 1,
+   "text": "Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:perm_asset_delete",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:trash_empty",
+     "role": "mentions"
+    },
+    {
+     "entity": "immich:trash_restore",
+     "role": "mentions"
+    },
+    {
+     "entity": "immich:trash_restore_assets",
+     "role": "mentions"
+    },
+    {
+     "entity": "immich:delete_assets",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "separate_restore_permission",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:perm_asset_delete",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-006.1",
+   "intent": "intended",
+   "kind": "permission",
+   "links": [],
+   "modality": "only-if",
+   "obs": "IMM-006",
+   "repo": "immich",
+   "seq": 1,
+   "text": "There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete. Restoring therefore requires the delete permission.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:job_asset_delete",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:job_file_delete",
+     "role": "triggers"
+    },
+    {
+     "entity": "immich:offline",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "deleteOnDisk was requested",
+    "asset is not offline"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "IMM-022.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [],
+   "modality": "only-if",
+   "obs": "IMM-022",
+   "repo": "immich",
+   "seq": 1,
+   "text": "On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline.",
+   "trigger": "permanent deletion",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:job_file_delete",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:offline",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "offline asset"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "original_deleted_on_disk",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:offline",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-022.2",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "offline assets keep original and sidecar even with deleteOnDisk",
+     "target": "IMM-022.1",
+     "type": "exception-of"
+    },
+    {
+     "note": "what 'offline' covers (excluded or missing from disk)",
+     "target": "IMM-032.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "IMM-022",
+   "repo": "immich",
+   "seq": 2,
+   "text": "For an offline asset the original and sidecar are left on disk.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:storage_usage",
+     "role": "writes"
+    },
+    {
+     "entity": "immich:job_asset_delete",
+     "role": "triggers"
+    },
+    {
+     "entity": "immich:owner",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "asset does not belong to a library (libraryId is null)"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "decreases",
+     "op": "=",
+     "qualifier": "library-asset",
+     "subject": "immich:storage_usage",
+     "unit": "",
+     "value": "no"
+    },
+    {
+     "attr": "decrement",
+     "op": "=",
+     "qualifier": "size-unknown",
+     "subject": "immich:storage_usage",
+     "unit": "",
+     "value": "0"
+    }
+   ],
+   "id": "IMM-024.1",
+   "intent": "intended",
+   "kind": "sideeffect",
+   "links": [
+    {
+     "note": "usage changes only when the AssetDelete job removes the row",
+     "target": "IMM-021.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "IMM-024",
+   "repo": "immich",
+   "seq": 1,
+   "text": "Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.",
+   "trigger": "Permanently deleting an asset",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:live_photo",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:job_asset_delete",
+     "role": "triggers"
+    }
+   ],
+   "conditions": [
+    "no other asset still references that motion asset"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "deleted_when_shared",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:live_photo",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-025.1",
+   "intent": "intended",
+   "kind": "sideeffect",
+   "links": [
+    {
+     "note": "the inherited deleteOnDisk decides which files are removed",
+     "target": "IMM-022.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "IMM-025",
+   "repo": "immich",
+   "seq": 1,
+   "text": "When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.",
+   "trigger": "live photo is permanently deleted",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:library_scan",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:deleted_at",
+     "role": "writes"
+    },
+    {
+     "entity": "immich:offline",
+     "role": "writes"
+    },
+    {
+     "entity": "immich:st_trashed",
+     "role": "reads"
+    },
+    {
+     "entity": "immich:trashed_term",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "changes_status",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:library_scan",
+     "unit": "",
+     "value": "no"
+    },
+    {
+     "attr": "emits_jobs_events",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:library_scan",
+     "unit": "",
+     "value": "no"
+    },
+    {
+     "attr": "clears_deleted_at",
+     "op": "=",
+     "qualifier": "status-trashed",
+     "subject": "immich:library_scan",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "IMM-032.1",
+   "intent": "intended",
+   "kind": "transition",
+   "links": [
+    {
+     "note": "isTrashed derives from deletedAt, so an offline asset appears trashed without status 'trashed'",
+     "target": "IMM-008.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "IMM-032",
+   "repo": "immich",
+   "seq": 1,
+   "text": "External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.",
+   "trigger": "external-library scan",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "immich:trash_days",
+     "role": "defines"
+    },
+    {
+     "entity": "immich:trash_enabled",
+     "role": "reads"
+    },
+    {
+     "entity": "immich:job_delete_check",
+     "role": "mentions"
+    },
+    {
+     "entity": "immich:web_client",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "unknown",
+   "facts": [
+    {
+     "attr": "zero_allowed",
+     "op": "=",
+     "qualifier": "",
+     "subject": "immich:trash_days",
+     "unit": "",
+     "value": "yes"
+    }
+   ],
+   "id": "IMM-036.1",
+   "intent": "unclear",
+   "kind": "open",
+   "links": [
+    {
+     "note": "disabled trash is treated as a 0-day window; the question is whether days = 0 is the same",
+     "target": "IMM-016.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "clients decide soft vs permanent delete from the trash feature flag",
+     "target": "IMM-020.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "unknown",
+   "obs": "IMM-036",
+   "repo": "immich",
+   "seq": 1,
+   "text": "OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:email_enumeration",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "triggers"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "no record matches the submitted email"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "unknown-email",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "200"
+    },
+    {
+     "attr": "creates_otp",
+     "op": "=",
+     "qualifier": "unknown-email",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "no"
+    },
+    {
+     "attr": "sends_email",
+     "op": "=",
+     "qualifier": "unknown-email",
+     "subject": "pocketbase:request_otp",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-002.1",
+   "intent": "intended",
+   "kind": "nonguarantee",
+   "links": [
+    {
+     "note": "the existing-record path whose 200 {otpId} response this one must be indistinguishable from",
+     "target": "PB-003.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "must-not",
+   "obs": "PB-002",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email.",
+   "trigger": "POST request-otp",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:hooks",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "triggers"
+    }
+   ],
+   "conditions": [
+    "no record matches the submitted email"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "fired",
+     "op": "=",
+     "qualifier": "unknown-email",
+     "subject": "pocketbase:hooks",
+     "unit": "",
+     "value": "yes"
+    }
+   ],
+   "id": "PB-002.2",
+   "intent": "intended",
+   "kind": "sideeffect",
+   "links": [
+    {
+     "note": "internal effect of the unknown-email path that is not visible on the wire",
+     "target": "PB-002.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-002",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "The OnRecordRequestOTPRequest hook is still triggered (with a nil record).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "triggers"
+    },
+    {
+     "entity": "pocketbase:request_otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "inferred",
+   "facts": [
+    {
+     "attr": "deleted",
+     "op": "=",
+     "qualifier": "email-send-fails",
+     "subject": "pocketbase:otp",
+     "unit": "",
+     "value": "yes"
+    }
+   ],
+   "id": "PB-005.1",
+   "intent": "observed",
+   "kind": "sideeffect",
+   "links": [
+    {
+     "note": "the OTP is created and 200 returned before the email is sent in the background",
+     "target": "PB-003.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "eventually",
+   "obs": "PB-005",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId.",
+   "trigger": "background OTP email fails to send",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp_sent_to",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp_email",
+     "role": "triggers"
+    },
+    {
+     "entity": "pocketbase:hooks",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "sentTo is still empty"
+   ],
+   "epistemic": "inferred",
+   "facts": [
+    {
+     "attr": "set",
+     "op": "=",
+     "qualifier": "send-suppressed-by-hook",
+     "subject": "pocketbase:otp_sent_to",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-005.2",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "sentTo later gates the verified upgrade (named in the observation)",
+     "target": "PB-012.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "PB-005",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.",
+   "trigger": "successful send",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:otp",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp_duration",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "more than the collection's OTP duration has elapsed since creation"
+   ],
+   "epistemic": "inferred",
+   "facts": [
+    {
+     "attr": "expiry_stored_on_record",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-008.1",
+   "intent": "observed",
+   "kind": "definition",
+   "links": [],
+   "modality": "is",
+   "obs": "PB-008",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:cron_cleanup",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:otp_enabled",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "inferred",
+   "facts": [
+    {
+     "attr": "schedule",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:cron_cleanup",
+     "unit": "",
+     "value": "hourly"
+    },
+    {
+     "attr": "requires_otp_enabled",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:cron_cleanup",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-008.2",
+   "intent": "observed",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "uses 'expired' as defined there; physical deletion is separate from logical expiry",
+     "target": "PB-008.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-008",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:concurrency",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:auth_with_otp",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "two simultaneous auth-with-otp requests with the same otpId and correct code"
+   ],
+   "epistemic": "unknown",
+   "facts": [
+    {
+     "attr": "redemption_lock_found",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:auth_with_otp",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-011.1",
+   "intent": "unclear",
+   "kind": "absence",
+   "links": [
+    {
+     "note": "single-use consumption is done by the delete whose result is only logged",
+     "target": "PB-010.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-011",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:concurrency",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "unknown",
+   "facts": [],
+   "id": "PB-011.2",
+   "intent": "unclear",
+   "kind": "open",
+   "links": [
+    {
+     "note": "the open question follows from the missing guard",
+     "target": "PB-011.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "unknown",
+   "obs": "PB-011",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:mfa",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:mfa_record",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:mfa_duration",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:auth_method",
+     "role": "reads"
+    }
+   ],
+   "conditions": [
+    "MFA record exists",
+    "not older than the collection's MFA duration",
+    "belongs to the same record and collection",
+    "created by a DIFFERENT auth method"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-023.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "the first step creates the MFA record referenced by mfaId",
+     "target": "PB-022.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "defines when an MFA record is expired",
+     "target": "PB-027.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "PB-023",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one.",
+   "trigger": "later successful authentication that supplies the mfaId",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_method",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:mfa",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "required_method_pairing",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:mfa",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-023.2",
+   "intent": "intended",
+   "kind": "absence",
+   "links": [
+    {
+     "note": "details the 'different method' condition",
+     "target": "PB-023.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-023",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "Any two distinct methods are accepted; there is no required pairing or order.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:mfa",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:mfa_enabled",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:mfa_rule",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:auth_method",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:auth_refresh",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:impersonate",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [
+    "collection has MFA disabled",
+    "auth method name is empty",
+    "non-empty MFA rule does not match the record"
+   ],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-025.1",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "spells out the applicability conditions of the MFA first step",
+     "target": "PB-022.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-025",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:mfa_rule",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:external_auth",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "empty_means",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:mfa_rule",
+     "unit": "",
+     "value": "everyone"
+    }
+   ],
+   "id": "PB-025.2",
+   "intent": "intended",
+   "kind": "definition",
+   "links": [
+    {
+     "note": "meaning of the empty / request-dependent rule",
+     "target": "PB-025.1",
+     "type": "refines"
+    }
+   ],
+   "modality": "may",
+   "obs": "PB-025",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "An empty MFA rule means MFA for everyone. The rule may reference the request context so that, e.g., OAuth2 logins are exempt.",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:mfa_rule",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:auth_response",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:mfa",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "mfa-rule-error",
+     "subject": "pocketbase:auth_response",
+     "unit": "",
+     "value": "400"
+    }
+   ],
+   "id": "PB-025.3",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "a rule error does not skip MFA, it fails the login",
+     "target": "PB-025.1",
+     "type": "exception-of"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-025",
+   "repo": "pocketbase",
+   "seq": 3,
+   "text": "If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.",
+   "trigger": "evaluating the rule errors",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_refresh",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:auth_token",
+     "role": "reads"
+    },
+    {
+     "entity": "pocketbase:guest",
+     "role": "actor"
+    },
+    {
+     "entity": "pocketbase:superuser",
+     "role": "actor"
+    }
+   ],
+   "conditions": [
+    "valid auth token whose record belongs to the collection in the path"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "no-token",
+     "subject": "pocketbase:auth_refresh",
+     "unit": "",
+     "value": "401"
+    },
+    {
+     "attr": "status",
+     "op": "=",
+     "qualifier": "other-collection",
+     "subject": "pocketbase:auth_refresh",
+     "unit": "",
+     "value": "403"
+    }
+   ],
+   "id": "PB-032.1",
+   "intent": "intended",
+   "kind": "permission",
+   "links": [
+    {
+     "note": "an invalid token is silently treated as guest, hence 401 here",
+     "target": "PB-031.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "only-if",
+   "obs": "PB-032",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403.",
+   "trigger": "auth-refresh",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_token",
+     "role": "writes"
+    },
+    {
+     "entity": "pocketbase:auth_refresh",
+     "role": "triggers"
+    }
+   ],
+   "conditions": [
+    "'refreshable' claim is true"
+   ],
+   "epistemic": "explicit",
+   "facts": [
+    {
+     "attr": "reissued",
+     "op": "=",
+     "qualifier": "refreshable",
+     "subject": "pocketbase:auth_token",
+     "unit": "",
+     "value": "yes"
+    },
+    {
+     "attr": "reissued",
+     "op": "=",
+     "qualifier": "non-refreshable",
+     "subject": "pocketbase:auth_token",
+     "unit": "",
+     "value": "no"
+    }
+   ],
+   "id": "PB-032.2",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "impersonation issues the non-refreshable tokens",
+     "target": "PB-034.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-032",
+   "repo": "pocketbase",
+   "seq": 2,
+   "text": "On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data.",
+   "trigger": "auth-refresh succeeds",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:auth_rule",
+     "role": "governed-by"
+    },
+    {
+     "entity": "pocketbase:auth_refresh",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:mfa",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:auth_alert",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:auth_method",
+     "role": "reads"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "explicit",
+   "facts": [],
+   "id": "PB-032.3",
+   "intent": "intended",
+   "kind": "rule",
+   "links": [
+    {
+     "note": "the shared AuthRule gate that applies again",
+     "target": "PB-018.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "empty auth method is why MFA is skipped",
+     "target": "PB-025.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "is",
+   "obs": "PB-032",
+   "repo": "pocketbase",
+   "seq": 3,
+   "text": "The AuthRule gate applies again; MFA and login alerts do not (empty auth method).",
+   "trigger": "",
+   "uncertainty": ""
+  },
+  {
+   "about": [
+    {
+     "entity": "pocketbase:api_docs",
+     "role": "defines"
+    },
+    {
+     "entity": "pocketbase:otp_cap",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:otp_attempt_limit",
+     "role": "mentions"
+    },
+    {
+     "entity": "pocketbase:verified",
+     "role": "mentions"
+    }
+   ],
+   "conditions": [],
+   "epistemic": "unknown",
+   "facts": [
+    {
+     "attr": "max_non_expired_per_record",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp_cap",
+     "unit": "",
+     "value": "10"
+    },
+    {
+     "attr": "max_attempts",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp_attempt_limit",
+     "unit": "",
+     "value": "5"
+    },
+    {
+     "attr": "window",
+     "op": "=",
+     "qualifier": "",
+     "subject": "pocketbase:otp_attempt_limit",
+     "unit": "seconds",
+     "value": "180"
+    }
+   ],
+   "id": "PB-037.1",
+   "intent": "unclear",
+   "kind": "open",
+   "links": [
+    {
+     "note": "quotes the OTP issuance cap of 10",
+     "target": "PB-004.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "quotes the 5-per-180 s attempt limit",
+     "target": "PB-009.1",
+     "type": "depends-on"
+    },
+    {
+     "note": "quotes the verified-upgrade/password-reset side effect",
+     "target": "PB-012.1",
+     "type": "depends-on"
+    }
+   ],
+   "modality": "unknown",
+   "obs": "PB-037",
+   "repo": "pocketbase",
+   "seq": 1,
+   "text": "Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests. I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.",
+   "trigger": "",
+   "uncertainty": ""
+  }
+ ]
+}

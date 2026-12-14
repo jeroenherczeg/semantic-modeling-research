@@ -1,0 +1,187 @@
+@ IMM-001 [explicit/intended] ev=4:code,test
+  0: DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.
+  D: {"actor": "authenticated asset owner", "input": {"ids": "uuid[]", "force": "optional boolean"}, "transition": "active -> trashed", "http": 204, "side_effects": ["deletedAt=now", "event AssetTrashAll", "resource-change notification to acting user"]}
+@ IMM-002 [explicit/intended] ev=5:code,test
+  0: DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.
+  U: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400.
+  H: The API call succeeds (204) before the observable outcome exists; the requirement is an 'eventually' property spanning an event, two job hops and a websocket notification, with an intermediate state ('deleted' row still present) that is visible to other code paths.
+  D: {"chain": ["HTTP DELETE force=true", "status=deleted", "event AssetDeleteAll", "job AssetEmptyTrash (BackgroundTask queue)", "job AssetDelete per asset", "row removed + event AssetDelete", "job FileDelete"], "temporal": "eventually; no bound stated"}
+@ IMM-003 [explicit/intended] ev=4:code,test
+  0: Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable.
+  1: There is no partial success for the bulk delete.
+  H: Negative requirement plus information-hiding: the same error for two different causes, and a bulk operation with no partial-success mode (contrast with other immich bulk endpoints that return per-id results).
+  D: {"error": {"status": 400, "message": "Not found or no asset.delete access"}, "atomicity": "authorization checked for the full id set before any update"}
+@ IMM-004 [inferred/observed] ev=3:code
+  0: Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check.
+  1: Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.
+  U: Derived from the access switch; I found no test asserting that a partner or album editor is refused.
+  H: It is one row of a permission matrix (actor-relationship x operation); the rule is the absence of grants for every non-owner relationship, which is only visible by reading the whole switch.
+  D: {"matrix": {"owner": "allow", "partner": "deny", "album editor": "deny", "shared link": "deny", "admin (non-owner)": "deny (no admin branch found)"}}
+@ IMM-005 [inferred/observed] ev=2:code
+  0: An asset whose visibility is 'locked' can only be trashed/deleted/restored by its owner when the session has elevated permission; without it the ownership check does not return the id and the whole request fails as 'Not found or no asset.delete access'.
+  U: Not covered by a trash/delete-specific test that I found; cross-feature with the locked folder.
+  H: Cross-feature condition (locked folder + session elevation) silently changes the outcome of an unrelated operation, and one locked id poisons a whole bulk request.
+@ IMM-006 [explicit/intended] ev=3:api-schema,code,test
+  0: There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete.
+  1: Restoring therefore requires the delete permission.
+  C: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched.
+  H: A permission named for one operation gates its inverse; a requirement phrased per-operation would mis-state the grant model.
+@ IMM-007 [inferred/observed] ev=4:code
+  0: Assets have a three-valued lifecycle status: active, trashed, deleted.
+  1: Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job.
+  2: No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.
+  U: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression.
+  H: Lifecycle state machine with a terminal 'pending physical deletion' state whose exit is a background job, not a user action.
+  D: {"states": ["active", "trashed", "deleted", "(removed)"], "transitions": [["active", "trashed", "DELETE /assets"], ["active", "deleted", "DELETE /assets force"], ["trashed", "deleted", "DELETE /assets force | POST /trash/empty"], ["trashed", "active", "POST /trash/restore | /trash/restore/assets"], ["deleted", "(removed)", "job AssetDelete"], ["any with deletedAt<=cutoff", "(removed)", "nightly AssetDeleteCheck -> AssetDelete"]]}
+@ IMM-008 [inferred/observed] ev=3:code,test
+  0: The API field isTrashed is derived from deletedAt being set, not from status.
+  1: The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.
+  H: 'Trashed' is two different predicates (timestamp vs enum) used by different operations; any single-attribute model of 'in trash' is wrong for offline assets.
+  D: {"predicates": {"shown as trashed (API)": "deletedAt != null", "restorable / emptied by trash endpoints": "status = 'trashed'", "expired by nightly check": "deletedAt <= cutoff"}}
+@ IMM-009 [explicit/intended] ev=3:code,test
+  0: POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.
+  D: {"scope": "per user (ownerId)", "idempotent": true, "response": {"count": "rows updated"}}
+@ IMM-010 [inferred/unclear] ev=4:code,test
+  0: POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400).
+  1: The returned count is the number of ids submitted, not the number actually restored, and the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0.
+  U: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1.
+  C: Internal inconsistency between the two restore endpoints' count semantics (IMM-009).
+  H: Idempotent bulk operation whose reported outcome over-counts: 'count' means 'accepted' in one endpoint and 'changed' in its sibling.
+@ IMM-011 [explicit/intended] ev=3:doc,test
+  0: Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error).
+  1: Documentation says the only way to restore such an asset is to restore the original file.
+  U: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome.
+  H: Negative requirement that is reported as success; the reason is an interaction between two features' state encodings rather than an explicit guard.
+@ IMM-012 [explicit/intended] ev=4:api-schema,code,test
+  0: POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job.
+  1: Physical removal (DB row, original file on disk) happens afterwards, asynchronously.
+  H: Synchronous count + asynchronous effect; the endpoint description ('Permanently delete') describes the eventual outcome, not what has happened when the response arrives.
+@ IMM-013 [inferred/observed] ev=3:code,test
+  0: The AssetEmptyTrash background job is not scoped to the user who triggered it: it streams every asset in the database with status 'deleted' (any owner) and queues an AssetDelete job with deleteOnDisk: true for each.
+  U: Harmless in effect because only already-'deleted' rows are selected, but it means one user's action can drain another user's pending deletions, and repeated triggers can queue duplicate AssetDelete jobs for the same id (the second would return Failed, IMM-021).
+  H: Per-user request, system-wide background effect; at-least-once queuing with a non-idempotent job result.
+@ IMM-014 [explicit/unclear] ev=2:test
+  0: Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.
+  U: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed').
+  C: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other.
+  H: A test whose name and assertions disagree gives two candidate 'intended' behaviours for the same scenario.
+@ IMM-015 [explicit/intended] ev=4:code,config,doc,test
+  0: Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days.
+  1: Default configuration is trash enabled with 30 days.
+  H: Time-based retention: the rule is about elapsed time relative to a stored timestamp and a mutable setting, enforced by a periodic sweep rather than at an exact instant.
+  D: {"window": "trash.days (int >= 0, default 30)", "comparison": "deletedAt <= now - days", "enforcement": "periodic job, see IMM-017"}
+@ IMM-016 [explicit/intended] ev=3:code,test
+  0: When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.
+  U: 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled.
+  H: Config-dependent behaviour where a boolean overrides a numeric setting, and where the word 'immediately' hides a scheduler-dependent delay.
+@ IMM-017 [inferred/observed] ev=4:code,config
+  0: The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true).
+  1: Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron.
+  2: Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.
+  U: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry.
+  H: The effective retention is an interval determined by three settings in two config sections plus a single-instance lock; a requirement like 'deleted after 30 days' is only approximately true and can be silently disabled by an unrelated-looking toggle.
+  D: {"schedule": "cron \"<min> <hour> * * *\" from nightlyTasks.startTime", "gates": ["nightlyTasks.databaseCleanup", "NightlyJobs DB lock held"], "derived_bound": "[days, days + ~24h + queue latency]"}
+@ IMM-018 [inferred/observed] ev=2:code
+  0: The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset.
+  1: Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.
+  U: Retroactivity is a consequence of the implementation; no doc or test addresses a config change while assets are in the trash. The system-settings doc phrase 'until the deletion date' could be read as a per-asset fixed date, which the code does not have.
+  H: Temporal rule whose parameters can change between the triggering event and the enforcement time.
+@ IMM-019 [inferred/intended] ev=2:code,doc
+  0: The retention sweep selects by deletedAt only, not by status.
+  1: It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'.
+  2: The library documentation states the offline case with a fixed '30 days'.
+  U: That offline assets are expired by this path is inferred from the query plus IMM-008/IMM-032; the only e2e test for it is skipped (IMM-034).
+  C: docs/features/libraries.md hard-codes 'After 30 days' while the code uses the admin-configurable trash.days (and 0 when trash is disabled).
+@ IMM-020 [inferred/unclear] ev=5:code,doc
+  0: Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag.
+  1: The web client derives force from the server feature flag (force = requested || !features.trash).
+  2: By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.
+  U: I checked the web client only at the cited sites; mobile behaviour was not examined.
+  C: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run.
+  H: A system-level setting is enforced in three different ways on three code paths (client-side, server-side, not at all); the documented rule is an emergent property of client + server + scheduler.
+  D: {"paths": {"DELETE /assets": "client decides via force", "duplicate resolve": "server reads trash.enabled", "integrity report delete": "always trashed", "nightly sweep": "days=0 when disabled"}}
+@ IMM-021 [explicit/intended] ev=3:code,test
+  0: The AssetDelete job returns JobStatus.Failed if the asset no longer exists, and otherwise removes the asset row from the database and emits an AssetDelete event (websocket on_asset_delete to the owner).
+  U: The job does not check that the asset's status is 'deleted' or that deletedAt is set; it deletes whatever id it is given (inferred from the handler).
+  H: Not idempotent in its reported result: a duplicate job for the same asset reports failure although the desired end state holds.
+@ IMM-022 [explicit/intended] ev=4:code,test
+  0: On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline.
+  1: For an offline asset the original and sidecar are left on disk.
+  U: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032).
+  H: Outcome depends on a job parameter AND an attribute of a different feature (library offline state); the test name 'should not delete offline assets' actually means 'should not delete the offline asset's original files' (the row is still removed).
+@ IMM-023 [inferred/observed] ev=4:code,doc
+  0: File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success.
+  1: For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.
+  U: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown).
+  H: 'Attempt to delete' is a best-effort obligation with a documented failure mode whose user-visible result (asset comes back) emerges from another feature.
+@ IMM-024 [explicit/intended] ev=2:code,test
+  0: Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.
+  U: The library exclusion is code-only (no test found). Inferred consequence: trashed-but-not-yet-deleted assets still count against usage/quota, since usage changes only in this job.
+  H: Quantitative invariant (usage == sum of sizes of non-library assets) maintained incrementally by a background job, so it lags the user-visible delete.
+@ IMM-025 [explicit/intended] ev=4:comment,test
+  0: When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.
+  H: Cascading delete conditional on a reference count evaluated at job time, after the referencing row is already gone.
+  D: {"condition": "getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset", "cascade": "new AssetDelete job for the motion asset"}
+@ IMM-026 [explicit/intended] ev=4:code,test
+  0: Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.
+  H: Invariant ('no single-asset stacks; a stack always has a live primary') enforced as a side effect of another entity's deletion, with three cases.
+  D: {"cases": [{"remaining": "<2", "action": "delete stack"}, {"remaining": ">=2", "deleted_is_primary": true, "action": "promote remainingStackAssetIds[0]"}, {"remaining": ">=2", "deleted_is_primary": false, "action": "none"}]}
+@ IMM-027 [inferred/observed] ev=3:code,test
+  0: When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not.
+  1: So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.
+  U: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found.
+  C: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary.
+@ IMM-028 [explicit/intended] ev=4:code,doc,test
+  0: A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested.
+  1: The partner-sharing doc sentence on this is ambiguous.
+  C: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded.
+  H: Visibility is a derived permission: trashing an asset implicitly revokes access for a whole class of actors without any sharing change.
+@ IMM-029 [inferred/intended] ev=3:code,test
+  0: Trashing also removes an asset from what shared-link and shared-album access grant: the album-based and shared-link-based asset access checks require asset.deletedAt to be null, and album statistics (assetCount, per-contributor counts) do not count trashed assets.
+  1: The album membership row itself is not shown to be removed by trashing.
+  U: The count behaviour is tested; the access exclusion is code-only. I infer (did not verify with a test) that restoring makes the asset reappear in its albums because membership rows are untouched by the trash transition.
+  H: Cross-feature dependency: the trash state acts as a filter on other features' grants rather than as a change to them, so 'restore' implicitly restores sharing.
+@ IMM-030 [inferred/observed] ev=3:code
+  0: Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id.
+  1: The trashed asset is not restored by the re-upload.
+  U: 'Not restored' is inferred from the absence of any status update on the duplicate path; I found no test or doc stating what a user should experience when re-uploading a file that is in the trash (clients may use the isTrashed hint - not examined).
+  H: Cross-feature negative behaviour: until the retention sweep physically removes it, a trashed asset blocks re-upload of the same bytes; the blocking window is the time-based retention window.
+@ IMM-031 [inferred/unclear] ev=2:code
+  0: Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids.
+  1: Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.
+  U: Both consequences are derived from the unconditional UPDATE; neither is tested or documented. (b) is a race with the AssetDelete job, which removes the row irrespective of status (IMM-021).
+  H: Idempotency question: the operation is idempotent in state but not in its temporal side effect (deadline extension).
+@ IMM-032 [explicit/intended] ev=5:code,doc,test
+  0: External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.
+  U: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008).
+  H: Two independent causes (user trashing, file going offline) write the same timestamp; the transition back must remember which cause applied, encoded as a combination of status + isOffline + deletedAt.
+  D: {"truth_table": [{"status": "active", "offline": false, "deletedAt": null, "meaning": "normal"}, {"status": "active", "offline": true, "deletedAt": "set", "meaning": "offline, shown in trash, not restorable via API"}, {"status": "trashed", "offline": false, "deletedAt": "set", "meaning": "user-trashed"}, {"status": "trashed", "offline": true, "deletedAt": "set (original)", "meaning": "user-trashed and offline"}, {"status": "deleted", "offline": true, "meaning": "pending deletion; scan ignores it"}]}
+@ IMM-033 [explicit/intended] ev=2:code,test
+  0: A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.
+  U: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code.
+@ IMM-034 [explicit/intended] ev=3:comment,test
+  0: The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded.
+  1: It is covered only at service level (medium/unit tests of the AssetDelete job).
+  U: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative.
+  C: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0).
+  H: Time-dependent behaviour that the project itself reports as untestable end-to-end; evidence for intent exists only as a disabled test.
+@ IMM-035 [unknown/unclear] ev=1:doc
+  0: OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims?
+  1: In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.
+  U: Not established; library import path was outside the extraction boundary and no test covers the scenario.
+  H: Documented behaviour that emerges from a failure in one feature plus the normal operation of another.
+@ IMM-036 [unknown/unclear] ev=2:api-schema,code
+  0: OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?
+  1: The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.
+  U: Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0.
+@ IMM-037 [unknown/unclear] ev=2:code
+  0: OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job?
+  1: I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes.
+  2: Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.
+  U: Absence of a transition is inferred from the code sites I read (trash repository, asset service); see IMM-031(b) for an accidental path back to 'trashed'.
+  H: A negative/irreversibility property ('cannot be undone') that is only evidenced by the absence of code.
+@ IMM-038 [inferred/observed] ev=4:code,test
+  0: Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore).
+  1: 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.
+  U: Notifications go to auth.user.id (the actor); since only owners can act, actor == owner here. Partners/album members whose view changes are not notified by this code. The asymmetry between the two restore endpoints is code-only.
+  H: Notification obligations are per-transition and asymmetric (bulk array vs per-asset, immediate vs after-job, one endpoint missing an event).

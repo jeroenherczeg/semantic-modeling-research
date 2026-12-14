@@ -1,0 +1,168 @@
+@ ACT-001
+s 0-1 formula is | cat_balance:def budgeted:rd spent:rd carryover_flag:rd envelope_budget:cfg expense_category:m | c=envelope budget ;; expense category ;; previous month's rollover flag set => full previous balance, otherwise previous balance floored at zero
+s 2 rule is | cat_balance:def | c=money left over in a category
+l refines ACT-001.1
+@ ACT-002
+s * formula is | last_month_overspent:def cat_balance:def to_budget:wr carryover_flag:rd expense_category:m | c=rollover flag off (default) ;; expense category overspent | f=carryover_flag.default = off
+l depends-on ACT-001.1 | restart from zero is the floored carry-in
+l depends-on ACT-027.2 | aggregate includes hidden categories
+@ ACT-003
+s 0 rule is | rollover_overspending:def cat_balance:def last_month_overspent:rd to_budget:rd carryover_flag:rd expense_category:m | c='Rollover overspending' enabled for an expense category ;; negative balance
+l exception-of ACT-002.1 | flag on reverses the default
+s 1 rule is | carryover_flag:def cat_balance:rd last_month_overspent:rd | ep=inferred
+l jointly-imply ACT-001.1 | with ACT-002: deficit counted exactly once
+l jointly-imply ACT-002.1
+l depends-on ACT-015.1 | flag only written up to the latest created month
+@ ACT-004
+s 0 formula is | to_budget:def available_funds:rd last_month_overspent:rd budgeted:rd selected_hold:rd
+l depends-on ACT-002.1
+l depends-on ACT-006.1
+s 1 formula is | available_funds:def from_last_month:rd
+l depends-on ACT-005.1
+@ ACT-005
+s 0 formula is | from_last_month:def to_budget:rd selected_hold:rd
+s 1 absence is | from_last_month:def to_budget:rd | c=previous To Budget negative (over-budgeted month) | f=from_last_month.floor_at_zero = no
+l refines ACT-005.1
+@ ACT-006
+s 0 rule is | selected_hold:def manual_hold:rd auto_hold:rd | c=manual hold non-zero => manual, otherwise automatic hold
+s 1 rule is | manual_hold:def auto_hold:rd | c=manual hold of exactly 0
+l refines ACT-006.1
+@ ACT-007
+s 0 formula is | auto_hold:def income_category:m carryover_flag:rd spent:rd
+s 1 definition is | carryover_flag:def rollover_overspending:m auto_hold:m income_category:m expense_category:m
+l same-term ACT-003.2 | carryover on expense = rollover (read from previous month); on income = auto hold (read from current month)
+@ ACT-008
+s 0 rule only-if | hold_action:def to_budget:rd manual_hold:wr | w=hold for next month ;; c=To Budget strictly positive | f=hold_action.requires_to_budget > 0
+s 1 rule at-most | hold_action:def manual_hold:wr to_budget:rd | w=hold for next month | f=hold_action.combines_with_existing_hold = add
+s 2 invariant must-not | manual_hold:lim hold_action:m | f=manual_hold.min >= 0
+@ ACT-009
+s 0 rule must-not | api_hold:def public_api:act manual_hold:wr | w=public API holdBudgetForNextMonth ;; c=amount <= 0 | f=api_hold.amount > 0
+l contrasts ACT-008.2 | internal action accepts negative amounts, API forbids them
+s 1 conflict is | api_hold:def public_api:m | in=unclear
+@ ACT-010
+s 0 rule is | reset_hold:def manual_hold:wr | w=reset hold | ep=explicit ;; f=reset_hold.precondition = none
+s 1 rule is | reset_hold:def auto_hold:rd ui:act manual_hold:rd
+l jointly-imply ACT-006.2 | zero manual hold falls back to auto hold
+l jointly-imply ACT-010.1
+s 2 rule must | reset_hold:def month_range:m
+@ ACT-011
+s 0 rule is | auto_hold:wr carryover_flag:wr ui:act reset_hold:trg month_range:rd income_category:m | w=enable auto hold on an income category from the UI
+l depends-on ACT-015.1
+l depends-on ACT-016.1
+s 1 conflict is | auto_hold:def month_range:m | ep=explicit ;; f=auto_hold.span_months[docs] = 12
+l contradicts ACT-011.1 | docs: 12 months; code: until latest created month
+@ ACT-012
+s 0 sideeffect is | hold_action:trg carryover_flag:wr auto_hold:wr ui:act income_category:m | w=choose 'Hold for next month' in the To Budget menu
+s 1 rule only-if | hold_action:def ui:act to_budget:rd auto_hold:rd | c=To Budget > 0 ;; automatic hold is 0
+l refines ACT-008.1
+s 2 rule is | auto_hold:wr carryover_flag:wr ui:act | w='Disable current auto hold'
+l contrasts ACT-011.1 | disable is one month only; enable fans out
+@ ACT-013
+s 0 rule only-if | api_set_carryover:def public_api:act carryover_flag:wr expense_category:m income_category:m | w=public API setBudgetCarryover ;; c=existing expense category | ep=explicit
+s 1 absence is | api_set_carryover:def auto_hold:rd public_api:act
+l jointly-imply ACT-013.1
+l jointly-imply ACT-007.2
+l contrasts ACT-011.1 | UI path sets the flag on income categories without this validation
+@ ACT-014
+s 0 rule is | api_month_summary:def manual_hold:rd selected_hold:rd public_api:act
+s 1 rule is | api_month_summary:def auto_hold:rd to_budget:rd | c=auto hold active ;; no manual hold
+l contradicts ACT-004.1 | reported fields do not add up to toBudget under auto hold
+l depends-on ACT-006.1
+@ ACT-015
+s 0 rule is | carryover_flag:wr month_range:rd rollover_overspending:m auto_hold:m | w=set the rollover/auto-hold flag | ep=explicit
+l depends-on ACT-016.1
+s 1 absence is | carryover_flag:def month_range:rd rollover_overspending:def | c=month created later | f=carryover_flag.default = off
+l contradicts ACT-003.1 | docs: 'for all future months'; code: only months existing when the action runs
+@ ACT-016
+s 0 limit at-least | month_range:def | f=month_range.months_before_earliest_transaction = 3 months ;; month_range.min_months_after_current >= 12 months
+s 1 limit at-most | month_range:def budgeted:rd budget_type:cfg | c=latest month with a non-zero budget amount plus 3 months lies beyond | f=month_range.months_after_latest_allocation = 3 months ;; month_range.max_months_after_current <= 60 months
+l refines ACT-016.1
+@ ACT-017
+s 0 rule is | month_range:def | c=budget file open (session)
+l refines ACT-016.2 | hysteresis: range does not shrink within a session
+s 1 rule must-not | month_range:def
+@ ACT-018
+s * rule must-not | transfer_available:def to_budget:wr budgeted:wr | w=move money from To Budget into a category | f=transfer_available.clamped = yes
+@ ACT-019
+s 0 absence is | transfer_category:def budgeted:wr to_budget:m cat_balance:m | w=move money between two categories | f=transfer_category.clamped = no
+s 1 rule may | transfer_category:def budgeted:wr cat_balance:wr
+l contrasts ACT-018.1 | sibling clamps, this does not
+l contrasts ACT-020.1
+l contrasts ACT-021.1
+@ ACT-020
+s 0 formula at-most | cover_overspending:def cat_balance:rd budgeted:wr to_budget:rd | w=cover an overspent category
+l depends-on ACT-022.1 | appends a movement note
+s 1 rule is | cover_overspending:def cat_balance:rd | c=target not overspent and no amount given ;; source has nothing available (<= 0)
+s 2 rule is | cover_overspending:def to_budget:rd budgeted:wr | c=source is To Budget
+@ ACT-021
+s 0 formula at-most | cover_overbudgeted:def to_budget:wr budgeted:wr cat_balance:rd | w=cover an over-budgeted month from a category ;; c=To Budget negative
+s 1 rule is | cover_overbudgeted:def to_budget:wr cat_balance:wr
+s 2 rule is | cover_overbudgeted:def to_budget:rd cat_balance:rd | c=To Budget not negative and no amount given ;; category balance <= 0
+@ ACT-022
+s 0 sideeffect is | movement_note:def transfer_category:trg cover_overspending:trg cover_overbudgeted:trg
+s 1 rule is | movement_note:def transfer_available:m
+l exception-of ACT-022.1 | transferAvailable writes no note
+@ ACT-023
+s 0 rule is | copy_last_month:def budgeted:wr hidden_category:rd income_category:rd envelope_budget:cfg | w='Copy last month's budget' for a whole month | f=copy_last_month.no_previous_row[whole-month] = keep
+s 1 rule is | copy_last_month:def budgeted:wr hidden_category:rd | w='Copy last month's budget' per group | ep=explicit ;; f=copy_last_month.no_previous_row[group] = zero
+l contrasts ACT-023.1 | 'nothing budgeted last month': leave unchanged vs overwrite with 0
+@ ACT-024
+s 0 rule is | copy_until_year_end:def budgeted:wr month_range:rd | w='Copy until year end'
+l depends-on ACT-016.1
+s 1 rule is | copy_until_year_end:def envelope_budget:m tracking_budget:m
+s 2 rule is | copy_until_year_end:def hidden_category:rd
+@ ACT-025
+s 0 formula is | set_average:def budgeted:wr spent:rd | w='Set to N-month average'
+s 1 rule must-not | set_average:def spent:rd
+l refines ACT-025.1
+s 2 formula is | set_average:def expense_category:rd integer_money:m
+l depends-on ACT-026.1
+s 3 rule is | set_average:def | c=no month qualifies | f=set_average.result_when_no_month = 0
+@ ACT-026
+s 0 invariant must | integer_money:def
+s 1 invariant must | integer_money:lim | f=integer_money.max_abs = 2^51-1
+s 2 rule is | integer_money:def budgeted:wr | w=set a budget amount
+s 3 rule is | integer_money:def
+@ ACT-027
+s 0 rule only-if | spent:def
+s 1 rule is | hidden_category:def envelope_budget:cfg tracking_budget:cfg to_budget:m | f=hidden_category.counts_in_totals[envelope] = yes ;; hidden_category.counts_in_totals[tracking] = no
+@ ACT-028
+s * rule is | set_zero:def hidden_category:rd income_category:rd copy_last_month:m set_average:m budgeted:wr envelope_budget:cfg | w=bulk 'set budgets to zero'
+l contrasts ACT-023.1 | sibling bulk actions disagree on hidden categories
+@ ACT-029
+s 0 rule is | budget_type:def budgeted:rd carryover_flag:rd month_range:rd envelope_budget:cfg tracking_budget:cfg
+s 1 rule only-if | manual_hold:def tracking_budget:cfg budget_type:rd
+s 2 sideeffect is | budget_type:def | w=switch the budget type
+@ ACT-030
+s 0 sideeffect is | category_delete:def budgeted:wr month_range:rd expense_category:m | w=delete an expense category with a transfer target
+s 1 rule must-not | category_delete:def income_category:m expense_category:m | c=transfer between an income and an expense category
+s 2 invariant is | category_delete:def last_month_overspent:rd to_budget:rd
+l depends-on ACT-002.1
+@ ACT-031
+s * rule only-if | category_delete:def budgeted:rd ui:act | c=any live transaction uses the category ;; non-zero budgeted value in any existing month
+@ ACT-032
+s 0 definition is | blank_prev_month:def to_budget:rd manual_hold:rd cat_balance:rd carryover_flag:rd | f=blank_prev_month.to_budget = 0
+s 1 invariant is | blank_prev_month:def cat_balance:rd
+l depends-on ACT-016.1
+l refines ACT-001.1 | base case of the recurrence
+@ ACT-033
+s 0 absence is | manual_hold:def to_budget:rd | f=manual_hold.revalidated_after_hold = no
+s 1 rule may | manual_hold:rd to_budget:def reset_hold:m | c=income removed or more budgeted after holding
+l contradicts ACT-008.3 | stated invariant holds only at the instant of holding
+@ ACT-034
+s 0 rule is | tracking_budget:cfg cat_balance:def | f=tracking_budget.default_carryover = none
+l contrasts ACT-001.1
+s 1 rule is | rollover_overspending:def tracking_budget:cfg cat_balance:def carryover_flag:rd | c='Rollover overspending' on
+l same-term ACT-003.1 | same label; in tracking mode it also rolls over surpluses
+s 2 formula is | cat_balance:def income_category:m tracking_budget:cfg
+@ ACT-035
+s * rule is | change_triggers:def spent:wr month_range:rd
+l depends-on ACT-027.1
+@ ACT-036
+s * open unknown | sync:def transfer_category:rd cover_overspending:rd hold_action:rd budgeted:m
+@ ACT-037
+s * open unknown | undo:def copy_last_month:rd set_average:rd set_zero:rd carryover_flag:m
+@ ACT-038
+s * open unknown | test_coverage:def cat_balance:m last_month_overspent:m rollover_overspending:m auto_hold:m
+l depends-on ACT-001.1
+l depends-on ACT-005.2 | same fixture (-90)

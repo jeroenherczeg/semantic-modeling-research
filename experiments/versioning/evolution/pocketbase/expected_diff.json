@@ -1,0 +1,127 @@
+{
+ "repo": "pocketbase",
+ "before_sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+ "after_sha": "9f606bdeca20061b7a5c5327f77a2b51c436836c",
+ "identity_rule_used": "A statement keeps its id when it still answers the same question about the same subject and trigger (see FINDINGS.md section 2); the answer may change.",
+ "counts": {
+  "before": 10,
+  "after": 12,
+  "added": 2,
+  "modified": 3,
+  "removed": 0,
+  "unchanged": 7,
+  "textually_different_functionally_unchanged": 4
+ },
+ "added": [
+  {
+   "id": "PB-E11",
+   "summary": "sentTo is filled after the OTP mail was really sent, never overwritten",
+   "identity": "New behavior; depends on the new field."
+  },
+  {
+   "id": "PB-E12",
+   "summary": "hidden system field sentTo on OTP records; any string",
+   "identity": "New data-model fact."
+  }
+ ],
+ "modified": [
+  {
+   "id": "PB-E01",
+   "kind": "condition narrowed + new error outcome",
+   "before": "ANY lookup failure -> fake 200",
+   "after": "only 'no record' -> fake 200; other lookup errors -> 500",
+   "identity": "Same guarantee (non-disclosure on request-otp), same trigger."
+  },
+  {
+   "id": "PB-E02",
+   "kind": "trigger condition widened (documented breaking change)",
+   "before": "hook fires only for an existing record",
+   "after": "hook fires always; Record may be nil and may be assigned",
+   "identity": "Same extension point."
+  },
+  {
+   "id": "PB-E09",
+   "kind": "polarity flip: 'never' -> 'when provenance is known'",
+   "before": "OTP login never changes verified (explicitly, with rationale)",
+   "after": "OTP login sets verified iff unverified AND sentTo non-empty AND sentTo == email; decoupled from the final response",
+   "identity": "Same question: 'what does a valid OTP do to the verified flag?'. Alternative reading: remove the negative statement and add a positive one. Kept as one identity because every statement that relied on 'OTP does not verify' must be re-examined, and a reviewer needs to see the old and new answer side by side. A store that can only express remove+add must link them with a supersedes relation to preserve this."
+  }
+ ],
+ "removed": [],
+ "unchanged": [
+  {
+   "id": "PB-E06",
+   "note": "claim identical; cited code and test lines byte-identical"
+  },
+  {
+   "id": "PB-E04",
+   "note": "claim identical; quotes identical; only the test's line numbers moved (153 -> 213) because cases were inserted above"
+  },
+  {
+   "id": "PB-E03",
+   "note": "claim identical; one cited test line changed its expected event count (1 -> 2) because of the ADDED behavior PB-E11, not because this statement changed"
+  }
+ ],
+ "textually_different_functionally_unchanged": [
+  {
+   "id": "PB-E07",
+   "what_changed": "code comment reworded ('we enforce an extra rate limit rule to prevent enumerations' -> 'enforce an extra rate limit rule as basic enumaration protection')",
+   "confidence": "certain - comment only, limiter call identical"
+  },
+  {
+   "id": "PB-E10",
+   "what_changed": "tests renamed ('valid otp with valid password' -> '... (enabled MFA)'; '... (disabled MFA)' -> '... and empty sentTo (disabled MFA)')",
+   "confidence": "certain - assertions on status/body identical"
+  },
+  {
+   "id": "PB-E08",
+   "what_changed": "nil guard `if e.OTP != nil` around the delete was removed",
+   "confidence": "judgment - equivalent on every built-in path; differs only if a hook handler sets the event's OTP to nil"
+  },
+  {
+   "id": "PB-E05",
+   "what_changed": "mail send and cleanup delete use `originalApp` (captured before the hook) instead of the hook event's app",
+   "confidence": "judgment - equivalent by default; may differ when the hook chain runs in a transaction. Could not be settled by reading."
+  }
+ ],
+ "keeps_identity": [
+  "PB-E01",
+  "PB-E02",
+  "PB-E03",
+  "PB-E04",
+  "PB-E05",
+  "PB-E06",
+  "PB-E07",
+  "PB-E08",
+  "PB-E09",
+  "PB-E10"
+ ],
+ "splits_and_merges": [
+  {
+   "candidate": "discovery PB-002 vs {PB-E01, PB-E02}",
+   "decision": "granularity difference between two extractions, not a split in the product",
+   "reason": "The discovery researcher wrote non-disclosure and hook behavior as one observation; this change touches the two halves differently (E01 narrowed, E02 widened), which is why they are separate here. Had the accepted spec contained the merged statement, this change would have forced a split."
+  },
+  {
+   "candidate": "discovery PB-005 vs {PB-E05, PB-E11}",
+   "decision": "same: one discovery observation, two statements with different fates (E05 unchanged, E11 added)",
+   "reason": "see above"
+  }
+ ],
+ "derived_effects": [
+  {
+   "statements": [
+    "PB-E09",
+    "PB-E11"
+   ],
+   "effect": "sentTo is written by a background routine after the 200 response (E11) while the verified upgrade reads it at redemption time (E09). Whether a very fast redemption can miss the upgrade is not established by any test."
+  },
+  {
+   "statements": [
+    "PB-E01",
+    "PB-E02"
+   ],
+   "effect": "Because the fake-200 moved inside the hook's default handler, a handler that returns early without calling the default now controls the response for unknown emails; the non-disclosure guarantee became conditional on app code."
+  }
+ ]
+}

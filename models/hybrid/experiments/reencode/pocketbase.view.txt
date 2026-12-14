@@ -1,0 +1,232 @@
+@ PB-001 [explicit/intended] ev=3:code,test
+  0: POST /api/collections/{collection}/request-otp returns 404 when the path collection is missing or is not an auth collection, and 403 when the auth collection has OTP disabled; both checks happen before the request body is read or validated.
+  D: {"endpoint": "POST /api/collections/{collection}/request-otp", "actor": "anyone (guest or authenticated)", "outcomes": [{"when": "collection missing or not auth type", "status": 404}, {"when": "collection.OTP.Enabled == false", "status": 403}, {"when": "body unparsable or email blank/invalid/longer than 255", "status": 400}], "check_order": ["collection", "otp enabled", "body bind", "form validation"]}
+@ PB-002 [explicit/intended] ev=4:code,comment,test
+  0: request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email.
+  1: The OnRecordRequestOTPRequest hook is still triggered (with a nil record).
+  U: The source itself calls the protection 'very rudimentary'; the response body shape is identical but nothing asserts timing equivalence. Internally the handler returns an error after writing the 200, so logging/hook-visible outcome differs from the wire outcome.
+  H: Negative, indistinguishability requirement: the property is about two different internal states (record exists / does not exist) producing the same observable response, not about any single response. The handler 'succeeds' on the wire while failing internally.
+  D: {"kind": "non-disclosure", "observable_equivalence": {"existing_email": "200 {otpId: <real id>}", "unknown_email": "200 {otpId: <random fake id>}"}, "side_effects_when_unknown": {"otp_created": false, "email_sent": false, "hook_fired": "OnRecordRequestOTPRequest x1"}}
+@ PB-003 [explicit/intended] ev=3:code,comment,test
+  0: For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).
+  U: The password is generated before the hook runs, so a hook may replace event.Password; not examined further.
+  H: The email send is deliberately decoupled in time from the response for a security reason (timing equivalence with the unknown-email path), so 'the system sends an email' and 'the system responds' have no ordering guarantee.
+  D: {"otp_alphabet": "digits 0-9", "length": "collection.OTP.Length (default 8, min 4 when enabled)", "response": {"status": 200, "body": {"otpId": "<id>"}}, "email": "async, fire-and-forget"}
+@ PB-004 [explicit/intended] ev=5:code,test
+  0: Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning.
+  1: The cap is skipped entirely when the app runs in dev mode.
+  U: Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). With exactly 9 non-expired existing OTPs the code creates a 10th; that boundary is untested.
+  C: Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule.
+  H: Quantitative, stateful and silent: the limit is expressed over a moving window defined by another setting (OTP duration), the over-limit outcome is a success response that is indistinguishable from the normal one, and an environment flag (dev mode) disables it.
+  D: {"limit": {"max_non_expired_otps_per_record": 10, "window": "collection.OTP.Duration seconds (expiry of each OTP)"}, "over_limit": {"status": 200, "body": "otpId of newest existing OTP", "new_otp": false, "email": false, "log": "warn 'Too many OTP requests - reusing the last issued'"}, "disabled_when": "app.IsDev()"}
+@ PB-005 [inferred/observed] ev=3:code,test
+  0: If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId.
+  1: The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.
+  U: The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested.
+  H: Eventual/compensating behavior: a successful response can later be invalidated by an asynchronous failure the client never learns about. sentTo is provenance metadata that later gates a different feature (verified upgrade, see PB-012).
+  D: {"sentTo_set": "after Mailer.Send succeeds, to first To address, only if currently empty", "on_send_error": ["delete OTP", "log error"], "client_visible": "nothing (already answered 200)"}
+@ PB-006 [explicit/observed] ev=3:code
+  0: OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator).
+  1: Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.
+  U: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested).
+  H: Conditional validation: the numeric bounds exist only while a sibling flag is true, so a disabled config may hold out-of-range values.
+  D: {"when": "OTP.Enabled", "duration_seconds": {"min": 10, "max": 86400, "default": 180}, "length": {"min": 4, "max": null, "default": 8}}
+@ PB-007 [explicit/intended] ev=5:code,comment,test
+  0: auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password.
+  1: No hook/event fires for these failures.
+  U: The distinct internal reasons are attached as raw errors (for logs); I did not verify whether they can surface to clients in any debug configuration.
+  H: Negative requirement stated as an equivalence class of failures: five distinct causes must collapse to one external outcome. The rate-limit 429 (PB-009) is a deliberate exception that leaks 'this otpId exists and is not expired'.
+  D: {"endpoint": "POST /api/collections/{collection}/auth-with-otp", "inputs": {"otpId": "required, 1-255 chars", "password": "required, 1-71 chars"}, "failure_class": {"status": 400, "message": "Invalid or expired OTP", "causes": ["otp not found", "otp.collectionRef != path collection", "otp expired", "auth record missing", "password mismatch"]}}
+@ PB-008 [inferred/observed] ev=4:code,comment
+  0: An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP).
+  1: Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.
+  U: That changing the duration retroactively shortens/extends already issued OTPs is my inference from the code; no test or doc states it.
+  H: Temporal rule whose parameter is mutable configuration: validity of an existing artifact changes when an unrelated admin action edits the collection. Logical expiry (checked on use) and physical deletion (hourly) are separate events up to an hour apart.
+  D: {"expiry": "now - otp.created > collection.OTP.Duration", "boundary": "strictly greater than", "cleanup": {"schedule": "0 * * * *", "scope": "all auth collections"}}
+@ PB-009 [explicit/intended] ev=5:code,comment,test
+  0: Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct.
+  1: The counter is keyed by the auth record, so attempts against different OTPs of the same record share it.
+  2: Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.
+  U: Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning.
+  C: Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget).
+  H: Quantitative + temporal + composite key (record x IP) + fixed-window semantics; the rule overrides the correctness of the credential (a right answer is rejected). It also sits between other checks, so its position in the check order determines which failures consume budget and what a 429 reveals.
+  D: {"limit": {"max": 5, "window_seconds": 180, "strategy": "fixed window, in-memory", "key": ["auth record id", "client IP"]}, "tested_sequence": ["A wrong 400", "A wrong 400", "B wrong 400", "B wrong 400", "B wrong 400", "A wrong 429", "A correct 429", "A correct 429", "B correct 429"], "check_order": ["otp exists", "collection matches", "not expired", "record exists", "RATE LIMIT", "password matches"]}
+@ PB-010 [inferred/intended] ev=4:code,comment,test
+  0: A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403.
+  1: A failed deletion is only logged and does not block authentication.
+  U: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it.
+  H: 'At most once' property plus ordering: the credential is spent on verification, not on successful login, so a non-success response still has an irreversible side effect. A plain 'on success, delete OTP' sentence would be wrong.
+  D: {"invariant": "an OTP that validated once can never validate again (barring delete failure)", "consumed_on": ["200 success", "401 mfa required", "403 auth rule (inferred)"], "not_consumed_on": ["400 failures", "429"]}
+@ PB-011 [unknown/unclear] ev=1:code
+  0: Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged.
+  1: Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.
+  U: Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window.
+  H: Concurrency property (exactly-once under races) that no source states either way; absence of evidence must be representable as such.
+  D: {"open_question": "Is OTP redemption atomic under concurrent requests?", "looked_at": ["apis/record_auth_with_otp.go", "core/otp_model.go", "core/otp_query.go"]}
+@ PB-012 [explicit/intended] ev=5:code,comment,test
+  0: Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g.
+  1: MFA still pending).
+  2: Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one.
+  3: If sentTo is empty or differs from the email, the record stays unverified and nothing else changes.
+  4: A failure to save this update is only logged.
+  U: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found.
+  H: A login endpoint mutating account state (verified flag, password) conditional on provenance metadata of the credential (where the code was sent), on a cross-feature flag (MFA), and independent of the login's final outcome. It is a security rationale (pre-hijacking) expressed as a side effect, not as a response.
+  D: {"trigger": "OTP password validated", "conditions": ["record.verified == false", "otp.sentTo != ''", "otp.sentTo == record.email"], "effects": ["record.verified = true", {"if": "collection.MFA.Enabled == false", "then": "record.password = random (~30 chars), tokenKey refreshed"}], "independent_of": "final auth outcome (200/401/403)"}
+@ PB-013 [explicit/intended] ev=5:comment,test
+  0: Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record.
+  1: Without the verified upgrade (sentTo empty) existing external auths are kept.
+  U: Token invalidation (a) is inferred from the signing-key construction (PB-029), not asserted in this test. The 200 response's token is issued after the save, so it is signed with the new key (inferred from order).
+  H: Emergent behavior of four independent rules (OTP handler, password/tokenKey coupling, OTP-on-tokenKey hook, external-auth-on-verified hook) implemented as model hooks in different files; no single place states the combined outcome, yet a test asserts it.
+  D: {"chain": ["OTP validated & sentTo==email & unverified", "verified=true", "MFA disabled -> SetRandomPassword -> RefreshTokenKey", "record update hooks", "delete all OTPs of record", "delete all external auths of record", "all older JWTs fail signature check"]}
+@ PB-014 [explicit/intended] ev=4:code,test
+  0: auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection.
+  1: For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.
+  H: Authorization-by-configuration plus a non-disclosure equivalence (unknown user == wrong password).
+  D: {"endpoint": "POST /api/collections/{collection}/auth-with-password", "inputs": {"identity": "required 1-255", "password": "required 1-255", "identityField": "optional; must be one of collection.PasswordAuth.IdentityFields"}, "outcomes": {"404": "not an auth collection", "403": "password auth disabled", "400": "validation error OR unknown identity OR wrong password", "200": "token+record", "401": "mfaId (MFA first step)"}}
+@ PB-015 [explicit/intended] ev=3:changelog,comment
+  0: Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path.
+  1: If the collection has no records at all, no dummy check runs.
+  U: No test asserts timing. The changelog scopes the motivation to 'when registrations are disabled'; the code applies it unconditionally.
+  C: Changelog wording ('when registrations are disabled') is narrower than the implementation (always on the not-found path).
+  H: Non-functional, negative requirement about response-time indistinguishability; it has no observable outcome in any single request and cannot be asserted by an ordinary functional test.
+  D: {"property": "timing equivalence between unknown-identity and wrong-password", "mechanism": "ValidatePassword('') on any one record", "gap": "empty collection -> no dummy work"}
+@ PB-016 [explicit/intended] ev=4:code,comment,test
+  0: Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error).
+  1: Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins.
+  2: A valid credential presented under a mismatched explicit identityField fails with the generic 400.
+  U: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop.
+  H: Ordered fallback search with a priority exception and a syntactic short-circuit; the outcome depends on configuration order and on which other records' field values collide with the submitted identity.
+  D: {"algorithm": ["if identityField: search only that field", "else fields = IdentityFields with 'email' first", "skip email if identity not email-formatted", "first found record wins", "then validate password on that single record"]}
+@ PB-017 [explicit/intended] ev=4:code,test
+  0: Case sensitivity of the identity match is not a fixed rule: it follows the collation of the identity field's single-column unique index.
+  1: With a NOCASE collation the identity matches case-insensitively; otherwise the match is exact.
+  2: The identity field must have a single-column unique index, else the lookup errors.
+  U: A missing-index error is not sql.ErrNoRows, so by reading the handler it would surface as a 500 rather than the generic 400; untested here (collection validation may make the state unreachable).
+  H: Config-dependent behavior where the governing configuration is a database index definition, i.e. the functional rule lives in schema metadata rather than in any auth setting.
+  D: {"depends_on": "collection.Indexes -> unique index on identity field -> column collation", "nocase": "case-insensitive match", "other": "exact match"}
+@ PB-018 [explicit/intended] ev=5:code,comment,test
+  0: Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'.
+  1: Example: unverified record on a collection whose rule requires verified -> 403 even with correct password, and also on refresh of a still-valid token.
+  U: A 403 here is distinguishable from the 400 for bad credentials, so it reveals that the credentials were correct; no source says whether that is intended.
+  H: Tri-state rule value (nil / empty / expression) with different meanings, applied as a post-condition across several otherwise independent endpoints; the rule is user-authored data, so the set of possible conditions is open-ended.
+  D: {"authRule": {"nil": "nobody may authenticate (403)", "''": "any record", "<filter>": "record must match"}, "applies_to": ["auth-with-password", "auth-with-otp", "auth-with-oauth2", "auth-refresh", "impersonate"], "status_on_fail": 403, "default_for_new_collection": "''"}
+@ PB-019 [inferred/observed] ev=3:code,comment
+  0: AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser.
+  1: Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.
+  U: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers.
+  C: Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034.
+  H: Authorization matrix cell that exists only through interaction of a generic rule evaluator with a specific gate: the actor is (caller identity x target record), two different principals in one request.
+  D: {"matrix": [{"caller": "guest or regular record", "authRule": "nil", "result": "403"}, {"caller": "superuser token present", "authRule": "nil or unsatisfied", "result": "allowed (inferred)"}]}
+@ PB-020 [explicit/intended] ev=2:test
+  0: Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.
+  H: Absence of a precondition ('must be logged out') that readers tend to assume; it is only visible as a test of the non-rejection.
+  D: {"precondition_absent": "no requirement to be unauthenticated"}
+@ PB-021 [explicit/intended] ev=2:code,test
+  0: When the authenticating record is a superuser and the SuperuserIPs setting is non-empty, the auth response is refused with 403 unless the client IP is in the list (individual IPs or subnets).
+  1: The check precedes the AuthRule and MFA checks.
+  U: Only the login gate was examined; whether already-issued superuser tokens are also IP-checked on ordinary requests is outside what I read.
+  H: Config-dependent, actor-class-specific rule (applies only to one collection's records) keyed on network origin.
+  D: {"applies_to": "records of the superusers collection", "setting": "Settings.SuperuserIPs", "empty_list": "no restriction", "status": 403}
+@ PB-022 [explicit/intended] ev=4:code,test
+  0: MFA first step: when the collection has MFA enabled, the auth method name is non-empty, and the MFA rule (if any) matches the record, a successful first-factor authentication without an mfaId does NOT return a token; it creates an MFA record (collection, record, method) and responds 401 with body {mfaId}.
+  1: An internal ErrMFA is returned so middlewares can tell an extra step is required.
+  H: A 'successful' credential check that yields an error status and creates server-side session state; success/failure is not binary. The 401 status is overloaded (also means 'no/invalid token' elsewhere).
+  D: {"state_machine": {"states": ["no session", "first factor passed (MFA record: method=m1, created=t)", "authenticated"], "transitions": [{"from": "no session", "event": "valid auth via m1, no mfaId", "to": "first factor passed", "response": "401 {mfaId}"}, {"from": "first factor passed", "event": "valid auth via m2 != m1 with mfaId within duration", "to": "authenticated", "response": "200 {token, record}"}]}}
+@ PB-023 [explicit/intended] ev=4:changelog,code,comment,test
+  0: MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one.
+  1: Any two distinct methods are accepted; there is no required pairing or order.
+  U: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'.
+  H: Relational constraint across two requests separated in time (method2 != method1, same principal, within a window), with the first request's facts held in server state referenced by an opaque id.
+  D: {"mfaId_sources": ["query ?mfaId=", "body field mfaId"], "conditions": ["mfa exists", "not expired", "mfa.recordRef == record.id", "mfa.collectionRef == collection.id", "mfa.method != current method"]}
+@ PB-024 [explicit/intended] ev=5:code,test
+  0: MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method.
+  1: On success the MFA record is deleted (single use).
+  U: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step.
+  H: Each error case pairs a response with a different state effect (delete / keep), so the behavior is a table of (cause -> message, side effect), not a single error rule.
+  D: {"table": [{"cause": "mfa not found", "status": 400, "msg": "Invalid or expired MFA session.", "mfa_record": "n/a"}, {"cause": "mfa expired", "status": 400, "msg": "Invalid or expired MFA session.", "mfa_record": "deleted"}, {"cause": "mfa of other record/collection", "status": 400, "msg": "Invalid MFA session.", "mfa_record": "kept"}, {"cause": "same method", "status": 400, "msg": "A different authentication method is required.", "mfa_record": "kept"}, {"cause": "ok", "status": 200, "mfa_record": "deleted"}]}
+@ PB-025 [explicit/intended] ev=5:changelog,code,comment,test
+  0: MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context.
+  1: An empty MFA rule means MFA for everyone.
+  2: The rule may reference the request context so that, e.g., OAuth2 logins are exempt.
+  3: If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.
+  U: The helper comment says errors default to 'MFA wanted', but the caller turns any rule error into a 400, so the 'safer default' is effectively 'deny' - my reading of the two functions together.
+  H: Fail-closed semantics and a user-authored predicate over (record, request) decide whether a whole protocol phase exists. The rule is evaluated on each step, so a request-context-dependent rule can make step 1 and step 2 disagree about whether MFA applies.
+  D: {"mfa_required_iff": ["collection.MFA.Enabled", "authMethod != ''", "MFA.Rule == '' OR rule matches record in this request"], "on_rule_error": "400 Failed to authenticate.", "request_contexts": ["password auth", "otp", "oauth2"]}
+@ PB-026 [explicit/observed] ev=3:code,comment
+  0: MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).
+  U: The source flags the invariant as possibly to be relaxed because custom auth methods cannot be detected. The invariant counts enabled methods on the collection, not methods a given user can actually use (e.g. a user with no OAuth2 link and no password) - so a user may be unable to complete MFA; inferred, not stated.
+  H: Cross-feature configuration invariant (a relation among four settings) that guarantees feasibility only at collection level, not per user.
+  D: {"invariant": "MFA.Enabled => count(enabled of {PasswordAuth, OAuth2, OTP}) >= 2", "duration_seconds": {"min": 10, "max": 86400, "default": 600}}
+@ PB-027 [inferred/observed] ev=4:code,comment
+  0: MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections.
+  1: I found no cap on how many pending MFA records one record may accumulate: each first-step success without mfaId creates a new one.
+  U: Absence of a cap is a negative finding from reading checkMFA only (compare the explicit OTP cap, PB-004). OTP-login with MFA enabled does not reset the password, so that path does not clear MFA sessions.
+  H: Temporal validity + invalidation by an unrelated event (password change) + an asymmetry with the sibling OTP feature (capped vs uncapped) that is only visible as an absence.
+  D: {"expiry": "now - mfa.created > collection.MFA.Duration", "invalidated_by": ["password change", "successful second factor", "use after expiry", "record/collection deletion"], "cap_on_pending_sessions": "none found"}
+@ PB-028 [explicit/intended] ev=5:code,test
+  0: New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars).
+  1: An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email.
+  2: At most 5 origins are kept per record (oldest dropped when a new one is added).
+  3: Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.
+  U: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order).
+  H: Mixed quantitative (5 origins, 200 chars, 15 s), history-dependent (first login exempt), best-effort (failure must not block login) behavior; the login response latency is coupled to mail delivery up to a bound.
+  D: {"fingerprint": "md5(ip + userAgent[:200])", "send_alert_iff": ["authMethod != ''", "collection.AuthAlert.Enabled", "origins not empty", "fingerprint not among origins", "record.email != ''"], "retention": {"max_origins": 5, "eviction": "least recently used ones popped"}, "blocking": "login waits for mail up to 15s", "failure": "log only"}
+@ PB-029 [inferred/observed] ev=3:code,comment
+  0: Record tokens are stateless JWTs signed with (record.tokenKey + the per-collection, per-token-type secret).
+  1: Verification recomputes that key from the current record, so rotating the record's tokenKey invalidates every outstanding token of every type for that record, and rotating a collection's token secret invalidates that type for all records.
+  2: The tokenKey is automatically regenerated whenever the record's password or email changes (unless it was already changed in the same save).
+  U: The 'invalidates all tokens' consequence is derived from the key construction; I did not read a test that asserts an old token is rejected after a password change (such tests likely exist in password-reset/email-change suites, outside my boundary).
+  H: Revocation is not an action but an invariant consequence of a derived key: there is no 'revoke' operation to point at, and the trigger set (password change, email change, verified-upgrade with external auths, OTP verified-upgrade) is scattered across features.
+  D: {"signing_key": "record.tokenKey + collection.<Type>Token.Secret", "token_types": ["auth", "file", "verification", "passwordReset", "emailChange"], "auth_claims": ["id", "type=auth", "collectionId", "refreshable", "exp"], "tokenKey_rotated_on": ["password change", "email change", "explicit RefreshTokenKey"]}
+@ PB-030 [explicit/observed] ev=2:code
+  0: Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars.
+  1: Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.
+  D: {"duration_seconds": {"min": 10, "max": 94670856}, "defaults": {"auth": 432000, "passwordReset": 1800, "emailChange": 1800, "verification": 86400, "file": 180}, "secret_length": {"min": 30, "max": 255}}
+@ PB-031 [explicit/intended] ev=3:code,comment
+  0: A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it.
+  1: Only tokens of type 'auth' are accepted as request credentials.
+  2: The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.
+  U: Consequence for public endpoints: a client with an expired token silently gets guest-level results rather than a 401 - inferred.
+  H: Deliberate silent downgrade: an invalid credential is not an error but a change of actor. The resulting behavior of every other endpoint depends on it, and the rationale (extensibility by external middleware) is architectural, not functional.
+  D: {"invalid_token": "treated as guest, debug log only", "accepted_type": "auth", "header_forms": ["Authorization: <token>", "Authorization: Bearer <token>"]}
+@ PB-032 [explicit/intended] ev=5:changelog,code,comment,test
+  0: auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403.
+  1: On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data.
+  2: The AuthRule gate applies again; MFA and login alerts do not (empty auth method).
+  U: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established.
+  H: Same endpoint, same status 200, two different effects selected by a claim inside the caller's own credential; superuser privilege explicitly does NOT override the same-collection requirement here (unlike most of the API).
+  D: {"authz": [{"caller": "guest", "status": 401}, {"caller": "record of other collection", "status": 403}, {"caller": "superuser on non-superuser collection", "status": 403}, {"caller": "record of same collection", "status": 200}], "token_out": {"refreshable=true": "new token", "refreshable=false or missing": "same token"}}
+@ PB-033 [unknown/unclear] ev=2:code
+  0: Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes.
+  1: A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.
+  U: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh.
+  H: A property defined by absence (no revocation, no maximum session age). Requirements-style statements rarely record what the system does not do, yet this is essential to its security behavior.
+  D: {"open_questions": ["Is the pre-refresh token intended to stay valid?", "Is there any absolute session lifetime?"], "searched": ["apis/*.go", "core/*.go for 'logout'"]}
+@ PB-034 [explicit/intended] ev=5:changelog,code,comment,test
+  0: Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403).
+  1: It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400).
+  2: No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.
+  U: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers.
+  H: Authorization matrix (caller class x target) plus a token whose defining property is negative (cannot be refreshed), plus exemptions from two cross-cutting behaviors (MFA, alerts) that are implied by passing an empty method name rather than stated.
+  D: {"authz": [{"caller": "guest", "status": 401}, {"caller": "other user", "status": 403}, {"caller": "same user", "status": 403}, {"caller": "superuser", "status": 200}], "duration": {"unit": "seconds", "min": 0, "zero": "collection default", "max": "none found"}, "token": {"refreshable": false}, "skips": ["MFA", "auth alert"]}
+@ PB-035 [explicit/intended] ev=4:comment,test
+  0: Successful auth response shape: 200 with {token, record, meta?}; meta is omitted when nil.
+  1: The authenticated record's own email is always included regardless of its emailVisibility flag; hidden fields such as tokenKey and password are never included (for superuser records all other fields are unhidden).
+  2: Relations may be expanded via the ?expand query parameter, and expand failures are only logged.
+  H: Visibility rule with an actor-relative exception (the subject always sees their own email) and an unconditional exclusion (secrets), layered over a general per-field visibility system.
+  D: {"body": {"token": "string", "record": "object", "meta": "optional"}, "always_visible_to_self": ["email"], "never_serialized": ["password", "tokenKey"]}
+@ PB-036 [explicit/intended] ev=5:code,test
+  0: Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'.
+  1: Exceeding a matching rule yields 429.
+  2: Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list.
+  3: Impersonate has no collection rate-limit binding.
+  U: Rule precedence among several matching labels (FindRateLimitRule) and audience handling were not examined in depth. Counters are in-memory per process, fixed-window, keyed by client IP (see PB-009) - so they reset on restart (inferred).
+  C: Contrast with the hard-coded OTP attempt limiter (PB-009), which appears not to honor the enabled flag / superuser / excluded-IP exemptions.
+  H: Behavior is wholly configuration-defined (no rule -> no limit), matched through a label hierarchy with wildcards, and exempts an actor class; the same endpoint is thus governed by up to three independent limiters with different keys and exemptions.
+  D: {"labels": {"auth-with-password": ["authWithPassword", "auth"], "auth-with-oauth2": ["authWithOAuth2", "auth"], "auth-with-otp": ["authWithOTP", "auth"], "request-otp": ["requestOTP"], "auth-refresh": ["authRefresh"], "auth-methods": ["listAuthMethods"]}, "label_forms": ["<collection>:<tag>", "*:<tag>", "<METHOD> <path>", "<path>"], "exempt": ["RateLimits.Enabled == false", "superuser auth", "IP in RateLimits.ExcludedIPs"], "status": 429}
+@ PB-037 [unknown/unclear] ev=2:changelog
+  0: Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests.
+  1: I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.
+  U: The external docs were deliberately not consulted (repository-only extraction). The ui/ directory may contain embedded API previews; I searched changelogs and Go sources, not the UI bundle.
+  H: Intent provenance: several security-relevant numbers exist only as literals in code plus a test, so 'intended vs merely implemented' cannot be settled from the repository alone.
+  D: {"open_question": "Which of the hard-coded limits are documented guarantees vs implementation details?", "in_repo_intent_sources": ["CHANGELOG_23_39.md", "doc comments", "apis/*_test.go"]}

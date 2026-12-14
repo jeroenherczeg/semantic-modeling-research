@@ -1,0 +1,31 @@
+{
+ "repo": "pocketbase",
+ "url": "https://github.com/pocketbase/pocketbase",
+ "before_sha": "10a5c685ab0a189be6442e1f3adb58d7c8992109",
+ "after_sha": "9f606bdeca20061b7a5c5327f77a2b51c436836c",
+ "relation": "after_sha is a single commit whose only parent is before_sha",
+ "upstream_reference": {
+  "pr": null,
+  "commit": "9f606bdeca20061b7a5c5327f77a2b51c436836c",
+  "title": "otp changes - added sentTo field, allow e.Record to be nil when requesting OTP, etc.",
+  "author_date": "2024-11-13",
+  "in_repo_note": "CHANGELOG.md, section 'v0.23.0-rc13 (WIP)' (two entries added by this commit)"
+ },
+ "relation_to_discovery_sha": "after_sha is an ancestor of the discovery SHA 7f2773ec...; PB-012 there describes a later form of the verified-upgrade rule.",
+ "description": "One commit changes three things in the OTP flow. (1) request-otp no longer short-circuits before the OnRecordRequestOTPRequest hook when no record matches the email: the hook now fires with a nil record so that application code can supply one; the fake-200 response moved inside the hook's default handler, and lookup errors other than not-found now return 500 instead of the fake 200. (2) OTP records gain a hidden system field sentTo, filled with the recipient address after the OTP mail was actually sent. (3) auth-with-otp, which until then explicitly did NOT touch the record's verified state, now marks the record verified when the OTP's sentTo equals the record's email - before, and independent of, the final auth response.",
+ "files_touched": [
+  "CHANGELOG.md",
+  "CHANGELOG_16_22.md",
+  "apis/record_auth_otp_request.go",
+  "apis/record_auth_otp_request_test.go",
+  "apis/record_auth_with_otp.go",
+  "apis/record_auth_with_otp_test.go",
+  "core/app.go",
+  "core/otp_model.go",
+  "core/otp_model_test.go",
+  "mails/record.go",
+  "migrations/1640988000_init.go",
+  "migrations/1717233559_v0.23_migrate4.go"
+ ],
+ "evidence_kinds_available": "code, API tests, changelog, doc comments"
+}

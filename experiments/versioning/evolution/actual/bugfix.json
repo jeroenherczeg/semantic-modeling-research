@@ -1,0 +1,79 @@
+{
+ "repo": "actual",
+ "classification": "CONTESTED bug fix - recorded because it is NOT a clean 'restore specified behavior' case",
+ "upstream_reference": {
+  "pr": "#7272",
+  "issue": "#7131",
+  "title": "Fix leftover balance usage in budget covering logic (#7131) (#7272)",
+  "release_note_category": "Bugfixes"
+ },
+ "shas": {
+  "original": "6bb90efad3c1758458034b0f03dd91ee8f465e5c",
+  "feature_that_changed_behavior": "0043577695ba7ac56d39bb35e0e8d87564bac9b6",
+  "before_fix": "9232e0d91030f882acc5b545f4a8a1ec320c9374",
+  "fix": "53db33a2b2727d449b53cc60dc552c6210860f92"
+ },
+ "affected_discovery_observation": "ACT-021",
+ "timeline": [
+  "original (parent of #5988): covering an over-budgeted month from a category subtracts the whole negative To Budget from that category's budget, with no guard at all.",
+  "#5988 (feature 'allow entering amount'): adds a guard and clamp based on the covering category's BUDGETED amount for the month.",
+  "#7272 (labelled Bugfixes): guard and clamp now use the covering category's BALANCE (leftover)."
+ ],
+ "evidence": [
+  {
+   "sha": "6bb90efad3c1758458034b0f03dd91ee8f465e5c",
+   "path": "packages/loot-core/src/server/budget/actions.ts",
+   "lines": "510-510",
+   "kind": "code",
+   "quote": "await setBudget({ category, month, amount: categoryBudget + toBudget });",
+   "note": "original: unguarded"
+  },
+  {
+   "sha": "9232e0d91030f882acc5b545f4a8a1ec320c9374",
+   "path": "packages/loot-core/src/server/budget/actions.ts",
+   "lines": "530-530",
+   "kind": "code",
+   "quote": "if (amountToCover >= 0 || categoryBudget <= 0) {",
+   "note": "before fix: guard on budgeted amount"
+  },
+  {
+   "sha": "9232e0d91030f882acc5b545f4a8a1ec320c9374",
+   "path": "packages/loot-core/src/server/budget/actions.ts",
+   "lines": "534-534",
+   "kind": "comment",
+   "quote": "// Don't allow the budget of the covering category to go negative.",
+   "note": "before fix: the comment states the budget-based clamp as the intent"
+  },
+  {
+   "sha": "53db33a2b2727d449b53cc60dc552c6210860f92",
+   "path": "packages/loot-core/src/server/budget/actions.ts",
+   "lines": "534-534",
+   "kind": "code",
+   "quote": "if (amountToCover >= 0 || categoryLeftover <= 0) {",
+   "note": "fix: guard on balance"
+  },
+  {
+   "sha": "53db33a2b2727d449b53cc60dc552c6210860f92",
+   "path": "packages/loot-core/src/server/budget/actions.ts",
+   "lines": "538-538",
+   "kind": "comment",
+   "quote": "// Don't exceed the available balance of the covering category."
+  },
+  {
+   "sha": "53db33a2b2727d449b53cc60dc552c6210860f92",
+   "path": "upcoming-release-notes/7272.md",
+   "lines": "6-6",
+   "kind": "changelog",
+   "quote": "Fixed an issue that prevented category's leftover from being able to cover an overbudgeted amount."
+  },
+  {
+   "sha": "53db33a2b2727d449b53cc60dc552c6210860f92",
+   "path": "packages/loot-core/src/server/budget/actions.test.ts",
+   "lines": "34-34",
+   "kind": "test",
+   "quote": "it('partially covers the overbudget when category leftover is insufficient', async () => {",
+   "note": "tests for this behavior first appear WITH the fix"
+  }
+ ],
+ "should_spec_change": "It depends on what the accepted specification said before the fix, and the repository cannot tell us. (a) If the spec was extracted from code at before_fix it contains 'clamped to the category's budgeted amount' (and a code comment supports that as intent); then the 'bug fix' is a functional change to an accepted statement. (b) If the spec said 'a category can cover over-budgeting up to its available balance', the fix restores it and the spec must not change. Upstream calls it a bug fix, but no test or doc stated (b) before the fix, and the fixed behavior is not the original (unguarded) behavior either. So a commit labelled 'fix' is not sufficient evidence that the specification stays the same."
+}

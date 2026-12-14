@@ -1,0 +1,45 @@
+@ PB-002
+s 0 nonguarantee must-not | email_enumeration:def request_otp:trg otp:m otp_email:m | w=POST request-otp ;; c=no record matches the submitted email | f=request_otp.status[unknown-email] = 200 ;; request_otp.creates_otp[unknown-email] = no ;; request_otp.sends_email[unknown-email] = no
+l depends-on PB-003.1 | the existing-record path whose 200 {otpId} response this one must be indistinguishable from
+s 1 sideeffect is | hooks:def request_otp:trg | c=no record matches the submitted email | f=hooks.fired[unknown-email] = yes
+l refines PB-002.1 | internal effect of the unknown-email path that is not visible on the wire
+@ PB-005
+s 0 sideeffect eventually | otp:wr otp_email:trg request_otp:m | w=background OTP email fails to send | f=otp.deleted[email-send-fails] = yes
+l depends-on PB-003.1 | the OTP is created and 200 returned before the email is sent in the background
+s 1 rule only-if | otp_sent_to:def otp_email:trg hooks:rd | w=successful send ;; c=sentTo is still empty | f=otp_sent_to.set[send-suppressed-by-hook] = no
+l depends-on PB-012.1 | sentTo later gates the verified upgrade (named in the observation)
+@ PB-008
+s 0 definition is | otp:def otp_duration:cfg auth_with_otp:m | c=more than the collection's OTP duration has elapsed since creation | f=otp.expiry_stored_on_record = no
+s 1 rule is | cron_cleanup:def otp:wr otp_enabled:m | f=cron_cleanup.schedule = hourly ;; cron_cleanup.requires_otp_enabled = no
+l depends-on PB-008.1 | uses 'expired' as defined there; physical deletion is separate from logical expiry
+@ PB-011
+s 0 absence is | concurrency:def auth_with_otp:rd otp:m | c=two simultaneous auth-with-otp requests with the same otpId and correct code | f=auth_with_otp.redemption_lock_found = no
+l depends-on PB-010.1 | single-use consumption is done by the delete whose result is only logged
+s 1 open unknown | concurrency:def otp:m
+l depends-on PB-011.1 | the open question follows from the missing guard
+@ PB-023
+s 0 rule only-if | mfa:def mfa_record:rd mfa_duration:cfg auth_method:rd | w=later successful authentication that supplies the mfaId ;; c=MFA record exists ;; not older than the collection's MFA duration ;; belongs to the same record and collection ;; created by a DIFFERENT auth method
+l depends-on PB-022.1 | the first step creates the MFA record referenced by mfaId
+l depends-on PB-027.1 | defines when an MFA record is expired
+s 1 absence is | auth_method:def mfa:m | f=mfa.required_method_pairing = no
+l refines PB-023.1 | details the 'different method' condition
+@ PB-025
+s 0 rule is | mfa:def mfa_enabled:cfg mfa_rule:cfg auth_method:rd auth_refresh:m impersonate:m | c=collection has MFA disabled ;; auth method name is empty ;; non-empty MFA rule does not match the record
+l refines PB-022.1 | spells out the applicability conditions of the MFA first step
+s 1-2 definition may | mfa_rule:def external_auth:m | f=mfa_rule.empty_means = everyone
+l refines PB-025.1 | meaning of the empty / request-dependent rule
+s 3 rule is | mfa_rule:cfg auth_response:m mfa:m | w=evaluating the rule errors | f=auth_response.status[mfa-rule-error] = 400
+l exception-of PB-025.1 | a rule error does not skip MFA, it fails the login
+@ PB-032
+s 0 permission only-if | auth_refresh:def auth_token:rd guest:act superuser:act | w=auth-refresh ;; c=valid auth token whose record belongs to the collection in the path | f=auth_refresh.status[no-token] = 401 ;; auth_refresh.status[other-collection] = 403
+l depends-on PB-031.1 | an invalid token is silently treated as guest, hence 401 here
+s 1 rule is | auth_token:wr auth_refresh:trg | w=auth-refresh succeeds ;; c='refreshable' claim is true | f=auth_token.reissued[refreshable] = yes ;; auth_token.reissued[non-refreshable] = no
+l depends-on PB-034.1 | impersonation issues the non-refreshable tokens
+s 2 rule is | auth_rule:cfg auth_refresh:m mfa:m auth_alert:m auth_method:rd
+l depends-on PB-018.1 | the shared AuthRule gate that applies again
+l depends-on PB-025.1 | empty auth method is why MFA is skipped
+@ PB-037
+s * open unknown | api_docs:def otp_cap:m otp_attempt_limit:m verified:m | f=otp_cap.max_non_expired_per_record = 10 ;; otp_attempt_limit.max_attempts = 5 ;; otp_attempt_limit.window = 180 seconds
+l depends-on PB-004.1 | quotes the OTP issuance cap of 10
+l depends-on PB-009.1 | quotes the 5-per-180 s attempt limit
+l depends-on PB-012.1 | quotes the verified-upgrade/password-reset side effect

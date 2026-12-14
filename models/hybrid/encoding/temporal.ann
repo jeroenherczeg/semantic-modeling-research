@@ -1,0 +1,162 @@
+@ TMP-001
+s 0 nonguarantee must-not | rejection:def history:wr speculative_wft:rd update:m worker:act | c=Workflow (worker) rejects the Update | f=rejection.history_trace = none
+s 1 rule is | rejection:m speculative_wft:rd history:wr
+l exception-of TMP-001.1
+l depends-on TMP-029.2
+@ TMP-002
+s 0 rule is | update:def history:wr acceptance:rd registry:m
+s 1 rule is | outcome:def history:wr
+s 2 definition is | outcome:def rejection:def
+s 3 rule is | history:wr acceptance:def reset:m | c=in-registry Update has no request payload
+l depends-on TMP-037.1
+@ TMP-003
+s 0 nonguarantee is | st_admitted:def registry:def update:m | f=st_admitted.durable = no
+s 1 rule is | registry:rd history:rd wft:m retries:m | c=registry lost with no caller retry
+@ TMP-004
+s * nonguarantee is | rejection:def update_id:def poll_api:def | f=update_id.dedup[rejected] = no
+l contrasts TMP-005.1 | accepted/completed Updates are idempotent by Update ID, rejected ones are not
+l contrasts TMP-006.1
+l depends-on TMP-001.1 | nothing is stored for a rejection
+@ TMP-005
+s * rule at-most | update_id:def update_api:def wft:m history:m | c=second UpdateWorkflowExecution with the same Update ID while the first is in flight | f=update_id.dedup[in-flight] = yes ;; update_id.dedup_scope = workflow-run
+@ TMP-006
+s 0 rule is | update_id:def update_api:def st_completed:rd outcome:rd | c=Update has completed ;; same Update ID repeated | f=update_id.dedup[completed] = yes
+s 1 rule is | outcome:rd history:rd mutable_state:rd
+@ TMP-007
+s 0 rule is | update_api:def update_id:rd | c=target Workflow is not running ;; no Update with the requested ID exists | f=update_api.error[workflow-closed-unknown-id] = NotFound
+l depends-on TMP-006.1 | known completed id still answers
+s 1 rule is | update_api:def | c=FirstExecutionRunId does not match the chain's first run ID | in=observed ;; f=update_api.error[first-run-id-mismatch] = NotFound
+@ TMP-008
+s 0 transition only-if | acceptance:def rejection:def outcome:def st_sent:rd st_admitted:rd st_accepted:rd worker:act
+s 1 rule is | wft:wr respond_wft_completed:m | c=any other combination
+s 2 rule is | st_admitted:def registry:rd acceptance:m rejection:m
+l depends-on TMP-013.1
+s 3 invariant must-not | st_sent:def st_admitted:def
+@ TMP-009
+s 0 transition is | st_accepted:def st_completed:def st_aborted:def history:rd
+s 1 rule must | st_accepted:m st_completed:m
+@ TMP-010
+s 0 transition is | st_completed:def st_accepted:def outcome:def abort_wf_completed:m | c=accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task
+l refines TMP-009.1
+s 1 rule is | wait_stage:def client:act | c=caller waiting only for stage ACCEPTED
+@ TMP-011
+s 0 definition is | wait_stage:m soft_timeout:m caller_deadline:m
+s 1 rule is | caller_deadline:def update_api:def wait_stage:rd | c=caller's context deadline expires or is cancelled before the requested stage
+s 2 rule is | soft_timeout:cfg update_api:def wait_stage:def | c=server-side soft timeout expires first | f=soft_timeout.default = 20 seconds
+@ TMP-012
+s 0 obligation must | client:act soft_timeout:rd wait_stage:rd update_api:m poll_api:m retries:def | c=stage ADMITTED => retry ;; stage ACCEPTED => do not retry, poll
+l depends-on TMP-011.3
+l depends-on TMP-003.1 | ADMITTED is not durable
+s 1 obligation must | client:act abort_registry_cleared:rd retries:def
+l depends-on TMP-013.2
+@ TMP-013
+s 0 rule is | registry:def abort_registry_cleared:def | w=Update Registry is cleared
+s 1 rule is | abort_registry_cleared:def st_accepted:rd wait_stage:rd retries:rd | c=already accepted => stage ACCEPTED, no error ;; otherwise => retryable Unavailable | f=abort_registry_cleared.error[pre-accepted] = Unavailable-retryable
+@ TMP-014
+s 0 rule is | abort_wf_completed:def st_admitted:rd st_sent:rd st_accepted:rd st_created:rd outcome:wr | w=Workflow closes without creating a new run | f=abort_wf_completed.error[pre-accepted] = NotFound-non-retryable ;; abort_wf_completed.result[accepted] = failure-outcome
+s 1 rule is | abort_wf_completed:def update_id:rd
+l depends-on TMP-034.1 | reconstruction re-aborts accepted Updates of closed workflows
+@ TMP-015
+s * rule is | abort_wf_continuing:def st_admitted:rd st_accepted:rd retries:rd outcome:wr | w=Workflow closes by creating a new run | f=abort_wf_continuing.error[pre-accepted] = ResourceExhausted-retryable ;; abort_wf_continuing.carried_over[accepted] = no
+l refines TMP-014.1 | same failure outcome for accepted Updates
+l contradicts TMP-039.1 | doc: error not returned to the caller; test: caller receives it
+@ TMP-016
+s 0 rule is | abort_wft_failed:def respond_wft_completed:trg st_created:rd st_admitted:rd st_sent:rd st_accepted:rd | w=Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted | f=abort_wft_failed.error[not-yet-sent] = Unavailable-retryable ;; abort_wft_failed.error[sent] = WorkflowNotReady-non-retryable
+l depends-on TMP-013.2
+s 1 rule is | abort_wft_failed:def retries:rd
+@ TMP-017
+s * rule must-not | respond_wft_failed:def registry:rd wft:rd update_api:m caller_deadline:rd worker:act | w=worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed)
+l contrasts TMP-016.1 | same 'workflow task failed' event, different Update outcome depending on which API reported it
+@ TMP-018
+s 0 invariant must-not | st_completed:def st_aborted:def
+s 1 invariant is | st_aborted:def registry:m | f=st_aborted.terminal = yes
+@ TMP-019
+s * nonguarantee must-not | update:def abort_wf_completed:rd st_admitted:m st_accepted:m | f=update.blocks_workflow_completion = no
+l depends-on TMP-014.1
+@ TMP-020
+s * nonguarantee may | update:def abort_wf_continuing:rd update_id:rd retries:rd registry:m | f=update.delivery_across_continue_as_new = at-least-once
+l contradicts TMP-005.1 | dedup scope is a single run; retries crossing a run boundary defeat it
+l depends-on TMP-015.1
+l depends-on TMP-022.1
+@ TMP-021
+s 0 obligation must | worker:act st_sent:rd wft:rd update:m
+s 1-2 rule is | unprocessed_update:def respond_wft_completed:trg rejection:wr server:act | c=worker completes the task without processing the Update
+s 3 rule is | unprocessed_update:def wft:rd abort_wf_completed:m
+l exception-of TMP-021.2
+s 4 rule only-if | unprocessed_update:def st_sent:rd
+@ TMP-022
+s 0 rule is | resurrection:def acceptance:trg rejection:trg registry:rd st_admitted:wr | c=Acceptance or Rejection for an Update ID not in the Registry (and not completed) ;; message echoes the original request
+l depends-on TMP-008.3
+s 1 rule is | resurrection:def max_total:rd max_in_flight:rd | f=resurrection.checks_in_flight_limit = no
+l exception-of TMP-023.1
+s 2 rule is | resurrection:def wft:wr | c=message lacks the original request
+s 3 rule only-if | resurrection:def speculative_wft:rd wft:rd
+@ TMP-023
+s 0 limit at-most | max_in_flight:cfg update_api:def registry:rd | c=number of Updates currently in the Registry >= history.maxInFlightUpdates | f=max_in_flight.default = 10 ;; max_in_flight.comparison = >= ;; max_in_flight.error = ResourceExhausted ;; max_in_flight.zero_means = disabled
+s 1 definition is | max_in_flight:def rejection:rd st_completed:rd
+s 2 rule is | max_in_flight:def update_id:rd
+l exception-of TMP-023.1
+@ TMP-024
+s * limit at-most | max_in_flight_payloads:cfg update_api:def registry:wr | c=(approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads | f=max_in_flight_payloads.default = 20971520 bytes ;; max_in_flight_payloads.comparison = >= ;; max_in_flight_payloads.error = ResourceExhausted
+@ TMP-025
+s 0 limit at-most | max_total:cfg update_api:def registry:rd | c=(in-registry Updates + completed count) >= history.maxTotalUpdates | f=max_total.default = 2000 ;; max_total.comparison = >= ;; max_total.error = FailedPrecondition
+s 1 rule is | max_total:def rejection:rd
+@ TMP-026
+s 0 formula is | can_threshold:cfg max_total:cfg wft:wr history:wr | c=(in-flight + completed Updates) >= ceil(maxTotalUpdates * threshold) | f=can_threshold.default = 0.9
+l depends-on TMP-025.1
+s 1 rule is | can_threshold:def max_total:rd max_in_flight:m
+@ TMP-027
+s 0 rule is | delivery_order:def worker:m
+s 1 rule is | delivery_order:def wft:rd history:m
+@ TMP-028
+s 0 rule is | wft:wr update:rd server:act | w=new Update admitted to a running Workflow
+s 1 rule is | speculative_wft:def wft:rd history:m
+s 2 rule is | wft:def update_id:rd | c=duplicate Update ID
+l depends-on TMP-005.1
+s 3 rule is | speculative_wft:def
+@ TMP-029
+s 0 rule is | speculative_wft:def wft:wr client:m | c=pushing the speculative Workflow Task to matching fails | f=speculative_wft.schedule_to_start_timeout = 5 seconds
+s 1 rule is | history:wr speculative_wft:rd rejection:rd
+l exception-of TMP-001.1 | Workflow Task events remain although the Update was rejected
+s 2 rule is | speculative_wft:m wft:def
+@ TMP-030
+s * rule is | admission_guards:def update_api:def wft:rd abort_wf_continuing:m callbacks:m max_in_flight:m max_total:m | f=admission_guards.wft_attempt_threshold >= 3
+l depends-on TMP-023.1
+l depends-on TMP-025.1
+l depends-on TMP-007.1
+@ TMP-031
+s * rule is | frontend_validation:def update_api:def update_id:rd wait_stage:rd | f=frontend_validation.default_wait_stage = COMPLETED ;; frontend_validation.stage_admitted = refused ;; frontend_validation.enableUpdateWorkflowExecution_default = true ;; frontend_validation.enableAsyncAccepted_default = true
+@ TMP-032
+s 0 rule is | poll_api:def registry:rd mutable_state:rd update_id:rd | ep=explicit ;; f=poll_api.error[unknown-id] = NotFound
+s 1-2 rule is | poll_api:def wait_stage:rd frontend_validation:rd | f=poll_api.default_wait_stage = none
+l contrasts TMP-031.1 | Update defaults the stage to COMPLETED, Poll does not
+s 3 rule is | poll_api:def soft_timeout:cfg
+l depends-on TMP-011.3
+@ TMP-033
+s 0 rule is | registry:def mutable_state:rd
+s 1 rule is | registry:def abort_registry_cleared:trg
+l depends-on TMP-013.1
+@ TMP-034
+s * rule is | registry:def mutable_state:rd st_admitted:wr st_accepted:wr abort_wf_completed:trg history:m
+@ TMP-035
+s 0 rule is | callbacks:def st_admitted:rd st_sent:rd st_accepted:rd st_completed:rd history:wr
+s 1 rule is | callbacks:def rejection:rd st_aborted:rd
+@ TMP-036
+s 0 invariant must | workflow_lock:def wait_stage:m respond_wft_completed:m registry:rd
+s 1 invariant is | workflow_lock:def server:act
+@ TMP-037
+s 0 rule is | reset:def history:wr st_admitted:wr update:m
+l exception-of TMP-003.1 | in the reset path admission IS durable
+l exception-of TMP-001.1 | an Update Admitted event IS written
+s 1 rule may | reset:def max_in_flight:rd
+l exception-of TMP-023.1
+@ TMP-038
+s 0 rule is | respond_wft_completed:def rejection:rd acceptance:rd outcome:rd abort_wf_completed:trg history:rd | c=no new events can be added to the Workflow
+s 1 rule is | update_api:def abort_wf_completed:trg
+l depends-on TMP-014.1
+@ TMP-039
+s * open unknown | retries:def abort_registry_cleared:rd abort_wf_continuing:rd client:m server:m
+l depends-on TMP-013.2
+@ TMP-040
+s * open unknown | delivery_order:def resurrection:rd reset:rd mutable_state:rd
+l depends-on TMP-027.1

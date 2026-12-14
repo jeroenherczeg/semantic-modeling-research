@@ -1,0 +1,159 @@
+@ PB-001
+s * rule is | request_otp:def otp_enabled:cfg guest:act | w=POST request-otp ;; c=collection missing or not an auth collection => 404 ;; auth collection has OTP disabled => 403 | f=request_otp.status[collection-missing] = 404 ;; request_otp.status[otp-disabled] = 403
+@ PB-002
+s 0 nonguarantee must-not | request_otp:def email_enumeration:def otp:m otp_email:m | w=POST request-otp ;; c=no record matches the submitted email | f=request_otp.status[unknown-email] = 200
+s 1 sideeffect is | hooks:def request_otp:m
+@ PB-003
+s * rule is | request_otp:def otp:wr otp_length:cfg otp_email:trg otp_cap:rd | w=POST request-otp ;; c=existing record ;; fewer than 10 non-expired OTPs exist | f=request_otp.status[existing-record] = 200
+l depends-on PB-004.1
+l jointly-imply PB-002.1 | async email keeps timing equal to the unknown-email path
+@ PB-004
+s 0 limit at-most | otp_cap:lim request_otp:def otp:rd otp_duration:cfg otp_email:m | w=POST request-otp ;; c=record already has 10 or more non-expired OTPs | f=otp_cap.max_non_expired_per_record = 10 ;; otp_cap.code_condition > 9
+l exception-of PB-003.1
+s 1 rule is | otp_cap:def dev_mode:cfg | c=app runs in dev mode
+l exception-of PB-004.1
+@ PB-005
+s 0 sideeffect is | otp_email:def otp:wr request_otp:m | c=background OTP email fails to send | in=observed
+l exception-of PB-003.1 | 200 already sent; OTP later deleted
+s 1 rule only-if | otp_sent_to:def otp_email:rd hooks:m | ep=explicit ;; in=intended
+@ PB-006
+s 0 limit must | otp_duration:lim otp_length:lim otp_enabled:cfg | c=OTP is enabled for the collection | f=otp_duration.min >= 10 seconds ;; otp_duration.max <= 86400 seconds ;; otp_length.min >= 4
+s 1 definition is | otp_enabled:def otp_duration:def otp_length:def | f=otp_enabled.default = off ;; otp_duration.default = 180 seconds ;; otp_length.default = 8
+@ PB-007
+s 0 nonguarantee must | auth_with_otp:def email_enumeration:def otp:rd | w=POST auth-with-otp ;; c=unknown otpId ;; OTP of a different collection ;; expired OTP ;; auth record no longer exists ;; wrong password | f=auth_with_otp.status[otp-failure] = 400
+s 1 rule is | hooks:def auth_with_otp:m
+@ PB-008
+s 0 rule is | otp:def otp_duration:cfg | c=more than the collection's OTP duration elapsed since creation | f=otp.expiry_evaluated = at-use-time
+s 1 sideeffect eventually | cron_cleanup:def otp:wr otp_enabled:m | ep=explicit ;; f=cron_cleanup.schedule = hourly
+@ PB-009
+s 0 limit at-most | otp_attempt_limit:lim auth_with_otp:def | w=POST auth-with-otp ;; c=more than 5 attempts in the 180-second window for (auth record, client IP) | f=otp_attempt_limit.max_attempts = 5 ;; otp_attempt_limit.window = 180 seconds ;; auth_with_otp.status[too-many-attempts] = 429
+l exception-of PB-007.1 | 429 leaks that the otpId exists and is not expired
+s 1 rule is | otp_attempt_limit:def otp:rd
+s 2 rule is | otp_attempt_limit:def
+l depends-on PB-007.1 | position in the check order
+@ PB-010
+s 0 rule at-most | otp:wr auth_with_otp:def mfa:rd auth_rule:rd | c=password matches | f=otp.use = single
+l depends-on PB-022.1
+l depends-on PB-018.1
+s 1 rule is | otp:wr auth_with_otp:m | ep=explicit
+@ PB-011
+s * open unknown | concurrency:def otp:rd auth_with_otp:rd otp_attempt_limit:m
+l depends-on PB-010.1
+@ PB-012
+s 0-1 sideeffect is | verified:wr auth_with_otp:trg otp_sent_to:rd mfa:m | w=correct OTP ;; c=record is unverified ;; OTP's sentTo non-empty and equals the record's current email
+l depends-on PB-005.2 | sentTo gates the upgrade
+s 2 sideeffect is | record_password:wr mfa_enabled:cfg auth_with_otp:trg | c=MFA NOT enabled on the collection
+s 3 rule is | verified:def otp_sent_to:rd | c=sentTo empty or differs from the email
+s 4 rule is | verified:m
+@ PB-013
+s 0 sideeffect is | token_key:wr auth_token:wr otp:wr external_auth:wr verified:rd record_password:rd mfa_enabled:cfg
+l jointly-imply PB-012.2
+l jointly-imply PB-029.2 | tokenKey rotation invalidates tokens
+l jointly-imply PB-012.1
+s 1 rule is | external_auth:def otp_sent_to:rd
+l exception-of PB-013.1
+@ PB-014
+s 0 rule is | auth_with_password:def password_auth_enabled:cfg | w=POST auth-with-password | f=auth_with_password.status[password-auth-disabled] = 403 ;; auth_with_password.status[collection-missing] = 404
+s 1 nonguarantee must | auth_with_password:def email_enumeration:def | c=unknown identity ;; wrong password | f=auth_with_password.status[bad-credentials] = 400
+@ PB-015
+s 0 nonguarantee is | auth_with_password:def email_enumeration:def record_password:rd | c=no record matches the identity
+l refines PB-014.2 | timing equivalence
+s 1 rule is | auth_with_password:def email_enumeration:m | c=collection has no records at all
+l exception-of PB-015.1
+@ PB-016
+s 0 rule only-if | identity_field:def auth_with_password:def | c=identityField given
+s 1 rule is | identity_field:def auth_with_password:def | c=identityField not given
+s 2 rule is | identity_field:def auth_with_password:def
+l depends-on PB-014.2
+@ PB-017
+s 0-1 rule is | unique_index:cfg identity_field:def auth_with_password:m | c=NOCASE collation => case-insensitive, otherwise exact
+s 2 rule must | unique_index:def identity_field:rd
+@ PB-018
+s 0 permission only-if | auth_rule:def auth_response:def auth_with_password:m auth_with_otp:m auth_refresh:m impersonate:m | c=nil AuthRule => nobody ;; empty string => any record ;; otherwise record must satisfy the filter | f=auth_rule.nil_means = disallow-all ;; auth_rule.fail_status = 403
+s 1 rule is | auth_rule:def verified:rd auth_refresh:m
+l refines PB-018.1
+@ PB-019
+s 0 permission is | auth_rule:def superuser:act auth_response:m
+l exception-of PB-018.1 | superuser request context short-circuits the gate
+s 1 permission may | auth_rule:def superuser:act impersonate:m | f=auth_rule.nil_means[superuser-caller] = allowed
+l contradicts PB-018.1 | doc: nil disallows authentication 'altogether'
+l jointly-imply PB-019.1
+l depends-on PB-034.1
+@ PB-020
+s * rule may | auth_with_password:def auth_token:rd | c=already authenticated with a valid token of a different record/collection | f=auth_with_password.requires_logged_out = no
+@ PB-021
+s 0 permission only-if | superuser_ips:cfg superuser:act auth_response:def | c=authenticating record is a superuser ;; SuperuserIPs non-empty ;; client IP not in the list => 403
+s 1 rule is | superuser_ips:def auth_rule:m mfa:m | f=auth_response.check_order = superuser-ips,auth-rule,mfa
+@ PB-022
+s 0 transition is | mfa:def mfa_record:wr mfa_enabled:cfg mfa_rule:cfg auth_method:rd auth_response:def | w=successful first-factor authentication without an mfaId ;; c=collection has MFA enabled ;; auth method name non-empty ;; MFA rule (if any) matches the record | f=auth_response.status[mfa-first-step] = 401
+l depends-on PB-025.1
+s 1 rule is | mfa:def
+@ PB-023
+s 0 transition only-if | mfa:def mfa_record:rd mfa_duration:cfg auth_method:rd | w=later successful authentication supplying the mfaId ;; c=MFA record exists ;; not older than the MFA duration ;; same record and collection ;; created by a DIFFERENT auth method
+l depends-on PB-022.1
+l depends-on PB-027.1
+s 1 rule may | mfa:def auth_method:rd | f=mfa.required_pairing = none
+@ PB-024
+s 0 rule is | mfa:def mfa_record:wr | c=unknown or expired mfaId ;; mfaId of another record/collection ;; same method as the first step | f=auth_response.status[mfa-failure] = 400
+l refines PB-023.1
+l contrasts PB-007.1 | OTP failures are indistinguishable, MFA failures are not
+s 1 rule is | mfa_record:wr mfa:def | f=mfa_record.use = single
+@ PB-025
+s 0 rule is | mfa:def mfa_enabled:cfg auth_method:rd mfa_rule:cfg auth_refresh:m impersonate:m | c=MFA disabled ;; auth method name empty ;; non-empty MFA rule does not match the record
+s 1 rule is | mfa_rule:def | f=mfa_rule.empty_means = everyone
+s 2 rule may | mfa_rule:def external_auth:m
+s 3 rule is | mfa_rule:def mfa:m | c=evaluating the rule errors | f=mfa_rule.on_error = deny-400
+@ PB-026
+s * invariant must | mfa_enabled:def mfa_duration:lim password_auth_enabled:rd otp_enabled:rd external_auth:rd | c=enabling MFA | f=mfa_enabled.min_auth_methods >= 2 ;; mfa_duration.min >= 10 seconds ;; mfa_duration.max <= 86400 seconds ;; mfa_duration.default = 600 seconds
+@ PB-027
+s 0 rule is | mfa_record:def mfa_duration:cfg record_password:rd cron_cleanup:m | f=mfa_record.expiry_evaluated = at-use-time
+l depends-on PB-008.2 | same hourly purge
+s 1 absence is | mfa_record:def | f=mfa_record.max_pending = none
+l contrasts PB-004.1 | OTP is capped, MFA sessions are not
+@ PB-028
+s 0 rule is | auth_alert:def auth_method:rd | c=completed login ;; non-empty auth method ;; AuthAlert enabled | f=auth_alert.user_agent_chars = 200
+s 1 rule only-if | auth_alert:def | c=fingerprint is new for the record ;; record already has at least one stored origin ;; record has an email
+s 2 limit at-most | auth_alert:lim | f=auth_alert.max_origins = 5
+s 3 rule is | auth_alert:def | f=auth_alert.send_wait_timeout = 15 seconds
+@ PB-029
+s 0 definition is | auth_token:def token_key:rd token_duration:m
+s 1 rule is | auth_token:def token_key:rd token_revocation:m
+s 2 rule is | token_key:def record_password:rd | ep=explicit
+@ PB-030
+s 0 limit must | token_duration:lim | f=token_duration.min >= 10 seconds ;; token_duration.max <= 94670856 seconds ;; token_duration.secret_min_chars >= 30 ;; token_duration.secret_max_chars <= 255
+s 1 definition is | token_duration:def auth_token:m | f=token_duration.default[auth] = 432000 seconds ;; token_duration.default[password-reset] = 1800 seconds ;; token_duration.default[email-change] = 1800 seconds ;; token_duration.default[verification] = 86400 seconds ;; token_duration.default[file] = 180 seconds
+@ PB-031
+s 0 nonguarantee must-not | auth_token:def guest:act | c=missing, malformed, expired or wrongly-signed Authorization token
+s 1 rule only-if | auth_token:def
+s 2 rule may | auth_token:def
+@ PB-032
+s 0 permission only-if | auth_refresh:def auth_token:rd superuser:act guest:act | w=auth-refresh | f=auth_refresh.status[no-token] = 401 ;; auth_refresh.status[other-collection] = 403
+s 1 rule is | auth_refresh:def auth_token:wr | c=token 'refreshable' claim true => new token ;; non-refreshable => returned unchanged
+s 2 rule is | auth_refresh:def auth_rule:rd mfa:m auth_alert:m
+l depends-on PB-018.1
+l depends-on PB-025.1 | empty auth method skips MFA
+@ PB-033
+s 0 open unknown | token_revocation:def auth_refresh:rd auth_token:rd token_key:m
+l depends-on PB-029.2
+s 1 absence may | auth_refresh:def auth_token:def token_duration:rd
+@ PB-034
+s 0 permission only-if | impersonate:def superuser:act guest:act | w=POST impersonate | f=impersonate.status[no-token] = 401 ;; impersonate.status[non-superuser] = 403
+s 1 rule is | impersonate:def auth_token:wr token_duration:rd | f=impersonate.duration_min >= 0 seconds ;; impersonate.token_refreshable = no
+l depends-on PB-032.2 | non-refreshable token is returned unchanged by refresh
+s 2 rule must-not | impersonate:def mfa:m auth_alert:m
+l depends-on PB-025.1
+@ PB-035
+s 0 definition is | auth_response:def | f=auth_response.status[success] = 200
+s 1 rule must-not | auth_response:def token_key:rd record_password:rd superuser:m
+s 2 rule may | auth_response:def
+@ PB-036
+s 0 rule is | rate_limits:cfg auth_with_password:m auth_with_otp:m request_otp:m auth_refresh:m external_auth:m | c=rate limits enabled in settings
+s 1 rule is | rate_limits:def | f=rate_limits.status = 429
+s 2 rule is | rate_limits:def superuser:act
+l contrasts PB-009.1 | hard-coded OTP limiter appears not to honor these exemptions
+s 3 absence is | impersonate:m rate_limits:def
+@ PB-037
+s * open unknown | api_docs:def otp_cap:m otp_attempt_limit:m verified:m
+l depends-on PB-004.1
+l depends-on PB-009.1
+l depends-on PB-012.1

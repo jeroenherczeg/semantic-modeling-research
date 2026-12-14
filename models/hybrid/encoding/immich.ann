@@ -1,0 +1,143 @@
+@ IMM-001
+s * transition is | delete_assets:def force_flag:rd st_active:rd st_trashed:wr deleted_at:wr owner:act job_empty_trash:m | w=DELETE /assets ;; c=force absent or false | f=delete_assets.status = 204 ;; delete_assets.result[force-false] = trashed
+@ IMM-002
+s * transition eventually | delete_assets:def force_flag:rd st_deleted:wr deleted_at:wr job_empty_trash:trg job_asset_delete:trg notifications:m | w=DELETE /assets ;; c=force: true | f=delete_assets.result[force-true] = deleted
+l depends-on IMM-013.1
+l depends-on IMM-021.1
+@ IMM-003
+s 0 permission only-if | delete_assets:def perm_asset_delete:rd owner:act | c=any id not found or not owned by the caller => whole request fails 400 | f=delete_assets.status[not-found-or-no-access] = 400
+s 1 absence is | delete_assets:def | f=delete_assets.partial_success = no
+@ IMM-004
+s 0 permission only-if | perm_asset_delete:def owner:act
+s 1 permission must-not | perm_asset_delete:def partner:act shared_access:act
+@ IMM-005
+s * permission only-if | locked:def perm_asset_delete:rd owner:act delete_assets:m | c=asset visibility 'locked' ;; session has elevated permission
+l refines IMM-004.1
+l depends-on IMM-003.1 | one locked id fails the whole bulk request
+@ IMM-006
+s 0 permission must | perm_asset_delete:def trash_empty:m trash_restore:m trash_restore_assets:m delete_assets:m | f=trash_restore.permission = asset.delete
+s 1 permission must | perm_asset_delete:def trash_restore:m
+@ IMM-007
+s 0 definition is | st_active:def st_trashed:def st_deleted:def
+s 1 transition is | st_active:rd st_trashed:wr st_deleted:wr job_asset_delete:m trash_empty:m trash_restore:m delete_assets:m
+l depends-on IMM-001.1
+l depends-on IMM-002.1
+l depends-on IMM-009.1
+l depends-on IMM-012.1
+s 2 absence is | st_deleted:def st_active:m trash_restore:rd | f=st_deleted.restorable = no
+@ IMM-008
+s 0 definition is | trashed_term:def deleted_at:rd st_trashed:m
+s 1 rule may | trashed_term:def offline:rd deleted_at:rd st_active:rd
+l same-term IMM-009.1 | restore/empty use status = trashed; display uses deletedAt
+l same-term IMM-015.1 | expiry uses deletedAt <= cutoff
+l depends-on IMM-032.1
+@ IMM-009
+s * transition is | trash_restore:def st_trashed:rd st_active:wr deleted_at:wr owner:act notifications:m | w=POST /trash/restore | ep=explicit ;; f=trash_restore.count = rows-restored
+@ IMM-010
+s 0 rule is | trash_restore_assets:def perm_asset_delete:rd owner:act | w=POST /trash/restore/assets ;; c=empty id list => { count: 0 } without access check ;; otherwise all ids must be owned
+s 1 rule is | trash_restore_assets:def notifications:trg | f=trash_restore_assets.count = ids-submitted
+l contrasts IMM-009.1 | 'count' means accepted here, changed in the sibling endpoint
+@ IMM-011
+s 0 nonguarantee must-not | offline:def trash_restore:rd trash_restore_assets:rd st_trashed:m | f=offline.restorable_via_api = no
+l jointly-imply IMM-008.2 | offline assets keep status active
+l jointly-imply IMM-009.1 | restore only matches status trashed
+s 1 rule is | offline:def
+@ IMM-012
+s 0 transition is | trash_empty:def st_trashed:rd st_deleted:wr owner:act job_empty_trash:trg notifications:m | w=POST /trash/empty | f=trash_empty.status = 200
+s 1 rule eventually | trash_empty:def job_asset_delete:m job_file_delete:m
+l depends-on IMM-013.1
+@ IMM-013
+s * rule is | job_empty_trash:def st_deleted:rd job_asset_delete:trg owner:m | f=job_empty_trash.scope = all-owners
+@ IMM-014
+s * rule must-not | trash_empty:def offline:rd e2e_test:m trashed_term:m | w=POST /trash/empty ;; c=offline external-library asset
+l jointly-imply IMM-008.2
+l jointly-imply IMM-012.1
+@ IMM-015
+s 0 rule eventually | job_delete_check:def trash_days:cfg deleted_at:rd job_asset_delete:trg st_trashed:m | c=deletedAt at or before now minus trash.days | f=trash_days.comparison = <=
+s 1 definition is | trash_days:def trash_enabled:def | f=trash_days.default = 30 days ;; trash_enabled.default = on
+@ IMM-016
+s * rule is | trash_enabled:cfg trash_days:rd job_delete_check:def deleted_at:rd | c=trash.enabled = false | f=trash_days.effective[trash-disabled] = 0 days
+l exception-of IMM-015.1 | boolean overrides the numeric setting
+@ IMM-017
+s 0 rule only-if | job_delete_check:def nightly_start:cfg nightly_db_cleanup:cfg | f=nightly_start.default = 00:00 ;; nightly_db_cleanup.default = on
+s 1 rule only-if | job_delete_check:def
+s 2 rule is | job_delete_check:def trash_days:rd nightly_db_cleanup:rd
+l refines IMM-015.1 | effective retention is [days, days + ~1 day], never if cleanup is off
+l jointly-imply IMM-015.1
+l jointly-imply IMM-017.1
+@ IMM-018
+s 0 rule is | job_delete_check:def trash_days:cfg deleted_at:rd | f=trash_days.cutoff_evaluated = at-sweep-time
+s 1 rule is | trash_days:def trash_enabled:def st_trashed:m
+l jointly-imply IMM-018.1
+@ IMM-019
+s 0 rule is | job_delete_check:def deleted_at:rd trashed_term:m
+s 1 rule is | job_delete_check:def offline:rd st_deleted:rd st_active:m
+l jointly-imply IMM-019.1
+l jointly-imply IMM-032.1
+s 2 conflict is | offline:def trash_days:rd | ep=explicit ;; f=trash_days.offline_expiry[docs] = 30 days
+l contradicts IMM-015.1 | docs hard-code 30 days; code uses configurable trash.days
+@ IMM-020
+s 0 rule must-not | delete_assets:def trash_enabled:rd force_flag:rd | f=delete_assets.server_reads_trash_enabled = no
+s 1 rule is | web_client:act force_flag:wr trash_enabled:rd | ep=explicit
+s 2 rule is | duplicate_resolution:def trash_enabled:cfg st_deleted:m st_trashed:m
+l contrasts IMM-020.1 | setting enforced differently per code path
+l depends-on IMM-016.1
+@ IMM-021
+s * rule is | job_asset_delete:def notifications:trg | c=asset no longer exists => JobStatus.Failed
+@ IMM-022
+s 0 rule only-if | job_asset_delete:def job_file_delete:trg offline:rd | c=deleteOnDisk requested AND asset not offline => original and sidecar queued
+s 1 rule must-not | offline:rd job_file_delete:def
+l refines IMM-022.1
+@ IMM-023
+s 0 rule is | job_file_delete:def job_asset_delete:rd | in=observed
+s 1 rule is | readonly_library:def job_file_delete:m | ep=explicit ;; in=intended
+l depends-on IMM-035.1
+@ IMM-024
+s * sideeffect only-if | storage_usage:wr job_asset_delete:trg offline:m | c=asset does not belong to a library (libraryId is null)
+@ IMM-025
+s * sideeffect only-if | live_photo:def job_asset_delete:trg | c=no other asset still references the motion asset
+@ IMM-026
+s * sideeffect is | stack:def job_asset_delete:trg | c=fewer than 2 would remain => dissolved ;; deleted was primary and at least 2 remain => first remaining promoted ;; non-primary deleted and primary plus one remain => untouched | f=stack.min_assets >= 2
+@ IMM-027
+s 0 rule is | stack:def st_trashed:rd st_deleted:rd
+l refines IMM-026.1
+s 1 rule is | stack:def st_deleted:rd
+@ IMM-028
+s 0 permission must-not | partner:act st_trashed:rd trashed_term:m | f=partner.can_view_trashed = no
+s 1 conflict is | partner:m
+l contradicts IMM-028.1 | doc sentence can be parsed either way
+@ IMM-029
+s 0 rule is | albums:def shared_access:act deleted_at:rd st_trashed:m
+s 1 absence is | albums:def st_trashed:m
+@ IMM-030
+s 0 absence is | upload_dedup:def st_trashed:rd trashed_term:m | f=upload_dedup.excludes_trashed = no
+l depends-on IMM-015.1 | blocking window is the retention window
+s 1 rule must-not | upload_dedup:def st_trashed:m
+@ IMM-031
+s 0 absence is | delete_assets:def st_trashed:wr deleted_at:wr | f=delete_assets.guarded_by_current_state = no
+s 1 rule may | delete_assets:def deleted_at:wr st_deleted:rd st_trashed:wr job_delete_check:m
+l contradicts IMM-007.3 | (b) is a path from deleted back to trashed
+l depends-on IMM-021.1
+@ IMM-032
+s * rule is | library_scan:def offline:wr deleted_at:wr st_trashed:rd st_active:m trashed_term:m
+@ IMM-033
+s * rule must-not | library_scan:def offline:rd st_deleted:rd
+l exception-of IMM-032.1
+@ IMM-034
+s 0 open is | e2e_test:def offline:m job_file_delete:m trash_empty:m
+l depends-on IMM-022.2
+l contradicts IMM-014.1 | skipped test body asserts the offline asset is gone after emptying
+s 1 rule is | e2e_test:def job_asset_delete:m
+@ IMM-035
+s * open unknown | readonly_library:def library_scan:m job_file_delete:m
+@ IMM-036
+s * open unknown | trash_days:def trash_enabled:rd job_delete_check:m web_client:m
+l depends-on IMM-016.1
+@ IMM-037
+s * open unknown | undo:def st_deleted:rd trash_restore:m force_flag:m
+l depends-on IMM-007.3
+l depends-on IMM-031.2
+@ IMM-038
+s 0 rule is | notifications:def owner:act delete_assets:m trash_restore_assets:m job_asset_delete:m
+s 1 absence is | notifications:def trash_restore:rd
+l contrasts IMM-010.2 | restore-by-ids emits AssetRestoreAll, restore-all does not

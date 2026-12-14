@@ -1,0 +1,157 @@
+{
+ "repo": "actual",
+ "before_sha": "02c59d9a1ce29c7fd6d231bc16e24d14d34e134b",
+ "after_sha": "47cb5e1ecf5ebfe420ccc0734c22010e3b9756f9",
+ "identity_rule_used": "A statement keeps its id when it still answers the same question about the same subject and trigger (see FINDINGS.md section 2); the answer may change.",
+ "counts": {
+  "before": 11,
+  "after": 16,
+  "added": 5,
+  "modified": 7,
+  "removed": 0,
+  "unchanged": 4,
+  "textually_different_functionally_unchanged": 0
+ },
+ "added": [
+  {
+   "id": "ACT-E13",
+   "summary": "selected hold = manual if non-zero else automatic",
+   "identity": "New question (which hold applies when two exist); nothing before answered it because only one hold existed."
+  },
+  {
+   "id": "ACT-E14",
+   "summary": "automatic hold = received amounts of flagged income categories",
+   "identity": "New derived quantity. Not a modification of ACT-E08 although it gives the same stored flag a second meaning: ACT-E08's answer for expense categories is unchanged."
+  },
+  {
+   "id": "ACT-E15",
+   "summary": "enable/disable auto hold from the income menu (desktop resets manual hold first, mobile does not)",
+   "identity": "New user action."
+  },
+  {
+   "id": "ACT-E16",
+   "summary": "budget/reset-income-carryover clears income flags for one month",
+   "identity": "New server action."
+  },
+  {
+   "id": "ACT-E17",
+   "summary": "'Disable current auto hold' menu item and its condition",
+   "identity": "New menu item. Considered and rejected: treating it as a split of ACT-E06 (see splits_and_merges)."
+  }
+ ],
+ "modified": [
+  {
+   "id": "ACT-E01",
+   "kind": "operand redefined",
+   "before": "held amount = manual hold (`buffered`)",
+   "after": "held amount = selected hold (`buffered-selected`)",
+   "identity": "Same derived quantity (To Budget), same formula shape; one operand now refers to a different statement."
+  },
+  {
+   "id": "ACT-E02",
+   "kind": "operand redefined",
+   "before": "from last month = prev To Budget + prev manual hold",
+   "after": "... + prev selected hold",
+   "identity": "Same derived quantity."
+  },
+  {
+   "id": "ACT-E04",
+   "kind": "consequence changed, source code byte-identical",
+   "before": "reset => nothing held for next month",
+   "after": "reset => only the manual hold is released; an automatic hold still applies",
+   "identity": "Same action. The cited action code did not change at all; the statement changed only because ACT-E01's operand changed. A code diff over the statement's evidence would report 'unchanged'."
+  },
+  {
+   "id": "ACT-E05",
+   "kind": "condition replaced + side effect added",
+   "before": "offered when To Budget > 0; no side effect",
+   "after": "offered when automatic hold == 0 (To Budget no longer required); choosing it clears the month's income auto-hold flags",
+   "identity": "Same menu item (same label, same resulting step)."
+  },
+  {
+   "id": "ACT-E06",
+   "kind": "condition narrowed",
+   "before": "offered when held > 0",
+   "after": "offered when held > 0 AND manual hold != 0",
+   "identity": "Same menu item; its old condition space is now shared with the new ACT-E17."
+  },
+  {
+   "id": "ACT-E09",
+   "kind": "outcome replaced",
+   "before": "click opens the category's transactions",
+   "after": "click opens a menu; transactions are one item in it",
+   "identity": "Same trigger (click on income received cell). Borderline: could be seen as remove + add; kept as one identity because the trigger and the reachable goal persist."
+  },
+  {
+   "id": "ACT-E11",
+   "kind": "binding changed",
+   "before": "UI 'for next month' = manual hold",
+   "after": "UI 'for next month' = selected hold",
+   "identity": "Same displayed figure."
+  }
+ ],
+ "removed": [],
+ "unchanged": [
+  {
+   "id": "ACT-E03",
+   "note": "claim identical; cited code lines byte-identical (same line numbers)"
+  },
+  {
+   "id": "ACT-E07",
+   "note": "claim identical; cited code identical. The action is now also used for income categories (ACT-E15) but its own rule did not change."
+  },
+  {
+   "id": "ACT-E08",
+   "note": "claim identical; cited code identical"
+  },
+  {
+   "id": "ACT-E10",
+   "note": "claim identical; cited code identical. BUT see derived_effects: its relation to ACT-E01/E11 changed."
+  }
+ ],
+ "textually_different_functionally_unchanged": [],
+ "out_of_scope_textual_changes": [
+  "EnvelopeBudgetComponents.tsx: comment typo 'ue to' -> 'due to' (no behavior).",
+  "EnvelopeBudgetComponents.tsx: notification text apostrophe changed (’ -> ‘) in 'Budget set to last month‘s budget.' - user-visible text, not covered by any statement here.",
+  "BalanceMenu.tsx: three callback props became optional (type-level only)."
+ ],
+ "keeps_identity": [
+  "ACT-E01",
+  "ACT-E02",
+  "ACT-E03",
+  "ACT-E04",
+  "ACT-E05",
+  "ACT-E06",
+  "ACT-E07",
+  "ACT-E08",
+  "ACT-E09",
+  "ACT-E10",
+  "ACT-E11"
+ ],
+ "splits_and_merges": [
+  {
+   "candidate": "ACT-E06 -> {ACT-E06, ACT-E17}",
+   "decision": "not a split",
+   "reason": "The old condition (held > 0) is now partitioned between two menu items, which looks like a split of the condition space. But the actions differ (reset manual hold vs clear income flags), so ACT-E17 answers a new question. Recorded as modify(E06) + add(E17) with a derived_from link E17 -> E06."
+  }
+ ],
+ "derived_effects": [
+  {
+   "statements": [
+    "ACT-E10",
+    "ACT-E01",
+    "ACT-E11"
+   ],
+   "effect": "Before, the API's forNextMonth (E10) equalled the amount subtracted in To Budget (E01) and the UI figure (E11). After, E10 is unchanged but E01/E11 moved to the selected hold, so the API summary no longer adds up under auto hold. No statement that changed mentions the API; the inconsistency is only visible through E10's dependency on E01.",
+   "discovery_counterpart": "ACT-014 records exactly this inconsistency at the discovery SHA."
+  },
+  {
+   "statements": [
+    "ACT-E05",
+    "ACT-E03"
+   ],
+   "effect": "After the change the menu can offer 'Hold for next month' when To Budget <= 0, where the unchanged E03 makes it a no-op."
+  }
+ ],
+ "granularity_note": "Discovery observation ACT-012 corresponds to parts of ACT-E05, ACT-E06, ACT-E16 and ACT-E17 here; ACT-011 corresponds to ACT-E15. Two extractions of the same code chose different statement boundaries."
+}

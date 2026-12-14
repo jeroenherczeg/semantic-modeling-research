@@ -1,0 +1,97 @@
+{
+ "repo": "pocketbase",
+ "classification": "PURE bug fix restoring already-specified behavior - the specification should NOT change",
+ "upstream_reference": {
+  "commit": "846136dcfb95878ef99f8eafe4ea5670201c43d3",
+  "title": "restored mfa ErrNoRows check",
+  "author_date": "2024-11-13"
+ },
+ "shas": {
+  "good": "396aa0f97cfca1ea95d7f39c1ceecf311ef32125",
+  "regressed": "cc833ad643ac061d1af4c1c491bd291e114355a7",
+  "intermediate": "bc378d33f6029446bbb1aa86df30e36577502d89",
+  "fix": "846136dcfb95878ef99f8eafe4ea5670201c43d3"
+ },
+ "affected_discovery_observation": "PB-025",
+ "specified_statement": "When the collection has MFA enabled and a non-empty MFA rule that does not match the authenticating record, MFA is skipped: the first factor alone yields the token and no MFA record is created.",
+ "what_happened": "Commit cc833ad ('updated mfa defaults and errors check') dropped the tolerance for sql.ErrNoRows in wantsMFA while also making errors return 'MFA wanted' and making checkMFA turn any error into 400 'Failed to authenticate.'. A rule that matches no row is reported by the query as ErrNoRows, so a record NOT matching the MFA rule would have been refused login instead of skipping MFA (inferred from the code; not executed). Ten minutes and one unrelated commit later, 846136d restored the check. The two test files that state the intended behavior are byte-identical (same git blob) at all three commits.",
+ "blob_identity": {
+  "apis/record_helpers_test.go": "b5a98631d8c40d0bf8ad905ce0ecaad61ce7014d at good, regressed and fix",
+  "apis/record_auth_with_password_test.go": "75d47bd2dd3264e07637f78099cf9c42dd4d25be at good, regressed and fix"
+ },
+ "evidence": [
+  {
+   "sha": "396aa0f97cfca1ea95d7f39c1ceecf311ef32125",
+   "path": "apis/record_helpers_test.go",
+   "lines": "560-560",
+   "kind": "test",
+   "quote": "t.Run(\"no mfa wanted (mfa rule check failure)\", func(t *testing.T) {",
+   "note": "spec, good"
+  },
+  {
+   "sha": "cc833ad643ac061d1af4c1c491bd291e114355a7",
+   "path": "apis/record_helpers_test.go",
+   "lines": "560-560",
+   "kind": "test",
+   "quote": "t.Run(\"no mfa wanted (mfa rule check failure)\", func(t *testing.T) {",
+   "note": "spec, regressed (unchanged)"
+  },
+  {
+   "sha": "846136dcfb95878ef99f8eafe4ea5670201c43d3",
+   "path": "apis/record_helpers_test.go",
+   "lines": "560-560",
+   "kind": "test",
+   "quote": "t.Run(\"no mfa wanted (mfa rule check failure)\", func(t *testing.T) {",
+   "note": "spec, fix (unchanged)"
+  },
+  {
+   "sha": "846136dcfb95878ef99f8eafe4ea5670201c43d3",
+   "path": "apis/record_helpers_test.go",
+   "lines": "571-571",
+   "kind": "test",
+   "quote": "t.Fatalf(\"Expected no mfaId in the response body, got\\n%v\", body)"
+  },
+  {
+   "sha": "396aa0f97cfca1ea95d7f39c1ceecf311ef32125",
+   "path": "apis/record_helpers.go",
+   "lines": "152-152",
+   "kind": "code",
+   "quote": "if err != nil && !errors.Is(err, sql.ErrNoRows) {",
+   "note": "implementation, good"
+  },
+  {
+   "sha": "cc833ad643ac061d1af4c1c491bd291e114355a7",
+   "path": "apis/record_helpers.go",
+   "lines": "151-151",
+   "kind": "code",
+   "quote": "err = query.AndWhere(expr).Limit(1).Row(&exists)",
+   "note": "implementation, regressed: next line is a bare `if err != nil {`"
+  },
+  {
+   "sha": "cc833ad643ac061d1af4c1c491bd291e114355a7",
+   "path": "apis/record_helpers.go",
+   "lines": "153-153",
+   "kind": "code",
+   "quote": "return true, err",
+   "note": "implementation, regressed: ErrNoRows now means 'MFA wanted' + error"
+  },
+  {
+   "sha": "cc833ad643ac061d1af4c1c491bd291e114355a7",
+   "path": "apis/record_helpers.go",
+   "lines": "170-170",
+   "kind": "code",
+   "quote": "return \"\", e.BadRequestError(\"Failed to authenticate.\", fmt.Errorf(\"MFA rule failure: %w\", err))",
+   "note": "regressed: error -> 400"
+  },
+  {
+   "sha": "846136dcfb95878ef99f8eafe4ea5670201c43d3",
+   "path": "apis/record_helpers.go",
+   "lines": "153-153",
+   "kind": "code",
+   "quote": "if err != nil && !errors.Is(err, sql.ErrNoRows) {",
+   "note": "implementation, restored"
+  }
+ ],
+ "should_spec_change": "No. The accepted statement (PB-025) is true of the intent at all three commits and of the implementation at good and fix. The regressed commit is an implementation that fails verification of an unchanged statement. What needs recording is NOT a specification revision but (1) a failed-verification record of the statement against cc833ad and (2) a passed-verification record against 846136d.",
+ "caveat": "Whether the regression was observable was derived by reading (dbx Row returning ErrNoRows on an empty result); no code was run. The fix commit itself does not say which behavior it restores - that knowledge comes from the unchanged tests."
+}

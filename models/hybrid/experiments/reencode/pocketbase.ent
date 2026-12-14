@@ -1,0 +1,42 @@
+request_otp | endpoint | POST /api/collections/{collection}/request-otp | request-otp, requestOTP, request a one-time password
+auth_with_otp | endpoint | POST /api/collections/{collection}/auth-with-otp | auth-with-otp, OTP login, redeem OTP, OTP verification
+auth_with_password | endpoint | POST /api/collections/{collection}/auth-with-password | auth-with-password, password login
+auth_refresh | endpoint | auth-refresh endpoint | auth-refresh, refresh token, authRefresh
+impersonate | endpoint | POST /api/collections/{collection}/impersonate/{id} | impersonate, impersonation
+otp | concept | OTP record (one-time password) | OTP, one-time code, otpId
+otp_enabled | setting | collection OTP enabled flag | OTP disabled, OTP.Enabled
+otp_duration | setting | collection OTP duration (seconds) | OTP.Duration, OTP expiry
+otp_length | setting | collection OTP length | OTP.Length, code length
+otp_cap | concept | per-record OTP issuance cap | too many OTP requests, non-expired OTPs
+otp_attempt_limit | concept | OTP verification attempt limiter (brute-force guard) | too many attempts, 429, attempts per window
+otp_sent_to | field | OTP sentTo field | sentTo
+dev_mode | setting | app dev mode | IsDev
+email_enumeration | concept | non-disclosure of account existence | enumeration protection, reveal whether an email exists, generic failure
+otp_email | concept | OTP email send (background) | mail, email send
+verified | field | record verified flag | verified upgrade, unverified record
+record_password | field | record password | random password, password hash, password change
+token_key | field | record tokenKey | tokenKey rotation, RefreshTokenKey
+auth_token | concept | record auth token (stateless JWT) | token, JWT, refreshable claim, token secret
+token_duration | setting | per-collection token durations and secrets | token lifetime, auth token duration
+external_auth | concept | OAuth2 external-auth links | external auths, OAuth2
+auth_rule | setting | collection AuthRule | AuthRule, collection requirements to authenticate
+superuser | actor | superuser | superuser token, superusers collection
+superuser_ips | setting | Settings.SuperuserIPs allow-list | SuperuserIPs
+guest | actor | guest / unauthenticated request | unauthenticated, anyone
+mfa | concept | multi-factor authentication (MFA) | MFA, second factor, two-step login
+mfa_record | state | pending MFA session record | mfaId, MFA session, first factor passed
+mfa_enabled | setting | collection MFA enabled flag | MFA.Enabled
+mfa_duration | setting | collection MFA duration (seconds) | MFA.Duration
+mfa_rule | setting | collection MFA rule | MFA.Rule
+auth_method | concept | auth method name | authMethod, password/OTP/OAuth2 method
+auth_alert | concept | new-device login alert | AuthAlert, alert email, origins, fingerprint
+identity_field | setting | password-auth identity fields | identityField, IdentityFields, identity
+unique_index | setting | unique index collation of the identity field | NOCASE, collation, case sensitivity
+password_auth_enabled | setting | collection password auth enabled flag | PasswordAuth
+auth_response | concept | shared auth response / gate | RecordAuthResponse, token+record response, emailVisibility
+rate_limits | setting | configurable rate limit rules | RateLimits, rate limiting, excluded IPs
+hooks | concept | hook / event extensibility | OnRecordRequestOTPRequest, hook
+cron_cleanup | job | hourly cleanup cron job | hourly cron, purge expired
+concurrency | concept | concurrent requests / atomicity | race, double redemption
+token_revocation | concept | token revocation / logout | revoke, blacklist, logout
+api_docs | concept | public API documentation | external documentation site, in-repo intent

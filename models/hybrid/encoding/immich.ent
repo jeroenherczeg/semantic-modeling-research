@@ -1,0 +1,36 @@
+delete_assets | endpoint | DELETE /assets | delete assets, soft delete, force delete
+force_flag | field | force flag on DELETE /assets | force: true, force delete, permanent delete request
+trash_empty | endpoint | POST /trash/empty | empty trash, emptying the trash
+trash_restore | endpoint | POST /trash/restore (restore all) | restore all, restore trash
+trash_restore_assets | endpoint | POST /trash/restore/assets (restore by ids) | restore by ids, restore assets
+st_active | state | asset status active | active
+st_trashed | state | asset status trashed | trashed, in trash, soft-deleted
+st_deleted | state | asset status deleted (pending physical removal) | deleted, pending deletion, permanently deleted
+deleted_at | field | asset deletedAt timestamp | deletedAt, isTrashed
+trashed_term | term | 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) | isTrashed, in the trash
+perm_asset_delete | concept | permission asset.delete | asset.delete, delete permission, restore permission
+owner | actor | asset owner | owner, caller's own assets
+partner | actor | partner (user the library is shared with) | partner sharing
+shared_access | actor | album members / shared-link holders | album editor, shared link, shared album
+locked | concept | locked visibility / elevated session | locked folder, elevated permission
+job_empty_trash | job | AssetEmptyTrash background job | AssetEmptyTrash, AssetDeleteAll event
+job_asset_delete | job | AssetDelete job | AssetDelete, deleteOnDisk, physical removal
+job_delete_check | job | AssetDeleteCheck retention sweep | AssetDeleteCheck, retention sweep, deletion check, expiry
+job_file_delete | job | FileDelete job | FileDelete, unlink, original file on disk, sidecar
+trash_days | setting | trash.days | retention period, retention window, 30 days
+trash_enabled | setting | trash.enabled | trash disabled, trash feature flag
+nightly_start | setting | nightlyTasks.startTime | nightly jobs, cron, 00:00
+nightly_db_cleanup | setting | nightlyTasks.databaseCleanup | databaseCleanup
+offline | concept | offline external-library asset | offline, isOffline, external library, file missing from disk
+library_scan | job | external-library scan | library scan, file comes back
+storage_usage | quantity | owner storage usage / quota | usage, quota, fileSizeInByte
+live_photo | concept | live photo motion-video asset | motion video, livePhotoVideoId
+stack | concept | asset stack | stack, primary asset
+albums | concept | albums and shared links | album statistics, assetCount, membership
+upload_dedup | concept | upload duplicate (checksum) check | duplicate, checksum, re-upload
+notifications | concept | websocket events and resource-change notifications | on_asset_trash, on_asset_restore, on_asset_delete, websocket
+web_client | actor | web client | client, features.trash
+duplicate_resolution | concept | duplicate-resolution / integrity-report deletion paths | duplicate resolve, integrity report
+readonly_library | concept | read-only external library file re-appearing | re-appear in the main timeline
+e2e_test | concept | end-to-end test evidence | skipped test, test title
+undo | concept | cancelling a permanent deletion | undo, irreversibility

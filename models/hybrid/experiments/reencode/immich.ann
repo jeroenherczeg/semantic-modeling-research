@@ -1,0 +1,26 @@
+@ IMM-001
+s * transition is | delete_assets:def force_flag:rd st_trashed:wr deleted_at:wr owner:act job_empty_trash:m | w=DELETE /assets ;; c=force absent or false | f=delete_assets.status[soft] = 204 ;; delete_assets.queues_deletion_job[soft] = no
+l contrasts IMM-002.1 | same endpoint with force: true marks 'deleted' and queues jobs
+@ IMM-004
+s * permission only-if | perm_asset_delete:def owner:act partner:act shared_access:act delete_assets:m | f=perm_asset_delete.granted[partner] = no ;; perm_asset_delete.granted[shared-access] = no
+l depends-on IMM-006.1 | restore is covered because it is gated by the same asset.delete permission
+@ IMM-006
+s * permission only-if | perm_asset_delete:def trash_empty:m trash_restore:m trash_restore_assets:m delete_assets:m | f=perm_asset_delete.separate_restore_permission = no
+@ IMM-022
+s 0 rule only-if | job_asset_delete:def job_file_delete:trg offline:rd | w=permanent deletion ;; c=deleteOnDisk was requested ;; asset is not offline
+s 1 rule is | job_file_delete:def offline:rd | c=offline asset | f=offline.original_deleted_on_disk = no
+l exception-of IMM-022.1 | offline assets keep original and sidecar even with deleteOnDisk
+l depends-on IMM-032.1 | what 'offline' covers (excluded or missing from disk)
+@ IMM-024
+s * sideeffect only-if | storage_usage:wr job_asset_delete:trg owner:m | w=Permanently deleting an asset ;; c=asset does not belong to a library (libraryId is null) | f=storage_usage.decreases[library-asset] = no ;; storage_usage.decrement[size-unknown] = 0
+l depends-on IMM-021.1 | usage changes only when the AssetDelete job removes the row
+@ IMM-025
+s * sideeffect only-if | live_photo:def job_asset_delete:trg | w=live photo is permanently deleted ;; c=no other asset still references that motion asset | f=live_photo.deleted_when_shared = no
+l depends-on IMM-022.1 | the inherited deleteOnDisk decides which files are removed
+@ IMM-032
+s * transition is | library_scan:def deleted_at:wr offline:wr st_trashed:rd trashed_term:m | w=external-library scan | f=library_scan.changes_status = no ;; library_scan.emits_jobs_events = no ;; library_scan.clears_deleted_at[status-trashed] = no
+l depends-on IMM-008.1 | isTrashed derives from deletedAt, so an offline asset appears trashed without status 'trashed'
+@ IMM-036
+s * open unknown | trash_days:def trash_enabled:rd job_delete_check:m web_client:m | f=trash_days.zero_allowed = yes
+l depends-on IMM-016.1 | disabled trash is treated as a 0-day window; the question is whether days = 0 is the same
+l depends-on IMM-020.1 | clients decide soft vs permanent delete from the trash feature flag

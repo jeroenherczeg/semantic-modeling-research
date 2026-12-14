@@ -1,0 +1,43 @@
+update | concept | Workflow Update | Update, update request
+update_api | endpoint | UpdateWorkflowExecution API | UpdateWorkflowExecution, update request call
+poll_api | endpoint | PollWorkflowExecutionUpdate API | PollWorkflowExecutionUpdate, poll
+respond_wft_completed | endpoint | RespondWorkflowTaskCompleted | worker completes the workflow task, worker messages
+respond_wft_failed | endpoint | RespondWorkflowTaskFailed | worker fails the workflow task
+registry | concept | Update Registry (in-memory) | registry, registry cleared, workflow context cleared, cache eviction
+history | concept | Workflow history events | history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event
+update_id | field | Update ID | update id, dedup key, idempotency
+rejection | concept | Update rejection by the worker | rejected Update, Rejection message
+acceptance | concept | Update acceptance by the worker | Acceptance message, accepted
+outcome | concept | Update outcome (success or failure) | Response message, failure outcome, result
+st_created | state | Update state Created | Created
+st_admitted | state | Update state Admitted | Admitted, ProvisionallyAdmitted, not yet accepted
+st_sent | state | Update state Sent | Sent, delivered to worker
+st_accepted | state | Update state Accepted | Accepted, ProvisionallyAccepted
+st_completed | state | Update state Completed | Completed, ProvisionallyCompleted, ProvisionallyCompletedAfterAccepted
+st_aborted | state | Update state Aborted | Aborted, ProvisionallyAborted, abort
+wait_stage | concept | wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) | wait policy, lifecycle stage, WaitLifecycleStage
+soft_timeout | setting | history.longPollExpirationInterval (server soft timeout) | long poll expiration, soft timeout
+caller_deadline | concept | caller context deadline | context deadline, cancelled
+client | actor | client / SDK / API caller | caller, SDK, frontend caller
+worker | actor | worker | SDK worker
+server | actor | history service / server | server, frontend, history host
+abort_registry_cleared | concept | abort reason RegistryCleared | registryClearedErr, workflow update was aborted, Unavailable
+abort_wf_completed | concept | abort reason WorkflowCompleted (workflow closes) | workflow completed, closing workflow, terminated, AcceptedUpdateCompletedWorkflow
+abort_wf_continuing | concept | abort reason WorkflowContinuing (continue-as-new, retry, cron) | continue-as-new, new run, workflow is closing
+abort_wft_failed | concept | abort reason WorkflowTaskFailed | workflow task failed, WorkflowNotReady
+max_in_flight | setting | history.maxInFlightUpdates | in-flight update limit, concurrent updates
+max_in_flight_payloads | setting | history.maxInFlightUpdatePayloads | payload size limit
+max_total | setting | history.maxTotalUpdates | total updates limit
+can_threshold | setting | history.maxTotalUpdates.suggestContinueAsNewThreshold | SuggestContinueAsNew, TOO_MANY_UPDATES
+wft | concept | Workflow Task | workflow task, WFT, transient task, heartbeat task
+speculative_wft | concept | speculative Workflow Task | speculative task, SpeculativeWorkflowTaskScheduleToStartTimeout
+delivery_order | concept | Update delivery order | ordering, admission time, sequencing event id
+resurrection | concept | Update resurrection | resurrect, echoes the original request
+retries | concept | internal / client retries of retryable errors | retry, retryable, retry budget
+admission_guards | concept | admission guards on a running workflow | paused workflow, workflow task attempt, fail fast
+frontend_validation | concept | frontend request preparation and feature flags | enableUpdateWorkflowExecution, enableUpdateWorkflowExecutionAsyncAccepted, UpdateId length
+callbacks | concept | completion callbacks | request_id, WorkflowExecutionOptionsUpdated
+workflow_lock | concept | workflow lock discipline | lock, concurrency invariant
+reset | concept | Workflow Reset / reapply | reset, reapplied, history branch reconciliation
+mutable_state | concept | mutable state (UpdateInfo) | mutable state, reconstruction, failover version
+unprocessed_update | concept | unprocessed Update rejected on the worker's behalf | UnprocessedUpdate, not processed by worker
