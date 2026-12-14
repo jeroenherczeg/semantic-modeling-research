@@ -1,0 +1,2715 @@
+{
+ "E001": [
+  {
+   "op": "modify",
+   "observation": "ACT-E02",
+   "set": {
+    "text": "The amount a month receives 'from last month' is the previous month's To Budget plus the previous month's selected hold (`buffered-selected`, manual or automatic); the previous To Budget is not clamped at zero.",
+    "title": "Amount from last month is the unclamped previous To Budget plus the selected hold",
+    "notes": [
+     "corresponds to: ACT-005",
+     "depends on: ACT-E01",
+     "formula: from_last_month[m] = to_budget[m-1] + buffered_selected[m-1]"
+    ]
+   }
+  }
+ ],
+ "E002": [
+  {
+   "op": "modify",
+   "observation": "ACT-008",
+   "set": {
+    "text": "Holding for next month is allowed for any To Budget value, including zero or negative, so that users can reserve income they expect later in the month. The requested amount is clamped only to at least minus the amount already held (it is no longer limited by the current To Budget) and is then ADDED to the existing manual hold; To Budget may therefore become negative as a direct result of holding.",
+    "title": "Hold for next month: allowed for any To Budget, clamped only from below, accumulating",
+    "modality": [
+     "may",
+     "at-least"
+    ],
+    "notes": [
+     "new hold: old_hold + max(amount, -old_hold)",
+     "returns: true if written, false otherwise",
+     "negative amount: releases up to the existing hold"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-008.s1",
+   "set": {
+    "title": "Hold is allowed when To Budget is not positive",
+    "text": "Given an envelope budget month whose To Budget is zero or negative\nWhen 'hold for next month' is requested for that month\nThen the requested amount is clamped only to at least minus the amount already held\nAnd it is added to the existing manual hold"
+   },
+   "repin": true
+  }
+ ],
+ "E003": [
+  {
+   "op": "modify",
+   "observation": "PB-031",
+   "set": {
+    "text": "A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The Authorization header must use the 'Bearer ' scheme (case-insensitive); a raw token without that prefix is ignored and the request is treated as guest.",
+    "modality": [
+     "must-not",
+     "only-if",
+     "must"
+    ],
+    "notes": [
+     "invalid token: treated as guest, debug log only",
+     "accepted type: auth",
+     "header forms: Authorization: Bearer <token>"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-031.u"
+  }
+ ],
+ "E004": [
+  {
+   "op": "modify",
+   "observation": "PB-009",
+   "set": {
+    "text": "Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per OTP (keyed by otpId and client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. A newly requested OTP starts with a fresh budget. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.",
+    "title": "At most 5 auth-with-otp attempts per 180 s per OTP (otpId and client IP)",
+    "notes": [
+     "limit.max: 5",
+     "limit.window seconds: 180",
+     "limit.strategy: fixed window, in-memory",
+     "limit.key: otpId; client IP",
+     "check order: otp exists; collection matches; not expired; record exists; RATE LIMIT; password matches"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-009.u"
+  },
+  {
+   "op": "remove",
+   "id": "PB-009.c"
+  },
+  {
+   "op": "modify",
+   "id": "PB-009.s1",
+   "set": {
+    "text": "Given 5 auth-with-otp attempts for the same OTP from the same client IP have reached the limiter within one 180-second window\nWhen a further auth-with-otp attempt is made for that OTP in that window with the correct code\nThen the response is 429 'Too many attempts, please try again later with a new OTP.'"
+   },
+   "repin": true
+  }
+ ],
+ "E005": [
+  {
+   "op": "modify",
+   "observation": "ACT-016",
+   "set": {
+    "text": "Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 18 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.",
+    "title": "Budget month range: 3 months back to at least 18 ahead, extended up to 60",
+    "notes": [
+     "before earliest: 3",
+     "min after current: 18",
+     "after latest allocation: 3",
+     "max after current: 60",
+     "unit: months",
+     "examples[1].start: 2026-01",
+     "examples[1].end: 2026-10",
+     "examples[1].range: 2025-10..2028-04",
+     "examples[2].latest allocation: 2028-12",
+     "examples[2].current: 2026-10",
+     "examples[2].end: 2029-03",
+     "examples[3].latest allocation: 2099-01",
+     "examples[3].current: 2026-10",
+     "examples[3].end: 2031-10"
+    ]
+   }
+  }
+ ],
+ "E006": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-E14.q",
+    "kind": "question",
+    "title": "Open: automatic hold is the sum of received amounts of income categories with the flag set",
+    "text": "The automatic hold of a month (`buffered-auto`) is the sum of that month's received amounts of every income category whose carryover flag for that same month is set. The flag is the same per-month, per-category carryover field that means 'rollover overspending' on an expense category (ACT-E08).",
+    "modality": [
+     "unknown",
+     "is-defined-as",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-E14"
+    ],
+    "links": [
+     {
+      "rel": "same-term",
+      "to": "ACT-E08.a",
+      "why": "the same carryover flag means 'rollover overspending' on an expense category"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-E07.a",
+      "why": "the carryover flag is written by set-carryover, which does not check the category type"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E007": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N54.q",
+    "kind": "question",
+    "title": "Open: 'get budget bounds' returns first and last budget month, last at most 60 months on",
+    "text": "A 'get budget bounds' call returns the first and last existing budget month; the last month it returns is never more than 60 months after the current month.",
+    "modality": [
+     "unknown",
+     "must",
+     "at-most"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N54"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-016.a",
+      "why": "the month range and its cap of 60 months after the current month"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E008": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N56.q",
+    "kind": "question",
+    "title": "Open: sidecar is removed with the original on permanent delete of a non-offline asset",
+    "text": "When an asset that is not offline is permanently deleted with deleteOnDisk requested, its sidecar file is removed together with the original file.",
+    "modality": [
+     "unknown",
+     "must",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N56"
+    ],
+    "links": [
+     {
+      "rel": "refines",
+      "to": "IMM-022.a",
+      "why": "which files are queued for deletion when deleteOnDisk was requested and the asset is not offline"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E009": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N01.q",
+    "kind": "question",
+    "title": "Open: a Workflow Task carries at most 10 Update messages; maxInFlightUpdates capped at 10",
+    "text": "A single Workflow Task carries at most 10 Update messages. This never truncates delivery, because history.maxInFlightUpdates cannot be configured above 10: larger values are rejected when the dynamic config is loaded.",
+    "modality": [
+     "unknown",
+     "at-most",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N01"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "TMP-023.a",
+      "why": "history.maxInFlightUpdates, the limit this bound relies on"
+     },
+     {
+      "rel": "depends-on",
+      "to": "TMP-037.a",
+      "why": "reapplied Updates may exceed history.maxInFlightUpdates"
+     },
+     {
+      "rel": "depends-on",
+      "to": "TMP-022.a",
+      "why": "resurrection does not check the in-flight limit"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E010": [
+  {
+   "op": "modify",
+   "observation": "IMM-009",
+   "set": {
+    "text": "POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; when at least one row was restored it also emits an AssetRestoreAll event carrying the restored ids. With nothing to restore it returns { count: 0 } and sends no change notification and no event."
+   }
+  },
+  {
+   "op": "repin",
+   "id": "IMM-009.s1"
+  }
+ ],
+ "E011": [
+  {
+   "op": "modify",
+   "observation": "TMP-027",
+   "set": {
+    "text": "Updates are delivered to the worker sorted by Update ID (lexicographic, stable), not by the time they were admitted. All Update messages on a Workflow Task carry a sequencing event ID equal to the WorkflowTaskStarted event ID minus one, meaning all messages are processed after all events.",
+    "title": "Updates are delivered sorted by Update ID, not by admission time",
+    "notes": [
+     "order key: Update ID (lexicographic, stable)",
+     "sequencing id: WorkflowTaskStarted.eventId - 1"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "TMP-027.u"
+  }
+ ],
+ "E012": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N52.q",
+    "kind": "question",
+    "title": "Open: every rejected Update is recorded as a WorkflowExecutionUpdateRejected history event",
+    "text": "For auditability, every Update that the Workflow rejects is recorded in the Workflow history as a WorkflowExecutionUpdateRejected event carrying the rejection failure.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N52"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "TMP-001.a",
+      "why": "says a rejected Update leaves no trace in history and there is no 'Update Rejected' event"
+     },
+     {
+      "rel": "questions",
+      "to": "TMP-004.a",
+      "why": "says rejected Updates are not stored anywhere"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E013": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N55.q",
+    "kind": "question",
+    "title": "Open: admin page shows the earliest automatic deletion date as today plus trash.days",
+    "text": "Next to the trash.days setting the admin page shows the earliest date on which an asset trashed today becomes eligible for automatic deletion, computed as today plus trash.days.",
+    "modality": [
+     "unknown",
+     "must",
+     "is-defined-as"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N55"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "IMM-015.a",
+      "why": "the trash.days retention period"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-017.a",
+      "why": "when the deletion check actually runs after the retention period"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E014": [
+  {
+   "op": "modify",
+   "observation": "PB-034",
+   "set": {
+    "text": "Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; omitted falls back to the collection's auth token duration; an explicit 0 yields a token with the maximum lifetime of 94670856 seconds; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.",
+    "notes": [
+     "authz[1].caller: guest",
+     "authz[1].status: 401",
+     "authz[2].caller: other user",
+     "authz[2].status: 403",
+     "authz[3].caller: same user",
+     "authz[3].status: 403",
+     "authz[4].caller: superuser",
+     "authz[4].status: 200",
+     "duration.unit: seconds",
+     "duration.min: 0",
+     "duration.zero: maximum lifetime of 94670856 seconds",
+     "duration.max: none found",
+     "token.refreshable: false",
+     "skips: MFA; auth alert"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-034.u"
+  },
+  {
+   "op": "repin",
+   "id": "PB-034.s1"
+  }
+ ],
+ "E015": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N01.q",
+    "kind": "question",
+    "title": "Open: after 'A different authentication method is required.' the same mfaId stays usable",
+    "text": "After a 'A different authentication method is required.' response the client may immediately submit another auth method with the same mfaId; the server guarantees that this mfaId stays usable until the collection's MFA duration has elapsed.",
+    "modality": [
+     "unknown",
+     "may",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N01"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-024.a",
+      "why": "the same-method failure and what it does to the MFA record"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-027.a",
+      "why": "MFA duration, and the other events that invalidate an MFA record"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E016": [
+  {
+   "op": "modify",
+   "observation": "TMP-011",
+   "set": {
+    "text": "Waiting has a single timeout: the server waits until the caller's own context deadline expires (or is cancelled) and then fails the call with that context error. There is no server-side soft timeout any more, so the server never returns an empty successful response with only the reached stage.",
+    "title": "A single timeout while waiting: the caller's own context deadline",
+    "modality": [
+     "must",
+     "must-not",
+     "eventually"
+    ],
+    "notes": [
+     "timers[1].name: caller context deadline",
+     "timers[1].on expiry: error (DeadlineExceeded/Canceled)"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "TMP-011.s1"
+  }
+ ],
+ "E017": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-E12.q",
+    "kind": "question",
+    "title": "Open: OTP records have a hidden system field sentTo that may hold any string",
+    "text": "OTP records have a hidden system text field `sentTo` recording where the OTP was delivered. It is managed programmatically or by superusers and may hold any string (email, phone, messenger id, ...), not only an email address.",
+    "modality": [
+     "unknown",
+     "must",
+     "may"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-E12"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-E03.a",
+      "why": "the OTP record that request-otp creates"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E018": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N53.q",
+    "kind": "question",
+    "title": "Open: with trash disabled the server turns every DELETE /assets into a permanent deletion",
+    "text": "Third-party API clients need not send the force flag: when the administrator has disabled the trash, the server itself turns every DELETE /assets request into a permanent deletion.",
+    "modality": [
+     "unknown",
+     "must",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N53"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "IMM-020.a",
+      "why": "says the server obeys the client-supplied force flag and does not consult trash.enabled"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-016.a",
+      "why": "what a disabled trash means on the server"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E019": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N02.q",
+    "kind": "question",
+    "title": "Open: a Workflow may reject any number of Updates without being refused for too many",
+    "text": "A Workflow may use rejection as a free pre-check: it can turn down any number of Update requests over its lifetime without ever being refused further Update requests on the grounds of having received too many.",
+    "modality": [
+     "unknown",
+     "may",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N02"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "TMP-025.a",
+      "why": "whether rejected Updates count toward the total Updates limit"
+     },
+     {
+      "rel": "depends-on",
+      "to": "TMP-023.a",
+      "why": "a rejection frees an in-flight slot"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E020": [
+  {
+   "op": "modify",
+   "observation": "ACT-025",
+   "set": {
+    "text": "'Set to N-month average' budgets a category at the mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity. The mean is rounded to an integer half away from zero (so the absolute budget is rounded up on an exact half) and its sign is flipped for expense categories. If no month qualifies the result is 0.",
+    "notes": [
+     "divisor: number of qualifying months (<= N)",
+     "rounding: half away from zero on signed mean, then negate for expense",
+     "test values.current month: 2024-02",
+     "test values.target: 2024-04",
+     "test values.N: 3",
+     "test values.result: 600",
+     "test values.with extra -100 txn: 633"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-025.u",
+   "set": {
+    "text": "No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window."
+   },
+   "repin": true
+  }
+ ],
+ "E021": [
+  {
+   "op": "modify",
+   "observation": "TMP-011",
+   "set": {
+    "text": "Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 30s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).",
+    "notes": [
+     "timers[1].name: caller context deadline",
+     "timers[1].on expiry: error (DeadlineExceeded/Canceled)",
+     "timers[2].name: server soft timeout",
+     "timers[2].config: history.longPollExpirationInterval",
+     "timers[2].default: 30s",
+     "timers[2].on expiry: OK response, empty outcome, stage = most advanced reached"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "TMP-011.s1",
+   "set": {
+    "text": "Given an Update that has not been accepted\nAnd the caller's context deadline is later than the server-side soft timeout\nWhen the soft timeout (history.longPollExpirationInterval, default 30s) expires\nThen the call succeeds with an empty outcome\nAnd the reported stage is ADMITTED"
+   },
+   "repin": true
+  }
+ ],
+ "E022": [
+  {
+   "op": "modify",
+   "observation": "TMP-025",
+   "set": {
+    "text": "Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when the number of distinct Update IDs ever admitted in this run is >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Every admitted Update counts, whether it was later accepted, completed or rejected, so rejecting an Update does not free capacity.",
+    "notes": [
+     "config: history.maxTotalUpdates",
+     "default: 2000",
+     "counts: distinct Update IDs ever admitted in this run",
+     "error: FailedPrecondition",
+     "remedy in message: Continue-as-New"
+    ]
+   }
+  }
+ ],
+ "E023": [
+  {
+   "op": "modify",
+   "observation": "PB-E02",
+   "set": {
+    "text": "The OnRecordRequestOTPRequest hook fires for every valid request-otp call, also when no auth record matches the submitted email; in that case the event's Record is nil and a handler may assign a record (for example a user it creates on the fly), after which the request proceeds as for an existing record.",
+    "title": "OnRecordRequestOTPRequest hook fires for every valid request-otp call; Record may be nil",
+    "modality": [
+     "must",
+     "may"
+    ]
+   }
+  }
+ ],
+ "E024": [
+  {
+   "op": "modify",
+   "observation": "TMP-023",
+   "set": {
+    "text": "In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 20; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.",
+    "title": "In-flight Update count limit (default 20)",
+    "notes": [
+     "config: history.maxInFlightUpdates",
+     "default: 20",
+     "comparison: count >= limit -> reject",
+     "error.type: ResourceExhausted",
+     "error.cause: CONCURRENT_LIMIT",
+     "error.scope: NAMESPACE",
+     "disabled when: 0"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "TMP-023.u"
+  },
+  {
+   "op": "repin",
+   "id": "TMP-023.s1"
+  }
+ ],
+ "E025": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-E16.q",
+    "kind": "question",
+    "title": "Open: reset-income-carryover clears every income category's flag for exactly one month",
+    "text": "budget/reset-income-carryover clears the carryover (auto-hold) flag of every non-deleted income category for exactly one month (later months keep their flags); it is an undoable mutation.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-E16"
+    ],
+    "links": [
+     {
+      "rel": "contrasts-with",
+      "to": "ACT-E07.a",
+      "why": "set-carryover writes the flag through the latest existing month, this action for exactly one month"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E026": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N56.q",
+    "kind": "question",
+    "title": "Open: auth response returns emailVisibility as stored and always the record's own email",
+    "text": "In a successful auth response the record's emailVisibility flag is returned as stored, and the record's own email is present even when that flag is false.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N56"
+    ],
+    "links": [
+     {
+      "rel": "refines",
+      "to": "PB-035.a",
+      "why": "the successful auth response shape"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E027": [
+  {
+   "op": "modify",
+   "observation": "IMM-010",
+   "set": {
+    "text": "POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400). The returned count is the number of assets actually restored. The AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0.",
+    "title": "POST /trash/restore/assets: count is the number of assets actually restored",
+    "modality": [
+     "must",
+     "only-if"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-010.u"
+  },
+  {
+   "op": "remove",
+   "id": "IMM-010.c"
+  }
+ ],
+ "E028": [
+  {
+   "op": "modify",
+   "observation": "IMM-015",
+   "set": {
+    "text": "Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 90 days.",
+    "title": "Trashed assets are permanently deleted after the retention period (default 90 days)",
+    "notes": [
+     "window: trash.days (int >= 0, default 90)",
+     "comparison: deletedAt <= now - days",
+     "enforcement: periodic job, see IMM-017"
+    ]
+   }
+  }
+ ],
+ "E029": [
+  {
+   "op": "modify",
+   "observation": "ACT-020",
+   "set": {
+    "text": "Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available): the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. An explicit amount of 0 is now a no-op (it no longer means 'cover the full overspending'). Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount."
+   }
+  },
+  {
+   "op": "modify",
+   "id": "ACT-020.u",
+   "set": {
+    "text": "No test of coverOverspending found. With an explicit amount the target need not be overspent at all."
+   },
+   "repin": true
+  }
+ ],
+ "E030": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N04.q",
+    "kind": "question",
+    "title": "Open: activity panel lists the month's reassign actions, read from the notes lines",
+    "text": "The budget month's activity panel lists every category-to-category transfer, cover-overspending and cover-overbudgeted action of that month. It is built by reading the '- Reassigned <amount> from <source> → <target> on <date>' lines that those actions append to the month's notes.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N04"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-022.a",
+      "why": "the '- Reassigned ...' lines that those actions append to the month's notes"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E031": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-E17.q",
+    "kind": "question",
+    "title": "Open: 'Disable current auto hold' is offered when held amount > 0 and manual hold is 0",
+    "text": "In the desktop To Budget menu, 'Disable current auto hold' is offered when the amount held for next month is greater than 0 and the manual hold is 0 (i.e. the held amount is an automatic hold); choosing it clears the auto-hold flags of all income categories for that month (ACT-E16).",
+    "modality": [
+     "unknown",
+     "only-if",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-E17"
+    ],
+    "links": [
+     {
+      "rel": "contrasts-with",
+      "to": "ACT-E06.a",
+      "why": "the other To Budget menu item that is offered when the held amount is greater than 0"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-E11.a",
+      "why": "the amount held for next month that the To Budget menu uses"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E032": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N56.q",
+    "kind": "question",
+    "title": "Open: UpdateWorkflowExecution response has the handling run's ID in its Update reference",
+    "text": "The UpdateWorkflowExecution response includes the run ID of the Workflow run that handled the request in its Update reference.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N56"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "TMP-031.a",
+      "why": "the UpdateWorkflowExecution request handling this response belongs to"
+     },
+     {
+      "rel": "depends-on",
+      "to": "TMP-015.a",
+      "why": "a retried request can land on a new run"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E033": [
+  {
+   "op": "modify",
+   "observation": "PB-009",
+   "set": {
+    "text": "Brute-force guard on OTP verification: at most 3 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.",
+    "title": "At most 3 auth-with-otp attempts per 180 s per record and client IP",
+    "notes": [
+     "limit.max: 3",
+     "limit.window seconds: 180",
+     "limit.strategy: fixed window, in-memory",
+     "limit.key: auth record id; client IP",
+     "check order: otp exists; collection matches; not expired; record exists; RATE LIMIT; password matches"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-009.u"
+  },
+  {
+   "op": "modify",
+   "id": "PB-009.s1",
+   "set": {
+    "title": "Fourth OTP attempt in the window is refused even with the right code",
+    "text": "Given 3 auth-with-otp attempts for the same auth record from the same client IP have reached the limiter within one 180-second window\nWhen a further auth-with-otp attempt is made in that window with the correct code\nThen the response is 429 'Too many attempts, please try again later with a new OTP.'"
+   },
+   "repin": true
+  }
+ ],
+ "E034": [
+  {
+   "op": "modify",
+   "observation": "IMM-014",
+   "set": {
+    "text": "Emptying the trash also removes offline external-library assets: POST /trash/empty marks every asset of the caller that has deletedAt set (whatever its status) as 'deleted', so after the background queue drains the offline asset no longer exists.",
+    "title": "Emptying the trash also removes offline external-library assets",
+    "modality": [
+     "must",
+     "eventually"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-014.u"
+  }
+ ],
+ "E035": [
+  {
+   "op": "modify",
+   "observation": "ACT-027",
+   "set": {
+    "text": "A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. Hidden categories and hidden category groups are excluded from group and month totals in both envelope and tracking budgets."
+   }
+  }
+ ],
+ "E036": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N03.q",
+    "kind": "question",
+    "title": "Open: Updates sent one after another are handled in the order sent, even on one task",
+    "text": "A client that sends Updates one after another, waiting for each UpdateWorkflowExecution call to return before sending the next, is guaranteed that the Workflow handles them in the order they were sent, even when several of them are delivered on the same Workflow Task.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N03"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "TMP-027.a",
+      "why": "the order in which Updates are delivered to the worker"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E037": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N52.q",
+    "kind": "question",
+    "title": "Open: the successful auth response includes the record's tokenKey next to the token",
+    "text": "To let clients detect a key rotation, the successful auth response includes the record's tokenKey next to the token.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N52"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "PB-035.a",
+      "why": "says hidden fields such as tokenKey are never included in the auth response"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-029.a",
+      "why": "tokenKey rotation is what invalidates tokens"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E038": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N02.q",
+    "kind": "question",
+    "title": "Open: system configuration is rejected unless trash.days is between 0 and 60 inclusive",
+    "text": "The system configuration is rejected on save and on startup unless trash.days is between 0 and 60 inclusive.",
+    "modality": [
+     "unknown",
+     "must",
+     "at-least",
+     "at-most",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N02"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "IMM-015.a",
+      "why": "the trash.days setting and its default"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E039": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N54.q",
+    "kind": "question",
+    "title": "Open: DELETE /assets accepts at most 1000 asset ids; more gives 400 before access checks",
+    "text": "The request body of DELETE /assets accepts at most 1000 asset ids; a longer list is rejected by request validation with 400 before any access check.",
+    "modality": [
+     "unknown",
+     "at-most",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N54"
+    ],
+    "links": [
+     {
+      "rel": "refines",
+      "to": "IMM-001.a",
+      "why": "request validation of the same endpoint"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-003.a",
+      "why": "the access check that this validation precedes, which also answers 400"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E040": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N53.q",
+    "kind": "question",
+    "title": "Open: mobile month summary recomputes To Budget from API fields; always equals toBudget",
+    "text": "The mobile month summary recomputes To Budget on the device from the API month fields as incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth; this always equals the toBudget field returned by the API, so the two are shown interchangeably.",
+    "modality": [
+     "unknown",
+     "is-defined-as",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N53"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-004.a",
+      "why": "the To Budget formula that is recomputed"
+     },
+     {
+      "rel": "questions",
+      "to": "ACT-014.a",
+      "why": "says forNextMonth is only the manual hold, so the recomputed value can differ from toBudget"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E041": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-E11.q",
+    "kind": "question",
+    "title": "Open: sentTo is set to the first recipient after the OTP email was actually sent",
+    "text": "After the OTP email has actually been sent, the OTP's sentTo is set to the first recipient address of that mail - only if the OTP still exists and its sentTo is still empty (an already assigned sentTo is never overwritten). If the send is intercepted by an OnMailerRecordOTPSend handler (no mail sent) or fails, sentTo stays empty. Failures to find or update the OTP are only logged.",
+    "modality": [
+     "unknown",
+     "must",
+     "only-if",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-E11"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-E03.a",
+      "why": "the background OTP email send"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-E05.a",
+      "why": "the failed-send path, in which the OTP is deleted"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E042": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N03.q",
+    "kind": "question",
+    "title": "Open: CLI client sends the bare auth token in the Authorization header, no scheme prefix",
+    "text": "The command-line client sends the stored auth token as the bare value of the Authorization header, with no scheme prefix, on every request; its authenticated commands (including auth-refresh) rely on the server accepting the token in that form.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N03"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-031.a",
+      "why": "the server accepts the raw token without the 'Bearer ' prefix"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-032.a",
+      "why": "auth-refresh requires a valid auth token"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E043": [
+  {
+   "op": "modify",
+   "observation": "TMP-037",
+   "set": {
+    "text": "After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are no longer reapplied to the new run; callers must resend them. The WorkflowExecutionUpdateAdmitted event is removed from the product and is never written.",
+    "title": "Reset no longer reapplies Updates; the UpdateAdmitted event is removed",
+    "modality": [
+     "must-not",
+     "must"
+    ],
+    "notes": [
+     "cross features: workflow reset; history branch reconciliation",
+     "event: WorkflowExecutionUpdateAdmitted (removed from the product, never written)"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "TMP-037.c"
+  }
+ ],
+ "E044": [
+  {
+   "op": "modify",
+   "observation": "IMM-015",
+   "set": {
+    "text": "Trashed assets are permanently deleted after a retention period, but only on demand: when the owner opens the trash view, AssetDelete (deleteOnDisk: true) is queued for each of that owner's assets whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.",
+    "title": "Trashed assets are deleted after the retention period, only on demand (default 30 days)",
+    "modality": [
+     "must",
+     "only-if",
+     "eventually"
+    ],
+    "notes": [
+     "window: trash.days (int >= 0, default 30)",
+     "comparison: deletedAt <= now - days",
+     "enforcement: on demand, when the owner opens the trash view"
+    ]
+   }
+  }
+ ],
+ "E045": [
+  {
+   "op": "modify",
+   "observation": "ACT-016",
+   "set": {
+    "text": "Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 120 months after the current month.",
+    "title": "Budget month range: 3 months back to at least 12 ahead, extended up to 120",
+    "notes": [
+     "before earliest: 3",
+     "min after current: 12",
+     "after latest allocation: 3",
+     "max after current: 120",
+     "unit: months",
+     "examples[1].start: 2026-01",
+     "examples[1].end: 2026-10",
+     "examples[1].range: 2025-10..2027-10",
+     "examples[2].latest allocation: 2028-12",
+     "examples[2].current: 2026-10",
+     "examples[2].end: 2029-03",
+     "examples[3].latest allocation: 2099-01",
+     "examples[3].current: 2026-10",
+     "examples[3].end: 2036-10"
+    ]
+   }
+  }
+ ],
+ "E046": [
+  {
+   "op": "modify",
+   "observation": "ACT-008",
+   "set": {
+    "text": "Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold; the action now returns the resulting total hold instead of a boolean. The held amount never goes negative and non-existent money cannot be held.",
+    "notes": [
+     "precondition: to_budget > 0",
+     "new hold: old_hold + clamp(amount, -old_hold, max(to_budget, 0))",
+     "returns: the resulting total hold if written, false otherwise",
+     "negative amount: releases up to the existing hold, but only while to_budget > 0"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "ACT-008.s1"
+  }
+ ],
+ "E047": [
+  {
+   "op": "modify",
+   "observation": "ACT-E06",
+   "set": {
+    "text": "In the desktop To Budget menu, 'Reset next month's buffer' is offered only when the amount held for next month is greater than 0 and the manual hold is non-zero (i.e. the held amount is a manual hold).",
+    "title": "To Budget menu: 'Reset next month's buffer' is offered only for a non-zero manual hold"
+   }
+  }
+ ],
+ "E048": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N03.q",
+    "kind": "question",
+    "title": "Open: archiving a category marks it hidden and never changes any month's To Budget",
+    "text": "Archiving a category marks it as hidden. Archiving never changes any month's To Budget: the archived category's budgeted amounts stay part of each month's total budgeted, so the money remains assigned.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N03"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-027.a",
+      "why": "whether hidden categories still count in month totals"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-004.a",
+      "why": "total budgeted is an operand of To Budget"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E049": [
+  {
+   "op": "modify",
+   "observation": "TMP-015",
+   "set": {
+    "text": "When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are now carried over: each is written as a WorkflowExecutionUpdateAdmitted event (with the original request) into the new run's history, where it is durable in state Admitted and is delivered to the worker again.",
+    "title": "Workflow closes by creating a new run: unaccepted Updates aborted, accepted carried over",
+    "modality": [
+     "must"
+    ],
+    "notes": [
+     "matrix row: AbortReasonWorkflowContinuing",
+     "pre accepted.error: ResourceExhausted",
+     "pre accepted.cause: BUSY_WORKFLOW",
+     "pre accepted.scope: NAMESPACE",
+     "pre accepted.retry target: new run (only when request has no run ID)",
+     "accepted.channel: carried over as a WorkflowExecutionUpdateAdmitted event in the new run's history"
+    ]
+   }
+  }
+ ],
+ "E050": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N02.q",
+    "kind": "question",
+    "title": "Open: a hold action must never leave To Budget below zero; otherwise it is rolled back",
+    "text": "Invariant checked after every hold action: a hold action must never leave the month's To Budget below zero. If To Budget is negative immediately after a hold action completes, the action is rolled back and an error is reported.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N02"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-008.a",
+      "why": "the hold action and its clamp"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-004.a",
+      "why": "To Budget, the value that is checked"
+     },
+     {
+      "rel": "contrasts-with",
+      "to": "ACT-033.a",
+      "why": "there To Budget can become negative later; this check is immediately after the hold action"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E051": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N04.q",
+    "kind": "question",
+    "title": "Open: an expired asset's files are removed at the latest about one day after retention",
+    "text": "Disk space held by trashed assets is reclaimed without any user interaction: at the latest about one day after the retention period has passed, the files of an expired asset are removed, even if the owner never signs in again.",
+    "modality": [
+     "unknown",
+     "must",
+     "eventually",
+     "at-most"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N04"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "IMM-017.a",
+      "why": "the sweep schedule that gives the 'about one day' bound, and its gates"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-015.a",
+      "why": "the retention period"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-023.a",
+      "why": "how files are actually removed from disk"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E052": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N52.q",
+    "kind": "question",
+    "title": "Open: a category-to-category move exceeding the source's balance must be refused",
+    "text": "Moving money between two categories must be refused when the amount exceeds the source category's balance; a category-to-category transfer never leaves the source's budget or balance negative.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N52"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "ACT-019.a",
+      "why": "says the transfer has no check against the source's balance and can drive it negative"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E053": [
+  {
+   "op": "modify",
+   "observation": "ACT-021",
+   "set": {
+    "text": "Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). An explicit amount of 0 is now a no-op. With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0."
+   }
+  },
+  {
+   "op": "repin",
+   "id": "ACT-021.s1"
+  }
+ ],
+ "E054": [
+  {
+   "op": "modify",
+   "observation": "IMM-017",
+   "set": {
+    "text": "There is no scheduled retention sweep any more: AssetDeleteCheck is no longer part of the nightly jobs. Expired assets are queued for permanent deletion only when their owner opens the trash view (the check then runs for that owner's assets). An asset whose owner never opens the trash is therefore never expired automatically.",
+    "title": "No scheduled retention sweep: expiry only when the owner opens the trash view",
+    "modality": [
+     "only-if",
+     "not-guaranteed"
+    ],
+    "notes": []
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-017.u"
+  }
+ ],
+ "E055": [
+  {
+   "op": "modify",
+   "observation": "ACT-E05",
+   "set": {
+    "text": "In the desktop To Budget menu, 'Hold for next month' is offered whenever the month's automatic hold is 0, independent of To Budget (it is no longer tied to To Budget > 0, although the hold action itself still does nothing when To Budget is not positive, ACT-E03). Choosing the menu item opens the hold-amount step and, immediately on choosing it, clears the auto-hold flag of every income category for that month (ACT-E16).",
+    "title": "To Budget menu: 'Hold for next month' is offered whenever the automatic hold is 0",
+    "modality": [
+     "only-if",
+     "must"
+    ]
+   }
+  }
+ ],
+ "E056": [
+  {
+   "op": "modify",
+   "observation": "TMP-034",
+   "set": {
+    "text": "When a Registry is constructed from mutable state: an UpdateInfo with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted; one with completion info is not loaded but increments the completed count. There is no UpdateInfo with admission info any more, so no Update is ever loaded in state Admitted.",
+    "notes": [
+     "mapping.UpdateInfo.acceptance + running: Accepted",
+     "mapping.UpdateInfo.acceptance + closed: Aborted with failure outcome",
+     "mapping.UpdateInfo.completion: completedCount++ (lazy load on Find)"
+    ]
+   }
+  }
+ ],
+ "E057": [
+  {
+   "op": "modify",
+   "observation": "PB-006",
+   "set": {
+    "text": "OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 600 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 600 s, length 8.",
+    "notes": [
+     "when: OTP.Enabled",
+     "duration seconds.min: 600",
+     "duration seconds.max: 86400",
+     "duration seconds.default: 600",
+     "length.min: 4",
+     "length.max: None",
+     "length.default: 8"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-006.u"
+  }
+ ],
+ "E058": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N51.q",
+    "kind": "question",
+    "title": "Open: in-flight limit refuses only when strictly greater; an eleventh Update is admitted",
+    "text": "A new Update is refused for exceeding the in-flight limit only when the number of Updates in the Registry is strictly greater than history.maxInFlightUpdates; with the default of 10, an eleventh concurrent Update is still admitted.",
+    "modality": [
+     "unknown",
+     "only-if",
+     "at-most"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N51"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "TMP-023.a",
+      "why": "says a new Update is refused when the count is >= history.maxInFlightUpdates"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E059": [
+  {
+   "op": "modify",
+   "observation": "ACT-E09",
+   "set": {
+    "text": "On the desktop envelope budget, clicking an income category's received amount for a month opens a menu with 'Enable auto hold' / 'Disable auto hold' and 'View transactions'; the category's transactions are reached through 'View transactions'.",
+    "title": "Clicking an income category's received amount opens a menu; transactions via an item"
+   }
+  }
+ ],
+ "E060": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-E15.q",
+    "kind": "question",
+    "title": "Open: enabling auto hold resets the manual hold, then sets the flag to the latest month",
+    "text": "Enabling auto hold on an income category from the desktop income menu first resets the manual hold of the viewed month (ACT-E04) and then sets the category's carryover flag from the viewed month through the latest existing month (ACT-E07); disabling it clears the flag over the same range and does not touch the manual hold. The mobile income balance menu sets or clears the flag the same way but never resets the manual hold.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-E15"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-E04.a",
+      "why": "the manual hold reset that is run first"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-E07.a",
+      "why": "the flag is set from the viewed month through the latest existing month"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E061": [
+  {
+   "op": "modify",
+   "observation": "PB-003",
+   "set": {
+    "text": "For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, hands the message to the mail server and waits for the mail server to accept it, and only then responds 200 {otpId}. A delivery failure is logged and the response is still 200 {otpId}.",
+    "title": "request-otp for an existing record creates an OTP and waits for the mail hand-off",
+    "modality": [
+     "must",
+     "only-if"
+    ],
+    "notes": [
+     "otp alphabet: digits 0-9",
+     "length: collection.OTP.Length (default 8, min 4 when enabled)",
+     "response.status: 200",
+     "response.body.otpId: <id>",
+     "email: awaited until the mail server accepts the message; a delivery failure is logged"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-003.u"
+  }
+ ],
+ "E062": [
+  {
+   "op": "modify",
+   "observation": "PB-008",
+   "set": {
+    "text": "An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time, and in any case once more than 300 seconds have elapsed since creation (hard cap that overrides the configured duration); expiry is evaluated at use time against the collection's current duration setting. Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.",
+    "title": "OTP expiry at use time against the current duration, hard cap 300 s; hourly purge",
+    "modality": [
+     "is-defined-as",
+     "at-most",
+     "eventually"
+    ],
+    "notes": [
+     "expiry: now - otp.created > collection.OTP.Duration, or now - otp.created > 300 seconds (hard cap)",
+     "boundary: strictly greater than",
+     "cleanup.schedule: 0 * * * *",
+     "cleanup.scope: all auth collections"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-008.u"
+  }
+ ],
+ "E063": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N56.q",
+    "kind": "question",
+    "title": "Open: the transfer dialog does not let the user pick the source category as the target",
+    "text": "In the transfer dialog the user cannot pick the source category itself as the target; the choice is filtered out in the UI before any transfer action is sent.",
+    "modality": [
+     "unknown",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N56"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-019.a",
+      "why": "the category-to-category transfer action behind the dialog"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E064": [
+  {
+   "op": "modify",
+   "observation": "IMM-026",
+   "set": {
+    "text": "Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the most recently created remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.",
+    "notes": [
+     "cases[1].remaining: <2",
+     "cases[1].action: delete stack",
+     "cases[2].remaining: >=2",
+     "cases[2].deleted is primary: true",
+     "cases[2].action: promote the most recently created remaining asset",
+     "cases[3].remaining: >=2",
+     "cases[3].deleted is primary: false",
+     "cases[3].action: none"
+    ]
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-026.s1",
+   "set": {
+    "text": "Given a stack in which at least 2 assets would remain after the deletion\nWhen the primary asset is deleted\nThen the most recently created remaining asset is promoted to primary"
+   },
+   "repin": true
+  }
+ ],
+ "E065": [
+  {
+   "op": "modify",
+   "observation": "PB-034",
+   "set": {
+    "text": "Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds that must be > 0 (0 or negative -> 400); when omitted it falls back to the collection's auth token duration. No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.",
+    "notes": [
+     "authz[1].caller: guest",
+     "authz[1].status: 401",
+     "authz[2].caller: other user",
+     "authz[2].status: 403",
+     "authz[3].caller: same user",
+     "authz[3].status: 403",
+     "authz[4].caller: superuser",
+     "authz[4].status: 200",
+     "duration.unit: seconds",
+     "duration.min: greater than 0",
+     "duration.zero: 400",
+     "duration.max: none found",
+     "token.refreshable: false",
+     "skips: MFA; auth alert"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-034.u"
+  },
+  {
+   "op": "repin",
+   "id": "PB-034.s1"
+  }
+ ],
+ "E066": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N02.q",
+    "kind": "question",
+    "title": "Open: request-otp response time must not depend on whether the email belongs to a record",
+    "text": "For request-otp, the time the server takes to answer must not depend on whether the submitted email belongs to an existing auth record: both cases must complete within the same latency envelope, so that response time cannot be used to enumerate accounts.",
+    "modality": [
+     "unknown",
+     "must-not",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N02"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-002.a",
+      "why": "the unknown-email path that must not be distinguishable"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-003.a",
+      "why": "the existing-record path and when it answers relative to the email send"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E067": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N55.q",
+    "kind": "question",
+    "title": "Open: a worker rejection increments a rejection counter metric; nothing goes to history",
+    "text": "When a worker rejects an Update the server increments a rejection counter metric; nothing is written to the Workflow history for that Update.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N55"
+    ],
+    "links": [
+     {
+      "rel": "refines",
+      "to": "TMP-001.a",
+      "why": "a rejected Update leaves no trace in the Workflow history"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E068": [
+  {
+   "op": "modify",
+   "observation": "ACT-016",
+   "set": {
+    "text": "Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 36 months after the current month.",
+    "title": "Budget month range: 3 months back to at least 12 ahead, extended up to 36",
+    "notes": [
+     "before earliest: 3",
+     "min after current: 12",
+     "after latest allocation: 3",
+     "max after current: 36",
+     "unit: months",
+     "examples[1].start: 2026-01",
+     "examples[1].end: 2026-10",
+     "examples[1].range: 2025-10..2027-10",
+     "examples[2].latest allocation: 2028-12",
+     "examples[2].current: 2026-10",
+     "examples[2].end: 2029-03",
+     "examples[3].latest allocation: 2099-01",
+     "examples[3].current: 2026-10",
+     "examples[3].end: 2029-10"
+    ]
+   }
+  }
+ ],
+ "E069": [
+  {
+   "op": "modify",
+   "observation": "ACT-E01",
+   "set": {
+    "text": "To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated) - the amount held for next month, where the held amount is the month's selected hold (cell `buffered-selected`, see ACT-E13).",
+    "title": "To Budget formula: the held amount is the selected hold (`buffered-selected`)",
+    "notes": [
+     "corresponds to: ACT-004",
+     "formula: to_budget[m] = available_funds[m] + last_month_overspent[m] + total_budgeted[m] - buffered_selected[m]"
+    ]
+   }
+  }
+ ],
+ "E070": [
+  {
+   "op": "modify",
+   "observation": "PB-024",
+   "set": {
+    "text": "MFA failure outcomes differ in message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is deleted, so the user has to start again from the first step. On success the MFA record is deleted (single use).",
+    "notes": [
+     "table[1].cause: mfa not found",
+     "table[1].status: 400",
+     "table[1].msg: Invalid or expired MFA session.",
+     "table[1].mfa record: n/a",
+     "table[2].cause: mfa expired",
+     "table[2].status: 400",
+     "table[2].msg: Invalid or expired MFA session.",
+     "table[2].mfa record: deleted",
+     "table[3].cause: mfa of other record/collection",
+     "table[3].status: 400",
+     "table[3].msg: Invalid MFA session.",
+     "table[3].mfa record: kept",
+     "table[4].cause: same method",
+     "table[4].status: 400",
+     "table[4].msg: A different authentication method is required.",
+     "table[4].mfa record: deleted",
+     "table[5].cause: ok",
+     "table[5].status: 200",
+     "table[5].mfa record: deleted"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-024.u"
+  },
+  {
+   "op": "modify",
+   "id": "PB-024.s1",
+   "set": {
+    "title": "Second factor with the same method is refused and the MFA record is deleted",
+    "text": "Given an MFA record created by one auth method\nWhen the second step supplies that mfaId using the same auth method\nThen the response is 400 'A different authentication method is required.'\nAnd the MFA record is deleted"
+   },
+   "repin": true
+  }
+ ],
+ "E071": [
+  {
+   "op": "modify",
+   "observation": "ACT-016",
+   "set": {
+    "text": "Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 120 months after the current month.",
+    "title": "Budget month range: 3 months back to at least 12 ahead, extended up to 120",
+    "notes": [
+     "before earliest: 3",
+     "min after current: 12",
+     "after latest allocation: 3",
+     "max after current: 120",
+     "unit: months",
+     "examples[1].start: 2026-01",
+     "examples[1].end: 2026-10",
+     "examples[1].range: 2025-10..2027-10",
+     "examples[2].latest allocation: 2028-12",
+     "examples[2].current: 2026-10",
+     "examples[2].end: 2029-03",
+     "examples[3].latest allocation: 2099-01",
+     "examples[3].current: 2026-10",
+     "examples[3].end: 2036-10"
+    ]
+   }
+  }
+ ],
+ "E072": [
+  {
+   "op": "modify",
+   "observation": "PB-030",
+   "set": {
+    "text": "Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 604800 s (7 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.",
+    "notes": [
+     "duration seconds.min: 10",
+     "duration seconds.max: 94670856",
+     "defaults.auth: 604800",
+     "defaults.passwordReset: 1800",
+     "defaults.emailChange: 1800",
+     "defaults.verification: 86400",
+     "defaults.file: 180",
+     "secret length.min: 30",
+     "secret length.max: 255"
+    ]
+   }
+  }
+ ],
+ "E073": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N54.q",
+    "kind": "question",
+    "title": "Open: Registry Update count and history.maxInFlightUpdates are exported as gauges",
+    "text": "The number of Updates currently in the Registry and the configured history.maxInFlightUpdates value are exported as per-namespace gauges.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N54"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "TMP-023.a",
+      "why": "the in-flight count and the history.maxInFlightUpdates limit"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E074": [
+  {
+   "op": "modify",
+   "observation": "PB-E01",
+   "set": {
+    "text": "request-otp does not reveal whether an email belongs to an auth record: when no record matches the submitted email (and no OnRecordRequestOTPRequest handler supplies one, PB-E02) the endpoint answers 200 with a freshly generated random otpId, creates no OTP and sends no email. A record lookup error other than 'not found' is no longer masked: it is returned as a 500 internal server error.",
+    "title": "request-otp does not reveal whether an email exists; other lookup errors give 500",
+    "modality": [
+     "must-not",
+     "must",
+     "only-if"
+    ]
+   },
+   "add_links": [
+    {
+     "rel": "depends-on",
+     "to": "PB-E02.a",
+     "why": "a handler of that hook may supply the record for an unknown email"
+    }
+   ]
+  }
+ ],
+ "E075": [
+  {
+   "op": "modify",
+   "observation": "PB-E09",
+   "set": {
+    "text": "Authenticating with a valid OTP marks the record as verified when all of these hold: the record is not yet verified, the OTP's sentTo is non-empty, and sentTo equals the record's current email. This happens as soon as the OTP password has been validated, before and regardless of the outcome of the shared auth-response step (so also when MFA still requires a second factor). With an empty or different sentTo the verified state is left unchanged. A failure to save the verified state is only logged and does not fail the login.",
+    "title": "OTP login marks the record verified only when the OTP's sentTo equals its current email",
+    "modality": [
+     "must",
+     "only-if",
+     "not-guaranteed"
+    ]
+   }
+  }
+ ],
+ "E076": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "TMP-N53.q",
+    "kind": "question",
+    "title": "Open: after an empty ADMITTED response the client can poll; the Update survives a restart",
+    "text": "When UpdateWorkflowExecution returns an empty response with stage ADMITTED, the client can stop and simply poll later: an admitted Update is retained by the server and will reach the worker even if the history host restarts in the meantime.",
+    "modality": [
+     "unknown",
+     "may",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "TMP-N53"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "TMP-003.a",
+      "why": "says admitted Updates are not durable and are lost with the Registry"
+     },
+     {
+      "rel": "questions",
+      "to": "TMP-012.a",
+      "why": "says the client should retry when the reached stage is ADMITTED"
+     },
+     {
+      "rel": "depends-on",
+      "to": "TMP-011.a",
+      "why": "the empty soft-timeout response with stage ADMITTED"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E077": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N54.q",
+    "kind": "question",
+    "title": "Open: at the issuance cap the request-otp response body contains only the otpId field",
+    "text": "When request-otp answers with the id of an already issued OTP because the per-record issuance cap was reached, the response body contains only the otpId field, exactly as for a newly created OTP.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N54"
+    ],
+    "links": [
+     {
+      "rel": "refines",
+      "to": "PB-004.a",
+      "why": "the response given when the per-record issuance cap is reached"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-003.a",
+      "why": "the response for a newly created OTP"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E078": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N51.q",
+    "kind": "question",
+    "title": "Open: DELETE /assets is best-effort: not-owned ids are skipped and listed in the response",
+    "text": "DELETE /assets is best-effort: ids the caller does not own are skipped, the caller's own assets in the same request are trashed, and the response lists the skipped ids.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N51"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "IMM-003.a",
+      "why": "says bulk delete is all-or-nothing: any id not owned fails the whole request with 400"
+     },
+     {
+      "rel": "questions",
+      "to": "IMM-001.a",
+      "why": "says the response is 204 with no body"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E079": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-E13.q",
+    "kind": "question",
+    "title": "Open: selected hold is the manual hold if non-zero, otherwise the automatic hold",
+    "text": "The hold that reduces To Budget for a month (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold replaces, and is never added to, the automatic hold; a manual hold of exactly 0 is indistinguishable from 'no manual hold'.",
+    "modality": [
+     "unknown",
+     "is-defined-as",
+     "only-if",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-E13"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-E01.a",
+      "why": "the To Budget formula whose held amount this defines"
+     },
+     {
+      "rel": "depends-on",
+      "to": "ACT-E04.a",
+      "why": "a manual hold of 0 is what reset-hold writes"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E080": [
+  {
+   "op": "modify",
+   "observation": "IMM-016",
+   "set": {
+    "text": "When trash is disabled (trash.enabled = false), the deletion check does nothing: assets that already have a deletedAt are kept until the trash is enabled again, after which the configured trash.days applies to them.",
+    "title": "With trash disabled the deletion check does nothing",
+    "modality": [
+     "only-if",
+     "must-not"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "IMM-016.u"
+  },
+  {
+   "op": "modify",
+   "id": "IMM-016.s1",
+   "set": {
+    "title": "Disabled trash keeps what is already in it",
+    "text": "Given trash.enabled is false\nAnd an asset that already has a deletedAt\nWhen the deletion check runs\nThen the deletion check does nothing\nAnd the asset is kept until the trash is enabled again"
+   },
+   "repin": true
+  }
+ ],
+ "E081": [
+  {
+   "op": "modify",
+   "observation": "IMM-038",
+   "set": {
+    "text": "Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids and on 'restore all', and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore)."
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-038.u",
+   "set": {
+    "text": "Notifications go to auth.user.id (the actor); since only owners can act, actor == owner here. Partners/album members whose view changes are not notified by this code."
+   },
+   "repin": true
+  }
+ ],
+ "E082": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N53.q",
+    "kind": "question",
+    "title": "Open: 'Sign out other devices' calls auth-refresh once; earlier tokens stop being accepted",
+    "text": "'Sign out other devices' is implemented by calling auth-refresh once: the client keeps the newly issued token and every previously issued token for that record stops being accepted from that moment.",
+    "modality": [
+     "unknown",
+     "must",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N53"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-032.a",
+      "why": "auth-refresh and the token it returns"
+     },
+     {
+      "rel": "depends-on",
+      "to": "PB-029.a",
+      "why": "tokens are stateless; only a tokenKey or secret rotation invalidates them"
+     },
+     {
+      "rel": "contrasts-with",
+      "to": "PB-033.q",
+      "why": "records that refreshing does not revoke the previous auth token"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E083": [
+  {
+   "op": "modify",
+   "observation": "ACT-E11",
+   "set": {
+    "text": "The 'for next month' figure the desktop client shows in the budget summary and uses in the To Budget menu is the month's selected hold (cell `buffered-selected`: the manual hold if non-zero, otherwise the automatic hold).",
+    "title": "Desktop 'for next month' figure is the selected hold (`buffered-selected`)"
+   }
+  }
+ ],
+ "E084": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N03.q",
+    "kind": "question",
+    "title": "Open: only the owner's explicit restore stops a trashed asset's retention countdown",
+    "text": "Once the owner has moved an asset to the trash, its retention countdown can be stopped only by the owner explicitly restoring it; no background process takes an asset out of the trash or restarts the countdown.",
+    "modality": [
+     "unknown",
+     "only-if",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N03"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "IMM-015.a",
+      "why": "the retention period that counts from deletedAt"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-032.a",
+      "why": "the library scan, a background process that writes and clears deletedAt"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-031.a",
+      "why": "trashing an already-trashed asset restarts its retention window"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E085": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N51.q",
+    "kind": "question",
+    "title": "Open: OTP length must be between 4 and 6 digits when OTP is enabled; default 6",
+    "text": "When OTP is enabled for a collection, the configured OTP length must be between 4 and 6 digits; a new auth collection defaults to 6.",
+    "modality": [
+     "unknown",
+     "must",
+     "at-least",
+     "at-most",
+     "only-if"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N51"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "PB-006.a",
+      "why": "says length must be at least 4 with no upper bound, default 8"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E086": [
+  {
+   "op": "modify",
+   "observation": "ACT-E04",
+   "set": {
+    "text": "Resetting the hold (budget/reset-hold) unconditionally writes a manual hold of 0 for the month. Because a manual hold of 0 means 'use the automatic hold' (ACT-E13), this releases only manually held money: if any income category has auto hold set for that month, that automatic amount is still held.",
+    "title": "Resetting the hold writes a manual hold of 0 and releases only manually held money",
+    "modality": [
+     "must",
+     "only-if"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "ACT-E04.u"
+  }
+ ],
+ "E087": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N01.q",
+    "kind": "question",
+    "title": "Open: month picker jumps forward at most 60 months, enough to reach every budget month",
+    "text": "The month picker lets the user jump forward at most 60 months from the current month. This is sufficient to reach every existing budget month, because budget months never exist further than 60 months after the current month.",
+    "modality": [
+     "unknown",
+     "at-most",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N01"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-016.a",
+      "why": "budget months are capped at 60 months after the current month"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E088": [
+  {
+   "op": "modify",
+   "observation": "TMP-029",
+   "set": {
+    "text": "If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (10 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.",
+    "title": "Speculative task push failure: 10 s timeout, then a normal task",
+    "notes": [
+     "timeout: 10s",
+     "timer kind: in-memory SCHEDULE_TO_START",
+     "recovery: speculative WFT -> WorkflowTaskTimedOut -> normal WFT via transfer task",
+     "error visibility: logged only"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "TMP-029.c"
+  }
+ ],
+ "E089": [
+  {
+   "op": "modify",
+   "observation": "IMM-032",
+   "set": {
+    "text": "External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false, clears deletedAt and sets status to 'active' in every case, including when the user had trashed the asset."
+   }
+  },
+  {
+   "op": "repin",
+   "id": "IMM-032.u"
+  }
+ ],
+ "E090": [
+  {
+   "op": "remove",
+   "observation": "ACT-022"
+  }
+ ],
+ "E091": [
+  {
+   "op": "modify",
+   "observation": "TMP-024",
+   "set": {
+    "text": "In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 40*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.",
+    "title": "In-flight Update payload size limit (default 40 MiB)",
+    "notes": [
+     "config: history.maxInFlightUpdatePayloads",
+     "default bytes: 41943040",
+     "comparison: registrySize + requestSize >= limit -> reject",
+     "side effect: update removed from registry"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "TMP-024.u"
+  }
+ ],
+ "E092": [
+  {
+   "op": "modify",
+   "observation": "PB-028",
+   "set": {
+    "text": "New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 10 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.",
+    "notes": [
+     "fingerprint: md5(ip + userAgent[:200])",
+     "send alert iff: authMethod != ''; collection.AuthAlert.Enabled; origins not empty; fingerprint not among origins; record.email != ''",
+     "retention.max origins: 10",
+     "retention.eviction: least recently used ones popped",
+     "blocking: login waits for mail up to 15s",
+     "failure: log only"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-028.u"
+  }
+ ],
+ "E093": [
+  {
+   "op": "modify",
+   "observation": "IMM-016",
+   "set": {
+    "text": "When trash is disabled (trash.enabled = false), the retention window is treated as 0 days and the deletion check is additionally triggered right after every delete request, so every asset with a deletedAt in the past is queued for permanent deletion without waiting for the nightly run, regardless of the configured trash.days value.",
+    "title": "Trash disabled: retention window is 0 days and the check runs after every delete request"
+   }
+  },
+  {
+   "op": "modify",
+   "id": "IMM-016.u",
+   "set": {
+    "text": "Consequence (inferred): disabling trash also purges assets that were trashed earlier while it was enabled."
+   },
+   "remove_links": [
+    {
+     "rel": "involves",
+     "to": "IMM-017.a"
+    }
+   ],
+   "repin": true
+  },
+  {
+   "op": "repin",
+   "id": "IMM-016.s1"
+  }
+ ],
+ "E094": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N51.q",
+    "kind": "question",
+    "title": "Open: budget months are never created more than 24 months after the current month",
+    "text": "Budget months are never created more than 24 months after the current month; no allocation, however far in the future, extends the range beyond that.",
+    "modality": [
+     "unknown",
+     "at-most",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N51"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "ACT-016.a",
+      "why": "says the range extends with allocations up to 60 months after the current month"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E095": [
+  {
+   "op": "modify",
+   "observation": "PB-026",
+   "set": {
+    "text": "MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..43200 seconds (default 600).",
+    "notes": [
+     "invariant: MFA.Enabled => count(enabled of {PasswordAuth, OAuth2, OTP}) >= 2",
+     "duration seconds.min: 10",
+     "duration seconds.max: 43200",
+     "duration seconds.default: 600"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-026.u"
+  }
+ ],
+ "E096": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "PB-N55.q",
+    "kind": "question",
+    "title": "Open: the dashboard lets a superuser view an auth record's stored login origins",
+    "text": "The dashboard lets a superuser view the list of stored login origins (fingerprint and creation time) of an auth record.",
+    "modality": [
+     "unknown",
+     "may"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "PB-N55"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "PB-028.a",
+      "why": "the stored origins (fingerprints) kept per record"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E097": [
+  {
+   "op": "modify",
+   "observation": "TMP-002",
+   "set": {
+    "text": "The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event, which always carries the request payload. The Update outcome (success or failure) is stored in the WorkflowExecutionUpdateCompleted event. A failure outcome is distinct from a rejection.",
+    "notes": [
+     "data location by stage.created/admitted/sent: in-memory registry only",
+     "data location by stage.accepted: UpdateAccepted event",
+     "data location by stage.completed: UpdateCompleted event holds outcome"
+    ]
+   }
+  }
+ ],
+ "E098": [
+  {
+   "op": "modify",
+   "observation": "IMM-015",
+   "set": {
+    "text": "Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 60 days.",
+    "title": "Trashed assets are permanently deleted after the retention period (default 60 days)",
+    "notes": [
+     "window: trash.days (int >= 0, default 60)",
+     "comparison: deletedAt <= now - days",
+     "enforcement: periodic job, see IMM-017"
+    ]
+   }
+  }
+ ],
+ "E099": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "ACT-N55.q",
+    "kind": "question",
+    "title": "Open: hovering the To Budget amount shows a breakdown with four lines",
+    "text": "Hovering the To Budget amount shows a breakdown with four lines: available funds, overspent in the previous month, budgeted, and held for next month.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "ACT-N55"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "ACT-004.a",
+      "why": "the operands of the To Budget formula"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E100": [
+  {
+   "op": "modify",
+   "observation": "TMP-031",
+   "set": {
+    "text": "Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> InvalidArgument (the server no longer generates a UUID; callers must supply an ID); missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.",
+    "notes": [
+     "defaults.wait stage: COMPLETED if unspecified",
+     "feature flags: frontend.enableUpdateWorkflowExecution; frontend.enableUpdateWorkflowExecutionAsyncAccepted",
+     "refused stage: ADMITTED"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "TMP-031.u"
+  },
+  {
+   "op": "repin",
+   "id": "TMP-031.s1"
+  }
+ ],
+ "E101": [
+  {
+   "op": "modify",
+   "observation": "PB-006",
+   "set": {
+    "text": "OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 3600 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.",
+    "notes": [
+     "when: OTP.Enabled",
+     "duration seconds.min: 10",
+     "duration seconds.max: 3600",
+     "duration seconds.default: 180",
+     "length.min: 4",
+     "length.max: None",
+     "length.default: 8"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "PB-006.u"
+  }
+ ],
+ "E102": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N52.q",
+    "kind": "question",
+    "title": "Open: the original file is always removed on permanent delete, also for offline assets",
+    "text": "When an asset is permanently deleted, its original file is always removed from disk, including for external-library assets that are currently offline.",
+    "modality": [
+     "unknown",
+     "must"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N52"
+    ],
+    "links": [
+     {
+      "rel": "questions",
+      "to": "IMM-022.a",
+      "why": "says for an offline asset the original and the sidecar are left on disk"
+     },
+     {
+      "rel": "questions",
+      "to": "IMM-034.a",
+      "why": "states the requirement that an offline asset's original file must not be deleted"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E103": [
+  {
+   "op": "add",
+   "unit": {
+    "id": "IMM-N01.q",
+    "kind": "question",
+    "title": "Open: an offline external-library asset leaves the trash view in only two ways",
+    "text": "An offline external-library asset leaves the trash view in only two ways: its original file is restored and a scan brings it back online, or the retention period expires. No user action in the trash (restore or empty) changes it.",
+    "modality": [
+     "unknown",
+     "only-if",
+     "must-not"
+    ],
+    "epistemic": "unknown",
+    "intent": "unclear",
+    "obs": [
+     "IMM-N01"
+    ],
+    "links": [
+     {
+      "rel": "depends-on",
+      "to": "IMM-011.a",
+      "why": "restore does not change an offline asset"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-014.a",
+      "why": "emptying the trash does not remove an offline asset"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-019.a",
+      "why": "the retention sweep expires offline assets"
+     },
+     {
+      "rel": "depends-on",
+      "to": "IMM-032.a",
+      "why": "the scan brings the asset back online when the file returns"
+     }
+    ],
+    "evidence": []
+   }
+  }
+ ],
+ "E104": [
+  {
+   "op": "modify",
+   "observation": "ACT-008",
+   "set": {
+    "text": "Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to between 0 and (current To Budget + the amount already held) and then REPLACES the existing manual hold. The held amount never goes negative and non-existent money cannot be held.",
+    "title": "Hold for next month: only with positive To Budget, clamped, replacing the manual hold",
+    "notes": [
+     "precondition: to_budget > 0",
+     "new hold: clamp(amount, 0, to_budget + old_hold)",
+     "returns: true if written, false otherwise"
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "id": "ACT-008.c"
+  },
+  {
+   "op": "repin",
+   "id": "ACT-008.s1"
+  }
+ ],
+ "E105": [
+  {
+   "op": "modify",
+   "observation": "TMP-023",
+   "set": {
+    "text": "In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 50; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.",
+    "title": "In-flight Update count limit (default 50)",
+    "notes": [
+     "config: history.maxInFlightUpdates",
+     "default: 50",
+     "comparison: count >= limit -> reject",
+     "error.type: ResourceExhausted",
+     "error.cause: CONCURRENT_LIMIT",
+     "error.scope: NAMESPACE",
+     "disabled when: 0"
+    ]
+   }
+  },
+  {
+   "op": "repin",
+   "id": "TMP-023.u"
+  },
+  {
+   "op": "repin",
+   "id": "TMP-023.s1"
+  }
+ ]
+}
