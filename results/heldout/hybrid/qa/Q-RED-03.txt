@@ -1,0 +1,40 @@
+STATEMENTS
+[FA-041.1] MAY (nonguarantee, explicit/intended): Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request).
+  if: request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  facts: Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+  depends-on: FA-041.2 [FA-041.1]
+[RED-003.1] IS (rule, explicit/observed): Logical expiry checks are suppressed in two server states: keyIsExpired returns 'not expired' for every key while the server is loading data (server.loading) or when the allow_access_expired flag is set.
+  if: server is loading data or the allow_access_expired flag is set [RED-003.1]
+  exception-of: RED-002.2 [RED-003.1]
+  uncertain: Only the implementation and its comment state this. I did not trace who sets server.allow_access_expired. [RED-003.1]
+[RED-015.2] IS (rule, explicit/intended): Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.
+  depends-on: RED-015.1 [RED-015.2]
+  has-exception: RED-017.1 [RED-015.2]
+  uncertain: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [RED-015.2]
+[RED-024.1] IS (rule, explicit/intended): A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes.
+  if: set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated | set to no and the command runs directly => still deleted | set to yes => DEL propagated in all three modes [RED-024.1]
+  facts: lazyexpire-nested-arbitrary-keys (hidden config) . default = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . hidden = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . runtime_modifiable = yes [RED-024.1]
+  has-exception: RED-024.2 [RED-024.1]
+  uncertain: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.1]
+[RED-025.1] IS (rule, explicit/intended): While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).
+  if: clients are paused (CLIENT PAUSE WRITE, also ALL) => expiration suspended, expired keys absent to reads but not deleted | after CLIENT UNPAUSE, key accessed => expired, expired_keys increases [RED-025.1]
+  exception-of: RED-001.1 [RED-025.1]
+  uncertain: The test covers WRITE pause only. In expireIfNeeded the pause check comes after the replica and forced-delete branches; I did not verify whether a forced-delete (write) lookup can occur during a pause. [RED-025.1]
+GLOSSARY
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-041.1]
+fastapi:developer = actor: application developer (also: application developer, developer) [FA-041.1]
+fastapi:max_concurrency = setting: Depends(max_concurrency=...) limited dependency (also: max_concurrency, limited dependency, slot, deadlock) [FA-041.1]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-041.1]
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-025.1]
+redis:allow_access_expired = setting: allow_access_expired flag (also: server.allow_access_expired) [RED-003.1]
+redis:client_pause = state: clients paused (also: CLIENT PAUSE, CLIENT PAUSE WRITE, CLIENT PAUSE ALL, CLIENT UNPAUSE, PAUSE_ACTION_EXPIRE) [RED-025.1]
+redis:expired_keys_stat = quantity: expired_keys statistic (also: expired_keys, stat_expiredkeys, expired-keys statistic) [RED-025.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-003.1] [RED-024.1] [RED-025.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-003.1] [RED-015.2] [RED-025.1]
+redis:master = actor: master / primary (also: master, primary) [RED-015.2]
+redis:nested_arbitrary_cfg = setting: lazyexpire-nested-arbitrary-keys (hidden config) (also: lazyexpire-nested-arbitrary-keys, hidden config) [RED-024.1]
+redis:nested_exec = state: nested execution (MULTI/EXEC or Lua script) (also: MULTI/EXEC, Lua script, nested execution, touches arbitrary keys, SCAN) [RED-024.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-015.2] [RED-025.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-024.1]
+redis:replica = actor: replica (also: replica, slave, server.masterhost) [RED-015.2]
+redis:server_loading = state: server loading data (also: server.loading, loading) [RED-003.1]

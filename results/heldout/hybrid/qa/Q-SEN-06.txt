@@ -1,0 +1,35 @@
+STATEMENTS
+[SEN-023.2] IS (transition, explicit/intended): Otherwise the issue is RESOLVED and a resolution record is stored. In the base case the record is type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version.
+  if: project has at least one release [SEN-023.2]
+  has-exception: SEN-023.3 [SEN-023.2]
+  uncertain: 'Follows semver' is decided by a helper not read here (a test comment suggests it looks at recent releases, so the answer can change over time). Which release ordering is used in (b) depends on feature flag organizations:release-resolution-finalized-order. [SEN-023.2]
+[SEN-023.3] IS (rule, explicit/intended): Two short-circuits convert it immediately to in_release / resolved: (a) the project follows semver and the issue has a current release - anchored at that release and compared later as '> current version'; (b) non-semver and a release newer than the last release the issue was seen in already exists - that newer release becomes the resolved-in release and the activity shows its version.
+  if: project follows semver and the issue has a current release => in_release / resolved anchored at that release | non-semver and a release newer than the last release the issue was seen in already exists => that release becomes the resolved-in release [SEN-023.3]
+  exception-of: SEN-023.2 [SEN-023.3]
+  uncertain: 'Follows semver' is decided by a helper not read here (a test comment suggests it looks at recent releases, so the answer can change over time). Which release ordering is used in (b) depends on feature flag organizations:release-resolution-finalized-order. [SEN-023.3]
+[SEN-024.2] IS (rule, explicit/intended): If some release already contains the commit, the most recent such release is additionally recorded as an in_release / resolved resolution (as if the user had chosen 'in release'); if no release contains it, no release resolution record is created.
+  if: some release already contains the commit => most recent such release recorded as in_release / resolved | no release contains it => no release resolution record [SEN-024.2]
+  uncertain: The released-commit branch has a test (test_set_resolved_in_explicit_commit_released) that I did not read; claim for that branch rests on code and a code comment. [SEN-024.2]
+[SEN-026.1] IS (transition, explicit/intended): Regression: when a new event is ingested into a RESOLVED issue, the issue is reopened as UNRESOLVED/REGRESSED unless (a) a resolution record says the event's release is not newer than the fix (SEN-027) or (b) a commit resolution is still pending release (SEN-028).
+  when: new event is ingested into a RESOLVED issue [SEN-026.1]
+  if: no resolution record says the event's release is not newer than the fix | no commit resolution still pending release [SEN-026.1]
+  same-term: SEN-005.1 [SEN-026.1]
+  uncertain: The 5-second exclusion is described in code as a race allowance; consequence (my inference): an event arriving for an issue resolved within ~5 s of its active_at does not regress it. In-memory group object is set to REGRESSED even when the guarded write lost, so later steps of the same ingestion may see REGRESSED while is_regression is False. [SEN-026.1]
+[SEN-026.2] ONLY-IF (rule, explicit/intended): The reopening is a guarded write: it applies only if the row is still RESOLVED and its active_at is more than 5 seconds older than the event/last-seen time; only the first event to win that write produces the side effects - 'issue_unresolved' signal (automatic), deletion of the resolution record, SET_REGRESSION activity (with event id, release version, and resolved-in version when known), GroupHistory REGRESSED, outbound status sync, and a NEW open period starting at the regression.
+  if: row is still RESOLVED | active_at more than 5 seconds older than the event/last-seen time | first event to win the write [SEN-026.2]
+  facts: guarded (compare-and-set) status write . active_at_margin[regression] > 5 seconds [SEN-026.2]
+  uncertain: The 5-second exclusion is described in code as a race allowance; consequence (my inference): an event arriving for an issue resolved within ~5 s of its active_at does not regress it. In-memory group object is set to REGRESSED even when the guarded write lost, so later steps of the same ingestion may see REGRESSED while is_regression is False. [SEN-026.2]
+GLOSSARY
+sentry:activity = concept: Activity / GroupHistory records of status changes (also: SET_ESCALATING, SET_REGRESSION, SET_UNRESOLVED, set unresolved, SET_RESOLVED_BY_AGE, SET_RESOLVED_IN_COMMIT, AUTO_RESOLVED, GroupHistory) [SEN-023.2] [SEN-023.3] [SEN-026.2]
+sentry:guarded_write = concept: guarded (compare-and-set) status write (also: guarded write, wins the write, still RESOLVED, re-checks all conditions, race) [SEN-026.2]
+sentry:open_period = concept: issue open period (also: open period, GroupOpenPeriod) [SEN-026.2]
+sentry:regression = action: regression (new event reopens a RESOLVED issue) (also: regression, is_regression, reopened as REGRESSED) [SEN-026.1] [SEN-026.2]
+sentry:release = concept: project release (also: latest release, current release, semver, non-semver, release order) [SEN-023.2] [SEN-023.3] [SEN-024.2]
+sentry:resolution_record = concept: release-resolution record (GroupResolution) (also: resolution record, GroupResolution, in_release, in_next_release, pending, resolved-in release, inRelease) [SEN-023.2] [SEN-023.3] [SEN-024.2] [SEN-026.1] [SEN-026.2]
+sentry:resolve_in_commit = action: resolve in commit (also: inCommit, SET_RESOLVED_IN_COMMIT, commit resolution) [SEN-024.2] [SEN-026.1]
+sentry:resolve_next_release = action: resolve in next release (also: resolvedInNextRelease, inNextRelease, in_next_release, no_releases) [SEN-023.2] [SEN-023.3]
+sentry:signals = concept: issue status signals (also: issue_unignored, issue_unresolved, issue_resolved, transition_type automatic, resolution_type autoresolve, send_robust) [SEN-026.2]
+sentry:st_resolved = state: RESOLVED (also: resolved, resolved_at, already resolved) [SEN-023.2] [SEN-026.1]
+sentry:st_unresolved = state: UNRESOLVED (also: unresolved, reopened, un-archived) [SEN-026.1]
+sentry:sub_regressed = term: substatus REGRESSED (also: REGRESSED, regressed) [SEN-026.1]
+sentry:system = actor: system (ingest / post-processing / scheduler) (also: post-processing, ingest, scheduler, periodic task) [SEN-026.1]

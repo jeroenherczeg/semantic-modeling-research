@@ -1,0 +1,12 @@
+@inferred @unclear @is [MED-029.1]
+Scenario: authorize payment session step (rule) [MED-029.1]
+  Given MedusaError thrown by the Payment Module => rethrown unchanged [MED-029.1]
+  And non-Medusa error => logged and swallowed, session re-read [MED-029.1]
+  And session status requires_more => payment_requires_more_error [MED-029.1]
+  And not authorized or no payment returned => payment_authorization_error [MED-029.1]
+  Then Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. [MED-029.1]
+  # contradicts: MED-029.2 - step maps requires_more to the special error types; the module's not_allowed MedusaError would be rethrown unchanged instead [MED-029.1]
+  # caution: inferred/unclear - do not treat as an agreed requirement [MED-029.1]
+  # uncertainty (whole observation MED-029): This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [MED-029.1]
+
+# Sources disagree, no scenario until resolved [MED-029.2]: But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200.

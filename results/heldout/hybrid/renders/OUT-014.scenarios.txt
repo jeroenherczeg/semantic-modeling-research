@@ -1,0 +1,16 @@
+@explicit @intended @may [OUT-014.1]
+Property: archive/delete reason (deprecatedReason) (definition; not an action/outcome scenario) [OUT-014.1]
+  Holds Archive and delete requests accept an optional 'reason'. [OUT-014.1]
+
+@explicit @intended @at-most [OUT-014.2]
+Scenario: archive/delete reason (deprecatedReason) (limit) [OUT-014.2]
+  Given undefined => stored reason untouched [OUT-014.2]
+  And null, empty or whitespace-only => store null [OUT-014.2]
+  Then It is trimmed and limited to 2000 characters; undefined leaves the stored reason untouched, while null, empty or whitespace-only values store null. [OUT-014.2]
+  And fact archive/delete reason (deprecatedReason) . max_length = 2000 characters [OUT-014.2]
+
+@explicit @intended @is [OUT-014.3]
+Scenario: archive/delete reason (deprecatedReason) (rule) [OUT-014.3]
+  Given reason longer than the limit [OUT-014.3]
+  Then A reason longer than the limit is rejected with 400 before any state change (the document stays active and its reason stays null). [OUT-014.3]
+  And fact archive/delete reason (deprecatedReason) . status[too-long] = 400 [OUT-014.3]

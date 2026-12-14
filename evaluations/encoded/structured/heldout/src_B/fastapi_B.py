@@ -284,7 +284,8 @@ rule("FA-041.1", on=REQ, mod="may", if_=DEADLOCK_IF,
                         "only released when the request finishes")],
      label="request can deadlock itself on a limited dependency", ev=[0])
 cons("FA-041.live", "invariant", mod="not_guaranteed", holds="request.completes", if_=DEADLOCK_IF,
-     label="liveness is the developer's responsibility")
+     label="liveness is the developer's responsibility",
+     note="avoiding the deadlock is the application developer's responsibility; the framework gives no guarantee")
 cons("FA-041.nodetect", "absence", of="operation", expr="'framework detects or breaks such a self-deadlock'",
      label="documented hazard, not prevented by the framework")
 cons("FA-041.order", "ordering", seq=["dep.sub_dependencies.resolve", "dep.limit.apply"], strict=True,

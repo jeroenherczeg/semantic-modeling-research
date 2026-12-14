@@ -1,0 +1,42 @@
+STATEMENTS
+[FA-024.1] IS (rule, explicit/intended): An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException).
+  when: path operation function raises an exception [FA-024.1]
+  if: except block matches => runs | non-matching except => does not run | finally => always runs | dependency re-raises => client still gets the normal handling of the original exception [FA-024.1]
+[FA-027.1] IS (rule, explicit/intended): If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope="request" leaves the client with the 200 result.
+  if: exit code of a function-scoped yield dependency raises HTTPException => client receives that error response | identical dependency with scope="request" => client keeps the 200 result [FA-027.1]
+  facts: exit code of a yield dependency (teardown after yield) . client_sees[scope-function,exit-raises-503] = 503 ; exit code of a yield dependency (teardown after yield) . client_sees[scope-request,exit-raises-503] = 200 [FA-027.1]
+  jointly-imply: FA-009.1 [FA-027.1]
+  refined-by: FA-027.2 [FA-027.1]
+[MED-028.1] IS (rule, explicit/intended): Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors).
+  when: POST /store/carts/:id/complete [MED-028.1]
+  if: workflow fails with payment_authorization_error or payment_requires_more_error => HTTP 200 with type 'cart' and error | any other workflow error => rethrown [MED-028.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[payment-error] = 200 ; POST /store/carts/:id/complete (completeCartWorkflow) . response_type[payment-error] = cart [MED-028.1]
+  depended-on-by: MED-029.2 [MED-028.1]
+  depends-on: MED-007.1 [MED-028.1]
+  premise-of: MED-028.3 [MED-028.1]
+  uncertain: Only errors[0] is inspected by the route (code-only). [MED-028.1]
+[MED-029.1] IS (rule, inferred/unclear): Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned.
+  if: MedusaError thrown by the Payment Module => rethrown unchanged | non-Medusa error => logged and swallowed, session re-read | session status requires_more => payment_requires_more_error | not authorized or no payment returned => payment_authorization_error [MED-029.1]
+  contradicts: MED-029.2 [MED-029.1]
+  uncertain: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [MED-029.1]
+  sources-conflict: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved. [MED-029.1]
+[MED-029.2] IS (conflict, inferred/unclear): But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200.
+  if: provider returns a status other than authorized/captured/pending_authorization [MED-029.2]
+  contradicts: MED-029.1 [MED-029.2]
+  depends-on: MED-028.1 [MED-029.2]
+  uncertain: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved.; This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [MED-029.2]
+  sources-conflict: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved. [MED-029.2]
+GLOSSARY
+fastapi:client = actor: HTTP client (also: client, the client receives) [FA-024.1] [FA-027.1]
+fastapi:dep_scope = setting: Depends scope parameter / computed scope (also: scope="function", scope="request", function scope, request scope, explicit scope, computed scope, Depends(scope=...)) [FA-027.1]
+fastapi:exit_code = action: exit code of a yield dependency (teardown after yield) (also: exit code, after yield, teardown, cleanup, torn down, AsyncExitStack, finally) [FA-024.1] [FA-027.1]
+fastapi:http_exception = concept: HTTPException raised in user code (also: HTTPException, exception raised by the path operation, re-raise) [FA-024.1] [FA-027.1]
+fastapi:path_operation = action: path operation function (also: path operation, endpoint function, route handler) [FA-024.1]
+fastapi:response_sent = concept: sending the response (also: response is sent, StreamingResponse, stream body, before the response is sent, after the response) [FA-027.1]
+fastapi:yield_dep = concept: dependency with yield (generator dependency) (also: yield dependency, generator, async generator, uses yield) [FA-024.1]
+medusa:authorize_payment = action: authorize payment session step (also: payment authorization, authorize step, authorizing the session) [MED-029.1]
+medusa:cart = concept: cart (also: cart snapshot, completed_at, carts) [MED-028.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-028.1] [MED-029.2]
+medusa:payment_error_types = term: payment_authorization_error / payment_requires_more_error (also: payment_authorization_error, payment_requires_more_error, special error types) [MED-028.1] [MED-029.1] [MED-029.2]
+medusa:payment_module = concept: Payment Module (and provider answer) (also: Payment Module, MedusaError, not_allowed) [MED-029.1] [MED-029.2]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-029.1] [MED-029.2]

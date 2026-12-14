@@ -1,0 +1,42 @@
+STATEMENTS
+[RED-009.1] IS (rule, explicit/intended): On a master, an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) deletes the key immediately instead of storing an expiry: reply is 1, a subsequent TTL returns -2, the keyspace event emitted is 'del' (generic class), and the command is propagated to replicas/AOF as DEL, or as UNLINK when lazyfree-lazy-expire is enabled.
+  when: EXPIRE-family command on a master [RED-009.1]
+  if: resulting absolute time is not in the future [RED-009.1]
+  facts: EXPIRE-family commands . reply[past-time] = 1 ; EXPIRE-family commands . ttl_after[past-time] = -2 ; EXPIRE-family commands . keyspace_event[past-time] = del ; EXPIRE-family commands . propagated_as[past-time] = DEL ; EXPIRE-family commands . propagated_as[past-time,lazyfree-lazy-expire] = UNLINK [RED-009.1]
+  contrasts: RED-012.1 [RED-009.1]
+  depended-on-by: RED-035.2 [RED-009.1]
+  depends-on: RED-002.4, RED-034.1 [RED-009.1]
+  refined-by: RED-009.2 [RED-009.1]
+  uncertain: The 'del' (not 'expired') notification and the UNLINK variant are code-only. This code path does not itself increment the expired-keys statistic as far as I can see in expireGenericCommand; I did not trace dbGenericDelete with DB_FLAG_KEY_EXPIRED to rule out a stat or module-event side effect there. [RED-009.1]
+[RED-017.1] MUST-NOT (rule, explicit/intended): When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present).
+  if: commands come from the master over the replication link (CLIENT_MASTER) [RED-017.1]
+  exception-of: RED-015.2 [RED-017.1]
+  uncertain: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path. [RED-017.1]
+[RED-034.1] IS (rule, explicit/intended): Deletion of a key due to expiry is by default performed synchronously (as DEL) and propagated as DEL; with lazyfree-lazy-expire yes the memory is released in a non-blocking way and the deletion is propagated as UNLINK.
+  facts: physical deletion / reclamation of an expired key . propagated_as[default] = DEL ; physical deletion / reclamation of an expired key . propagated_as[lazyfree-lazy-expire] = UNLINK [RED-034.1]
+  depended-on-by: RED-009.1, RED-015.1 [RED-034.1]
+  uncertain: redis.conf at this SHA sets 'lazyfree-lazy-expire no' while src/config.c line 4216 declares the built-in default as 0 as well; I did not check for version-dependent defaults. [RED-034.1]
+[RED-035.1] IS (rule, inferred/observed): The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens.
+  depends-on: RED-001.1 [RED-035.1]
+  uncertain: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [RED-035.1]
+  sources-conflict: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [RED-035.1]
+[RED-035.2] IS (rule, inferred/observed): A key removed by an explicit EXPIRE/GETEX/SET with an already-past time produces a 'del' event instead of 'expired'.
+  facts: EXPIRE-family commands . keyspace_event[past-time] = del [RED-035.2]
+  depends-on: RED-009.1 [RED-035.2]
+  uncertain: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [RED-035.2]
+  sources-conflict: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [RED-035.2]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-035.1]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-009.1] [RED-035.2]
+redis:getex = endpoint: GETEX command (also: GETEX, GETEX PERSIST, GETEX EX, GETEX PXAT) [RED-035.2]
+redis:keyspace_event = concept: keyspace notification events for expiry ('expired', 'del') (also: expired event, del event, keyevent, class x, generic class, notify-keyspace-events) [RED-009.1] [RED-035.1] [RED-035.2]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-017.1] [RED-035.1]
+redis:lazyfree_lazy_expire = setting: lazyfree-lazy-expire (also: lazyfree-lazy-expire yes, UNLINK instead of DEL, non-blocking free) [RED-009.1] [RED-034.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-017.1] [RED-035.1]
+redis:master = actor: master / primary (also: master, primary) [RED-009.1]
+redis:master_client = actor: master client on a replica (replication link) (also: CLIENT_MASTER, replication link, replicated write, fake master client) [RED-017.1]
+redis:past_time_delete = concept: delete-now on a past or non-positive expire time (also: checkAlreadyExpired, already expired, not in the future, negative TTL, zero TTL, past timestamp, delete now) [RED-009.1] [RED-035.2]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-017.1] [RED-034.1] [RED-035.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-009.1] [RED-034.1]
+redis:replica = actor: replica (also: replica, slave, server.masterhost) [RED-017.1]
+redis:set_cmd = endpoint: SET with EX/PX/EXAT/PXAT, SETEX, PSETEX (also: SET EX, SET PX, SET EXAT, SET PXAT, SETEX, PSETEX) [RED-035.2]

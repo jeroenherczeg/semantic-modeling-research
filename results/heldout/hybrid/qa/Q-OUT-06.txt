@@ -1,0 +1,38 @@
+STATEMENTS
+[OUT-022.1] IS (definition, explicit/intended): documents.restore is one endpoint with three behaviours selected by the document's state.
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.1]
+[OUT-022.3] ONLY-IF (rule, explicit/intended): (a) Active document: it restores CONTENT from a revision; requires the update ability, a revisionId (else a 'revisionId is required' parameter error) and that the revision belongs to this document; the collection is not changed.
+  when: documents.restore [OUT-022.3]
+  if: active document | no revisionId => 'revisionId is required' parameter error | revision belongs to this document [OUT-022.3]
+  same-term: OUT-022.4, OUT-022.5 [OUT-022.3]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.3]
+[OUT-022.4] ONLY-IF (transition, explicit/intended): (b) Deleted document: requires the restore ability and un-deletes it.
+  when: documents.restore [OUT-022.4]
+  if: deleted document [OUT-022.4]
+  depended-on-by: OUT-036.2 [OUT-022.4]
+  depends-on: OUT-020.1 [OUT-022.4]
+  refined-by: OUT-022.6 [OUT-022.4]
+  same-term: OUT-022.3 [OUT-022.4]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.4]
+[OUT-022.5] ONLY-IF (transition, explicit/intended): (c) Archived (not deleted) document: requires the unarchive ability.
+  when: documents.restore [OUT-022.5]
+  if: archived (not deleted) document [OUT-022.5]
+  depends-on: OUT-020.2 [OUT-022.5]
+  same-term: OUT-022.3 [OUT-022.5]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.5]
+[OUT-022.6] IS (rule, explicit/intended): For a document that is both deleted and archived the 'restore' ability is the one checked.
+  if: document is both deleted and archived [OUT-022.6]
+  refines: OUT-022.4 [OUT-022.6]
+  uncertain: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code. [OUT-022.6]
+GLOSSARY
+outline:collection = concept: collection (and its document structure) (also: collection structure, destination collection, archived collection) [OUT-022.3]
+outline:documents_update = endpoint: documents.update (also: update, updated, update ability) [OUT-022.3]
+outline:lifecycle_state = concept: document lifecycle state (derived from publishedAt / archivedAt / deletedAt) (also: lifecycle status, publishedAt, archivedAt, deletedAt, state, timestamps) [OUT-022.1]
+outline:restore_ability = action: restore ability (un-delete a trashed document) (also: restore ability, restoring a deleted document, un-delete, updateDeprecatedReason) [OUT-022.4] [OUT-022.6]
+outline:restore_endpoint = endpoint: documents.restore (also: documents.restore, restoreTo) [OUT-022.1] [OUT-022.3] [OUT-022.4] [OUT-022.5] [OUT-022.6]
+outline:restore_term = term: "restore" (content rollback vs un-delete vs unarchive) (also: restore, restores, restored) [OUT-022.1] [OUT-022.3] [OUT-022.4] [OUT-022.5]
+outline:revision = concept: document revision (also: revisionId, revision) [OUT-022.3]
+outline:st_active = state: active (neither archived nor deleted) (also: isActive, active document) [OUT-022.3]
+outline:st_archived = state: archived (archivedAt set) (also: archived, archive, archived document) [OUT-022.5] [OUT-022.6]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-022.4] [OUT-022.6]
+outline:unarchive = action: unarchive ability / unarchiving (also: unarchive, unarchiving) [OUT-022.5]

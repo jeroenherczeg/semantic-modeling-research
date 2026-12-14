@@ -1,0 +1,14 @@
+# calcom
+## isOutOfBounds booking-time bounds check [CAL-033.1] [CAL-033.2]
+- [CAL-033.1] (absence; is; explicit/observed) The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW.
+  - fact: isOutOfBounds booking-time bounds check . enforces_rolling_window = no [CAL-033.1]
+  - contradicts: CAL-033.2 - comment says the limit 'absolutely' needs to be checked for API bookings; the code in the same file skips it [CAL-033.1]
+  - contrasts: CAL-029.1 - future limit applied on slot listing vs knowingly not at booking time (ROLLING there, ROLLING_WINDOW here) [CAL-033.1]
+  - uncertainty (whole observation CAL-033): I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.1]
+  - source conflict (whole observation CAL-033): Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.1]
+  - evidence: 3 entries (code, comment) at ae027bb70e69 [CAL-033.1]
+- [CAL-033.2] (conflict; must; explicit/observed) The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.
+  - contradicts: CAL-033.1 - comment says the limit 'absolutely' needs to be checked for API bookings; the code in the same file skips it [CAL-033.2]
+  - uncertainty (whole observation CAL-033): I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.2]
+  - source conflict (whole observation CAL-033): Comment states a need ('absolutely need to check') that the code in the same file does not meet. [CAL-033.2]
+  - evidence: 3 entries (code, comment) at ae027bb70e69 [CAL-033.2]

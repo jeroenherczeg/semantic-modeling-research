@@ -1,0 +1,17 @@
+# fastapi
+## exit code of a yield dependency (teardown after yield) [FA-009.1] [FA-009.2]
+- [FA-009.1] (rule; is; explicit/intended) Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent.
+  - condition: scope="function" => after the path operation returns, before the response is sent [FA-009.1]
+  - condition: scope="request" (default) => after the response is sent [FA-009.1]
+  - fact: exit code of a yield dependency (teardown after yield) . timing[scope-function] = before-response-sent [FA-009.1]
+  - fact: exit code of a yield dependency (teardown after yield) . timing[scope-request] = after-response-sent [FA-009.1]
+  - depended-on-by: FA-023.1 - source names FA-009: LIFO holds within one scope stack; function-scoped teardowns precede request-scoped ones [FA-009.1]
+  - depended-on-by: FA-029.1 - the current (scope-selected) timing [FA-009.1]
+  - depends-on: FA-008.1 - request is the default scope of a yield dependency [FA-009.1]
+  - premise-of: FA-027.1 - function-scope exit code runs before the response is sent [FA-009.1]
+  - refined-by: FA-009.2 - order relative to the stream body and background tasks [FA-009.1]
+  - evidence: 5 entries (code, doc, test) at 37949d8ed5ff [FA-009.1]
+- [FA-009.2] (rule; is; explicit/intended) With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.
+  - condition: StreamingResponse and background tasks [FA-009.2]
+  - refines: FA-009.1 - order relative to the stream body and background tasks [FA-009.2]
+  - evidence: 5 entries (code, doc, test) at 37949d8ed5ff [FA-009.2]

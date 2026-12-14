@@ -1,0 +1,21 @@
+@explicit @intended @is [CAL-013.1]
+Property: event type before/after buffers (definition; not an action/outcome scenario) [CAL-013.1]
+  Holds Buffers are applied by widening busy blocks, not by padding candidate slots. [CAL-013.1]
+  # uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.1]
+
+@explicit @intended @is [CAL-013.2]
+Property: host busy time (busy blocks) (formula; not an action/outcome scenario) [CAL-013.2]
+  Where existing Cal booking [CAL-013.2]
+  Holds For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. [CAL-013.2]
+  # uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.2]
+
+@explicit @intended @is [CAL-013.3]
+Property: host busy time (busy blocks) (formula; not an action/outcome scenario) [CAL-013.3]
+  Where external calendar busy time [CAL-013.3]
+  Holds For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. [CAL-013.3]
+  # uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.3]
+
+@explicit @intended @is [CAL-013.4]
+Scenario: event type before/after buffers (rule) [CAL-013.4]
+  Then Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [CAL-013.4]
+  # uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.4]

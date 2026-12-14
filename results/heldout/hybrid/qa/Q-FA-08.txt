@@ -1,0 +1,39 @@
+STATEMENTS
+[FA-001.1] AT-MOST (rule, explicit/intended): When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request.
+  if: same dependency declared more than once for one path operation [FA-001.1]
+  facts: per-request dependency cache . calls_per_request = 1 [FA-001.1]
+  depends-on: FA-007.2 [FA-001.1]
+  has-exception: FA-002.1 [FA-001.1]
+  uncertain: 'Once per request' holds only for declarations that produce the same cache key (see FA-004, FA-006, FA-007); the docs state the rule without those qualifications. [FA-001.1]
+[FA-002.1] IS (rule, explicit/intended): Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.
+  if: declared with Depends(dep, use_cache=False) [FA-002.1]
+  exception-of: FA-001.1 [FA-002.1]
+[FA-007.2] IS (rule, inferred/observed): So Depends(f) (key component '') and Depends(f, scope="function") or Depends(f, scope="request") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.
+  if: non-yield dependency declared with differing scopes in one request [FA-007.2]
+  depended-on-by: FA-001.1 [FA-007.2]
+  jointly-imply: FA-007.1 [FA-007.2]
+  uncertain: Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended. [FA-007.2]
+[FA-009.1] IS (rule, explicit/intended): Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent.
+  if: scope="function" => after the path operation returns, before the response is sent | scope="request" (default) => after the response is sent [FA-009.1]
+  facts: exit code of a yield dependency (teardown after yield) . timing[scope-function] = before-response-sent ; exit code of a yield dependency (teardown after yield) . timing[scope-request] = after-response-sent [FA-009.1]
+  depended-on-by: FA-023.1, FA-029.1 [FA-009.1]
+  depends-on: FA-008.1 [FA-009.1]
+  premise-of: FA-027.1 [FA-009.1]
+  refined-by: FA-009.2 [FA-009.1]
+[FA-035.1] IS (rule, inferred/observed): When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them.
+  if: request-derived parameters of a dependency (or of its sub-dependencies) fail validation [FA-035.1]
+  facts: RequestValidationError (HTTP 422) . status[default] = 422 [FA-035.1]
+  has-exception: FA-035.2 [FA-035.1]
+  refined-by: FA-035.3 [FA-035.1]
+  uncertain: The 422 for a missing dependency parameter is tested. 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [FA-035.1]
+GLOSSARY
+fastapi:cache_key = concept: dependency cache key (what counts as the same dependency) (also: cache key, key component, same dependency) [FA-001.1] [FA-007.2]
+fastapi:dep_cache = concept: per-request dependency cache (also: cached value, saved value, once per request, called only once, dependency_cache) [FA-001.1] [FA-002.1] [FA-007.2]
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-001.1] [FA-002.1] [FA-035.1]
+fastapi:dep_scope = setting: Depends scope parameter / computed scope (also: scope="function", scope="request", function scope, request scope, explicit scope, computed scope, Depends(scope=...)) [FA-007.2] [FA-009.1]
+fastapi:exit_code = action: exit code of a yield dependency (teardown after yield) (also: exit code, after yield, teardown, cleanup, torn down, AsyncExitStack, finally) [FA-009.1]
+fastapi:non_yield_dep = concept: plain-return (non-generator) dependency (also: non-yield dependency, plain return, without yield) [FA-007.2]
+fastapi:path_operation = action: path operation function (also: path operation, endpoint function, route handler) [FA-001.1] [FA-009.1] [FA-035.1]
+fastapi:response_sent = concept: sending the response (also: response is sent, StreamingResponse, stream body, before the response is sent, after the response) [FA-009.1]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-002.1]
+fastapi:validation_error = concept: RequestValidationError (HTTP 422) (also: RequestValidationError, 422, WebSocketRequestValidationError, fail validation) [FA-035.1]

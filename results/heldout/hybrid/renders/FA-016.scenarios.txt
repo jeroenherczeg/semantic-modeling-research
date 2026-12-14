@@ -1,0 +1,11 @@
+@explicit @intended @must [FA-016.1]
+Scenario: app.dependency_overrides (obligation) [FA-016.1]
+  Given override for a lifespan dependency [FA-016.1]
+  Then Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden. [FA-016.1]
+  # uncertainty (whole observation FA-016): That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [FA-016.1]
+
+@explicit @intended @is [FA-016.2]
+Scenario: lifespan-scoped dependency (rule) [FA-016.2]
+  Given request time [FA-016.2]
+  Then At request time a lifespan value is read from the startup cache without consulting dependency_overrides. [FA-016.2]
+  # uncertainty (whole observation FA-016): That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [FA-016.2]

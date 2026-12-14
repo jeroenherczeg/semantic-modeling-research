@@ -1,0 +1,42 @@
+STATEMENTS
+[CAL-022.2] IS (rule, explicit/intended): Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is.
+  refines: CAL-022.1 [CAL-022.2]
+[CAL-028.2] ONLY-IF (rule, explicit/observed): Because this can leak slots from adjacent days, the slots service finally drops every date key that is not within the requested start..end dates in the booker's time zone (only when a time zone was supplied).
+  if: a time zone was supplied [CAL-028.2]
+  depends-on: CAL-028.1 [CAL-028.2]
+  uncertain: Both halves are code/comment only; no test was read that pins the leak or its removal. Without an input time zone the compensating filter is skipped. [CAL-028.2]
+[FA-041.1] MAY (nonguarantee, explicit/intended): Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request).
+  if: request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  facts: Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+  depends-on: FA-041.2 [FA-041.1]
+[OUT-031.1] IS (limit, explicit/intended): Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check.
+  if: deletedAt is more than 30 days old [OUT-031.1]
+  facts: trash retention period . period = 30 days ; trash retention period . age_condition > 30 days ; hourly trash cleanup task . schedule = hourly ; hourly trash cleanup task . policy_check = no [OUT-031.1]
+  contrasts: OUT-032.2 [OUT-031.1]
+  depended-on-by: OUT-031.3 [OUT-031.1]
+  refined-by: OUT-031.2 [OUT-031.1]
+  uncertain: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.1]
+[RED-024.1] IS (rule, explicit/intended): A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes.
+  if: set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated | set to no and the command runs directly => still deleted | set to yes => DEL propagated in all three modes [RED-024.1]
+  facts: lazyexpire-nested-arbitrary-keys (hidden config) . default = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . hidden = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . runtime_modifiable = yes [RED-024.1]
+  has-exception: RED-024.2 [RED-024.1]
+  uncertain: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.1]
+GLOSSARY
+calcom:availability_ranges = concept: host availability ranges (also: date ranges, free range, ranges, working hours) [CAL-022.2]
+calcom:booker_tz = field: booker time zone (timeZone input) (also: booker's time zone, timeZone, input time zone, getUTCOffsetByTimezone) [CAL-028.2]
+calcom:date_override = concept: date override (also: date overrides, override) [CAL-028.2]
+calcom:rr_host = concept: round-robin host (and host groups) (also: round-robin hosts, host group, DEFAULT_GROUP_ID, RR host) [CAL-022.2]
+calcom:slots_service = action: slots listing service (available slots response) (also: slot listing, slots response, getAvailableSlots, read path) [CAL-028.2]
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-041.1]
+fastapi:developer = actor: application developer (also: application developer, developer) [FA-041.1]
+fastapi:max_concurrency = setting: Depends(max_concurrency=...) limited dependency (also: max_concurrency, limited dependency, slot, deadlock) [FA-041.1]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-041.1]
+outline:cleanup_task = job: hourly trash cleanup task (also: background task, cleanup, hourly cron, next run) [OUT-031.1]
+outline:permanent_delete = action: permanent deletion of documents (also: permanently deleted, permanently destroys, purge, permanentDelete) [OUT-031.1]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-031.1]
+outline:st_draft = state: draft (publishedAt empty) (also: isDraft, draft, unpublished, drafts) [OUT-031.1]
+outline:trash_retention = quantity: trash retention period (also: 30 days, retention, purge date) [OUT-031.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-024.1]
+redis:nested_arbitrary_cfg = setting: lazyexpire-nested-arbitrary-keys (hidden config) (also: lazyexpire-nested-arbitrary-keys, hidden config) [RED-024.1]
+redis:nested_exec = state: nested execution (MULTI/EXEC or Lua script) (also: MULTI/EXEC, Lua script, nested execution, touches arbitrary keys, SCAN) [RED-024.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-024.1]

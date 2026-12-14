@@ -1,0 +1,36 @@
+# sentry
+## auto-resolve by age [SEN-030.1] [SEN-030.2] [SEN-030.3] [SEN-030.4]
+- [SEN-030.1] (rule; is; explicit/intended) Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes.
+  - condition: project sets resolveAge [SEN-030.1]
+  - condition: project did not run within the last 10 minutes [SEN-030.1]
+  - fact: auto-resolve by age . schedule_interval = 10 minutes [SEN-030.1]
+  - fact: auto-resolve by age . min_project_interval = 10 minutes [SEN-030.1]
+  - fact: project resolveAge option (hours) . disabled_value = 0 [SEN-030.1]
+  - uncertainty (whole observation SEN-030): The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.1]
+  - evidence: 8 entries (api-schema, code, comment, config, test) at 4a2b66ded465 [SEN-030.1]
+- [SEN-030.2] (rule; is; explicit/intended) The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff.
+  - condition: issue is UNRESOLVED [SEN-030.2]
+  - condition: issue type has auto-resolve enabled [SEN-030.2]
+  - condition: last_seen at or before now - age hours [SEN-030.2]
+  - condition: no 'set unresolved' activity newer than that cutoff [SEN-030.2]
+  - fact: auto-resolve by age . last_seen_vs_cutoff <= cutoff [SEN-030.2]
+  - depended-on-by: SEN-030.4 - the conditions the guarded write re-checks [SEN-030.2]
+  - depended-on-by: SEN-031.3 - the candidate filter requires stored status UNRESOLVED [SEN-030.2]
+  - refined-by: SEN-031.1 - details the 'set unresolved' activity exception to the last_seen cutoff [SEN-030.2]
+  - uncertainty (whole observation SEN-030): The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.2]
+  - evidence: 8 entries (api-schema, code, comment, config, test) at 4a2b66ded465 [SEN-030.2]
+- [SEN-030.3] (limit; is; explicit/intended) Processing is chunked (1000 per run, self-rescheduling with a fixed cutoff while a full chunk is found).
+  - fact: auto-resolve by age . chunk_size = 1000 [SEN-030.3]
+  - uncertainty (whole observation SEN-030): The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.3]
+  - evidence: 8 entries (api-schema, code, comment, config, test) at 4a2b66ded465 [SEN-030.3]
+- [SEN-030.4] (transition; is; explicit/intended) Each resolve is a guarded write that re-checks all conditions; on success: RESOLVED with substatus cleared, SET_RESOLVED_BY_AGE activity, AUTO_RESOLVED history, open period closed, integration status sync, analytics, and the generic 'issue_resolved' signal with resolution_type 'autoresolve'.
+  - fact: issue status signals . resolution_type[auto-resolve] = autoresolve [SEN-030.4]
+  - depended-on-by: SEN-032.1 - auto-resolve sends the generic 'issue_resolved' signal that triggers the snooze cleanup [SEN-030.4]
+  - depends-on: SEN-030.2 - the conditions the guarded write re-checks [SEN-030.4]
+  - uncertainty (whole observation SEN-030): The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.4]
+  - evidence: 8 entries (api-schema, code, comment, config, test) at 4a2b66ded465 [SEN-030.4]
+## project resolveAge option (hours) [SEN-030.5]
+- [SEN-030.5] (sideeffect; is; explicit/intended) Projects with the bookkeeping option but no resolve age get the options deleted.
+  - condition: project has the bookkeeping option but no resolve age [SEN-030.5]
+  - uncertainty (whole observation SEN-030): The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.5]
+  - evidence: 8 entries (api-schema, code, comment, config, test) at 4a2b66ded465 [SEN-030.5]

@@ -1,0 +1,37 @@
+STATEMENTS
+[RED-001.1] IS (rule, explicit/intended): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.
+  if: key is accessed and found expired => reclaimed lazily | no client access => reclaimed by the background active expire scan | active expiry disabled => keys stay counted in DBSIZE until a read touches them [RED-001.1]
+  depended-on-by: RED-035.1 [RED-001.1]
+  has-exception: RED-015.1, RED-025.1 [RED-001.1]
+  uncertain: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [RED-001.1]
+[RED-002.3] ONLY-IF (rule, inferred/observed): Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle.
+  facts: expiry boundary comparison (now vs when) . expired_when_now[active] >= when [RED-002.3]
+  contrasts: RED-002.2 [RED-002.3]
+  premise-of: RED-002.5 [RED-002.3]
+  uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [RED-002.3]
+  sources-conflict: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [RED-002.3]
+[RED-002.5] IS (rule, inferred/observed): So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.
+  if: exactly now == when [RED-002.5]
+  jointly-imply: RED-002.2, RED-002.3, RED-002.4 [RED-002.5]
+  uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [RED-002.5]
+  sources-conflict: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [RED-002.5]
+[RED-021.1] MUST-NOT (rule, inferred/observed): A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start.
+  if: previous cycle did not exit on its time limit and stale-key estimate below the acceptable-stale threshold => skipped | within 2x the fast-cycle duration of the previous fast cycle's start => never started [RED-021.1]
+  facts: fast expire cycle . min_interval_factor = 2 ; fast expire cycle . duration[default-effort] = 1000 us [RED-021.1]
+  uncertain: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [RED-021.1]
+  sources-conflict: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. [RED-021.1]
+[RED-035.1] IS (rule, inferred/observed): The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens.
+  depends-on: RED-001.1 [RED-035.1]
+  uncertain: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [RED-035.1]
+  sources-conflict: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [RED-035.1]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-001.1] [RED-002.3] [RED-002.5] [RED-021.1] [RED-035.1]
+redis:command_time = concept: per-command time snapshot vs real clock (also: commandTimeSnapshot, mstime, command time snapshot, server clock) [RED-002.3]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-002.5]
+redis:expiry_boundary = concept: expiry boundary comparison (now vs when) (also: now > when, now >= when, when <= now, strictly greater, exact millisecond boundary) [RED-002.3] [RED-002.5]
+redis:fast_cycle = job: fast expire cycle (also: ACTIVE_EXPIRE_CYCLE_FAST, fast cycle, fast-cycle duration, timelimit_exit, last_fast_cycle) [RED-021.1]
+redis:keyspace_event = concept: keyspace notification events for expiry ('expired', 'del') (also: expired event, del event, keyevent, class x, generic class, notify-keyspace-events) [RED-035.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-001.1] [RED-035.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-001.1] [RED-002.5] [RED-035.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-001.1] [RED-035.1]
+redis:stale_estimate = quantity: stale-key fraction running estimate (also: stat_expired_stale_perc, acceptable-stale threshold, expired/sampled, EWMA) [RED-021.1]

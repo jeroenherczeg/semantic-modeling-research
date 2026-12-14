@@ -1,0 +1,39 @@
+STATEMENTS
+[RED-001.1] IS (rule, explicit/intended): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.
+  if: key is accessed and found expired => reclaimed lazily | no client access => reclaimed by the background active expire scan | active expiry disabled => keys stay counted in DBSIZE until a read touches them [RED-001.1]
+  depended-on-by: RED-035.1 [RED-001.1]
+  has-exception: RED-015.1, RED-025.1 [RED-001.1]
+  uncertain: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [RED-001.1]
+[RED-002.5] IS (rule, inferred/observed): So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.
+  if: exactly now == when [RED-002.5]
+  jointly-imply: RED-002.2, RED-002.3, RED-002.4 [RED-002.5]
+  uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [RED-002.5]
+  sources-conflict: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [RED-002.5]
+[RED-021.1] MUST-NOT (rule, inferred/observed): A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start.
+  if: previous cycle did not exit on its time limit and stale-key estimate below the acceptable-stale threshold => skipped | within 2x the fast-cycle duration of the previous fast cycle's start => never started [RED-021.1]
+  facts: fast expire cycle . min_interval_factor = 2 ; fast expire cycle . duration[default-effort] = 1000 us [RED-021.1]
+  uncertain: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [RED-021.1]
+  sources-conflict: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. [RED-021.1]
+[RED-024.1] IS (rule, explicit/intended): A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes.
+  if: set to no and an arbitrary-keys command runs inside MULTI/EXEC or a Lua script => expired keys not deleted, no DEL propagated | set to no and the command runs directly => still deleted | set to yes => DEL propagated in all three modes [RED-024.1]
+  facts: lazyexpire-nested-arbitrary-keys (hidden config) . default = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . hidden = yes ; lazyexpire-nested-arbitrary-keys (hidden config) . runtime_modifiable = yes [RED-024.1]
+  has-exception: RED-024.2 [RED-024.1]
+  uncertain: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [RED-024.1]
+[RED-025.1] IS (rule, explicit/intended): While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).
+  if: clients are paused (CLIENT PAUSE WRITE, also ALL) => expiration suspended, expired keys absent to reads but not deleted | after CLIENT UNPAUSE, key accessed => expired, expired_keys increases [RED-025.1]
+  exception-of: RED-001.1 [RED-025.1]
+  uncertain: The test covers WRITE pause only. In expireIfNeeded the pause check comes after the replica and forced-delete branches; I did not verify whether a forced-delete (write) lookup can occur during a pause. [RED-025.1]
+GLOSSARY
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-001.1] [RED-002.5] [RED-021.1] [RED-025.1]
+redis:client_pause = state: clients paused (also: CLIENT PAUSE, CLIENT PAUSE WRITE, CLIENT PAUSE ALL, CLIENT UNPAUSE, PAUSE_ACTION_EXPIRE) [RED-025.1]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-002.5]
+redis:expired_keys_stat = quantity: expired_keys statistic (also: expired_keys, stat_expiredkeys, expired-keys statistic) [RED-025.1]
+redis:expiry_boundary = concept: expiry boundary comparison (now vs when) (also: now > when, now >= when, when <= now, strictly greater, exact millisecond boundary) [RED-002.5]
+redis:fast_cycle = job: fast expire cycle (also: ACTIVE_EXPIRE_CYCLE_FAST, fast cycle, fast-cycle duration, timelimit_exit, last_fast_cycle) [RED-021.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-001.1] [RED-024.1] [RED-025.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-001.1] [RED-002.5] [RED-025.1]
+redis:nested_arbitrary_cfg = setting: lazyexpire-nested-arbitrary-keys (hidden config) (also: lazyexpire-nested-arbitrary-keys, hidden config) [RED-024.1]
+redis:nested_exec = state: nested execution (MULTI/EXEC or Lua script) (also: MULTI/EXEC, Lua script, nested execution, touches arbitrary keys, SCAN) [RED-024.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-001.1] [RED-025.1]
+redis:propagation = concept: propagation to replicas and AOF (also: replication stream, AOF, propagated as, rewritten command, synthesized DEL) [RED-024.1]
+redis:stale_estimate = quantity: stale-key fraction running estimate (also: stat_expired_stale_perc, acceptable-stale threshold, expired/sampled, EWMA) [RED-021.1]

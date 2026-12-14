@@ -230,7 +230,7 @@ sides("RED-021",
 
 # ---------------------------------------------------------------- RED-024
 term("RED-024.cfg", "config.lazyexpire_nested_arbitrary_keys", "config", "bool", default=True,
-     gloss="hidden, runtime-modifiable; not mentioned in redis.conf")
+     gloss="config name lazyexpire-nested-arbitrary-keys; hidden, runtime-modifiable; not mentioned in redis.conf")
 term("RED-024.mode", "exec.mode", "state", "enum", values=["direct", "multi", "lua"],
      gloss="how the command is executed: directly, inside MULTI/EXEC, inside a Lua script")
 G24 = "red.lazyexpire_nested"

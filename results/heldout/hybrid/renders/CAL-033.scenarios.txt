@@ -1,0 +1,9 @@
+@explicit @observed @is [CAL-033.1]
+Property: isOutOfBounds booking-time bounds check (absence; not an action/outcome scenario) [CAL-033.1]
+  Holds The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. [CAL-033.1]
+  And fact isOutOfBounds booking-time bounds check . enforces_rolling_window = no [CAL-033.1]
+  # contradicts: CAL-033.2 - comment says the limit 'absolutely' needs to be checked for API bookings; the code in the same file skips it [CAL-033.1]
+  # caution: explicit/observed - do not treat as an agreed requirement [CAL-033.1]
+  # uncertainty (whole observation CAL-033): I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [CAL-033.1]
+
+# Sources disagree, no scenario until resolved [CAL-033.2]: The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.

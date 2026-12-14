@@ -1,0 +1,35 @@
+STATEMENTS
+[FA-007.2] IS (rule, inferred/observed): So Depends(f) (key component '') and Depends(f, scope="function") or Depends(f, scope="request") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.
+  if: non-yield dependency declared with differing scopes in one request [FA-007.2]
+  depended-on-by: FA-001.1 [FA-007.2]
+  jointly-imply: FA-007.1 [FA-007.2]
+  uncertain: Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended. [FA-007.2]
+[RED-001.1] IS (rule, explicit/intended): Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.
+  if: key is accessed and found expired => reclaimed lazily | no client access => reclaimed by the background active expire scan | active expiry disabled => keys stay counted in DBSIZE until a read touches them [RED-001.1]
+  depended-on-by: RED-035.1 [RED-001.1]
+  has-exception: RED-015.1, RED-025.1 [RED-001.1]
+  uncertain: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound. [RED-001.1]
+[RED-003.2] MUST-NOT (definition, explicit/observed): A key with no expire (stored value < 0) is never expired.
+  if: key has no expire (stored value < 0) [RED-003.2]
+  uncertain: Only the implementation and its comment state this. I did not trace who sets server.allow_access_expired. [RED-003.2]
+[RED-025.1] IS (rule, explicit/intended): While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).
+  if: clients are paused (CLIENT PAUSE WRITE, also ALL) => expiration suspended, expired keys absent to reads but not deleted | after CLIENT UNPAUSE, key accessed => expired, expired_keys increases [RED-025.1]
+  exception-of: RED-001.1 [RED-025.1]
+  uncertain: The test covers WRITE pause only. In expireIfNeeded the pause check comes after the replica and forced-delete branches; I did not verify whether a forced-delete (write) lookup can occur during a pause. [RED-025.1]
+[RED-035.1] IS (rule, inferred/observed): The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens.
+  depends-on: RED-001.1 [RED-035.1]
+  uncertain: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires. [RED-035.1]
+  sources-conflict: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del'). [RED-035.1]
+GLOSSARY
+fastapi:cache_key = concept: dependency cache key (what counts as the same dependency) (also: cache key, key component, same dependency) [FA-007.2]
+fastapi:dep_cache = concept: per-request dependency cache (also: cached value, saved value, once per request, called only once, dependency_cache) [FA-007.2]
+fastapi:dep_scope = setting: Depends scope parameter / computed scope (also: scope="function", scope="request", function scope, request scope, explicit scope, computed scope, Depends(scope=...)) [FA-007.2]
+fastapi:non_yield_dep = concept: plain-return (non-generator) dependency (also: non-yield dependency, plain return, without yield) [FA-007.2]
+redis:absolute_expiry = field: absolute expiry timestamp of a key (ms) (also: PEXPIRETIME, absolute millisecond timestamp, when, TTL, no expire, PXAT ms, ABSTTL) [RED-003.2]
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-001.1] [RED-025.1] [RED-035.1]
+redis:client_pause = state: clients paused (also: CLIENT PAUSE, CLIENT PAUSE WRITE, CLIENT PAUSE ALL, CLIENT UNPAUSE, PAUSE_ACTION_EXPIRE) [RED-025.1]
+redis:expired_keys_stat = quantity: expired_keys statistic (also: expired_keys, stat_expiredkeys, expired-keys statistic) [RED-025.1]
+redis:keyspace_event = concept: keyspace notification events for expiry ('expired', 'del') (also: expired event, del event, keyevent, class x, generic class, notify-keyspace-events) [RED-035.1]
+redis:lazy_expire = action: lazy expiration (on key access) (also: lazy expiry, lazily, expireIfNeeded, on access, lookup of an expired key, forced deletion lookup) [RED-001.1] [RED-025.1] [RED-035.1]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-001.1] [RED-003.2] [RED-025.1] [RED-035.1]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-001.1] [RED-025.1] [RED-035.1]

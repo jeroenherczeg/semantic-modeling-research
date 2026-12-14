@@ -1,0 +1,37 @@
+STATEMENTS
+[CAL-009.1] IS (rule, inferred/intended): Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...
+  if: day with an accepted booking 04:00-04:15 | 45-minute slots and availability from 04:00Z [CAL-009.1]
+  facts: slot generation from availability ranges . busy_subtracted = before-generation [CAL-009.1]
+  depends-on: CAL-003.2 [CAL-009.1]
+  uncertain: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15). [CAL-009.1]
+  sources-conflict: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [CAL-009.1]
+[CAL-013.4] IS (rule, explicit/intended): Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain.
+  depends-on: CAL-013.2, CAL-013.3 [CAL-013.4]
+  uncertain: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.4]
+[CAL-015.1] IS (rule, explicit/observed): Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally.
+  if: booking has seat references on the SAME event type being queried | count of such bookings at that exact start/end is below seatsPerTimeSlot [CAL-015.1]
+  facts: seated event type booking . blocks_slot[same-event-type-below-seats] = no ; seated event type booking . blocks_slot[other-event-type] = yes [CAL-015.1]
+  depended-on-by: CAL-015.2, CAL-015.3 [CAL-015.1]
+  depends-on: CAL-013.2 [CAL-015.1]
+  exception-of: CAL-012.1 [CAL-015.1]
+  uncertain: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here. [CAL-015.1]
+[CAL-034.1] IS (limit, explicit/intended): Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots.
+  if: number of counted bookings in a period (day/week/month/year) reaches the limit [CAL-034.1]
+  depended-on-by: CAL-034.3 [CAL-034.1]
+  depends-on: CAL-036.1 [CAL-034.1]
+  refined-by: CAL-034.2 [CAL-034.1]
+  uncertain: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [CAL-034.1]
+[CAL-034.2] IS (rule, explicit/intended): Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots.
+  refines: CAL-034.1 [CAL-034.2]
+  uncertain: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow. [CAL-034.2]
+GLOSSARY
+calcom:availability_ranges = concept: host availability ranges (also: date ranges, free range, ranges, working hours) [CAL-009.1]
+calcom:booking = concept: existing Cal booking (also: accepted booking, attendee, organizer, booking row) [CAL-009.1] [CAL-013.4] [CAL-015.1]
+calcom:booking_limits = setting: booking-count limits per period (also: PER_DAY, PER_WEEK, PER_MONTH, PER_YEAR, booking limit) [CAL-034.1] [CAL-034.2]
+calcom:buffers = setting: event type before/after buffers (also: beforeEventBuffer, afterEventBuffer, buffer) [CAL-013.4] [CAL-015.1]
+calcom:busy_times = concept: host busy time (busy blocks) (also: busy, busy block, blocked window, busy times, blocks its time slot) [CAL-009.1] [CAL-015.1] [CAL-034.1]
+calcom:external_calendar = concept: external calendar busy time (also: calendar busy times, calendar event, calendar copy) [CAL-013.4]
+calcom:seated = concept: seated event type booking (also: seats, seat references, seated bookings) [CAL-015.1]
+calcom:seats_per_slot = setting: seatsPerTimeSlot (also: seatsPerTimeSlot, seats per time slot) [CAL-015.1]
+calcom:slot_generation = action: slot generation from availability ranges (also: generate slots, slot grid, getSlots, candidate slots) [CAL-009.1] [CAL-013.4]
+calcom:slots_service = action: slots listing service (available slots response) (also: slot listing, slots response, getAvailableSlots, read path) [CAL-034.1] [CAL-034.2]

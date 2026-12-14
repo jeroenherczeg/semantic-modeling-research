@@ -1,0 +1,16 @@
+# calcom
+## event type restriction schedule [CAL-040.1]
+- [CAL-040.1] (rule; is; inferred/unclear) Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour.
+  - condition: useBookerTimezone => booker's time zone, else the restriction schedule's zone [CAL-040.1]
+  - condition: restriction schedule's zone missing => error [CAL-040.1]
+  - contradicts: CAL-040.2 - Test (restriction respected) vs implementation (feature gate hard-wired off) [CAL-040.1]
+  - uncertainty (whole observation CAL-040): I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [CAL-040.1]
+  - source conflict (whole observation CAL-040): Test (restriction respected) vs implementation (feature gate hard-wired off). [CAL-040.1]
+  - evidence: 4 entries (code, comment, test) at ae027bb70e69 [CAL-040.1]
+## checkRestrictionScheduleEnabled feature gate [CAL-040.2]
+- [CAL-040.2] (conflict; is; inferred/unclear) However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult.
+  - fact: checkRestrictionScheduleEnabled feature gate . returns = false [CAL-040.2]
+  - contradicts: CAL-040.1 - Test (restriction respected) vs implementation (feature gate hard-wired off) [CAL-040.2]
+  - uncertainty (whole observation CAL-040): I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [CAL-040.2]
+  - source conflict (whole observation CAL-040): Test (restriction respected) vs implementation (feature gate hard-wired off). [CAL-040.2]
+  - evidence: 4 entries (code, comment, test) at ae027bb70e69 [CAL-040.2]

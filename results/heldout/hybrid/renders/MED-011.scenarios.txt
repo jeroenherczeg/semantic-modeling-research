@@ -1,0 +1,11 @@
+@explicit @intended @is [MED-011.1]
+Property: authorized / captured payment amount (nonguarantee; not an action/outcome scenario) [MED-011.1]
+  Holds NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. [MED-011.1]
+  And fact POST /store/carts/:id/complete (completeCartWorkflow) . validates_payment_amount = no [MED-011.1]
+  # uncertainty (whole observation MED-011): Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [MED-011.1]
+
+@explicit @intended @is [MED-011.2]
+Property: authorized / captured payment amount (nonguarantee; not an action/outcome scenario) [MED-011.2]
+  Where cart changed after its payment collection was created without a refresh [MED-011.2]
+  Holds It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount. [MED-011.2]
+  # uncertainty (whole observation MED-011): Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [MED-011.2]

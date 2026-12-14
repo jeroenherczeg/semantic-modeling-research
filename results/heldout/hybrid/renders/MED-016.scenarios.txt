@@ -1,0 +1,12 @@
+@explicit @intended @is [MED-016.1]
+Scenario: POST /store/carts/:id/complete (completeCartWorkflow) (sideeffect) [MED-016.1]
+  Given after the order is created [MED-016.1]
+  Then After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. [MED-016.1]
+  And fact POST /store/carts/:id/complete (completeCartWorkflow) . parallel_operations_after_order = 5 [MED-016.1]
+  And fact order.placed event . priority = CRITICAL [MED-016.1]
+  # uncertainty (whole observation MED-016): Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [MED-016.1]
+
+@explicit @intended @only-if [MED-016.2]
+Scenario: authorize payment session step (rule) [MED-016.2]
+  Then Payment authorization happens only after all of these, as the last major operation. [MED-016.2]
+  # uncertainty (whole observation MED-016): Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [MED-016.2]

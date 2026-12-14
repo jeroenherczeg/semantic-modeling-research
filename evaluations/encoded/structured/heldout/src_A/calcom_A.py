@@ -104,6 +104,7 @@ rule("CAL-015.1", on=BUSY,
      if_=["booking.has_seat_refs", "booking.event_type_id == req.event_type_id",
           "seated.booking_count < event_type.seats_per_slot"],
      then=[create("busy_time:booking_interval", neg=True), create("busy_time:buffer_intervals")], ev=[0, 1],
+     rel=[rel("exception_of", "CAL-012.2", why="seated bookings are the one case where the booked event type matters")],
      label="open seated booking on the queried event type: buffers only")
 rule("CAL-015.2", on=BUSY, if_=["booking.has_seat_refs", "booking.event_type_id != req.event_type_id"],
      then=[create("busy_time:booking_interval")], ev=[0], rel=[rel("contrasts", "CAL-015.1")],
@@ -111,7 +112,7 @@ rule("CAL-015.2", on=BUSY, if_=["booking.has_seat_refs", "booking.event_type_id 
 rule("CAL-015.3", on=BUSY,
      then=[delete("busy_time:calendar_interval", where="overlaps(calendar_busy, seated.open_range)")], ev=[2],
      note="so that the calendar copy of the seated meeting does not block further seats",
-     label="calendar busy time coinciding with an open seated booking is subtracted")
+     label="calendar copy of an open seated booking is subtracted")
 rule("CAL-015.4", on="call:checkForConflicts", if_=["slot.start == seated_booking.start"],
      then=[respond(body="false")], ev=[3, 4], intent="intended",
      note="body is the boolean result: no conflict",
@@ -148,7 +149,7 @@ defn("CAL-021.3", "host.effective_group", "if(host.group_id == null, 'DEFAULT_GR
      label="hosts without a group share a default group")
 defn("CAL-021.4", "offered.ranges", "[]",
      if_=["event_type.scheduling_type == 'ROUND_ROBIN'", "len(fixed_hosts) > 0", "len(fixed.common_ranges) == 0"],
-     ev=[1, 4], rel=[rel("exception_of", "CAL-021.2")],
+     ev=[1, 4], rel=[rel("exception_of", "CAL-021.2"), rel("contrasts", "CAL-021.1")],
      note="even when round-robin hosts are free: empty fixed availability means the fixed hosts are busy, not that "
           "there is no constraint",
      label="fixed hosts with empty common availability: nothing offered")

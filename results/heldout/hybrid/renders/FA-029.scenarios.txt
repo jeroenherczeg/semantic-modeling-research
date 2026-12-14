@@ -1,0 +1,8 @@
+@explicit @intended @is [FA-029.1]
+Scenario: exit code of a yield dependency (teardown after yield) (rule) [FA-029.1]
+  Then The moment the exit code of yield dependencies runs relative to sending the response changed three times: before 0.106.0 after the response (and after background tasks); 0.106.0-0.117.x after the path operation returns but before the response is sent; 0.118.0 reverted to after the response; 0.121.0 added Depends(scope="function") to opt in to early exit per dependency. [FA-029.1]
+  And fact exit code of a yield dependency (teardown after yield) . timing[before-0.106.0] = after-response-sent [FA-029.1]
+  And fact exit code of a yield dependency (teardown after yield) . timing[0.106.0-0.117.x] = before-response-sent [FA-029.1]
+  And fact exit code of a yield dependency (teardown after yield) . timing[0.118.0] = after-response-sent [FA-029.1]
+  And fact Depends scope parameter / computed scope . function_scope_added_in = 0.121.0 [FA-029.1]
+  # uncertainty (whole observation FA-029): The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [FA-029.1]

@@ -1,0 +1,39 @@
+STATEMENTS
+[MED-007.1] MUST-NOT (rule, explicit/intended): A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).
+  when: complete the cart [MED-007.1]
+  if: cart has no line items [MED-007.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[no-items] = 400 ; POST /store/carts/:id/complete (completeCartWorkflow) . error_type[no-items] = INVALID_DATA [MED-007.1]
+  depended-on-by: MED-028.1 [MED-007.1]
+[MED-010.1] MUST (rule, explicit/intended): At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400).
+  when: cart completion [MED-010.1]
+  if: a processable payment session's provider is no longer enabled in the cart's region [MED-010.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[provider-disabled] = 400 ; POST /store/carts/:id/complete (completeCartWorkflow) . error_type[provider-disabled] = INVALID_DATA [MED-010.1]
+  depended-on-by: MED-010.3 [MED-010.1]
+  refined-by: MED-010.2 [MED-010.1]
+  uncertain: The 'only when region_id is set' clause is code-only. [MED-010.1]
+[MED-027.1] IS (rule, explicit/intended): Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes.
+  if: authorizing the session leaves it in status pending_authorization [MED-027.1]
+  depended-on-by: MED-027.2, MED-027.3 [MED-027.1]
+  depends-on: MED-016.2 [MED-027.1]
+[MED-027.2] IS (rule, explicit/intended): The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization.
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . response_type[deferred-authorization] = order ; order created from the cart . status[deferred-authorization] = pending ; order created from the cart . payment_status[deferred-authorization] = awaiting ; payment collection . payments[deferred-authorization] = 0 [MED-027.2]
+  depends-on: MED-027.1 [MED-027.2]
+[MED-028.1] IS (rule, explicit/intended): Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors).
+  when: POST /store/carts/:id/complete [MED-028.1]
+  if: workflow fails with payment_authorization_error or payment_requires_more_error => HTTP 200 with type 'cart' and error | any other workflow error => rethrown [MED-028.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . status[payment-error] = 200 ; POST /store/carts/:id/complete (completeCartWorkflow) . response_type[payment-error] = cart [MED-028.1]
+  depended-on-by: MED-029.2 [MED-028.1]
+  depends-on: MED-007.1 [MED-028.1]
+  premise-of: MED-028.3 [MED-028.1]
+  uncertain: Only errors[0] is inspected by the route (code-only). [MED-028.1]
+GLOSSARY
+medusa:authorize_payment = action: authorize payment session step (also: payment authorization, authorize step, authorizing the session) [MED-027.1]
+medusa:cart = concept: cart (also: cart snapshot, completed_at, carts) [MED-007.1] [MED-028.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-007.1] [MED-010.1] [MED-027.1] [MED-027.2] [MED-028.1]
+medusa:line_items = concept: cart line items (also: items, line item, cart item, requires_shipping) [MED-007.1]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-027.1] [MED-027.2]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-007.1] [MED-027.2]
+medusa:payment_error_types = term: payment_authorization_error / payment_requires_more_error (also: payment_authorization_error, payment_requires_more_error, special error types) [MED-028.1]
+medusa:payment_provider = concept: payment provider enabled in region (also: provider, providers, provider disabled) [MED-010.1]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-010.1] [MED-027.1] [MED-027.2]
+medusa:region = concept: cart region (also: region_id, region) [MED-010.1]

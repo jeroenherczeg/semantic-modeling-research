@@ -1,0 +1,31 @@
+STATEMENTS
+[MED-011.2] IS (nonguarantee, explicit/intended): It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.
+  if: cart changed after its payment collection was created without a refresh [MED-011.2]
+  refines: MED-011.1 [MED-011.2]
+  uncertain: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [MED-011.2]
+[MED-015.2] IS (rule, inferred/observed): It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).
+  facts: order created from the cart . status[created] = pending ; order created from the cart . no_notification[created] = false [MED-015.2]
+  uncertain: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id. [MED-015.2]
+[MED-027.3] EVENTUALLY (sideeffect, explicit/intended): The payment is created later by a provider webhook or an admin-triggered re-check.
+  depends-on: MED-027.1, MED-037.2 [MED-027.3]
+[MED-035.1] IS (invariant, explicit/intended): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.
+  if: completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) run simultaneously [MED-035.1]
+  facts: order created from the cart . payment_status[webhook-race-captured] = captured ; payment collection . status[webhook-race-captured] = completed [MED-035.1]
+  refined-by: MED-035.2 [MED-035.1]
+  uncertain: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [MED-035.1]
+[MED-035.3] IS (rule, explicit/intended): The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.
+  facts: cart-id lock . timeout = 30 s ; cart-id lock . ttl = 120 s [MED-035.3]
+  uncertain: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [MED-035.3]
+GLOSSARY
+medusa:cart = concept: cart (also: cart snapshot, completed_at, carts) [MED-015.2]
+medusa:cart_lock = concept: cart-id lock (also: lock, dead locks, TTL) [MED-035.3]
+medusa:cart_total = quantity: cart total (also: total, cart total) [MED-011.2]
+medusa:client = actor: storefront client (also: clients, shopper, storefront) [MED-035.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-035.1] [MED-035.3]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-011.2] [MED-015.2] [MED-035.1]
+medusa:payment_amount = quantity: authorized / captured payment amount (also: amount, authorized_amount, captured_amount, stale amount) [MED-011.2] [MED-035.1]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-011.2] [MED-027.3] [MED-035.1]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-011.2] [MED-027.3]
+medusa:promotions = concept: promotions / promo codes (also: promo codes, promotion, adjustments, cart.promotions) [MED-015.2]
+medusa:webhook = actor: payment provider webhook (also: provider webhook, webhook, webhooks, admin-triggered re-check) [MED-027.3] [MED-035.1]
+medusa:webhook_workflow = action: processPaymentWorkflow (webhook processing) (also: processPaymentWorkflow, webhook workflow, webhook processing) [MED-035.1] [MED-035.3]

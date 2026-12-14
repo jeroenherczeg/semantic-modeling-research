@@ -1,0 +1,18 @@
+# outline
+## documents.empty_trash [OUT-032.1] [OUT-032.2] [OUT-032.3]
+- [OUT-032.1] (limit; at-most; explicit/intended) documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour.
+  - trigger: documents.empty_trash [OUT-032.1]
+  - fact: documents.empty_trash . max_requests_per_hour = 10 [OUT-032.1]
+  - fact: documents.empty_trash . required_role = admin [OUT-032.1]
+  - source conflict (whole observation OUT-032): The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.1]
+  - evidence: 7 entries (code, comment, test) at 832c90ee0cf6 [OUT-032.1]
+- [OUT-032.2] (nonguarantee; is; explicit/intended) It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash.
+  - contrasts: OUT-031.1 - the cleanup task purges without a policy check; empty_trash keeps only what the caller may permanently delete [OUT-032.2]
+  - depended-on-by: OUT-032.3 - which documents qualify [OUT-032.2]
+  - source conflict (whole observation OUT-032): The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.2]
+  - evidence: 7 entries (code, comment, test) at 832c90ee0cf6 [OUT-032.2]
+- [OUT-032.3] (sideeffect; eventually; explicit/intended) Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies.
+  - fact: documents.empty_trash . asynchronous = yes [OUT-032.3]
+  - depends-on: OUT-032.2 - which documents qualify [OUT-032.3]
+  - source conflict (whole observation OUT-032): The UI confirmation text says 'permanently delete all the documents in Trash' and 'This action is immediate' (translation.json 1699), whereas the server deletes only the subset the admin is permitted to purge and does so asynchronously. [OUT-032.3]
+  - evidence: 7 entries (code, comment, test) at 832c90ee0cf6 [OUT-032.3]

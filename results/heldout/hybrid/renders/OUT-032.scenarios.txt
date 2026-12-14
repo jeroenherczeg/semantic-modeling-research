@@ -1,0 +1,15 @@
+@explicit @intended @at-most [OUT-032.1]
+Scenario: documents.empty_trash (limit) [OUT-032.1]
+  When documents.empty_trash [OUT-032.1]
+  Then documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour. [OUT-032.1]
+  And fact documents.empty_trash . max_requests_per_hour = 10 [OUT-032.1]
+  And fact documents.empty_trash . required_role = admin [OUT-032.1]
+
+@explicit @intended @is [OUT-032.2]
+Property: documents.empty_trash (nonguarantee; not an action/outcome scenario) [OUT-032.2]
+  Holds It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash. [OUT-032.2]
+
+@explicit @intended @eventually [OUT-032.3]
+Scenario: documents.empty_trash (sideeffect) [OUT-032.3]
+  Then Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies. [OUT-032.3]
+  And fact documents.empty_trash . asynchronous = yes [OUT-032.3]

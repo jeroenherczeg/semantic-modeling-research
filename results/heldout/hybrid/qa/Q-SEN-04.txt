@@ -1,0 +1,39 @@
+STATEMENTS
+[SEN-022.1] IS (definition, explicit/intended): Manual resolution has four variants selected by the request: plain resolve ('now'), resolve in next release (status=resolvedInNextRelease or statusDetails.inNextRelease), resolve in a named release (statusDetails.inRelease, 'latest' allowed), and resolve in a commit (statusDetails.inCommit).
+  refined-by: SEN-023.1, SEN-024.1 [SEN-022.1]
+  uncertain: The multi-project rejection text is from code; I did not locate a test asserting it. Because already-resolved issues are skipped, re-resolving 'in release X' an issue that is already resolved does not change its resolution record (inference). [SEN-022.1]
+  sources-conflict: STATUS_UPDATE_CHOICES maps the request value 'resolvedInNextRelease' to UNRESOLVED, yet the request is handled by the resolve branch and the issue ends RESOLVED. [SEN-022.1]
+[SEN-022.2] IS (rule, explicit/intended): The three release/commit variants are rejected with HTTP 400 'Cannot set resolved for multiple projects.' when the selected issues span more than one project; plain resolve is allowed across projects.
+  if: release/commit variant and the selected issues span more than one project => HTTP 400 | plain resolve => allowed across projects [SEN-022.2]
+  facts: issue update API (single and bulk status update) . status[resolve-variant-multi-project] = 400 [SEN-022.2]
+  uncertain: The multi-project rejection text is from code; I did not locate a test asserting it. Because already-resolved issues are skipped, re-resolving 'in release X' an issue that is already resolved does not change its resolution record (inference). [SEN-022.2]
+  sources-conflict: STATUS_UPDATE_CHOICES maps the request value 'resolvedInNextRelease' to UNRESOLVED, yet the request is handled by the resolve branch and the issue ends RESOLVED. [SEN-022.2]
+[SEN-023.2] IS (transition, explicit/intended): Otherwise the issue is RESOLVED and a resolution record is stored. In the base case the record is type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version.
+  if: project has at least one release [SEN-023.2]
+  has-exception: SEN-023.3 [SEN-023.2]
+  uncertain: 'Follows semver' is decided by a helper not read here (a test comment suggests it looks at recent releases, so the answer can change over time). Which release ordering is used in (b) depends on feature flag organizations:release-resolution-finalized-order. [SEN-023.2]
+[SEN-023.3] IS (rule, explicit/intended): Two short-circuits convert it immediately to in_release / resolved: (a) the project follows semver and the issue has a current release - anchored at that release and compared later as '> current version'; (b) non-semver and a release newer than the last release the issue was seen in already exists - that newer release becomes the resolved-in release and the activity shows its version.
+  if: project follows semver and the issue has a current release => in_release / resolved anchored at that release | non-semver and a release newer than the last release the issue was seen in already exists => that release becomes the resolved-in release [SEN-023.3]
+  exception-of: SEN-023.2 [SEN-023.3]
+  uncertain: 'Follows semver' is decided by a helper not read here (a test comment suggests it looks at recent releases, so the answer can change over time). Which release ordering is used in (b) depends on feature flag organizations:release-resolution-finalized-order. [SEN-023.3]
+[SEN-030.2] IS (rule, explicit/intended): The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff.
+  if: issue is UNRESOLVED | issue type has auto-resolve enabled | last_seen at or before now - age hours | no 'set unresolved' activity newer than that cutoff [SEN-030.2]
+  facts: auto-resolve by age . last_seen_vs_cutoff <= cutoff [SEN-030.2]
+  depended-on-by: SEN-030.4, SEN-031.3 [SEN-030.2]
+  refined-by: SEN-031.1 [SEN-030.2]
+  uncertain: The code comment itself admits a residual race (status and Activity writes are not atomic). No resolution record is created by auto-resolve, so per SEN-027 the next event of any release regresses the issue (inference). [SEN-030.2]
+GLOSSARY
+sentry:activity = concept: Activity / GroupHistory records of status changes (also: SET_ESCALATING, SET_REGRESSION, SET_UNRESOLVED, set unresolved, SET_RESOLVED_BY_AGE, SET_RESOLVED_IN_COMMIT, AUTO_RESOLVED, GroupHistory) [SEN-023.2] [SEN-023.3] [SEN-030.2]
+sentry:auto_resolve = job: auto-resolve by age (also: auto-resolve, autoresolve, schedule_auto_resolution, resolve by age) [SEN-030.2]
+sentry:issue_type_cfg = setting: issue-type capability flags (also: escalation detection disabled, enable_auto_resolve, issue type with auto-resolve enabled) [SEN-030.2]
+sentry:last_seen = field: Group last_seen (also: last_seen, idle time) [SEN-030.2]
+sentry:release = concept: project release (also: latest release, current release, semver, non-semver, release order) [SEN-022.1] [SEN-023.2] [SEN-023.3]
+sentry:resolution_record = concept: release-resolution record (GroupResolution) (also: resolution record, GroupResolution, in_release, in_next_release, pending, resolved-in release, inRelease) [SEN-022.1] [SEN-023.2] [SEN-023.3]
+sentry:resolve_action = action: manual resolution (also: resolve, plain resolve, resolve now, resolve branch) [SEN-022.1] [SEN-022.2]
+sentry:resolve_age = setting: project resolveAge option (hours) (also: resolveAge, sentry:resolve_age, resolve age) [SEN-030.2]
+sentry:resolve_in_commit = action: resolve in commit (also: inCommit, SET_RESOLVED_IN_COMMIT, commit resolution) [SEN-022.1] [SEN-022.2]
+sentry:resolve_next_release = action: resolve in next release (also: resolvedInNextRelease, inNextRelease, in_next_release, no_releases) [SEN-022.1] [SEN-022.2] [SEN-023.2] [SEN-023.3]
+sentry:st_resolved = state: RESOLVED (also: resolved, resolved_at, already resolved) [SEN-023.2]
+sentry:st_unresolved = state: UNRESOLVED (also: unresolved, reopened, un-archived) [SEN-030.2]
+sentry:update_api = endpoint: issue update API (single and bulk status update) (also: issue-update API, status=unresolved, status=ignored, statusDetails, bulk update, update helper) [SEN-022.1] [SEN-022.2]
+sentry:user = actor: user (via API / UI) (also: user, web UI, manual) [SEN-022.1]

@@ -1,0 +1,37 @@
+STATEMENTS
+[MED-015.2] IS (rule, inferred/observed): It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).
+  facts: order created from the cart . status[created] = pending ; order created from the cart . no_notification[created] = false [MED-015.2]
+  uncertain: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id. [MED-015.2]
+[MED-016.1] IS (sideeffect, explicit/intended): After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority.
+  if: after the order is created [MED-016.1]
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . parallel_operations_after_order = 5 ; order.placed event . priority = CRITICAL [MED-016.1]
+  depended-on-by: MED-016.2 [MED-016.1]
+  depends-on: MED-015.1 [MED-016.1]
+  refined-by: MED-017.1, MED-025.1 [MED-016.1]
+  uncertain: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [MED-016.1]
+[MED-025.1] MUST (rule, explicit/observed): Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards.
+  if: not inside a database transaction => throws UNEXPECTED_STATE [MED-025.1]
+  facts: promotion / budget row locks (SELECT ... FOR UPDATE) . lock_timeout = 3 s [MED-025.1]
+  depended-on-by: MED-025.2 [MED-025.1]
+  refines: MED-016.1 [MED-025.1]
+  uncertain: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.1]
+[MED-025.2] IS (formula, explicit/observed): A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code.
+  facts: promotion usage limit / campaign budget counters . increment[promotion-limit-per-registration] = 1 ; promotion usage limit / campaign budget counters . increment[usage-budget-per-code-per-registration] = 1 [MED-025.2]
+  depends-on: MED-025.1 [MED-025.2]
+  uncertain: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [MED-025.2]
+[MED-035.3] IS (rule, explicit/intended): The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.
+  facts: cart-id lock . timeout = 30 s ; cart-id lock . ttl = 120 s [MED-035.3]
+  uncertain: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [MED-035.3]
+GLOSSARY
+medusa:cart = concept: cart (also: cart snapshot, completed_at, carts) [MED-015.2] [MED-016.1]
+medusa:cart_lock = concept: cart-id lock (also: lock, dead locks, TTL) [MED-035.3]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-016.1] [MED-035.3]
+medusa:inventory_reservation = concept: inventory reservation (also: reservations, reserving inventory, reserved_quantity) [MED-016.1]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-015.2] [MED-016.1]
+medusa:order_placed_event = concept: order.placed event (also: order.placed, CRITICAL priority) [MED-016.1]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-016.1]
+medusa:promotion_usage = action: promotion usage registration (also: registering promotion usage, register usage, registration) [MED-016.1] [MED-025.1] [MED-025.2]
+medusa:promotions = concept: promotions / promo codes (also: promo codes, promotion, adjustments, cart.promotions) [MED-015.2] [MED-016.1] [MED-025.2]
+medusa:row_lock = concept: promotion / budget row locks (SELECT ... FOR UPDATE) (also: FOR UPDATE, lock_timeout, row locks) [MED-025.1]
+medusa:usage_limit = quantity: promotion usage limit / campaign budget counters (also: usage limit, campaign budget, usage-type budget, usage totals) [MED-025.1] [MED-025.2]
+medusa:webhook_workflow = action: processPaymentWorkflow (webhook processing) (also: processPaymentWorkflow, webhook workflow, webhook processing) [MED-035.3]

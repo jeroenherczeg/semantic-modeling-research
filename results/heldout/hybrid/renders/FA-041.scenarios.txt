@@ -1,0 +1,10 @@
+@explicit @intended @may [FA-041.1]
+Property: Depends(max_concurrency=...) limited dependency (nonguarantee; not an action/outcome scenario) [FA-041.1]
+  Where request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  Holds Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). [FA-041.1]
+  And fact Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+
+@explicit @intended @is [FA-041.2]
+Scenario: Depends(max_concurrency=...) limited dependency (rule) [FA-041.2]
+  Then Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance. [FA-041.2]
+  And fact Depends(max_concurrency=...) limited dependency . reserved_in_advance = no [FA-041.2]

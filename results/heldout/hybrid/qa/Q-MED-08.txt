@@ -1,0 +1,30 @@
+STATEMENTS
+[MED-011.2] IS (nonguarantee, explicit/intended): It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.
+  if: cart changed after its payment collection was created without a refresh [MED-011.2]
+  refines: MED-011.1 [MED-011.2]
+  uncertain: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount. [MED-011.2]
+[MED-027.1] IS (rule, explicit/intended): Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes.
+  if: authorizing the session leaves it in status pending_authorization [MED-027.1]
+  depended-on-by: MED-027.2, MED-027.3 [MED-027.1]
+  depends-on: MED-016.2 [MED-027.1]
+[MED-027.2] IS (rule, explicit/intended): The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization.
+  facts: POST /store/carts/:id/complete (completeCartWorkflow) . response_type[deferred-authorization] = order ; order created from the cart . status[deferred-authorization] = pending ; order created from the cart . payment_status[deferred-authorization] = awaiting ; payment collection . payments[deferred-authorization] = 0 [MED-027.2]
+  depends-on: MED-027.1 [MED-027.2]
+[MED-027.3] EVENTUALLY (sideeffect, explicit/intended): The payment is created later by a provider webhook or an admin-triggered re-check.
+  depends-on: MED-027.1, MED-037.2 [MED-027.3]
+[MED-035.1] IS (invariant, explicit/intended): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.
+  if: completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) run simultaneously [MED-035.1]
+  facts: order created from the cart . payment_status[webhook-race-captured] = captured ; payment collection . status[webhook-race-captured] = completed [MED-035.1]
+  refined-by: MED-035.2 [MED-035.1]
+  uncertain: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [MED-035.1]
+GLOSSARY
+medusa:authorize_payment = action: authorize payment session step (also: payment authorization, authorize step, authorizing the session) [MED-027.1]
+medusa:cart_total = quantity: cart total (also: total, cart total) [MED-011.2]
+medusa:client = actor: storefront client (also: clients, shopper, storefront) [MED-035.1]
+medusa:complete_cart = endpoint: POST /store/carts/:id/complete (completeCartWorkflow) (also: cart completion, complete a cart, completion, completeCartWorkflow, store route) [MED-027.1] [MED-027.2] [MED-035.1]
+medusa:order = concept: order created from the cart (also: created order, order status, payment_status, pending, order transactions) [MED-011.2] [MED-027.1] [MED-027.2] [MED-035.1]
+medusa:payment_amount = quantity: authorized / captured payment amount (also: amount, authorized_amount, captured_amount, stale amount) [MED-011.2] [MED-035.1]
+medusa:payment_collection = concept: payment collection (also: payment collection, payments) [MED-011.2] [MED-027.2] [MED-027.3] [MED-035.1]
+medusa:payment_session = concept: payment session (also: session, pending_authorization, requires_more, processable payment session) [MED-011.2] [MED-027.1] [MED-027.2] [MED-027.3]
+medusa:webhook = actor: payment provider webhook (also: provider webhook, webhook, webhooks, admin-triggered re-check) [MED-027.3] [MED-035.1]
+medusa:webhook_workflow = action: processPaymentWorkflow (webhook processing) (also: processPaymentWorkflow, webhook workflow, webhook processing) [MED-035.1]

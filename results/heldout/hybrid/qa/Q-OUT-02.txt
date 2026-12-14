@@ -1,0 +1,38 @@
+STATEMENTS
+[OUT-031.1] IS (limit, explicit/intended): Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check.
+  if: deletedAt is more than 30 days old [OUT-031.1]
+  facts: trash retention period . period = 30 days ; trash retention period . age_condition > 30 days ; hourly trash cleanup task . schedule = hourly ; hourly trash cleanup task . policy_check = no [OUT-031.1]
+  contrasts: OUT-032.2 [OUT-031.1]
+  depended-on-by: OUT-031.3 [OUT-031.1]
+  refined-by: OUT-031.2 [OUT-031.1]
+  uncertain: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.1]
+[OUT-031.2] IS (rule, explicit/intended): Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed.
+  refines: OUT-031.1 [OUT-031.2]
+  uncertain: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.2]
+[OUT-031.3] IS (rule, explicit/intended): The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.
+  facts: web client (trash purge-date display) . purge_date_offset = 30 days [OUT-031.3]
+  depends-on: OUT-031.1 [OUT-031.3]
+  uncertain: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [OUT-031.3]
+[RED-002.5] IS (rule, inferred/observed): So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.
+  if: exactly now == when [RED-002.5]
+  jointly-imply: RED-002.2, RED-002.3, RED-002.4 [RED-002.5]
+  uncertain: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only. [RED-002.5]
+  sources-conflict: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time). [RED-002.5]
+[RED-015.2] IS (rule, explicit/intended): Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.
+  depends-on: RED-015.1 [RED-015.2]
+  has-exception: RED-017.1 [RED-015.2]
+  uncertain: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [RED-015.2]
+GLOSSARY
+outline:cleanup_task = job: hourly trash cleanup task (also: background task, cleanup, hourly cron, next run) [OUT-031.1] [OUT-031.2] [OUT-031.3]
+outline:permanent_delete = action: permanent deletion of documents (also: permanently deleted, permanently destroys, purge, permanentDelete) [OUT-031.1]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-031.1]
+outline:st_draft = state: draft (publishedAt empty) (also: isDraft, draft, unpublished, drafts) [OUT-031.1]
+outline:trash_retention = quantity: trash retention period (also: 30 days, retention, purge date) [OUT-031.1] [OUT-031.2] [OUT-031.3]
+outline:web_client = actor: web client (trash purge-date display) (also: UI, client, will be permanently deleted in) [OUT-031.3]
+redis:active_expire = job: active expire cycle (background scan) (also: active expiry, activeExpireCycle, activeExpireCycleTryExpire, DEBUG SET-ACTIVE-EXPIRE, background expiry, slow cycle, server cron) [RED-002.5]
+redis:expire_cmd = endpoint: EXPIRE-family commands (also: EXPIRE, PEXPIRE, EXPIREAT, PEXPIREAT, expireGenericCommand) [RED-002.5]
+redis:expiry_boundary = concept: expiry boundary comparison (now vs when) (also: now > when, now >= when, when <= now, strictly greater, exact millisecond boundary) [RED-002.5]
+redis:logical_expiry = term: logically expired key (is the key expired?) (also: keyIsExpired, expired, logically expired, past its TTL, considered expired, key is absent to reads) [RED-002.5] [RED-015.2]
+redis:master = actor: master / primary (also: master, primary) [RED-015.2]
+redis:physical_deletion = concept: physical deletion / reclamation of an expired key (also: reclaimed, still stored, DBSIZE, counted by DBSIZE, key deleted because of expiry, DEBUG OBJECT) [RED-015.2]
+redis:replica = actor: replica (also: replica, slave, server.masterhost) [RED-015.2]

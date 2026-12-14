@@ -1,0 +1,35 @@
+STATEMENTS
+[FA-002.1] IS (rule, explicit/intended): Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.
+  if: declared with Depends(dep, use_cache=False) [FA-002.1]
+  exception-of: FA-001.1 [FA-002.1]
+[FA-012.1] ONLY-IF (rule, explicit/intended): A dependency declared with scope="lifespan" may only have parameters that are themselves dependencies with scope="lifespan".
+  refined-by: FA-012.2 [FA-012.1]
+  uncertain: 'Any other parameter' is from the code: the condition rejects every parameter for which no Depends is found, which includes query/header/body parameters, not only Request (only Request and a non-lifespan Depends are tested). [FA-012.1]
+[FA-012.2] IS (rule, explicit/intended): Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.
+  when: dependency is registered [FA-012.2]
+  if: parameter that is not a lifespan-scoped dependency (Request, or a Depends without lifespan scope) [FA-012.2]
+  facts: lifespan-scoped dependency . error[non-lifespan-parameter] = DependencyScopeError [FA-012.2]
+  refines: FA-012.1 [FA-012.2]
+  uncertain: 'Any other parameter' is from the code: the condition rejects every parameter for which no Depends is found, which includes query/header/body parameters, not only Request (only Request and a non-lifespan Depends are tested). [FA-012.2]
+[FA-027.1] IS (rule, explicit/intended): If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope="request" leaves the client with the 200 result.
+  if: exit code of a function-scoped yield dependency raises HTTPException => client receives that error response | identical dependency with scope="request" => client keeps the 200 result [FA-027.1]
+  facts: exit code of a yield dependency (teardown after yield) . client_sees[scope-function,exit-raises-503] = 503 ; exit code of a yield dependency (teardown after yield) . client_sees[scope-request,exit-raises-503] = 200 [FA-027.1]
+  jointly-imply: FA-009.1 [FA-027.1]
+  refined-by: FA-027.2 [FA-027.1]
+[FA-037.1] IS (rule, explicit/intended): Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError.
+  when: declaration time [FA-037.1]
+  if: Depends both inside Annotated and as the default value of the same parameter => AssertionError | Annotated carries several FastAPI markers => the LAST one decides | item of a dependencies= list is not a Depends() or an Annotated type whose effective marker is Depends => TypeError [FA-037.1]
+  facts: Depends marker declaration rules . error[annotated-and-default] = AssertionError ; Depends marker declaration rules . error[bad-dependencies-item] = TypeError ; Depends marker declaration rules . deciding_marker = last [FA-037.1]
+  uncertain: (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation. [FA-037.1]
+GLOSSARY
+fastapi:client = actor: HTTP client (also: client, the client receives) [FA-027.1]
+fastapi:dep_cache = concept: per-request dependency cache (also: cached value, saved value, once per request, called only once, dependency_cache) [FA-002.1]
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-002.1]
+fastapi:dep_scope = setting: Depends scope parameter / computed scope (also: scope="function", scope="request", function scope, request scope, explicit scope, computed scope, Depends(scope=...)) [FA-012.1] [FA-027.1]
+fastapi:depends_marker = concept: Depends marker declaration rules (also: Depends(), Annotated, dependencies= list, last marker wins, Query()) [FA-037.1]
+fastapi:exit_code = action: exit code of a yield dependency (teardown after yield) (also: exit code, after yield, teardown, cleanup, torn down, AsyncExitStack, finally) [FA-027.1]
+fastapi:http_exception = concept: HTTPException raised in user code (also: HTTPException, exception raised by the path operation, re-raise) [FA-027.1]
+fastapi:response_sent = concept: sending the response (also: response is sent, StreamingResponse, stream body, before the response is sent, after the response) [FA-027.1]
+fastapi:scope_error = concept: DependencyScopeError (also: DependencyScopeError) [FA-012.2]
+fastapi:scope_lifespan = concept: lifespan-scoped dependency (also: scope="lifespan", lifespan dependency, lifespan scope, startup cache, lifespan state) [FA-012.1] [FA-012.2]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-002.1]

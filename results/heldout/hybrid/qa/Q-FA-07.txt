@@ -1,0 +1,39 @@
+STATEMENTS
+[FA-001.1] AT-MOST (rule, explicit/intended): When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request.
+  if: same dependency declared more than once for one path operation [FA-001.1]
+  facts: per-request dependency cache . calls_per_request = 1 [FA-001.1]
+  depends-on: FA-007.2 [FA-001.1]
+  has-exception: FA-002.1 [FA-001.1]
+  uncertain: 'Once per request' holds only for declarations that produce the same cache key (see FA-004, FA-006, FA-007); the docs state the rule without those qualifications. [FA-001.1]
+[FA-014.1] IS (rule, explicit/intended): A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup.
+  when: application startup [FA-014.1]
+  facts: lifespan-scoped dependency . calls_per_lifespan = 1 ; lifespan-scoped dependency . exit_order = reverse-of-startup [FA-014.1]
+  depended-on-by: FA-016.1 [FA-014.1]
+  refined-by: FA-014.2 [FA-014.1]
+  uncertain: The per-lifespan-run isolation is asserted by the test (a nested TestClient sees count 1 while the outer one continues to 6) but not stated in prose docs. [FA-014.1]
+[FA-014.2] IS (rule, explicit/intended): Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values.
+  if: two concurrently active lifespans of the same app [FA-014.2]
+  refines: FA-014.1 [FA-014.2]
+  uncertain: The per-lifespan-run isolation is asserted by the test (a nested TestClient sees count 1 while the outer one continues to 6) but not stated in prose docs. [FA-014.2]
+[FA-016.1] MUST (obligation, explicit/intended): Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden.
+  if: override for a lifespan dependency [FA-016.1]
+  depends-on: FA-014.1 [FA-016.1]
+  uncertain: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [FA-016.1]
+  sources-conflict: Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [FA-016.1]
+[FA-041.1] MAY (nonguarantee, explicit/intended): Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request).
+  if: request needs a second slot of a limited dependency while holding one released only at the end of the request [FA-041.1]
+  facts: Depends(max_concurrency=...) limited dependency . deadlock_prevented = no [FA-041.1]
+  depends-on: FA-041.2 [FA-041.1]
+GLOSSARY
+fastapi:cache_key = concept: dependency cache key (what counts as the same dependency) (also: cache key, key component, same dependency) [FA-001.1]
+fastapi:dep_cache = concept: per-request dependency cache (also: cached value, saved value, once per request, called only once, dependency_cache) [FA-001.1]
+fastapi:dep_overrides = setting: app.dependency_overrides (also: dependency_overrides, override, overridden originals) [FA-016.1]
+fastapi:dep_resolution = action: dependency resolution for a request (also: solve_dependencies, dependency callable invoked, sub-dependencies resolved, dependant) [FA-001.1] [FA-041.1]
+fastapi:developer = actor: application developer (also: application developer, developer) [FA-016.1] [FA-041.1]
+fastapi:exit_code = action: exit code of a yield dependency (teardown after yield) (also: exit code, after yield, teardown, cleanup, torn down, AsyncExitStack, finally) [FA-014.1]
+fastapi:lifespan = state: application lifespan (startup .. shutdown) (also: lifespan, startup, shutdown, ASGI lifespan, lifespan run) [FA-014.1] [FA-014.2] [FA-016.1]
+fastapi:max_concurrency = setting: Depends(max_concurrency=...) limited dependency (also: max_concurrency, limited dependency, slot, deadlock) [FA-041.1]
+fastapi:path_operation = action: path operation function (also: path operation, endpoint function, route handler) [FA-001.1]
+fastapi:scope_lifespan = concept: lifespan-scoped dependency (also: scope="lifespan", lifespan dependency, lifespan scope, startup cache, lifespan state) [FA-014.1] [FA-014.2] [FA-016.1]
+fastapi:use_cache = setting: Depends(use_cache=...) (also: use_cache=False, use_cache, uncached declaration) [FA-041.1]
+fastapi:websocket = concept: WebSocket connections (also: WebSocket, WebSockets) [FA-014.1]

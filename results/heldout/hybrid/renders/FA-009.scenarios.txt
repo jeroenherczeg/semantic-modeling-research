@@ -1,0 +1,12 @@
+@explicit @intended @is [FA-009.1]
+Scenario: exit code of a yield dependency (teardown after yield) (rule) [FA-009.1]
+  Given scope="function" => after the path operation returns, before the response is sent [FA-009.1]
+  And scope="request" (default) => after the response is sent [FA-009.1]
+  Then Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent. [FA-009.1]
+  And fact exit code of a yield dependency (teardown after yield) . timing[scope-function] = before-response-sent [FA-009.1]
+  And fact exit code of a yield dependency (teardown after yield) . timing[scope-request] = after-response-sent [FA-009.1]
+
+@explicit @intended @is [FA-009.2]
+Scenario: exit code of a yield dependency (teardown after yield) (rule) [FA-009.2]
+  Given StreamingResponse and background tasks [FA-009.2]
+  Then With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup. [FA-009.2]

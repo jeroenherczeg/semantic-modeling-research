@@ -137,7 +137,7 @@ rule("OUT-015.5", on=UPDATE,
      then=[set_("document.deprecated_reason", "if(trim(req.deprecated_reason) == '', null, trim(req.deprecated_reason))"),
            set_("document.updated_at", "now", neg=True), set_("document.updated_by_id", "actor.id", neg=True)],
      ev=[0, 2], note="the document is loaded including soft-deleted rows; the save is silent",
-     label="reason of an archived/deleted document edited without attribution change")
+     label="reason edited in place; updatedAt and updatedBy unchanged")
 for _l, _s in (("6", 403), ("7", 404)):
     rule("OUT-015." + _l, on=UPDATE, mod="may",
          if_=[ONLY + " == false", "has_field(req, 'deprecatedReason')",
@@ -202,7 +202,7 @@ rule("OUT-020.5", on=POLICY,
      if_=["req.ability in ['restore', 'unarchive']", "actor.is_viewer or actor.is_guest",
           "document_membership.permission == 'read_write'"],
      then=[respond(body="false")], ev=[3], rel=[rel("derived_from", "OUT-020.1"), rel("derived_from", "OUT-020.2")],
-     label="viewer/guest cannot restore or unarchive even with read_write membership")
+     label="viewer or guest: no restore/unarchive despite read_write membership")
 
 # ---------------------------------------------------------------- OUT-022 documents.restore: three behaviours
 G = "out.documents_restore"
@@ -268,6 +268,8 @@ term("OUT-031.cli", "const.trash.retention_client", "constant", "duration", unit
      gloss="hard-coded separately in the web client; no shared constant or configuration")
 term("OUT-031.lim", "task.cleanup.run_limit", "constant", "int", gloss="per-run limit; value not stated")
 term("OUT-031.pw", "task.cleanup.partition_window", "constant", "duration", unit="min", default=15)
+term("OUT-031.int", "task.cleanup.interval", "constant", "duration", unit="h", default=1, ev=[1],
+     gloss="TaskInterval.Hour")
 term("OUT-031.ra", "task.cleanup.retry_attempts", "constant", "int", default=3)
 term("OUT-031.rb", "task.cleanup.retry_backoff", "constant", "duration", unit="min", default=15, gloss="exponential")
 rule("OUT-031.1", on=CLEANUP, actor="system", if_=["document.deleted_at < now - const.trash.retention_server"],
@@ -290,7 +292,7 @@ rule("OUT-031.5", on="ui:view deleted document", actor="client",
 cons("OUT-031.6", "invariant", holds="document.destroyed_at > document.deleted_at + const.trash.retention_server",
      scope=CLEANUP, label="lower bound: never destroyed before 30 days")
 cons("OUT-031.7", "invariant", mod="not_guaranteed",
-     holds="document.destroyed_at <= document.deleted_at + const.trash.retention_server + 1h", scope=CLEANUP,
+     holds="document.destroyed_at <= document.deleted_at + const.trash.retention_server + task.cleanup.interval", scope=CLEANUP,
      ep="inferred", note="next hourly run plus stagger/partition delay plus the per-run limit: no upper bound",
      label="no guaranteed upper bound on the purge time")
 cons("OUT-031.8", "absence", of="effect", on=CLEANUP, effect=emit("event:documents.permanent_delete"), ep="inferred",

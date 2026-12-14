@@ -1,0 +1,9 @@
+# outline
+## archived (archivedAt set) [OUT-013.1]
+- [OUT-013.1] (permission; must-not; explicit/intended) An archived document is read-only but not inert: for a member with collection write access it can still be read, downloaded, deleted, unarchived, unsubscribed from, and have its users managed; it cannot be updated, given child documents, archived again, shared, moved or commented on. documents.update with title/text on an archived document returns 403.
+  - condition: document is archived [OUT-013.1]
+  - condition: member with collection write access [OUT-013.1]
+  - fact: documents.update . status[archived] = 403 [OUT-013.1]
+  - depends-on: OUT-001.2 - what 'archived' is [OUT-013.1]
+  - has-exception: OUT-015.1 - an archived document cannot be updated, except for its reason [OUT-013.1]
+  - evidence: 4 entries (code, test) at 832c90ee0cf6 [OUT-013.1]

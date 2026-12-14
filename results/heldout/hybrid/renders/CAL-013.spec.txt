@@ -1,0 +1,27 @@
+# calcom
+## event type before/after buffers [CAL-013.1] [CAL-013.4]
+- [CAL-013.1] (definition; is; explicit/intended) Buffers are applied by widening busy blocks, not by padding candidate slots.
+  - refined-by: CAL-013.2 [CAL-013.1]
+  - uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.1]
+  - evidence: 5 entries (code, test) at ae027bb70e69 [CAL-013.1]
+- [CAL-013.4] (rule; is; explicit/intended) Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain.
+  - depends-on: CAL-013.2 - test outcome for the Cal booking formula [CAL-013.4]
+  - depends-on: CAL-013.3 - test outcome for the calendar formula [CAL-013.4]
+  - uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.4]
+  - evidence: 5 entries (code, test) at ae027bb70e69 [CAL-013.4]
+## host busy time (busy blocks) [CAL-013.2] [CAL-013.3]
+- [CAL-013.2] (formula; is; explicit/intended) For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)].
+  - condition: existing Cal booking [CAL-013.2]
+  - contrasts: CAL-013.3 - calendar busy time gets only the requested event type's buffers, a Cal booking gets both event types' buffers [CAL-013.2]
+  - depended-on-by: CAL-013.4 - test outcome for the Cal booking formula [CAL-013.2]
+  - depended-on-by: CAL-015.1 - 'only its buffers are added as busy time' [CAL-013.2]
+  - refines: CAL-013.1 [CAL-013.2]
+  - uncertainty: Summation across two *different* event types' buffers is code-only. [CAL-013.2]
+  - uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.2]
+  - evidence: 5 entries (code, test) at ae027bb70e69 [CAL-013.2]
+- [CAL-013.3] (formula; is; explicit/intended) For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer].
+  - condition: external calendar busy time [CAL-013.3]
+  - contrasts: CAL-013.2 - calendar busy time gets only the requested event type's buffers, a Cal booking gets both event types' buffers [CAL-013.3]
+  - depended-on-by: CAL-013.4 - test outcome for the calendar formula [CAL-013.3]
+  - uncertainty (whole observation CAL-013): The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [CAL-013.3]
+  - evidence: 5 entries (code, test) at ae027bb70e69 [CAL-013.3]

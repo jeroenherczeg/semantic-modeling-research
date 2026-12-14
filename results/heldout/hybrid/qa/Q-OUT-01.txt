@@ -1,0 +1,29 @@
+STATEMENTS
+[OUT-014.1] MAY (definition, explicit/intended): Archive and delete requests accept an optional 'reason'.
+[OUT-014.3] IS (rule, explicit/intended): A reason longer than the limit is rejected with 400 before any state change (the document stays active and its reason stays null).
+  if: reason longer than the limit [OUT-014.3]
+  facts: archive/delete reason (deprecatedReason) . status[too-long] = 400 [OUT-014.3]
+  depends-on: OUT-014.2 [OUT-014.3]
+[OUT-015.1] ONLY-IF (permission, explicit/intended): The reason of an archived or deleted document can be edited later through documents.update, but only when the request body contains nothing except id and deprecatedReason.
+  when: documents.update [OUT-015.1]
+  if: request body contains nothing except id and deprecatedReason [OUT-015.1]
+  exception-of: OUT-013.1 [OUT-015.1]
+  refined-by: OUT-015.3, OUT-015.4 [OUT-015.1]
+  uncertain: The active-document rejection is code only (not seen in a test I read). [OUT-015.1]
+[OUT-015.3] IS (rule, explicit/intended): If any other field accompanies deprecatedReason on an archived/deleted document the request fails (403 or 404) and the reason is not saved.
+  if: any other field accompanies deprecatedReason on an archived/deleted document [OUT-015.3]
+  facts: documents.update . status[reason-with-other-fields] = 403 or 404 [OUT-015.3]
+  refines: OUT-015.1 [OUT-015.3]
+  uncertain: The active-document rejection is code only (not seen in a test I read). [OUT-015.3]
+[OUT-015.4] IS (rule, explicit/observed): On an active document the command rejects with 'The document must be archived or deleted'.
+  if: document is active [OUT-015.4]
+  refines: OUT-015.1 [OUT-015.4]
+  uncertain: The active-document rejection is code only (not seen in a test I read).; The active-document rejection is code only (not seen in a test I read). [OUT-015.4]
+GLOSSARY
+outline:archive = endpoint: archive a document (also: documents.archive, archive request) [OUT-014.1] [OUT-014.3]
+outline:delete = endpoint: delete a document (soft delete) (also: documents.delete, destroyWithCtx, deleting a document, BeforeDestroy hook) [OUT-014.1] [OUT-014.3]
+outline:deprecated_reason = field: archive/delete reason (deprecatedReason) (also: reason, deprecatedReason, stored reason) [OUT-014.1] [OUT-014.3] [OUT-015.1] [OUT-015.3] [OUT-015.4]
+outline:documents_update = endpoint: documents.update (also: update, updated, update ability) [OUT-015.1] [OUT-015.3] [OUT-015.4]
+outline:st_active = state: active (neither archived nor deleted) (also: isActive, active document) [OUT-014.3] [OUT-015.4]
+outline:st_archived = state: archived (archivedAt set) (also: archived, archive, archived document) [OUT-015.1] [OUT-015.3]
+outline:st_deleted = state: deleted / in trash (deletedAt set) (also: isDeleted, deleted, trashed, trash, soft-deleted, soft delete) [OUT-015.1] [OUT-015.3]

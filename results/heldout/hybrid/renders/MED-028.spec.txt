@@ -1,0 +1,25 @@
+# medusa
+## POST /store/carts/:id/complete (completeCartWorkflow) [MED-028.1] [MED-028.2] [MED-028.3]
+- [MED-028.1] (rule; is; explicit/intended) Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors).
+  - trigger: POST /store/carts/:id/complete [MED-028.1]
+  - condition: workflow fails with payment_authorization_error or payment_requires_more_error => HTTP 200 with type 'cart' and error [MED-028.1]
+  - condition: any other workflow error => rethrown [MED-028.1]
+  - fact: POST /store/carts/:id/complete (completeCartWorkflow) . status[payment-error] = 200 [MED-028.1]
+  - fact: POST /store/carts/:id/complete (completeCartWorkflow) . response_type[payment-error] = cart [MED-028.1]
+  - depended-on-by: MED-029.2 - 'the two special types the store route maps to HTTP 200' [MED-028.1]
+  - depends-on: MED-007.1 - an example of a validation error that is rethrown as 400 [MED-028.1]
+  - premise-of: MED-028.3 - failure is also a 200 [MED-028.1]
+  - uncertainty (whole observation MED-028): Only errors[0] is inspected by the route (code-only). [MED-028.1]
+  - evidence: 4 entries (code, doc, test) at 3408788c4e86 [MED-028.1]
+- [MED-028.2] (rule; is; explicit/intended) On success it answers 200 with { type: 'order', order }.
+  - condition: success [MED-028.2]
+  - fact: POST /store/carts/:id/complete (completeCartWorkflow) . status[success] = 200 [MED-028.2]
+  - fact: POST /store/carts/:id/complete (completeCartWorkflow) . response_type[success] = order [MED-028.2]
+  - premise-of: MED-028.3 - success is a 200 [MED-028.2]
+  - uncertainty (whole observation MED-028): Only errors[0] is inspected by the route (code-only). [MED-028.2]
+  - evidence: 4 entries (code, doc, test) at 3408788c4e86 [MED-028.2]
+- [MED-028.3] (obligation; must; explicit/intended) Clients must therefore discriminate on the body's type field, not on HTTP status.
+  - jointly-imply: MED-028.1 - failure is also a 200 [MED-028.3]
+  - jointly-imply: MED-028.2 - success is a 200 [MED-028.3]
+  - uncertainty (whole observation MED-028): Only errors[0] is inspected by the route (code-only). [MED-028.3]
+  - evidence: 4 entries (code, doc, test) at 3408788c4e86 [MED-028.3]
