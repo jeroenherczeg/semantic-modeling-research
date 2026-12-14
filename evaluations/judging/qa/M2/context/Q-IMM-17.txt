@@ -1,0 +1,34 @@
+STATEMENTS
+[IMM-007.2] IS (transition, inferred/observed): Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job.
+  depends-on: IMM-001.1, IMM-002.1, IMM-009.1, IMM-012.1 [IMM-007.2]
+  uncertain: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [IMM-007.2]
+[IMM-025.1] ONLY-IF (sideeffect, explicit/intended): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.
+  if: no other asset still references the motion asset [IMM-025.1]
+[IMM-028.1] MUST-NOT (permission, explicit/intended): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested.
+  facts: partner (user the library is shared with) . can_view_trashed = no [IMM-028.1]
+  contradicts: IMM-028.2 [IMM-028.1]
+  sources-conflict: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [IMM-028.1]
+[IMM-037.1] UNKNOWN (open, unknown/unclear): OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.
+  depends-on: IMM-007.3, IMM-031.2 [IMM-037.1]
+  uncertain: Absence of a transition is inferred from the code sites I read (trash repository, asset service); see IMM-031(b) for an accidental path back to 'trashed'. [IMM-037.1]
+[PB-024.1] IS (rule, explicit/intended): MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method.
+  if: unknown or expired mfaId | mfaId of another record/collection | same method as the first step [PB-024.1]
+  facts: shared auth response / gate . status[mfa-failure] = 400 [PB-024.1]
+  contrasts: PB-007.1 [PB-024.1]
+  refines: PB-023.1 [PB-024.1]
+  uncertain: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [PB-024.1]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-007.2]
+immich:force_flag = field: force flag on DELETE /assets (also: force: true, force delete, permanent delete request) [IMM-037.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-007.2] [IMM-025.1]
+immich:live_photo = concept: live photo motion-video asset (also: motion video, livePhotoVideoId) [IMM-025.1]
+immich:partner = actor: partner (user the library is shared with) (also: partner sharing) [IMM-028.1]
+immich:st_active = state: asset status active (also: active) [IMM-007.2]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-007.2] [IMM-037.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-007.2] [IMM-028.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-007.2]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-007.2] [IMM-037.1]
+immich:trashed_term = term: 'trashed' (overloaded: deletedAt set / status trashed / deletedAt <= cutoff) (also: isTrashed, in the trash) [IMM-028.1]
+immich:undo = concept: cancelling a permanent deletion (also: undo, irreversibility) [IMM-037.1]
+pocketbase:mfa = concept: multi-factor authentication (MFA) (also: MFA, second factor, two-step login) [PB-024.1]
+pocketbase:mfa_record = state: pending MFA session record (also: mfaId, MFA session, first factor passed) [PB-024.1]

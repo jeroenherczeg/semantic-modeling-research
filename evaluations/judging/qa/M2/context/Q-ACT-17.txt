@@ -1,0 +1,40 @@
+STATEMENTS
+[ACT-001.1] IS (formula, explicit/intended): In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero.
+  if: envelope budget | expense category | previous month's rollover flag set => full previous balance, otherwise previous balance floored at zero [ACT-001.1]
+  contrasts: ACT-034.1 [ACT-001.1]
+  depended-on-by: ACT-002.1, ACT-038.1 [ACT-001.1]
+  premise-of: ACT-003.2 [ACT-001.1]
+  refined-by: ACT-001.2, ACT-032.2 [ACT-001.1]
+[ACT-001.2] IS (rule, explicit/intended): Money left over in a category therefore rolls into the same category next month.
+  if: money left over in a category [ACT-001.2]
+  refines: ACT-001.1 [ACT-001.2]
+[ACT-002.1] IS (formula, explicit/intended): By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.
+  if: rollover flag off (default) | expense category overspent [ACT-002.1]
+  facts: per-month per-category carryover flag . default = off [ACT-002.1]
+  depended-on-by: ACT-004.1, ACT-030.3 [ACT-002.1]
+  depends-on: ACT-001.1, ACT-027.2 [ACT-002.1]
+  has-exception: ACT-003.1 [ACT-002.1]
+  premise-of: ACT-003.2 [ACT-002.1]
+[ACT-003.1] IS (rule, explicit/intended): When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget.
+  if: 'Rollover overspending' enabled for an expense category | negative balance [ACT-003.1]
+  contradicts: ACT-015.2 [ACT-003.1]
+  exception-of: ACT-002.1 [ACT-003.1]
+  same-term: ACT-034.2 [ACT-003.1]
+  uncertain: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [ACT-003.1]
+  sources-conflict: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [ACT-003.1]
+[ACT-024.1] IS (rule, explicit/intended): 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched.
+  when: 'Copy until year end' [ACT-024.1]
+  depends-on: ACT-016.1 [ACT-024.1]
+  uncertain: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared. [ACT-024.1]
+GLOSSARY
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-001.1] [ACT-024.1]
+actual:carryover_flag = field: per-month per-category carryover flag (also: carryover, rollover flag, zero_budgets.carryover) [ACT-001.1] [ACT-002.1] [ACT-003.1]
+actual:cat_balance = quantity: category balance (cell leftover) (also: leftover, balance, money left over in a category) [ACT-001.1] [ACT-001.2] [ACT-002.1] [ACT-003.1]
+actual:copy_until_year_end = action: copy until year end (also: copyGroupUntilYearEnd) [ACT-024.1]
+actual:envelope_budget = setting: envelope budget (budget type) (also: envelope mode, zero-based budget) [ACT-001.1]
+actual:expense_category = concept: expense category (also: non-income category) [ACT-001.1] [ACT-002.1] [ACT-003.1]
+actual:last_month_overspent = quantity: last month's overspending (cell last-month-overspent) (also: overspent, overspending deducted from To Budget) [ACT-002.1] [ACT-003.1]
+actual:month_range = concept: budget month range / horizon (also: horizon, existing months, latest created month, visible months) [ACT-024.1]
+actual:rollover_overspending = term: Rollover overspending (also: rollover, overspending stays in category) [ACT-003.1]
+actual:spent = quantity: category monthly activity (cell sum-amount) (also: spent, activity, sum-amount, received) [ACT-001.1]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-002.1] [ACT-003.1]

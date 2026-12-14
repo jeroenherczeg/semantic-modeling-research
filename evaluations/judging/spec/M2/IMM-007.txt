@@ -1,0 +1,20 @@
+# immich
+## asset status active [IMM-007.1]
+- [IMM-007.1] (definition; is; inferred/observed) Assets have a three-valued lifecycle status: active, trashed, deleted.
+  - uncertainty (whole observation IMM-007): The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [IMM-007.1]
+  - evidence: 4 entries (code) at b7f4c807a1bd [IMM-007.1]
+## asset status trashed [IMM-007.2]
+- [IMM-007.2] (transition; is; inferred/observed) Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job.
+  - depends-on: IMM-001.1 [IMM-007.2]
+  - depends-on: IMM-002.1 [IMM-007.2]
+  - depends-on: IMM-009.1 [IMM-007.2]
+  - depends-on: IMM-012.1 [IMM-007.2]
+  - uncertainty (whole observation IMM-007): The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [IMM-007.2]
+  - evidence: 4 entries (code) at b7f4c807a1bd [IMM-007.2]
+## asset status deleted (pending physical removal) [IMM-007.3]
+- [IMM-007.3] (absence; is; inferred/observed) No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.
+  - fact: asset status deleted (pending physical removal) . restorable = no [IMM-007.3]
+  - contradicts: IMM-031.2 - (b) is a path from deleted back to trashed [IMM-007.3]
+  - depended-on-by: IMM-037.1 [IMM-007.3]
+  - uncertainty (whole observation IMM-007): The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression. [IMM-007.3]
+  - evidence: 4 entries (code) at b7f4c807a1bd [IMM-007.3]

@@ -1,0 +1,33 @@
+STATEMENTS
+[TMP-001.1] MUST-NOT (nonguarantee, explicit/intended): An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either.
+  if: Workflow (worker) rejects the Update [TMP-001.1]
+  facts: Update rejection by the worker . history_trace = none [TMP-001.1]
+  depended-on-by: TMP-004.1 [TMP-001.1]
+  has-exception: TMP-001.2, TMP-029.2, TMP-037.1 [TMP-001.1]
+  sources-conflict: TMP-029 shows a tested case where Workflow Task events stay in history although the Update was rejected. [TMP-001.1]
+[TMP-002.4] IS (rule, explicit/intended): If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.
+  if: in-registry Update has no request payload [TMP-002.4]
+  depends-on: TMP-037.1 [TMP-002.4]
+[TMP-021.2] IS (rule, explicit/intended): If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever.
+  if: worker completes the task without processing the Update [TMP-021.2]
+  has-exception: TMP-021.3 [TMP-021.2]
+[TMP-029.2] IS (rule, explicit/intended): In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected.
+  depended-on-by: TMP-001.2 [TMP-029.2]
+  exception-of: TMP-001.1 [TMP-029.2]
+  sources-conflict: Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [TMP-029.2]
+[TMP-038.1] IS (rule, explicit/intended): If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error.
+  if: no new events can be added to the Workflow [TMP-038.1]
+  uncertain: The test evidence covers the rejection-with-completion combination end to end; the Acceptance/Response-after-close branch is evidenced by code comment only. [TMP-038.1]
+GLOSSARY
+temporal:abort_wf_completed = concept: abort reason WorkflowCompleted (workflow closes) (also: workflow completed, closing workflow, terminated, AcceptedUpdateCompletedWorkflow) [TMP-038.1]
+temporal:acceptance = concept: Update acceptance by the worker (also: Acceptance message, accepted) [TMP-002.4] [TMP-038.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-001.1] [TMP-002.4] [TMP-029.2] [TMP-038.1]
+temporal:outcome = concept: Update outcome (success or failure) (also: Response message, failure outcome, result) [TMP-038.1]
+temporal:rejection = concept: Update rejection by the worker (also: rejected Update, Rejection message) [TMP-001.1] [TMP-021.2] [TMP-029.2] [TMP-038.1]
+temporal:reset = concept: Workflow Reset / reapply (also: reset, reapplied, history branch reconciliation) [TMP-002.4]
+temporal:respond_wft_completed = endpoint: RespondWorkflowTaskCompleted (also: worker completes the workflow task, worker messages) [TMP-021.2] [TMP-038.1]
+temporal:server = actor: history service / server (also: server, frontend, history host) [TMP-021.2]
+temporal:speculative_wft = concept: speculative Workflow Task (also: speculative task, SpeculativeWorkflowTaskScheduleToStartTimeout) [TMP-001.1] [TMP-029.2]
+temporal:unprocessed_update = concept: unprocessed Update rejected on the worker's behalf (also: UnprocessedUpdate, not processed by worker) [TMP-021.2]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-001.1]
+temporal:worker = actor: worker (also: SDK worker) [TMP-001.1]

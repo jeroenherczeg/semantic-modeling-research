@@ -1,0 +1,38 @@
+STATEMENTS
+[PB-004.1] AT-MOST (limit, explicit/intended): Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning.
+  when: POST request-otp [PB-004.1]
+  if: record already has 10 or more non-expired OTPs [PB-004.1]
+  facts: per-record OTP issuance cap . max_non_expired_per_record = 10 ; per-record OTP issuance cap . code_condition > 9 [PB-004.1]
+  contrasts: PB-027.2 [PB-004.1]
+  depended-on-by: PB-003.1, PB-037.1 [PB-004.1]
+  exception-of: PB-003.1 [PB-004.1]
+  has-exception: PB-004.2 [PB-004.1]
+  uncertain: Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). With exactly 9 non-expired existing OTPs the code creates a 10th; that boundary is untested. [PB-004.1]
+  sources-conflict: Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule. [PB-004.1]
+[PB-006.1] MUST (limit, explicit/observed): OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator).
+  if: OTP is enabled for the collection [PB-006.1]
+  facts: collection OTP duration (seconds) . min >= 10 seconds ; collection OTP duration (seconds) . max <= 86400 seconds ; collection OTP length . min >= 4 [PB-006.1]
+  uncertain: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). [PB-006.1]
+[PB-006.2] IS (definition, explicit/observed): Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.
+  facts: collection OTP enabled flag . default = off ; collection OTP duration (seconds) . default = 180 seconds ; collection OTP length . default = 8 [PB-006.2]
+  uncertain: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). [PB-006.2]
+[PB-008.1] IS (rule, inferred/observed): An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP).
+  if: more than the collection's OTP duration elapsed since creation [PB-008.1]
+  facts: OTP record (one-time password) . expiry_evaluated = at-use-time [PB-008.1]
+  uncertain: That changing the duration retroactively shortens/extends already issued OTPs is my inference from the code; no test or doc states it. [PB-008.1]
+[PB-026.1] MUST (invariant, explicit/observed): MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).
+  if: enabling MFA [PB-026.1]
+  facts: collection MFA enabled flag . min_auth_methods >= 2 ; collection MFA duration (seconds) . min >= 10 seconds ; collection MFA duration (seconds) . max <= 86400 seconds ; collection MFA duration (seconds) . default = 600 seconds [PB-026.1]
+  uncertain: The source flags the invariant as possibly to be relaxed because custom auth methods cannot be detected. The invariant counts enabled methods on the collection, not methods a given user can actually use (e.g. a user with no OAuth2 link and no password) - so a user may be unable to complete MFA; inferred, not stated. [PB-026.1]
+GLOSSARY
+pocketbase:external_auth = concept: OAuth2 external-auth links (also: external auths, OAuth2) [PB-026.1]
+pocketbase:mfa_duration = setting: collection MFA duration (seconds) (also: MFA.Duration) [PB-026.1]
+pocketbase:mfa_enabled = setting: collection MFA enabled flag (also: MFA.Enabled) [PB-026.1]
+pocketbase:otp = concept: OTP record (one-time password) (also: OTP, one-time code, otpId) [PB-004.1] [PB-008.1]
+pocketbase:otp_cap = concept: per-record OTP issuance cap (also: too many OTP requests, non-expired OTPs) [PB-004.1]
+pocketbase:otp_duration = setting: collection OTP duration (seconds) (also: OTP.Duration, OTP expiry) [PB-004.1] [PB-006.1] [PB-006.2] [PB-008.1]
+pocketbase:otp_email = concept: OTP email send (background) (also: mail, email send) [PB-004.1]
+pocketbase:otp_enabled = setting: collection OTP enabled flag (also: OTP disabled, OTP.Enabled) [PB-006.1] [PB-006.2] [PB-026.1]
+pocketbase:otp_length = setting: collection OTP length (also: OTP.Length, code length) [PB-006.1] [PB-006.2]
+pocketbase:password_auth_enabled = setting: collection password auth enabled flag (also: PasswordAuth) [PB-026.1]
+pocketbase:request_otp = endpoint: POST /api/collections/{collection}/request-otp (also: request-otp, requestOTP, request a one-time password) [PB-004.1]

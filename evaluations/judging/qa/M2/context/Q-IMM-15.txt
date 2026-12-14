@@ -1,0 +1,43 @@
+STATEMENTS
+[IMM-002.1] EVENTUALLY (transition, explicit/intended): DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.
+  when: DELETE /assets [IMM-002.1]
+  if: force: true [IMM-002.1]
+  facts: DELETE /assets . result[force-true] = deleted [IMM-002.1]
+  depended-on-by: IMM-007.2 [IMM-002.1]
+  depends-on: IMM-013.1, IMM-021.1 [IMM-002.1]
+  uncertain: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [IMM-002.1]
+[IMM-013.1] IS (rule, inferred/observed): The AssetEmptyTrash background job is not scoped to the user who triggered it: it streams every asset in the database with status 'deleted' (any owner) and queues an AssetDelete job with deleteOnDisk: true for each.
+  facts: AssetEmptyTrash background job . scope = all-owners [IMM-013.1]
+  depended-on-by: IMM-002.1, IMM-012.2 [IMM-013.1]
+  uncertain: Harmless in effect because only already-'deleted' rows are selected, but it means one user's action can drain another user's pending deletions, and repeated triggers can queue duplicate AssetDelete jobs for the same id (the second would return Failed, IMM-021). [IMM-013.1]
+[IMM-015.1] EVENTUALLY (rule, explicit/intended): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days.
+  if: deletedAt at or before now minus trash.days [IMM-015.1]
+  facts: trash.days . comparison = <= [IMM-015.1]
+  contradicts: IMM-019.3 [IMM-015.1]
+  depended-on-by: IMM-030.1 [IMM-015.1]
+  has-exception: IMM-016.1 [IMM-015.1]
+  premise-of: IMM-017.3 [IMM-015.1]
+  refined-by: IMM-017.3 [IMM-015.1]
+  same-term: IMM-008.2 [IMM-015.1]
+[IMM-031.2] MAY (rule, inferred/unclear): Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.
+  contradicts: IMM-007.3 [IMM-031.2]
+  depended-on-by: IMM-037.1 [IMM-031.2]
+  depends-on: IMM-021.1 [IMM-031.2]
+  uncertain: Both consequences are derived from the unconditional UPDATE; neither is tested or documented. (b) is a race with the AssetDelete job, which removes the row irrespective of status (IMM-021). [IMM-031.2]
+[IMM-037.1] UNKNOWN (open, unknown/unclear): OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.
+  depends-on: IMM-007.3, IMM-031.2 [IMM-037.1]
+  uncertain: Absence of a transition is inferred from the code sites I read (trash repository, asset service); see IMM-031(b) for an accidental path back to 'trashed'. [IMM-037.1]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-002.1] [IMM-031.2]
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-002.1] [IMM-015.1] [IMM-031.2]
+immich:force_flag = field: force flag on DELETE /assets (also: force: true, force delete, permanent delete request) [IMM-002.1] [IMM-037.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-002.1] [IMM-013.1] [IMM-015.1]
+immich:job_delete_check = job: AssetDeleteCheck retention sweep (also: AssetDeleteCheck, retention sweep, deletion check, expiry) [IMM-015.1] [IMM-031.2]
+immich:job_empty_trash = job: AssetEmptyTrash background job (also: AssetEmptyTrash, AssetDeleteAll event) [IMM-002.1] [IMM-013.1]
+immich:notifications = concept: websocket events and resource-change notifications (also: on_asset_trash, on_asset_restore, on_asset_delete, websocket) [IMM-002.1]
+immich:owner = actor: asset owner (also: owner, caller's own assets) [IMM-013.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-002.1] [IMM-013.1] [IMM-031.2] [IMM-037.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-015.1] [IMM-031.2]
+immich:trash_days = setting: trash.days (also: retention period, retention window, 30 days) [IMM-015.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-037.1]
+immich:undo = concept: cancelling a permanent deletion (also: undo, irreversibility) [IMM-037.1]

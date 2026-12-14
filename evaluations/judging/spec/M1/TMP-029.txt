@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## temporal
+
+### Speculative task push failure: 5 s timeout, then a normal task [#TMP-029.a]
+
+If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue. [#TMP-029.a]
+
+- Status: explicit, intended [#TMP-029.a]
+- Modality: eventually, must-not [#TMP-029.a]
+- Detail: timeout: 5s [#TMP-029.a]
+- Detail: timer kind: in-memory SCHEDULE_TO_START [#TMP-029.a]
+- Detail: recovery: speculative WFT -> WorkflowTaskTimedOut -> normal WFT via transfer task [#TMP-029.a]
+- Detail: error visibility: logged only [#TMP-029.a]
+- Sources disagree: Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [#TMP-029.c]
+- exception-of TMP-001.a: Workflow Task events stay in history although the Update was rejected [#TMP-029.a]
+- refines TMP-028.a: failure of the speculative task [#TMP-029.a]
+- Evidence [comment] service/history/api/updateworkflow/api.go:497-503 [#TMP-029.a]
+- Evidence [code] service/history/tasks/workflow_task_timer.go:14-19 [#TMP-029.a]
+- Evidence [doc] docs/architecture/speculative-workflow-task.md:78-83 [#TMP-029.a]
+- Evidence [doc] docs/architecture/speculative-workflow-task.md:85-87 [#TMP-029.a]
+- Evidence [test] tests/update_workflow_test.go:2944-2954 (WorkflowUpdateSuite/TestSpeculativeWorkflowTask_ScheduleToStartTimeoutOnNormalTaskQueue) [#TMP-029.a]
+- Evidence [comment] service/history/api/updateworkflow/api.go:483-486 [#TMP-029.a]

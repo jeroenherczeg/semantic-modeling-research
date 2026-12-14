@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### OTP configuration constraints and defaults [#PB-006.a]
+
+OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8. [#PB-006.a]
+
+- Status: explicit, observed [#PB-006.a]
+- Modality: must, at-least, at-most, only-if [#PB-006.a]
+- Detail: when: OTP.Enabled [#PB-006.a]
+- Detail: duration seconds.min: 10 [#PB-006.a]
+- Detail: duration seconds.max: 86400 [#PB-006.a]
+- Detail: duration seconds.default: 180 [#PB-006.a]
+- Detail: length.min: 4 [#PB-006.a]
+- Detail: length.max: None [#PB-006.a]
+- Detail: length.default: 8 [#PB-006.a]
+- Uncertainty: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested). [#PB-006.u]
+- Evidence [code] core/collection_model_auth_options.go:331-335 [#PB-006.a]
+- Evidence [code] core/collection_model_auth_options.go:332-336 [#PB-006.a]
+- Evidence [code] core/collection_model_auth_options.go:68-72 [#PB-006.a]

@@ -1,0 +1,11 @@
+# immich
+## POST /trash/empty [IMM-014.1]
+- [IMM-014.1] (rule; must-not; explicit/unclear) Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.
+  - trigger: POST /trash/empty [IMM-014.1]
+  - condition: offline external-library asset [IMM-014.1]
+  - contradicts: IMM-034.1 - skipped test body asserts the offline asset is gone after emptying [IMM-014.1]
+  - jointly-imply: IMM-008.2 [IMM-014.1]
+  - jointly-imply: IMM-012.1 [IMM-014.1]
+  - uncertainty (whole observation IMM-014): Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [IMM-014.1]
+  - source conflict (whole observation IMM-014): The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [IMM-014.1]
+  - evidence: 2 entries (test) at b7f4c807a1bd [IMM-014.1]

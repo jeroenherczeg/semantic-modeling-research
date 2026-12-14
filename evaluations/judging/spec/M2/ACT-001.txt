@@ -1,0 +1,17 @@
+# actual
+## category balance (cell leftover) [ACT-001.1] [ACT-001.2]
+- [ACT-001.1] (formula; is; explicit/intended) In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero.
+  - condition: envelope budget [ACT-001.1]
+  - condition: expense category [ACT-001.1]
+  - condition: previous month's rollover flag set => full previous balance, otherwise previous balance floored at zero [ACT-001.1]
+  - contrasts: ACT-034.1 [ACT-001.1]
+  - depended-on-by: ACT-002.1 - restart from zero is the floored carry-in [ACT-001.1]
+  - depended-on-by: ACT-038.1 [ACT-001.1]
+  - premise-of: ACT-003.2 - with ACT-002: deficit counted exactly once [ACT-001.1]
+  - refined-by: ACT-001.2 [ACT-001.1]
+  - refined-by: ACT-032.2 - base case of the recurrence [ACT-001.1]
+  - evidence: 4 entries (code, doc) at 20b629eb05a7 [ACT-001.1]
+- [ACT-001.2] (rule; is; explicit/intended) Money left over in a category therefore rolls into the same category next month.
+  - condition: money left over in a category [ACT-001.2]
+  - refines: ACT-001.1 [ACT-001.2]
+  - evidence: 4 entries (code, doc) at 20b629eb05a7 [ACT-001.2]

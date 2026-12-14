@@ -1,0 +1,26 @@
+Scenario: whole-month copy: only categories with a stored row  [ACT-023.1]
+  Given exists(budget_row[m-1])  [ACT-023.1]
+  Given not (budget.type == 'envelope' and category.kind == 'income')  [ACT-023.1]
+  Given not category.hidden  [ACT-023.1]
+  Given not category.group_hidden  [ACT-023.1]
+  When call:copyPreviousMonth  [ACT-023.1]
+  Then set budget[m] := budget[m-1]  [ACT-023.1]
+
+Scenario: whole-month copy: no previous row -> amount kept  [ACT-023.2]
+  Given not exists(budget_row[m-1])  [ACT-023.2]
+  When call:copyPreviousMonth  [ACT-023.2]
+  Then NOT set budget[m] := budget[m-1]  [ACT-023.2]
+
+Scenario: call:copyPreviousMonth  [ACT-023.3]
+  Given (budget.type == 'envelope' and category.kind == 'income') or category.hidden or category.group_hidden  [ACT-023.3]
+  When call:copyPreviousMonth  [ACT-023.3]
+  Then do nothing  [ACT-023.3]
+
+Scenario: group copy: overwrites, 0 if nothing budgeted last month  [ACT-023.4]
+  Given not category.hidden  [ACT-023.4]
+  When call:copyPreviousMonthGroup  [ACT-023.4]
+  Then set budget[m] := if(exists(budget_value[m-1]), budget[m-1], 0)  [ACT-023.4]
+
+# [ACT-023.conf] no scenario form for caveat: SOURCE CONFLICT: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. (about ACT-023.1, ACT-023.2, ACT-023.3, ACT-023.4) | code says: whole-month copy leaves a category with no previous-month row unchanged [budget[m] = unchanged] | test says: group copy sets it to 0 [budget[m] = 0] | doc says: use the same budget as last month
+
+# [ACT-023.unc] no scenario form for caveat: UNCERTAIN: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. (about ACT-023.1, ACT-023.2, ACT-023.3, ACT-023.4)

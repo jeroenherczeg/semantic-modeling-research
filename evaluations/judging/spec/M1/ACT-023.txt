@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## actual
+
+### Copy last month's budget: whole-month and per-group variants differ [#ACT-023.a]
+
+'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0. [#ACT-023.a]
+
+- Status: inferred, unclear [#ACT-023.a]
+- Modality: must, must-not [#ACT-023.a]
+- Uncertainty: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [#ACT-023.u]
+- Sources disagree: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [#ACT-023.c]
+- contrasts-with ACT-028.a: sibling bulk action with a different hidden-category scope [#ACT-023.a]
+- see-also ACT-024.a: another copy action [#ACT-023.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:235-237 [#ACT-023.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:232-234 [#ACT-023.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:283-285 (overwrites amounts already budgeted in the month) [#ACT-023.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:304-306 (overwrites amounts already budgeted in the month) [#ACT-023.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:251-253 (copies last month budgets for visible categories in the group only) [#ACT-023.a]

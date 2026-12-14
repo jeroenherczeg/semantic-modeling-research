@@ -1,0 +1,16 @@
+# Functional specification (projection)
+
+## actual
+
+### OPEN QUESTION: Open: concurrent money moves on two devices [#ACT-036.q]
+
+OPEN: What happens when two devices move money concurrently and then sync? Every money-moving action (transfer, cover, hold) reads the current budgeted value and writes a new absolute value per category, in two separate per-category writes, rather than recording a delta. I could not establish from this area's code or tests whether concurrent moves merge additively or whether one write wins, nor whether the two writes of one transfer are guaranteed to be applied together on another device. [#ACT-036.q]
+
+- Status: unknown, unclear [#ACT-036.q]
+- Modality: unknown [#ACT-036.q]
+- Uncertainty: The sync/CRDT layer (packages/crdt, server/sync) was out of scope and not read. batchMessages suggests the writes are sent as one batch, but atomicity on the receiving side was not verified. [#ACT-036.u]
+- questions ACT-019.a: absolute writes per category in a transfer [#ACT-036.q]
+- questions ACT-018.a: absolute write of the category budget [#ACT-036.q]
+- questions ACT-020.a: absolute writes in cover [#ACT-036.q]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:790-792 [#ACT-036.q]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:783-785 [#ACT-036.q]

@@ -1,0 +1,33 @@
+Scenario: call:setNMonthAvg  [ACT-025.1]
+  When call:setNMonthAvg  [ACT-025.1]
+  Then set budget[target_month] := avg.budget  [ACT-025.1]
+
+Scenario: derived value avg.qualifying_months  [ACT-025.count]
+  Then avg.qualifying_months = max(0, avg.window_end - avg.window_start + 1)  [ACT-025.count]
+
+Scenario: example of ACT-025.value  [ACT-025.e1]
+  Given avg.activity_sum = -1800  [ACT-025.e1]
+  Given avg.qualifying_months = 3  [ACT-025.e1]
+  Given category.kind = "expense"  [ACT-025.e1]
+  When the value is computed  [ACT-025.e1]
+  Then avg.budget = 600  [ACT-025.e1]
+
+Scenario: example of ACT-025.value  [ACT-025.e2]
+  Given avg.activity_sum = -1900  [ACT-025.e2]
+  Given avg.qualifying_months = 3  [ACT-025.e2]
+  Given category.kind = "expense"  [ACT-025.e2]
+  When the value is computed  [ACT-025.e2]
+  Then avg.budget = 633  [ACT-025.e2]
+
+# [ACT-025.first] no scenario form for term: TERM category.first_activity_month: predicate other — month of the category's first stored budget row or first on-budget transaction
+
+# [ACT-025.unc] no scenario form for caveat: UNCERTAIN: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. (about ACT-025.window_end, ACT-025.window_start, ACT-025.first, ACT-025.count, ACT-025.value, ACT-025.1, ACT-025.e1, ACT-025.e2)
+
+Scenario: derived value avg.budget  [ACT-025.value]
+  Then avg.budget = if(avg.qualifying_months == 0, 0, if(category.kind == 'expense', -round(avg.activity_sum / avg.qualifying_months), round(avg.activity_sum / avg.qualifying_months)))  [ACT-025.value]
+
+Scenario: derived value avg.window_end  [ACT-025.window_end]
+  Then avg.window_end = min(target_month - 1, current_month - 1)  [ACT-025.window_end]
+
+Scenario: derived value avg.window_start  [ACT-025.window_start]
+  Then avg.window_start = max(avg.window_end - req.n + 1, category.first_activity_month)  [ACT-025.window_start]

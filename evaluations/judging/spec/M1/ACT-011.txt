@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## actual
+
+### Enabling auto hold sets the flag through the latest existing month (docs: 12 months) [#ACT-011.a]
+
+Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months. [#ACT-011.a]
+
+- Status: inferred, intended [#ACT-011.a]
+- Modality: must [#ACT-011.a]
+- Uncertainty: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [#ACT-011.u]
+- Sources disagree: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [#ACT-011.c]
+- depends-on ACT-015.a: same per-existing-month write of the flag [#ACT-011.a]
+- depends-on ACT-016.a: the latest existing month is set by the month range rule [#ACT-011.a]
+- depends-on ACT-007.a: the flag being set is the auto-hold flag [#ACT-011.a]
+- contrasts-with ACT-013.a: the public API cannot set this flag on income categories [#ACT-011.a]
+- Evidence [code] packages/desktop-client/src/components/budget/envelope/IncomeMenu.tsx:38-40 [#ACT-011.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:107-113 [#ACT-011.a]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:115-115 [#ACT-011.a]

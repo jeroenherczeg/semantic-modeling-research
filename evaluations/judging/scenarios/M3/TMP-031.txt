@@ -1,0 +1,48 @@
+# [TMP-011.stage] no scenario form for term: TERM req.wait_stage: input enum, values ["UNSPECIFIED","ADMITTED","ACCEPTED","COMPLETED"]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.1]
+  Given config.frontend.enableUpdateWorkflowExecution == false  [TMP-031.1]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.1]
+  Then respond PermissionDenied  [TMP-031.1]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.2]
+  Given len(req.update_id) > frontend.max_id_length  [TMP-031.2]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.2]
+  Then respond InvalidArgument "UpdateId length exceeds limit."  [TMP-031.2]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.3]
+  Given req.update_id == ''  [TMP-031.3]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.3]
+  Then set req.update_id := uuid()  [TMP-031.3]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.4]
+  Given req.meta == null or req.input == null or req.input.name == ''  [TMP-031.4]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.4]
+  Then respond unspecified  [TMP-031.4]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.5]
+  Given req.wait_policy == null  [TMP-031.5]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.5]
+  Then set req.wait_policy := default_wait_policy()  [TMP-031.5]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.6]
+  Given req.wait_stage == 'UNSPECIFIED'  [TMP-031.6]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.6]
+  Then set req.wait_stage := 'COMPLETED'  [TMP-031.6]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.7]
+  Given req.wait_stage == 'ADMITTED'  [TMP-031.7]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.7]
+  Then respond PermissionDenied "...waiting on update admitted is not supported."  [TMP-031.7]
+
+Scenario: call:UpdateWorkflowExecution  [TMP-031.8]
+  Given req.wait_stage == 'ACCEPTED'  [TMP-031.8]
+  Given config.frontend.enableUpdateWorkflowExecutionAsyncAccepted == false  [TMP-031.8]
+  When call:UpdateWorkflowExecution via frontend  [TMP-031.8]
+  Then respond unspecified (note: claim only says ACCEPTED is allowed only if the flag is on)  [TMP-031.8]
+
+# [TMP-031.f1] no scenario form for term: TERM config.frontend.enableUpdateWorkflowExecution: config bool, default true, scope per namespace
+
+# [TMP-031.f2] no scenario form for term: TERM config.frontend.enableUpdateWorkflowExecutionAsyncAccepted: config bool, default true
+
+# [TMP-031.unc] no scenario form for caveat: UNCERTAIN: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. (about TMP-031.f1, TMP-031.f2, TMP-031.1, TMP-031.2, TMP-031.3, TMP-031.4, TMP-031.5, TMP-031.6, TMP-031.7, TMP-031.8)

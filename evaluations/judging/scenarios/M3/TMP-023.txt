@@ -1,0 +1,28 @@
+Scenario: In-flight Update count limit  [TMP-023.1]
+  Given config.history.maxInFlightUpdates != 0  [TMP-023.1]
+  Given registry.inflight_count >= config.history.maxInFlightUpdates  [TMP-023.1]
+  Given update.exists == false  [TMP-023.1]
+  When call:UpdateWorkflowExecution  [TMP-023.1]
+  Then respond ResourceExhausted "limit on number of concurrent in-flight updates has been reached (N)" body {"cause":"CONCURRENT_LIMIT","scope":"NAMESPACE"}  [TMP-023.1]
+
+Scenario: Rejection or completion frees a slot  [TMP-023.2]
+  When event:update_rejected_or_completed  [TMP-023.2]
+  Then set registry.inflight_count := registry.inflight_count - 1  [TMP-023.2]
+
+Scenario: Admitting or sending does not free a slot  [TMP-023.3]
+  When event:update_admitted_or_sent  [TMP-023.3]
+  Then NOT set registry.inflight_count := registry.inflight_count - 1  [TMP-023.3]
+
+Scenario: derived value registry.inflight_count  [TMP-023.count]
+  Then registry.inflight_count = count(registry.updates)  [TMP-023.count]
+
+Scenario: example of TMP-023.1  [TMP-023.e1]
+  Given config.history.maxInFlightUpdates = 10  [TMP-023.e1]
+  Given registry.inflight_count = 10  [TMP-023.e1]
+  Given update.exists = false  [TMP-023.e1]
+  When call:UpdateWorkflowExecution  [TMP-023.e1]
+  Then resp.error = "ResourceExhausted"  [TMP-023.e1]
+
+# [TMP-023.max] no scenario form for term: TERM config.history.maxInFlightUpdates: config int, default 10, scope per namespace, dynamic config read at each check — 0 disables the limit
+
+# [TMP-023.unc] no scenario form for caveat: UNCERTAIN: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. (about TMP-023.max, TMP-023.count, TMP-023.1, TMP-023.2, TMP-023.3, TMP-023.e1)

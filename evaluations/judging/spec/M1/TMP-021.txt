@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## temporal
+
+### A Sent Update the worker ignores is rejected by the server on its behalf [#TMP-021.a]
+
+An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not. [#TMP-021.a]
+
+- Status: explicit, intended [#TMP-021.a]
+- Modality: must, only-if [#TMP-021.a]
+- Detail: trigger: RespondWorkflowTaskCompleted without message for a Sent update [#TMP-021.a]
+- Detail: outcome: rejection with server failure [#TMP-021.a]
+- Detail: exceptions: heartbeat WFT; workflow no longer running (abort path instead) [#TMP-021.a]
+- see-also TMP-004.a: it is a rejection, so it is not stored [#TMP-021.a]
+- see-also TMP-014.a: the just-completed-Workflow exception aborts instead [#TMP-021.a]
+- Evidence [doc] docs/architecture/workflow-update.md:425-431 [#TMP-021.a]
+- Evidence [code] service/history/workflow/update/registry.go:323-340 [#TMP-021.a]
+- Evidence [code] service/history/workflow/update/errors_failures.go:18-25 [#TMP-021.a]
+- Evidence [comment] service/history/api/respondworkflowtaskcompleted/workflow_task_completed_handler.go:243-253 [#TMP-021.a]
+- Evidence [test] service/history/workflow/update/registry_test.go:697-705 (TestRejectUnprocessed) [#TMP-021.a]
+- Evidence [test] tests/update_workflow_test.go:4619-4625 (WorkflowUpdateSuite/TestSpeculativeWorkflowTask_WorkerSkippedProcessing_RejectByServer) [#TMP-021.a]

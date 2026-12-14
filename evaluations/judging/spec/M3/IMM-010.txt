@@ -1,0 +1,10 @@
+## IMM-001 (immich)
+- [IMM-001.ids] TERM req.ids: input set — list of asset uuids (explicit/intended)
+
+## IMM-010 (immich)
+- [IMM-010.1] empty id list: no access check: WHEN http:POST /trash/restore/assets IF len(req.ids) == 0 THEN respond 200 body {"count":0}; NOT emit call:access.check asset.delete {table imm.restore_ids, order 1} (inferred/unclear)
+- [IMM-010.2] all ids must be owned: WHEN http:POST /trash/restore/assets IF any_id(req.ids, asset.owner_id != caller.id) THEN respond 400 {table imm.restore_ids, order 2} (inferred/unclear)
+- [IMM-010.3] restore by ids: count = ids submitted: WHEN http:POST /trash/restore/assets THEN set asset.status := 'active' when asset.status == 'trashed'; set asset.deleted_at := null when asset.status == 'trashed'; respond 200 body {"count":"len(req.ids)"}; emit event:AssetRestoreAll (note: emitted even when zero rows changed); emit ws:on_asset_restore to acting_user (note: payload: all submitted ids); emit notify:resource_change to acting_user when restored_rows > 0 {table imm.restore_ids, order 3} — contrasts IMM-009.2 (inferred/unclear)
+- [IMM-010.4] ABSENT guard on http:POST /trash/restore/assets: restored_rows > 0 — note: guard missing on the AssetRestoreAll event and on the count; present only on the resource-change notification (inferred/unclear)
+- [IMM-010.conf] SOURCE CONFLICT: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). (about IMM-010.1, IMM-010.2, IMM-010.3, IMM-010.4) — see IMM-009 (inferred/unclear)
+- [IMM-010.unc] UNCERTAIN: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. (about IMM-010.1, IMM-010.2, IMM-010.3, IMM-010.4) — see IMM-009 (inferred/unclear)

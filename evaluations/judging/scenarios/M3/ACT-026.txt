@@ -1,0 +1,35 @@
+Scenario: invariant  [ACT-026.1]
+  When after event:cell computed  [ACT-026.1]
+  Then is_integer(cell.value) and abs(cell.value) <= const.money_abs_max  [ACT-026.1]
+
+Scenario: event:cell computed  [ACT-026.2]
+  Given not is_integer(cell.value) or abs(cell.value) > const.money_abs_max  [ACT-026.2]
+  When event:cell computed  [ACT-026.2]
+  Then respond Error (note: thrown)  [ACT-026.2]
+
+Scenario: call:setBudget  [ACT-026.3]
+  Given not is_number(req.amount)  [ACT-026.3]
+  When call:setBudget  [ACT-026.3]
+  Then set budget[m] := 0  [ACT-026.3]
+
+Scenario: call:setBudget  [ACT-026.4]
+  Given is_number(req.amount)  [ACT-026.4]
+  Given not is_integer(req.amount)  [ACT-026.4]
+  When call:setBudget  [ACT-026.4]
+  Then respond Error (note: thrown)  [ACT-026.4]
+
+Scenario: event:cell input read  [ACT-026.5]
+  Given not is_number(input) and not is_numeric_string(input)  [ACT-026.5]
+  When event:cell input read  [ACT-026.5]
+  Then set input := 0  [ACT-026.5]
+
+Scenario: event:cell input read  [ACT-026.6]
+  Given is_numeric_string(input)  [ACT-026.6]
+  When event:cell input read  [ACT-026.6]
+  Then set input := parse_number(input)  [ACT-026.6]
+
+# [ACT-026.7] no scenario form for constraint/absence: ABSENT guard on call:holdForNextMonth: is_integer(req.amount) — note: a non-integer hold would only fail later when To Budget is recomputed
+
+# [ACT-026.max] no scenario form for term: TERM const.money_abs_max: constant int, unit minor currency units, default 2251799813685247 — 2^51 - 1
+
+# [ACT-026.unc] no scenario form for caveat: UNCERTAIN: The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. (about ACT-026.max, ACT-026.1, ACT-026.2, ACT-026.3, ACT-026.4, ACT-026.5, ACT-026.6, ACT-026.7)

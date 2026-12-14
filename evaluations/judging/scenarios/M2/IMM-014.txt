@@ -1,0 +1,8 @@
+@explicit @unclear @must-not [IMM-014.1]
+Scenario: POST /trash/empty (rule) [IMM-014.1]
+  Given offline external-library asset [IMM-014.1]
+  When POST /trash/empty [IMM-014.1]
+  Then Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline. [IMM-014.1]
+  # contradicts: IMM-034.1 - skipped test body asserts the offline asset is gone after emptying [IMM-014.1]
+  # caution: explicit/unclear - do not treat as an agreed requirement [IMM-014.1]
+  # uncertainty (whole observation IMM-014): Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [IMM-014.1]

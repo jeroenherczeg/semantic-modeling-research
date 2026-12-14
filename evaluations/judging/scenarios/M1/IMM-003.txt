@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: One foreign id fails the whole bulk delete [#IMM-003.s1] [#IMM-003.a]
+  Given a list of asset ids of which one is not owned by the caller [#IMM-003.s1]
+  When DELETE /assets is called with that list [#IMM-003.s1]
+  Then the request fails with 400 'Not found or no asset.delete access' [#IMM-003.s1]
+  And nothing is trashed [#IMM-003.s1]

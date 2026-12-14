@@ -1,0 +1,32 @@
+STATEMENTS
+[TMP-001.1] MUST-NOT (nonguarantee, explicit/intended): An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either.
+  if: Workflow (worker) rejects the Update [TMP-001.1]
+  facts: Update rejection by the worker . history_trace = none [TMP-001.1]
+  depended-on-by: TMP-004.1 [TMP-001.1]
+  has-exception: TMP-001.2, TMP-029.2, TMP-037.1 [TMP-001.1]
+  sources-conflict: TMP-029 shows a tested case where Workflow Task events stay in history although the Update was rejected. [TMP-001.1]
+[TMP-002.1] IS (rule, explicit/intended): The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event.
+[TMP-008.1] ONLY-IF (transition, explicit/intended): The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted.
+[TMP-022.1] IS (rule, explicit/intended): Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing.
+  if: Acceptance or Rejection for an Update ID not in the Registry (and not completed) | message echoes the original request [TMP-022.1]
+  depended-on-by: TMP-020.1 [TMP-022.1]
+  depends-on: TMP-008.3 [TMP-022.1]
+  uncertain: Unit subtest 'do not enforce in-flight update limit' (registry_test.go:974-988) sends an Acceptance without AcceptedRequest, so TryResurrect returns (nil, nil) before creating anything; the test therefore does not actually exercise exceeding the in-flight limit. The limit bypass is established by code and doc only. [TMP-022.1]
+[TMP-038.1] IS (rule, explicit/intended): If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error.
+  if: no new events can be added to the Workflow [TMP-038.1]
+  uncertain: The test evidence covers the rejection-with-completion combination end to end; the Acceptance/Response-after-close branch is evidenced by code comment only. [TMP-038.1]
+GLOSSARY
+temporal:abort_wf_completed = concept: abort reason WorkflowCompleted (workflow closes) (also: workflow completed, closing workflow, terminated, AcceptedUpdateCompletedWorkflow) [TMP-038.1]
+temporal:acceptance = concept: Update acceptance by the worker (also: Acceptance message, accepted) [TMP-002.1] [TMP-008.1] [TMP-022.1] [TMP-038.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-001.1] [TMP-002.1] [TMP-038.1]
+temporal:outcome = concept: Update outcome (success or failure) (also: Response message, failure outcome, result) [TMP-008.1] [TMP-038.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-002.1] [TMP-022.1]
+temporal:rejection = concept: Update rejection by the worker (also: rejected Update, Rejection message) [TMP-001.1] [TMP-008.1] [TMP-022.1] [TMP-038.1]
+temporal:respond_wft_completed = endpoint: RespondWorkflowTaskCompleted (also: worker completes the workflow task, worker messages) [TMP-038.1]
+temporal:resurrection = concept: Update resurrection (also: resurrect, echoes the original request) [TMP-022.1]
+temporal:speculative_wft = concept: speculative Workflow Task (also: speculative task, SpeculativeWorkflowTaskScheduleToStartTimeout) [TMP-001.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-008.1]
+temporal:st_admitted = state: Update state Admitted (also: Admitted, ProvisionallyAdmitted, not yet accepted) [TMP-008.1] [TMP-022.1]
+temporal:st_sent = state: Update state Sent (also: Sent, delivered to worker) [TMP-008.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-001.1] [TMP-002.1]
+temporal:worker = actor: worker (also: SDK worker) [TMP-001.1] [TMP-008.1]

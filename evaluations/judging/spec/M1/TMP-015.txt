@@ -1,0 +1,25 @@
+# Functional specification (projection)
+
+## temporal
+
+### Workflow closes by creating a new run: abort outcome depends on Update state [#TMP-015.a]
+
+When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close. [#TMP-015.a]
+
+- Status: explicit, intended [#TMP-015.a]
+- Modality: must, must-not [#TMP-015.a]
+- Detail: matrix row: AbortReasonWorkflowContinuing [#TMP-015.a]
+- Detail: pre accepted.error: ResourceExhausted [#TMP-015.a]
+- Detail: pre accepted.cause: BUSY_WORKFLOW [#TMP-015.a]
+- Detail: pre accepted.scope: NAMESPACE [#TMP-015.a]
+- Detail: pre accepted.retry target: new run (only when request has no run ID) [#TMP-015.a]
+- Detail: accepted.channel: outcome.failure [#TMP-015.a]
+- Detail: accepted.same as: TMP-014 [#TMP-015.a]
+- Sources disagree: Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'; the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error, and the code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. A second test (TestContinueAsNewAfterUpdateAdmitted) describes 'server internally retries'. Who retries, and whether the error is visible, is inconsistent across sources. [#TMP-015.c]
+- contrasts-with TMP-014.a: not-yet-accepted Updates get a retryable error instead of NotFound [#TMP-015.a]
+- see-also TMP-020.a: consequence for exactly-once delivery [#TMP-015.a]
+- Evidence [comment] service/history/workflow/update/abort_reason.go:70-80 [#TMP-015.a]
+- Evidence [code] service/history/api/respondworkflowtaskcompleted/api.go:796-806 [#TMP-015.a]
+- Evidence [code] service/history/consts/const.go:62-67 [#TMP-015.a]
+- Evidence [test] tests/update_workflow_test.go:5030-5038 (WorkflowUpdateSuite/TestContinueAsNew_UpdateIsNotCarriedOver) [#TMP-015.a]
+- Evidence [doc] docs/architecture/workflow-update.md:196-202 [#TMP-015.a]

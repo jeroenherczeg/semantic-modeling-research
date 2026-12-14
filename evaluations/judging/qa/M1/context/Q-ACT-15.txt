@@ -1,0 +1,25 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, unclear; must, must-not) (intent unclear) (inferred, not stated by a source): 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0. [#ACT-023.a]
+  UNCERTAIN: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [#ACT-023.u]
+  SOURCES DISAGREE: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [#ACT-023.c]
+  contrasts-with ACT-028.a: sibling bulk action with a different hidden-category scope [#ACT-023.a]
+  see-also ACT-024.a: another copy action [#ACT-023.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step? All budget actions are registered as `mutator(undoable(...))` and perform their per-category writes inside one batch, but several issue the writes without awaiting them (`void setBudget(...)`), and I did not establish what unit the undo system groups by. [#ACT-037.q]
+  UNCERTAIN: server/undo.ts and the mutator wrapper were not read. A test title 'sets a bulk 6 month average before resolving' suggests completion-before-return was a past concern, but it says nothing about undo grouping. [#ACT-037.u]
+  questions ACT-023.a: bulk copy [#ACT-037.q]
+  questions ACT-025.a: bulk average [#ACT-037.q]
+  questions ACT-028.a: bulk set to zero [#ACT-037.q]
+
+RULE (explicit, intended; must, must-not): 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group. [#ACT-024.a]
+  detail: target months: {m in created_months | selected < m <= December of selected year} [#ACT-024.a]
+  UNCERTAIN: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared. [#ACT-024.u]
+  depends-on ACT-016.a: only existing months are written [#ACT-024.a]
+  see-also ACT-023.a: another copy action [#ACT-024.a]
+
+RULE (inferred, unclear; is-defined-as, must-not) (intent unclear) (inferred, not stated by a source): The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus. [#ACT-005.a]
+  detail: formula: from_last_month[m] = to_budget[m-1] + buffered_selected[m-1] [#ACT-005.a]
+  UNCERTAIN: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule. [#ACT-005.u]
+  depends-on ACT-004.a: uses the previous month's To Budget [#ACT-005.a]
+  depends-on ACT-032.a: base case for the first month [#ACT-005.a]

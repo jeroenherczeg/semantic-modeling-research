@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): POST /trash/restore/assets: count is the number of ids submitted [#IMM-010.a]
+  # status: inferred, unclear [#IMM-010.a]
+  Verify 1: POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400). [#IMM-010.a]
+  Verify 2: The returned count is the number of ids submitted, not the number actually restored, and the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0. [#IMM-010.a]
+  # existing test: restoreAssets > should handle an empty list server/src/services/trash.service.spec.ts:49-53 [#IMM-010.a]
+  # existing test: restoreAssets > should restore a batch of assets server/src/services/trash.service.spec.ts:61-75 [#IMM-010.a]
+  # uncertain: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [#IMM-010.u]

@@ -1,0 +1,32 @@
+STATEMENTS
+[IMM-003.1] ONLY-IF (permission, explicit/intended): Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable.
+  if: any id not found or not owned by the caller => whole request fails 400 [IMM-003.1]
+  facts: DELETE /assets . status[not-found-or-no-access] = 400 [IMM-003.1]
+  depended-on-by: IMM-005.1 [IMM-003.1]
+[IMM-005.1] ONLY-IF (permission, inferred/observed): An asset whose visibility is 'locked' can only be trashed/deleted/restored by its owner when the session has elevated permission; without it the ownership check does not return the id and the whole request fails as 'Not found or no asset.delete access'.
+  if: asset visibility 'locked' | session has elevated permission [IMM-005.1]
+  depends-on: IMM-003.1 [IMM-005.1]
+  refines: IMM-004.1 [IMM-005.1]
+  uncertain: Not covered by a trash/delete-specific test that I found; cross-feature with the locked folder. [IMM-005.1]
+[IMM-006.1] MUST (permission, explicit/intended): There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete.
+  facts: POST /trash/restore (restore all) . permission = asset.delete [IMM-006.1]
+  sources-conflict: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched. [IMM-006.1]
+[IMM-010.1] IS (rule, inferred/unclear): POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400).
+  when: POST /trash/restore/assets [IMM-010.1]
+  if: empty id list => { count: 0 } without access check | otherwise all ids must be owned [IMM-010.1]
+  uncertain: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [IMM-010.1]
+  sources-conflict: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [IMM-010.1]
+[IMM-011.1] MUST-NOT (nonguarantee, explicit/intended): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error).
+  facts: offline external-library asset . restorable_via_api = no [IMM-011.1]
+  jointly-imply: IMM-008.2, IMM-009.1 [IMM-011.1]
+  uncertain: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [IMM-011.1]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-003.1] [IMM-005.1] [IMM-006.1]
+immich:locked = concept: locked visibility / elevated session (also: locked folder, elevated permission) [IMM-005.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-011.1]
+immich:owner = actor: asset owner (also: owner, caller's own assets) [IMM-003.1] [IMM-005.1] [IMM-010.1]
+immich:perm_asset_delete = concept: permission asset.delete (also: asset.delete, delete permission, restore permission) [IMM-003.1] [IMM-005.1] [IMM-006.1] [IMM-010.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-011.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-006.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-006.1] [IMM-011.1]
+immich:trash_restore_assets = endpoint: POST /trash/restore/assets (restore by ids) (also: restore by ids, restore assets) [IMM-006.1] [IMM-010.1] [IMM-011.1]

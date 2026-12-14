@@ -1,0 +1,11 @@
+# temporal
+## abort reason WorkflowContinuing (continue-as-new, retry, cron) [TMP-015.1]
+- [TMP-015.1] (rule; is; explicit/intended) When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.
+  - trigger: Workflow closes by creating a new run [TMP-015.1]
+  - fact: abort reason WorkflowContinuing (continue-as-new, retry, cron) . error[pre-accepted] = ResourceExhausted-retryable [TMP-015.1]
+  - fact: abort reason WorkflowContinuing (continue-as-new, retry, cron) . carried_over[accepted] = no [TMP-015.1]
+  - contradicts: TMP-039.1 - doc: error not returned to the caller; test: caller receives it [TMP-015.1]
+  - depended-on-by: TMP-020.1 [TMP-015.1]
+  - refines: TMP-014.1 - same failure outcome for accepted Updates [TMP-015.1]
+  - source conflict (whole observation TMP-015): Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'; the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error, and the code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. A second test (TestContinueAsNewAfterUpdateAdmitted) describes 'server internally retries'. Who retries, and whether the error is visible, is inconsistent across sources. [TMP-015.1]
+  - evidence: 5 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-015.1]

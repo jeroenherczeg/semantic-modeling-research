@@ -1,0 +1,17 @@
+# pocketbase
+## multi-factor authentication (MFA) [PB-023.1] [PB-023.2]
+- [PB-023.1] (transition; only-if; explicit/intended) MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one.
+  - trigger: later successful authentication supplying the mfaId [PB-023.1]
+  - condition: MFA record exists [PB-023.1]
+  - condition: not older than the MFA duration [PB-023.1]
+  - condition: same record and collection [PB-023.1]
+  - condition: created by a DIFFERENT auth method [PB-023.1]
+  - depends-on: PB-022.1 [PB-023.1]
+  - depends-on: PB-027.1 [PB-023.1]
+  - refined-by: PB-024.1 [PB-023.1]
+  - uncertainty (whole observation PB-023): Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. [PB-023.1]
+  - evidence: 4 entries (changelog, code, comment, test) at 7f2773ec234b [PB-023.1]
+- [PB-023.2] (rule; may; explicit/intended) Any two distinct methods are accepted; there is no required pairing or order.
+  - fact: multi-factor authentication (MFA) . required_pairing = none [PB-023.2]
+  - uncertainty (whole observation PB-023): Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. [PB-023.2]
+  - evidence: 4 entries (changelog, code, comment, test) at 7f2773ec234b [PB-023.2]

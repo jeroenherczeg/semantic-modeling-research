@@ -1,0 +1,14 @@
+# actual
+## public API holdBudgetForNextMonth [ACT-009.1] [ACT-009.2]
+- [ACT-009.1] (rule; must-not; explicit/unclear) Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid).
+  - trigger: public API holdBudgetForNextMonth [ACT-009.1]
+  - condition: amount <= 0 [ACT-009.1]
+  - fact: public API holdBudgetForNextMonth . amount > 0 [ACT-009.1]
+  - contrasts: ACT-008.2 - internal action accepts negative amounts, API forbids them [ACT-009.1]
+  - uncertainty (whole observation ACT-009): Whether the boolean actually reaches an API caller was not traced through the connection layer. [ACT-009.1]
+  - source conflict (whole observation ACT-009): API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [ACT-009.1]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-009.1]
+- [ACT-009.2] (conflict; is; explicit/unclear) The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held.
+  - uncertainty (whole observation ACT-009): Whether the boolean actually reaches an API caller was not traced through the connection layer. [ACT-009.2]
+  - source conflict (whole observation ACT-009): API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [ACT-009.2]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-009.2]

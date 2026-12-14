@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## actual
+
+### Envelope category balance and its month-to-month carry-in [#ACT-001.a]
+
+In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month. [#ACT-001.a]
+
+- Status: explicit, intended [#ACT-001.a]
+- Modality: is-defined-as [#ACT-001.a]
+- Detail: formula: leftover[m] = budget[m] + sum_amount[m] + (carryover[m-1] ? leftover[m-1] : max(0, leftover[m-1])) [#ACT-001.a]
+- Detail: applies to: non-income categories only (income categories get no budget/leftover cells in envelope mode) [#ACT-001.a]
+- Detail: units: integer minor currency units [#ACT-001.a]
+- depends-on ACT-032.a: the recurrence needs the blank month before the first budget month as its base case [#ACT-001.a]
+- depends-on ACT-027.a: 'spent' is the category activity defined there [#ACT-001.a]
+- Evidence [code] packages/loot-core/src/server/budget/envelope.ts:56-62 [#ACT-001.a]
+- Evidence [code] packages/loot-core/src/server/budget/envelope.ts:60-62 [#ACT-001.a]
+- Evidence [code] packages/loot-core/src/server/budget/envelope.ts:69-71 [#ACT-001.a]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:75-75 [#ACT-001.a]

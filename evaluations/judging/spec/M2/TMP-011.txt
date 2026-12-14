@@ -1,0 +1,15 @@
+# temporal
+## wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) [TMP-011.1]
+- [TMP-011.1] (definition; is; explicit/intended) Waiting has two different timeouts with different results.
+  - evidence: 6 entries (code, comment, config, doc, test) at 63bf531f6fd5 [TMP-011.1]
+## caller context deadline [TMP-011.2]
+- [TMP-011.2] (rule; is; explicit/intended) If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error.
+  - condition: caller's context deadline expires or is cancelled before the requested stage [TMP-011.2]
+  - evidence: 6 entries (code, comment, config, doc, test) at 63bf531f6fd5 [TMP-011.2]
+## UpdateWorkflowExecution API [TMP-011.3]
+- [TMP-011.3] (rule; is; explicit/intended) If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).
+  - condition: server-side soft timeout expires first [TMP-011.3]
+  - fact: history.longPollExpirationInterval (server soft timeout) . default = 20 seconds [TMP-011.3]
+  - depended-on-by: TMP-012.1 [TMP-011.3]
+  - depended-on-by: TMP-032.3 [TMP-011.3]
+  - evidence: 6 entries (code, comment, config, doc, test) at 63bf531f6fd5 [TMP-011.3]

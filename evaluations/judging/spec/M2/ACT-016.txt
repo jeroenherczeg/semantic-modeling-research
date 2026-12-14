@@ -1,0 +1,18 @@
+# actual
+## budget month range / horizon [ACT-016.1] [ACT-016.2]
+- [ACT-016.1] (limit; at-least; explicit/intended) Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month.
+  - fact: budget month range / horizon . months_before_earliest_transaction = 3 months [ACT-016.1]
+  - fact: budget month range / horizon . min_months_after_current >= 12 months [ACT-016.1]
+  - depended-on-by: ACT-011.1 [ACT-016.1]
+  - depended-on-by: ACT-015.1 [ACT-016.1]
+  - depended-on-by: ACT-024.1 [ACT-016.1]
+  - depended-on-by: ACT-032.2 [ACT-016.1]
+  - refined-by: ACT-016.2 [ACT-016.1]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-016.1]
+- [ACT-016.2] (limit; at-most; explicit/intended) If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.
+  - condition: latest month with a non-zero budget amount plus 3 months lies beyond [ACT-016.2]
+  - fact: budget month range / horizon . months_after_latest_allocation = 3 months [ACT-016.2]
+  - fact: budget month range / horizon . max_months_after_current <= 60 months [ACT-016.2]
+  - refined-by: ACT-017.1 - hysteresis: range does not shrink within a session [ACT-016.2]
+  - refines: ACT-016.1 [ACT-016.2]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-016.2]

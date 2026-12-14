@@ -1,0 +1,40 @@
+STATEMENTS
+[ACT-005.1] IS (formula, inferred/unclear): The amount coming from last month is the previous month's To Budget plus the previous month's selected hold.
+  depended-on-by: ACT-004.2 [ACT-005.1]
+  refined-by: ACT-005.2 [ACT-005.1]
+  uncertain: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule. [ACT-005.1]
+[ACT-008.1] ONLY-IF (rule, explicit/observed): Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false.
+  when: hold for next month [ACT-008.1]
+  if: To Budget strictly positive [ACT-008.1]
+  facts: hold for next month action (holdForNextMonth) . requires_to_budget > 0 [ACT-008.1]
+  refined-by: ACT-012.2 [ACT-008.1]
+  uncertain: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [ACT-008.1]
+  sources-conflict: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [ACT-008.1]
+[ACT-011.1] IS (rule, inferred/intended): Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget.
+  when: enable auto hold on an income category from the UI [ACT-011.1]
+  contradicts: ACT-011.2 [ACT-011.1]
+  contrasts: ACT-012.3, ACT-013.2 [ACT-011.1]
+  depends-on: ACT-015.1, ACT-016.1 [ACT-011.1]
+  uncertain: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [ACT-011.1]
+  sources-conflict: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [ACT-011.1]
+[ACT-025.2] MUST-NOT (rule, explicit/intended): The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average.
+  refines: ACT-025.1 [ACT-025.2]
+  uncertain: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.2]
+[ACT-032.1] IS (definition, explicit/observed): The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off.
+  facts: blank sheet before the first budget month . to_budget = 0 [ACT-032.1]
+GLOSSARY
+actual:auto_hold = term: automatic hold (auto hold) (also: auto hold, automatic hold for next month) [ACT-011.1]
+actual:blank_prev_month = concept: blank sheet before the first budget month (also: base case, month before first month) [ACT-032.1]
+actual:carryover_flag = field: per-month per-category carryover flag (also: carryover, rollover flag, zero_budgets.carryover) [ACT-011.1] [ACT-032.1]
+actual:cat_balance = quantity: category balance (cell leftover) (also: leftover, balance, money left over in a category) [ACT-032.1]
+actual:from_last_month = quantity: amount coming from last month (also: from last month, carried from previous month) [ACT-005.1]
+actual:hold_action = action: hold for next month action (holdForNextMonth) (also: holdForNextMonth, calcBufferedAmount, Hold for next month) [ACT-008.1]
+actual:income_category = concept: income category (also: income categories) [ACT-011.1]
+actual:manual_hold = quantity: manual hold for next month (cell buffered) (also: buffered, held amount, hold for next month, forNextMonth) [ACT-008.1] [ACT-032.1]
+actual:month_range = concept: budget month range / horizon (also: horizon, existing months, latest created month, visible months) [ACT-011.1]
+actual:reset_hold = action: reset hold (resetHold) (also: Reset next month's buffer) [ACT-011.1]
+actual:selected_hold = quantity: selected hold (cell buffered-selected) (also: buffered-selected, hold that reduces To Budget) [ACT-005.1]
+actual:set_average = action: set to N-month average (also: average, set averages) [ACT-025.2]
+actual:spent = quantity: category monthly activity (cell sum-amount) (also: spent, activity, sum-amount, received) [ACT-025.2]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-005.1] [ACT-008.1] [ACT-032.1]
+actual:ui = actor: UI entry point (To Budget menu) (also: UI, menu, client) [ACT-011.1]

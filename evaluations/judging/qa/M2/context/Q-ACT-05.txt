@@ -1,0 +1,41 @@
+STATEMENTS
+[ACT-009.1] MUST-NOT (rule, explicit/unclear): Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid).
+  when: public API holdBudgetForNextMonth [ACT-009.1]
+  if: amount <= 0 [ACT-009.1]
+  facts: public API holdBudgetForNextMonth . amount > 0 [ACT-009.1]
+  contrasts: ACT-008.2 [ACT-009.1]
+  uncertain: Whether the boolean actually reaches an API caller was not traced through the connection layer. [ACT-009.1]
+  sources-conflict: API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [ACT-009.1]
+[ACT-010.1] IS (rule, explicit/observed): Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat).
+  when: reset hold [ACT-010.1]
+  facts: reset hold (resetHold) . precondition = none [ACT-010.1]
+  premise-of: ACT-010.2 [ACT-010.1]
+  uncertain: The interaction 'reset does not free auto-held money' is derived from combining resetHold with the buffered-selected rule; it is not asserted by a test or doc. [ACT-010.1]
+[ACT-013.1] ONLY-IF (rule, explicit/unclear): The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError.
+  when: public API setBudgetCarryover [ACT-013.1]
+  if: existing expense category [ACT-013.1]
+  premise-of: ACT-013.2 [ACT-013.1]
+  uncertain: The rejection of income categories is explicit in code; that this makes auto hold unreachable via the API is my inference (no other API method setting the flag was found in api.ts). [ACT-013.1]
+  sources-conflict: UI path (ACT-011) sets the flag on income categories through the internal handler without this validation. [ACT-013.1]
+[ACT-014.1] IS (rule, inferred/unclear): The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula.
+  uncertain: Derived from cell names only; not executed, no test covers API output with auto hold enabled. [ACT-014.1]
+  sources-conflict: API output vs the arithmetic in ACT-004: incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth would not equal toBudget when auto hold is active. [ACT-014.1]
+[ACT-014.2] IS (rule, inferred/unclear): With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.
+  if: auto hold active | no manual hold [ACT-014.2]
+  contradicts: ACT-004.1 [ACT-014.2]
+  depends-on: ACT-006.1 [ACT-014.2]
+  uncertain: Derived from cell names only; not executed, no test covers API output with auto hold enabled. [ACT-014.2]
+  sources-conflict: API output vs the arithmetic in ACT-004: incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth would not equal toBudget when auto hold is active. [ACT-014.2]
+GLOSSARY
+actual:api_hold = endpoint: public API holdBudgetForNextMonth (also: holdBudgetForNextMonth) [ACT-009.1]
+actual:api_month_summary = endpoint: public API budget month summary (also: forNextMonth, toBudget, month summary) [ACT-014.1] [ACT-014.2]
+actual:api_set_carryover = endpoint: public API setBudgetCarryover (also: setBudgetCarryover) [ACT-013.1]
+actual:auto_hold = term: automatic hold (auto hold) (also: auto hold, automatic hold for next month) [ACT-014.2]
+actual:carryover_flag = field: per-month per-category carryover flag (also: carryover, rollover flag, zero_budgets.carryover) [ACT-013.1]
+actual:expense_category = concept: expense category (also: non-income category) [ACT-013.1]
+actual:income_category = concept: income category (also: income categories) [ACT-013.1]
+actual:manual_hold = quantity: manual hold for next month (cell buffered) (also: buffered, held amount, hold for next month, forNextMonth) [ACT-009.1] [ACT-010.1] [ACT-014.1]
+actual:public_api = actor: public API entry point (also: API, API reference) [ACT-009.1] [ACT-013.1] [ACT-014.1]
+actual:reset_hold = action: reset hold (resetHold) (also: Reset next month's buffer) [ACT-010.1]
+actual:selected_hold = quantity: selected hold (cell buffered-selected) (also: buffered-selected, hold that reduces To Budget) [ACT-014.1]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-014.2]

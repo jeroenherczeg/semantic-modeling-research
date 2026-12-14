@@ -1,0 +1,16 @@
+# immich
+## POST /trash/restore/assets (restore by ids) [IMM-010.1] [IMM-010.2]
+- [IMM-010.1] (rule; is; inferred/unclear) POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400).
+  - trigger: POST /trash/restore/assets [IMM-010.1]
+  - condition: empty id list => { count: 0 } without access check [IMM-010.1]
+  - condition: otherwise all ids must be owned [IMM-010.1]
+  - uncertainty (whole observation IMM-010): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [IMM-010.1]
+  - source conflict (whole observation IMM-010): Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [IMM-010.1]
+  - evidence: 4 entries (code, test) at b7f4c807a1bd [IMM-010.1]
+- [IMM-010.2] (rule; is; inferred/unclear) The returned count is the number of ids submitted, not the number actually restored, and the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0.
+  - fact: POST /trash/restore/assets (restore by ids) . count = ids-submitted [IMM-010.2]
+  - contrasts: IMM-009.1 - 'count' means accepted here, changed in the sibling endpoint [IMM-010.2]
+  - contrasts: IMM-038.2 - restore-by-ids emits AssetRestoreAll, restore-all does not [IMM-010.2]
+  - uncertainty (whole observation IMM-010): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [IMM-010.2]
+  - source conflict (whole observation IMM-010): Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [IMM-010.2]
+  - evidence: 4 entries (code, test) at b7f4c807a1bd [IMM-010.2]

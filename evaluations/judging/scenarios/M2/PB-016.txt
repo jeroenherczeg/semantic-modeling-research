@@ -1,0 +1,16 @@
+@explicit @intended @only-if [PB-016.1]
+Scenario: password-auth identity fields (rule) [PB-016.1]
+  Given identityField given [PB-016.1]
+  Then Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). [PB-016.1]
+  # uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.1]
+
+@explicit @intended @is [PB-016.2]
+Scenario: password-auth identity fields (rule) [PB-016.2]
+  Given identityField not given [PB-016.2]
+  Then Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. [PB-016.2]
+  # uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.2]
+
+@explicit @intended @is [PB-016.3]
+Scenario: password-auth identity fields (rule) [PB-016.3]
+  Then A valid credential presented under a mismatched explicit identityField fails with the generic 400. [PB-016.3]
+  # uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.3]

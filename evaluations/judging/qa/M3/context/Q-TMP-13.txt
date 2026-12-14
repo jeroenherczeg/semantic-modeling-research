@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[TMP-006.2] INVARIANT api.semantics == 'get-or-create' (scope call:UpdateWorkflowExecution) | explicit/intended | ev: comment,doc,test
+[TMP-006.3] INVARIANT api.semantics == 'get' (scope call:PollWorkflowExecutionUpdate) | explicit/intended | ev: comment,doc,test
+[TMP-006.1] WHEN call:UpdateWorkflowExecution IF update.state == 'Completed' THEN respond body update.outcome (note: loaded from the UpdateCompleted history event via mutable state); NOT create workflow_task — NOT REQUIRED: workflow.running == true | explicit/intended | ev: comment,doc,test
+[TMP-005.2] WHEN call:UpdateWorkflowExecution IF update.exists == true AND update.in_flight == true THEN NOT create update; NOT create workflow_task; respond body update.outcome (note: both callers wait on the same Update and get the same outcome) | explicit/intended | ev: comment,test | caveats: TMP-005.unc
+[TMP-005.3] INVARIANT count(history.UpdateAccepted, update_id) == 1 and count(history.UpdateCompleted, update_id) == 1 WHERE update.completed == true | explicit/intended | ev: comment,test | caveats: TMP-005.unc

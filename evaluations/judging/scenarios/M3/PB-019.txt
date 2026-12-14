@@ -1,0 +1,11 @@
+Scenario: superuser-authenticated request bypasses AuthRule  [PB-019.1]
+  Given caller.is_superuser  [PB-019.1]
+  Given auth_rule.kind in ['nil', 'filter']  [PB-019.1]
+  When event:auth_response  [PB-019.1]
+  Then NOT respond 403 "The request doesn't satisfy the collection requirements to authenticate."  [PB-019.1]
+
+# [PB-019.conf] no scenario form for caveat: SOURCE CONFLICT: Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. (about PB-019.su, PB-019.1) | comment says: nil AuthRule: 'disallow authentication altogether' [PB-018.1.then = 403] | code says: CanAccessRecord short-circuits to allowed for superuser requests [PB-019.1.then = allowed] — see PB-018 — see PB-034
+
+# [PB-019.su] no scenario form for term: TERM caller.is_superuser: predicate bool — the ORIGINAL request carries a valid superuser auth token (not the record being authenticated)
+
+# [PB-019.unc] no scenario form for caveat: UNCERTAIN: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. (about PB-019.su, PB-019.1)

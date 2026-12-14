@@ -1,0 +1,22 @@
+# Functional specification (projection)
+
+## temporal
+
+### Two timeouts while waiting, with different results [#TMP-011.a]
+
+Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted). [#TMP-011.a]
+
+- Status: explicit, intended [#TMP-011.a]
+- Modality: must, only-if, eventually [#TMP-011.a]
+- Detail: timers[1].name: caller context deadline [#TMP-011.a]
+- Detail: timers[1].on expiry: error (DeadlineExceeded/Canceled) [#TMP-011.a]
+- Detail: timers[2].name: server soft timeout [#TMP-011.a]
+- Detail: timers[2].config: history.longPollExpirationInterval [#TMP-011.a]
+- Detail: timers[2].default: 20s [#TMP-011.a]
+- Detail: timers[2].on expiry: OK response, empty outcome, stage = most advanced reached [#TMP-011.a]
+- Evidence [comment] service/history/workflow/update/update.go:183-188 [#TMP-011.a]
+- Evidence [code] service/history/workflow/update/update.go:271-275 [#TMP-011.a]
+- Evidence [doc] docs/architecture/workflow-update.md:302-305 [#TMP-011.a]
+- Evidence [config] common/dynamicconfig/constants.go:2143-2146 [#TMP-011.a]
+- Evidence [comment] service/history/api/updateworkflow/api.go:521-524 [#TMP-011.a]
+- Evidence [test] tests/update_workflow_test.go:3520-3523 (WorkflowUpdateSuite/TestScheduledSpeculativeWorkflowTask_LostUpdate) [#TMP-011.a]

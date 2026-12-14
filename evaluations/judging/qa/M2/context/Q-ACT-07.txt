@@ -1,0 +1,34 @@
+STATEMENTS
+[ACT-023.1] IS (rule, inferred/unclear): 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount.
+  when: 'Copy last month's budget' for a whole month [ACT-023.1]
+  facts: copy last month's budget (whole month and per group) . no_previous_row[whole-month] = keep [ACT-023.1]
+  contrasts: ACT-023.2, ACT-028.1 [ACT-023.1]
+  uncertain: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [ACT-023.1]
+  sources-conflict: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [ACT-023.1]
+[ACT-023.2] IS (rule, explicit/unclear): The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.
+  when: 'Copy last month's budget' per group [ACT-023.2]
+  facts: copy last month's budget (whole month and per group) . no_previous_row[group] = zero [ACT-023.2]
+  contrasts: ACT-023.1 [ACT-023.2]
+  uncertain: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [ACT-023.2]
+  sources-conflict: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [ACT-023.2]
+[ACT-027.1] ONLY-IF (rule, explicit/intended): A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget.
+  depended-on-by: ACT-035.1 [ACT-027.1]
+[ACT-027.2] IS (rule, explicit/intended): In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.
+  facts: hidden category / hidden category group . counts_in_totals[envelope] = yes ; hidden category / hidden category group . counts_in_totals[tracking] = no [ACT-027.2]
+  depended-on-by: ACT-002.1 [ACT-027.2]
+[ACT-028.1] IS (rule, inferred/unclear): Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.
+  when: bulk 'set budgets to zero' [ACT-028.1]
+  contrasts: ACT-023.1 [ACT-028.1]
+  uncertain: Whether setZero touching hidden categories is deliberate is not stated; no test of setZero with hidden categories was found. `v_categories` was assumed not to filter hidden rows (view definition not read). [ACT-028.1]
+  sources-conflict: Sibling bulk actions disagree on whether hidden categories are in scope. [ACT-028.1]
+GLOSSARY
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-023.1] [ACT-023.2] [ACT-028.1]
+actual:copy_last_month = action: copy last month's budget (whole month and per group) (also: copy last month) [ACT-023.1] [ACT-023.2] [ACT-028.1]
+actual:envelope_budget = setting: envelope budget (budget type) (also: envelope mode, zero-based budget) [ACT-023.1] [ACT-027.2] [ACT-028.1]
+actual:hidden_category = concept: hidden category / hidden category group (also: hidden categories, hidden groups) [ACT-023.1] [ACT-023.2] [ACT-027.2] [ACT-028.1]
+actual:income_category = concept: income category (also: income categories) [ACT-023.1] [ACT-028.1]
+actual:set_average = action: set to N-month average (also: average, set averages) [ACT-028.1]
+actual:set_zero = action: bulk set budgets to zero (also: setZero) [ACT-028.1]
+actual:spent = quantity: category monthly activity (cell sum-amount) (also: spent, activity, sum-amount, received) [ACT-027.1]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-027.2]
+actual:tracking_budget = setting: tracking budget (budget type) (also: tracking mode, report budget) [ACT-027.2]

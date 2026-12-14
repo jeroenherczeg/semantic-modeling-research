@@ -1,0 +1,28 @@
+STATEMENTS
+[PB-005.1] IS (sideeffect, inferred/observed): If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId.
+  if: background OTP email fails to send [PB-005.1]
+  exception-of: PB-003.1 [PB-005.1]
+  uncertain: The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested. [PB-005.1]
+[PB-020.1] MAY (rule, explicit/intended): Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.
+  if: already authenticated with a valid token of a different record/collection [PB-020.1]
+  facts: POST /api/collections/{collection}/auth-with-password . requires_logged_out = no [PB-020.1]
+[PB-025.4] IS (rule, explicit/intended): If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.
+  if: evaluating the rule errors [PB-025.4]
+  facts: collection MFA rule . on_error = deny-400 [PB-025.4]
+  uncertain: The helper comment says errors default to 'MFA wanted', but the caller turns any rule error into a 400, so the 'safer default' is effectively 'deny' - my reading of the two functions together. [PB-025.4]
+[PB-028.4] IS (rule, explicit/intended): Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.
+  facts: new-device login alert . send_wait_timeout = 15 seconds [PB-028.4]
+  uncertain: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [PB-028.4]
+[PB-031.1] MUST-NOT (nonguarantee, explicit/intended): A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it.
+  if: missing, malformed, expired or wrongly-signed Authorization token [PB-031.1]
+  uncertain: Consequence for public endpoints: a client with an expired token silently gets guest-level results rather than a 401 - inferred. [PB-031.1]
+GLOSSARY
+pocketbase:auth_alert = concept: new-device login alert (also: AuthAlert, alert email, origins, fingerprint) [PB-028.4]
+pocketbase:auth_token = concept: record auth token (stateless JWT) (also: token, JWT, refreshable claim, token secret) [PB-020.1] [PB-031.1]
+pocketbase:auth_with_password = endpoint: POST /api/collections/{collection}/auth-with-password (also: auth-with-password, password login) [PB-020.1]
+pocketbase:guest = actor: guest / unauthenticated request (also: unauthenticated, anyone) [PB-031.1]
+pocketbase:mfa = concept: multi-factor authentication (MFA) (also: MFA, second factor, two-step login) [PB-025.4]
+pocketbase:mfa_rule = setting: collection MFA rule (also: MFA.Rule) [PB-025.4]
+pocketbase:otp = concept: OTP record (one-time password) (also: OTP, one-time code, otpId) [PB-005.1]
+pocketbase:otp_email = concept: OTP email send (background) (also: mail, email send) [PB-005.1]
+pocketbase:request_otp = endpoint: POST /api/collections/{collection}/request-otp (also: request-otp, requestOTP, request a one-time password) [PB-005.1]

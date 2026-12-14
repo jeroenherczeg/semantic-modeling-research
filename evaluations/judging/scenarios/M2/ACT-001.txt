@@ -1,0 +1,11 @@
+@explicit @intended @is [ACT-001.1]
+Property: category balance (cell leftover) (formula; not an action/outcome scenario) [ACT-001.1]
+  Where envelope budget [ACT-001.1]
+  Where expense category [ACT-001.1]
+  Where previous month's rollover flag set => full previous balance, otherwise previous balance floored at zero [ACT-001.1]
+  Holds In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. [ACT-001.1]
+
+@explicit @intended @is [ACT-001.2]
+Scenario: category balance (cell leftover) (rule) [ACT-001.2]
+  Given money left over in a category [ACT-001.2]
+  Then Money left over in a category therefore rolls into the same category next month. [ACT-001.2]

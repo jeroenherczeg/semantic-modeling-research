@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-036.q] OPEN QUESTION: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? No doc or test addresses this combination. (about IMM-036.1, IMM-036.2) (topic config.trash.days, config.trash.enabled, features.trash) (looked at: docs/docs/administration/system-settings.md, config.dto.ts, asset service specs) | unknown/unclear !UNKNOWN | ev: api-schema,code
+[IMM-036.1] WHEN job:AssetDeleteCheck IF config.trash.days == 0 AND config.trash.enabled == true AND asset.deleted_at <= now THEN emit job:AssetDelete | inferred/unclear !INFERRED | ev: api-schema,code | caveats: IMM-036.q,IMM-036.unc
+[IMM-036.2] WHEN ui:delete asset by client IF config.trash.days == 0 AND config.trash.enabled == true THEN set req.force := false; set features.trash := true | inferred/unclear !INFERRED | ev: api-schema,code | caveats: IMM-036.q,IMM-036.unc
+[IMM-015.ret] DEFINE trash.retention := config.trash.days * 1d WHERE config.trash.enabled == true | explicit/intended | ev: code,config,doc,test
+[IMM-016.e1] EXAMPLE of IMM-016.ret: given config.trash.days = 30, config.trash.enabled = false; expect trash.retention = 0 | explicit/intended | ev: code,test | caveats: IMM-016.unc

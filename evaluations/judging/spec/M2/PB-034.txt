@@ -1,0 +1,19 @@
+# pocketbase
+## POST /api/collections/{collection}/impersonate/{id} [PB-034.1] [PB-034.2] [PB-034.3]
+- [PB-034.1] (permission; only-if; explicit/intended) Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403).
+  - trigger: POST impersonate [PB-034.1]
+  - fact: POST /api/collections/{collection}/impersonate/{id} . status[no-token] = 401 [PB-034.1]
+  - fact: POST /api/collections/{collection}/impersonate/{id} . status[non-superuser] = 403 [PB-034.1]
+  - depended-on-by: PB-019.2 [PB-034.1]
+  - uncertainty (whole observation PB-034): No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [PB-034.1]
+  - evidence: 5 entries (changelog, code, comment, test) at 7f2773ec234b [PB-034.1]
+- [PB-034.2] (rule; is; explicit/intended) It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400).
+  - fact: POST /api/collections/{collection}/impersonate/{id} . duration_min >= 0 seconds [PB-034.2]
+  - fact: POST /api/collections/{collection}/impersonate/{id} . token_refreshable = no [PB-034.2]
+  - depends-on: PB-032.2 - non-refreshable token is returned unchanged by refresh [PB-034.2]
+  - uncertainty (whole observation PB-034): No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [PB-034.2]
+  - evidence: 5 entries (changelog, code, comment, test) at 7f2773ec234b [PB-034.2]
+- [PB-034.3] (rule; must-not; explicit/intended) No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.
+  - depends-on: PB-025.1 [PB-034.3]
+  - uncertainty (whole observation PB-034): No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [PB-034.3]
+  - evidence: 5 entries (changelog, code, comment, test) at 7f2773ec234b [PB-034.3]

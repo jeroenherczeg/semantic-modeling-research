@@ -1,0 +1,21 @@
+# Functional specification (projection)
+
+## actual
+
+### Cover overspending moves at most what the source has available [#ACT-020.a]
+
+Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount. [#ACT-020.a]
+
+- Status: explicit, observed [#ACT-020.a]
+- Modality: at-most, only-if [#ACT-020.a]
+- Detail: moved: min(abs(amount ?? leftover[to]), available[from]) [#ACT-020.a]
+- Detail: no op when: amount_to_cover >= 0; available[from] <= 0 [#ACT-020.a]
+- Detail: from special values: to-budget [#ACT-020.a]
+- Detail: side effect: appends a movement note (ACT-022) [#ACT-020.a]
+- Uncertainty: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [#ACT-020.u]
+- depends-on ACT-001.a: overspent means a negative category balance [#ACT-020.a]
+- see-also ACT-021.a: sibling cover action for an over-budgeted month [#ACT-020.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:668-670 [#ACT-020.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:673-675 [#ACT-020.a]
+- Evidence [comment] packages/loot-core/src/server/budget/actions.ts:662-664 [#ACT-020.a]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:31-31 [#ACT-020.a]

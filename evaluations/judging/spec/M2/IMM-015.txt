@@ -1,0 +1,17 @@
+# immich
+## AssetDeleteCheck retention sweep [IMM-015.1]
+- [IMM-015.1] (rule; eventually; explicit/intended) Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days.
+  - condition: deletedAt at or before now minus trash.days [IMM-015.1]
+  - fact: trash.days . comparison = <= [IMM-015.1]
+  - contradicts: IMM-019.3 - docs hard-code 30 days; code uses configurable trash.days [IMM-015.1]
+  - depended-on-by: IMM-030.1 - blocking window is the retention window [IMM-015.1]
+  - has-exception: IMM-016.1 - boolean overrides the numeric setting [IMM-015.1]
+  - premise-of: IMM-017.3 [IMM-015.1]
+  - refined-by: IMM-017.3 - effective retention is [days, days + ~1 day], never if cleanup is off [IMM-015.1]
+  - same-term: IMM-008.2 - expiry uses deletedAt <= cutoff [IMM-015.1]
+  - evidence: 4 entries (code, config, doc, test) at b7f4c807a1bd [IMM-015.1]
+## trash.days [IMM-015.2]
+- [IMM-015.2] (definition; is; explicit/intended) Default configuration is trash enabled with 30 days.
+  - fact: trash.days . default = 30 days [IMM-015.2]
+  - fact: trash.enabled . default = on [IMM-015.2]
+  - evidence: 4 entries (code, config, doc, test) at b7f4c807a1bd [IMM-015.2]

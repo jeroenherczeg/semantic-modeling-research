@@ -1,0 +1,17 @@
+# immich
+## AssetDeleteCheck retention sweep [IMM-017.1] [IMM-017.2] [IMM-017.3]
+- [IMM-017.1] (rule; only-if; inferred/observed) The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true).
+  - fact: nightlyTasks.startTime . default = 00:00 [IMM-017.1]
+  - fact: nightlyTasks.databaseCleanup . default = on [IMM-017.1]
+  - premise-of: IMM-017.3 [IMM-017.1]
+  - uncertainty (whole observation IMM-017): The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [IMM-017.1]
+  - evidence: 4 entries (code, config) at b7f4c807a1bd [IMM-017.1]
+- [IMM-017.2] (rule; only-if; inferred/observed) Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron.
+  - uncertainty (whole observation IMM-017): The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [IMM-017.2]
+  - evidence: 4 entries (code, config) at b7f4c807a1bd [IMM-017.2]
+- [IMM-017.3] (rule; is; inferred/observed) Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.
+  - jointly-imply: IMM-015.1 [IMM-017.3]
+  - jointly-imply: IMM-017.1 [IMM-017.3]
+  - refines: IMM-015.1 - effective retention is [days, days + ~1 day], never if cleanup is off [IMM-017.3]
+  - uncertainty (whole observation IMM-017): The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. [IMM-017.3]
+  - evidence: 4 entries (code, config) at b7f4c807a1bd [IMM-017.3]

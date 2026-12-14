@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): DELETE /assets with force marks 'deleted' now and removes asynchronously [#IMM-002.a]
+  # status: explicit, intended [#IMM-002.a]
+  Verify 1: DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent. [#IMM-002.a]
+  # existing test: DELETE /assets > should permanently delete an asset from trash e2e/src/specs/server/api/asset.e2e-spec.ts:517-533 [#IMM-002.a]
+  # existing test: deleteAll > should force delete a batch of assets server/src/services/asset.service.spec.ts:599-603 [#IMM-002.a]
+  # uncertain: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [#IMM-002.u]

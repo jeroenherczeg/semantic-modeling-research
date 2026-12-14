@@ -1,0 +1,27 @@
+Scenario: identityField must be a configured identity field  [PB-016.1]
+  Given req.identity_field != ''  [PB-016.1]
+  Given req.identity_field not in config.password_auth.identity_fields  [PB-016.1]
+  When http:POST /api/collections/{collection}/auth-with-password  [PB-016.1]
+  Then respond 400  [PB-016.1]
+
+Scenario: derived value identity.search_fields  [PB-016.2]
+  Then identity.search_fields = if(req.identity_field != '', [req.identity_field], email_first(config.password_auth.identity_fields))  [PB-016.2]
+
+Scenario: derived value identity.field_searched  [PB-016.3]
+  Given req.identity_field == ''  [PB-016.3]
+  Then identity.field_searched = f in identity.search_fields and (f != 'email' or is_email(req.identity))  [PB-016.3]
+
+Scenario: derived value record.found  [PB-016.4]
+  Then record.found = first_match(identity.search_fields, req.identity) != null  [PB-016.4]
+
+# [PB-016.5] no scenario form for constraint/absence: ABSENT effect on http:POST /api/collections/{collection}/auth-with-password: emit call:search_remaining_identity_fields WHERE record.found AND not password.matches
+
+Scenario: mismatched explicit identityField fails generically  [PB-016.6]
+  Given req.identity_field != ''  [PB-016.6]
+  Given 'credential is valid under a different identity field than req.identity_field'  [PB-016.6]
+  When http:POST /api/collections/{collection}/auth-with-password  [PB-016.6]
+  Then respond 400 "Failed to authenticate."  [PB-016.6]
+
+# [PB-016.fields] no scenario form for term: TERM config.password_auth.identity_fields: config set, scope per auth collection — ordered list of identity field names
+
+# [PB-016.unc] no scenario form for caveat: UNCERTAIN: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. (about PB-016.fields, PB-016.1, PB-016.2, PB-016.3, PB-016.4, PB-016.5, PB-016.6)

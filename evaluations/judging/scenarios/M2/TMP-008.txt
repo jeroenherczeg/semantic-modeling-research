@@ -1,0 +1,16 @@
+@explicit @intended @only-if [TMP-008.1]
+Scenario: Update acceptance by the worker (transition) [TMP-008.1]
+  Then The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. [TMP-008.1]
+
+@explicit @intended @is [TMP-008.2]
+Scenario: Workflow Task (rule) [TMP-008.2]
+  Given any other combination [TMP-008.2]
+  Then Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. [TMP-008.2]
+
+@explicit @intended @is [TMP-008.3]
+Scenario: Update state Admitted (rule) [TMP-008.3]
+  Then Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. [TMP-008.3]
+
+@explicit @intended @must-not [TMP-008.4]
+Property: Update state Sent (invariant; not an action/outcome scenario) [TMP-008.4]
+  Holds Once Sent, an Update never moves back to Admitted. [TMP-008.4]

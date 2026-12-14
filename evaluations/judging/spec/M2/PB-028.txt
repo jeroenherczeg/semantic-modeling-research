@@ -1,0 +1,23 @@
+# pocketbase
+## new-device login alert [PB-028.1] [PB-028.2] [PB-028.3] [PB-028.4]
+- [PB-028.1] (rule; is; explicit/intended) New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars).
+  - condition: completed login [PB-028.1]
+  - condition: non-empty auth method [PB-028.1]
+  - condition: AuthAlert enabled [PB-028.1]
+  - fact: new-device login alert . user_agent_chars = 200 [PB-028.1]
+  - uncertainty (whole observation PB-028): When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [PB-028.1]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-028.1]
+- [PB-028.2] (rule; only-if; explicit/intended) An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email.
+  - condition: fingerprint is new for the record [PB-028.2]
+  - condition: record already has at least one stored origin [PB-028.2]
+  - condition: record has an email [PB-028.2]
+  - uncertainty (whole observation PB-028): When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [PB-028.2]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-028.2]
+- [PB-028.3] (limit; at-most; explicit/intended) At most 5 origins are kept per record (oldest dropped when a new one is added).
+  - fact: new-device login alert . max_origins = 5 [PB-028.3]
+  - uncertainty (whole observation PB-028): When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [PB-028.3]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-028.3]
+- [PB-028.4] (rule; is; explicit/intended) Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.
+  - fact: new-device login alert . send_wait_timeout = 15 seconds [PB-028.4]
+  - uncertainty (whole observation PB-028): When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [PB-028.4]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-028.4]

@@ -1,0 +1,12 @@
+@inferred @intended @at-most [PB-010.1]
+Scenario: POST /api/collections/{collection}/auth-with-otp (rule) [PB-010.1]
+  Given password matches [PB-010.1]
+  Then A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. [PB-010.1]
+  And fact OTP record (one-time password) . use = single [PB-010.1]
+  # caution: inferred/intended - do not treat as an agreed requirement [PB-010.1]
+  # uncertainty (whole observation PB-010): Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [PB-010.1]
+
+@explicit @intended @is [PB-010.2]
+Scenario: OTP record (one-time password) (rule) [PB-010.2]
+  Then A failed deletion is only logged and does not block authentication. [PB-010.2]
+  # uncertainty (whole observation PB-010): Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [PB-010.2]

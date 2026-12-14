@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): New-device login alert [#PB-028.a]
+  # status: explicit, intended [#PB-028.a]
+  Verify 1: New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). [#PB-028.a]
+  Verify 2: An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. [#PB-028.a]
+  Verify 3: At most 5 origins are kept per record (oldest dropped when a new one is added). [#PB-028.a]
+  Verify 4: Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login. [#PB-028.a]
+  # existing test: TestRecordAuthResponseAuthAlertCheck/new device (>= 5) apis/record_helpers_test.go:370-374 [#PB-028.a]
+  # uncertain: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order). [#PB-028.u]

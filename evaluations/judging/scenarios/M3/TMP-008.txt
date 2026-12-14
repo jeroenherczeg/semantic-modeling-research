@@ -1,0 +1,37 @@
+Scenario: Acceptance legal in Sent or Admitted  [TMP-008.1]
+  Given update.state in ['Sent', 'Admitted']  [TMP-008.1]
+  When msg:Acceptance  [TMP-008.1]
+  Then set update.state := 'ProvisionallyAccepted'  [TMP-008.1]
+
+Scenario: Acceptance in any other state  [TMP-008.2]
+  Given update.state not in ['Sent', 'Admitted']  [TMP-008.2]
+  When msg:Acceptance  [TMP-008.2]
+  Then respond InvalidArgument "invalid state transition attempted"  [TMP-008.2]
+  And emit history:WorkflowTaskFailed  [TMP-008.2]
+  And set wft.failure_cause := 'BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE'  [TMP-008.2]
+
+Scenario: Rejection legal only in Sent or Admitted  [TMP-008.3]
+  Given update.state not in ['Sent', 'Admitted']  [TMP-008.3]
+  When msg:Rejection  [TMP-008.3]
+  Then respond InvalidArgument "invalid state transition attempted"  [TMP-008.3]
+  And emit history:WorkflowTaskFailed  [TMP-008.3]
+  And set wft.failure_cause := 'BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE'  [TMP-008.3]
+
+Scenario: Response legal in (Provisionally)Accepted  [TMP-008.4]
+  Given update.state in ['ProvisionallyAccepted', 'Accepted']  [TMP-008.4]
+  When msg:Response  [TMP-008.4]
+  Then set update.state := 'ProvisionallyCompleted'  [TMP-008.4]
+
+Scenario: Response in any other state  [TMP-008.5]
+  Given update.state not in ['ProvisionallyAccepted', 'Accepted']  [TMP-008.5]
+  When msg:Response  [TMP-008.5]
+  Then respond InvalidArgument "invalid state transition attempted"  [TMP-008.5]
+  And emit history:WorkflowTaskFailed  [TMP-008.5]
+  And set wft.failure_cause := 'BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE'  [TMP-008.5]
+
+Scenario: no transition  [TMP-008.6]
+  Given update.state == "Sent"  [TMP-008.6]
+  When any operation  [TMP-008.6]
+  Then update.state never becomes "Admitted"  [TMP-008.6]
+
+# [TMP-008.state] no scenario form for term: TERM update.state: state enum, values ["Created","ProvisionallyAdmitted","Admitted","Sent","ProvisionallyAccepted","Accepted","ProvisionallyCompleted","ProvisionallyCompletedAfterAccepted","Completed","ProvisionallyAborted","Aborted"], initial Created, terminal ["Completed","Aborted"]

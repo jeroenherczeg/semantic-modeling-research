@@ -1,0 +1,42 @@
+STATEMENTS
+[TMP-005.1] AT-MOST (rule, explicit/intended): Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.
+  if: second UpdateWorkflowExecution with the same Update ID while the first is in flight [TMP-005.1]
+  facts: Update ID . dedup[in-flight] = yes ; Update ID . dedup_scope = workflow-run [TMP-005.1]
+  contradicts: TMP-020.1 [TMP-005.1]
+  contrasts: TMP-004.1 [TMP-005.1]
+  depended-on-by: TMP-028.3 [TMP-005.1]
+  uncertain: The second request's payload is ignored without comparison to the first (Admit returns nil for any non-Created state); whether differing payloads under the same ID should be an error is not stated. [TMP-005.1]
+[TMP-006.1] IS (rule, explicit/intended): Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created.
+  if: Update has completed | same Update ID repeated [TMP-006.1]
+  facts: Update ID . dedup[completed] = yes [TMP-006.1]
+  contrasts: TMP-004.1 [TMP-006.1]
+  depended-on-by: TMP-007.1 [TMP-006.1]
+[TMP-007.1] IS (rule, explicit/intended): If the target Workflow is not running and no Update with the requested ID exists, UpdateWorkflowExecution fails with NotFound 'workflow execution already completed'.
+  if: target Workflow is not running | no Update with the requested ID exists [TMP-007.1]
+  facts: UpdateWorkflowExecution API . error[workflow-closed-unknown-id] = NotFound [TMP-007.1]
+  depended-on-by: TMP-030.1 [TMP-007.1]
+  depends-on: TMP-006.1 [TMP-007.1]
+  uncertain: FirstExecutionRunId check is code-only (no doc/test located in the area surveyed). [TMP-007.1]
+[TMP-020.1] MAY (nonguarantee, explicit/unclear): Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).
+  facts: Workflow Update . delivery_across_continue_as_new = at-least-once [TMP-020.1]
+  contradicts: TMP-005.1 [TMP-020.1]
+  depends-on: TMP-015.1, TMP-022.1 [TMP-020.1]
+  uncertain: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it. [TMP-020.1]
+  sources-conflict: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it. [TMP-020.1]
+[TMP-035.1] IS (rule, explicit/intended): Completion callbacks attached to an Update are handled by state and deduplicated by request ID: callbacks require a non-empty request_id (else InvalidArgument); for a request with a different request ID on an Update that is Admitted/Sent, the callbacks are buffered in memory (once per request ID) and written in the same transaction as the UpdateAccepted event, one WorkflowExecutionOptionsUpdated event per buffered entry; on an Accepted Update a WorkflowExecutionOptionsUpdated event is written unless that request ID is already attached; on a Completed Update nothing is attached (caller gets the outcome synchronously); in provisional states a retryable ResourceExhausted (BUSY_WORKFLOW) is returned.
+  uncertain: Only skimmed; callback limit validation (ValidateCallbackAddition, in-flight reservation) was not extracted in detail. [TMP-035.1]
+GLOSSARY
+temporal:abort_wf_continuing = concept: abort reason WorkflowContinuing (continue-as-new, retry, cron) (also: continue-as-new, new run, workflow is closing) [TMP-020.1]
+temporal:callbacks = concept: completion callbacks (also: request_id, WorkflowExecutionOptionsUpdated) [TMP-035.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-005.1] [TMP-035.1]
+temporal:outcome = concept: Update outcome (success or failure) (also: Response message, failure outcome, result) [TMP-006.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-020.1]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-020.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-035.1]
+temporal:st_admitted = state: Update state Admitted (also: Admitted, ProvisionallyAdmitted, not yet accepted) [TMP-035.1]
+temporal:st_completed = state: Update state Completed (also: Completed, ProvisionallyCompleted, ProvisionallyCompletedAfterAccepted) [TMP-006.1] [TMP-035.1]
+temporal:st_sent = state: Update state Sent (also: Sent, delivered to worker) [TMP-035.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-020.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-005.1] [TMP-006.1] [TMP-007.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-005.1] [TMP-006.1] [TMP-007.1] [TMP-020.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-005.1]

@@ -1,0 +1,4 @@
+## IMM-026 (immich)
+- [IMM-026.1] stack dissolved: WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count < 2 THEN delete stack {table imm.stack_repair} (explicit/intended)
+- [IMM-026.2] first remaining asset promoted: WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count >= 2 AND asset.id == stack.primary_asset_id THEN set stack.primary_asset_id := stack.remaining_ids[0] {table imm.stack_repair} (explicit/intended)
+- [IMM-026.3] stack untouched: WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count >= 2 AND asset.id != stack.primary_asset_id THEN do nothing {table imm.stack_repair} (explicit/intended)

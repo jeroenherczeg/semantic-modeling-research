@@ -1,0 +1,32 @@
+STATEMENTS
+[TMP-011.2] IS (rule, explicit/intended): If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error.
+  if: caller's context deadline expires or is cancelled before the requested stage [TMP-011.2]
+[TMP-012.1] MUST (obligation, explicit/intended): Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate.
+  if: stage ADMITTED => retry | stage ACCEPTED => do not retry, poll [TMP-012.1]
+  depends-on: TMP-011.3, TMP-003.1 [TMP-012.1]
+  uncertain: Stated only in the server architecture doc; SDK behaviour is outside this repository and was not verified. [TMP-012.1]
+[TMP-013.2] IS (rule, explicit/intended): A waiter converts it as follows: if the Update had already been accepted, the waiter gets stage ACCEPTED with no error; otherwise it gets a retryable Unavailable error ('workflow update was aborted'), which is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.
+  if: already accepted => stage ACCEPTED, no error | otherwise => retryable Unavailable [TMP-013.2]
+  facts: abort reason RegistryCleared . error[pre-accepted] = Unavailable-retryable [TMP-013.2]
+  depended-on-by: TMP-012.2, TMP-016.1, TMP-039.1 [TMP-013.2]
+  sources-conflict: Naming: the doc calls the error `WorkflowUpdateAbortedErr`; no such identifier exists in the code at this SHA, where it is `AbortedByServerErr` (docs/architecture/workflow-update.md:149 vs errors_failures.go:12). [TMP-013.2]
+[TMP-031.1] IS (rule, explicit/intended): Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.
+  facts: frontend request preparation and feature flags . default_wait_stage = COMPLETED ; frontend request preparation and feature flags . stage_admitted = refused ; frontend request preparation and feature flags . enableUpdateWorkflowExecution_default = true ; frontend request preparation and feature flags . enableAsyncAccepted_default = true [TMP-031.1]
+  contrasts: TMP-032.2 [TMP-031.1]
+  uncertain: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. [TMP-031.1]
+[TMP-032.2] IS (rule, inferred/unclear): Unlike UpdateWorkflowExecution, the frontend does not default the wait stage for Poll: with an unspecified stage the current reached status is returned immediately (even if the context is expired), i.e. Poll with no wait policy is a non-blocking status read.
+  facts: PollWorkflowExecutionUpdate API . default_wait_stage = none [TMP-032.2]
+  contrasts: TMP-031.1 [TMP-032.2]
+  uncertain: The non-defaulting of the stage for Poll is inferred from the absence of SetDefaultUpdateWorkflowExecutionLifecycleStage in the Poll handler; I did not find a test asserting the immediate-return behaviour through the frontend. The cited SDK test shows NotFound from Poll after the workflow was terminated with an admitted Update; that NotFound may come from the aborted Update's future (TMP-014) rather than from the unknown-ID path. [TMP-032.2]
+GLOSSARY
+temporal:abort_registry_cleared = concept: abort reason RegistryCleared (also: registryClearedErr, workflow update was aborted, Unavailable) [TMP-013.2]
+temporal:caller_deadline = concept: caller context deadline (also: context deadline, cancelled) [TMP-011.2]
+temporal:client = actor: client / SDK / API caller (also: caller, SDK, frontend caller) [TMP-012.1]
+temporal:frontend_validation = concept: frontend request preparation and feature flags (also: enableUpdateWorkflowExecution, enableUpdateWorkflowExecutionAsyncAccepted, UpdateId length) [TMP-031.1] [TMP-032.2]
+temporal:poll_api = endpoint: PollWorkflowExecutionUpdate API (also: PollWorkflowExecutionUpdate, poll) [TMP-012.1] [TMP-032.2]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-012.1] [TMP-013.2]
+temporal:soft_timeout = setting: history.longPollExpirationInterval (server soft timeout) (also: long poll expiration, soft timeout) [TMP-012.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-013.2]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-011.2] [TMP-012.1] [TMP-031.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-031.1]
+temporal:wait_stage = concept: wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) (also: wait policy, lifecycle stage, WaitLifecycleStage) [TMP-011.2] [TMP-012.1] [TMP-013.2] [TMP-031.1] [TMP-032.2]

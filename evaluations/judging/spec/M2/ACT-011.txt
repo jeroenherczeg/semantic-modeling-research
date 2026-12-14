@@ -1,0 +1,18 @@
+# actual
+## automatic hold (auto hold) [ACT-011.1] [ACT-011.2]
+- [ACT-011.1] (rule; is; inferred/intended) Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget.
+  - trigger: enable auto hold on an income category from the UI [ACT-011.1]
+  - contradicts: ACT-011.2 - docs: 12 months; code: until latest created month [ACT-011.1]
+  - contrasts: ACT-012.3 - disable is one month only; enable fans out [ACT-011.1]
+  - contrasts: ACT-013.2 - UI path sets the flag on income categories without this validation [ACT-011.1]
+  - depends-on: ACT-015.1 [ACT-011.1]
+  - depends-on: ACT-016.1 [ACT-011.1]
+  - uncertainty (whole observation ACT-011): '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [ACT-011.1]
+  - source conflict (whole observation ACT-011): Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [ACT-011.1]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-011.1]
+- [ACT-011.2] (conflict; is; explicit/intended) Docs describe the span as the current month and the following 12 months.
+  - fact: automatic hold (auto hold) . span_months[docs] = 12 [ACT-011.2]
+  - contradicts: ACT-011.1 - docs: 12 months; code: until latest created month [ACT-011.2]
+  - uncertainty (whole observation ACT-011): '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [ACT-011.2]
+  - source conflict (whole observation ACT-011): Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [ACT-011.2]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-011.2]

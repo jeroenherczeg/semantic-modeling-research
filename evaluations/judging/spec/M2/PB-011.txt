@@ -1,0 +1,6 @@
+# pocketbase
+## concurrent requests / atomicity [PB-011.1]
+- [PB-011.1] (open; unknown; unknown/unclear) Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged. Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.
+  - depends-on: PB-010.1 [PB-011.1]
+  - uncertainty (whole observation PB-011): Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window. [PB-011.1]
+  - evidence: 1 entries (code) at 7f2773ec234b [PB-011.1]

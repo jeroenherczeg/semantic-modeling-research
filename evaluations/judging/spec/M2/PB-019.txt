@@ -1,0 +1,16 @@
+# pocketbase
+## collection AuthRule [PB-019.1] [PB-019.2]
+- [PB-019.1] (permission; is; inferred/observed) AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser.
+  - exception-of: PB-018.1 - superuser request context short-circuits the gate [PB-019.1]
+  - premise-of: PB-019.2 [PB-019.1]
+  - uncertainty (whole observation PB-019): Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [PB-019.1]
+  - source conflict (whole observation PB-019): Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. [PB-019.1]
+  - evidence: 3 entries (code, comment) at 7f2773ec234b [PB-019.1]
+- [PB-019.2] (permission; may; inferred/observed) Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.
+  - fact: collection AuthRule . nil_means[superuser-caller] = allowed [PB-019.2]
+  - contradicts: PB-018.1 - doc: nil disallows authentication 'altogether' [PB-019.2]
+  - depends-on: PB-034.1 [PB-019.2]
+  - jointly-imply: PB-019.1 [PB-019.2]
+  - uncertainty (whole observation PB-019): Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers. [PB-019.2]
+  - source conflict (whole observation PB-019): Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. [PB-019.2]
+  - evidence: 3 entries (code, comment) at 7f2773ec234b [PB-019.2]

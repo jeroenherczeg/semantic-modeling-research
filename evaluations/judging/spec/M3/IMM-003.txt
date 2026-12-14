@@ -1,0 +1,10 @@
+## IMM-001 (immich)
+- [IMM-001.ids] TERM req.ids: input set — list of asset uuids (explicit/intended)
+
+## IMM-003 (immich)
+- [IMM-003.any] TERM any_id: predicate bool — any_id(ids, p): predicate p holds for at least one listed id (explicit/intended)
+- [IMM-003.1] bulk delete: any unknown id fails the whole request: WHEN http:DELETE /assets IF any_id(req.ids, not asset.exists) THEN respond 400 "Not found or no asset.delete access"; NOT set asset.status := 'trashed' (note: no listed asset is changed) (explicit/intended)
+- [IMM-003.2] bulk delete: any non-owned id fails the whole request: WHEN http:DELETE /assets IF any_id(req.ids, asset.exists and asset.owner_id != caller.id) THEN respond 400 "Not found or no asset.delete access"; NOT set asset.status := 'trashed' (note: no listed asset is changed) (explicit/intended)
+- [IMM-003.3] not found and no access are indistinguishable: INDISTINGUISHABLE on status, message: cases not asset.exists | asset.exists and asset.owner_id != caller.id (rules IMM-003.1, IMM-003.2) (explicit/intended)
+- [IMM-003.4] ORDER access check of the full id set < any update (explicit/intended)
+- [IMM-003.5] ABSENT operation on http:DELETE /assets: 'partial success mode (per-id results)' (explicit/intended)

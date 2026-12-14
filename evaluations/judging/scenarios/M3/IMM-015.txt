@@ -1,0 +1,12 @@
+Scenario: expired trashed assets are queued for deletion  [IMM-015.1]
+  Given asset.deleted_at <= now - trash.retention  [IMM-015.1]
+  When job:AssetDeleteCheck  [IMM-015.1]
+  Then emit job:AssetDelete (note: deleteOnDisk: true)  [IMM-015.1]
+
+# [IMM-015.days] no scenario form for term: TERM config.trash.days: config int, unit d, default 30, min 0
+
+# [IMM-015.enabled] no scenario form for term: TERM config.trash.enabled: config bool, default true
+
+Scenario: derived value trash.retention  [IMM-015.ret]
+  Given config.trash.enabled == true  [IMM-015.ret]
+  Then trash.retention = config.trash.days * 1d  [IMM-015.ret]

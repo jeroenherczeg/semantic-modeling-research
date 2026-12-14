@@ -1,0 +1,10 @@
+## ACT-001 (actual)
+- [ACT-001.kind] TERM category.kind: entity enum, values ["expense","income"] (explicit/intended)
+- [ACT-001.spent] TERM sum_amount[m]: entity int, unit minor currency units — signed sum of the category's transactions in month m; spending is negative (explicit/intended)
+- [ACT-001.1] category balance recurrence (envelope): DEFINE leftover[m] := budget[m] + sum_amount[m] + if(carryover[m-1], leftover[m-1], max(0, leftover[m-1])) WHERE budget.type == 'envelope' AND category.kind == 'expense' (explicit/intended)
+- [ACT-001.3] money left over rolls into the same category next month: WHEN time:month boundary m-1 -> m IF budget.type == 'envelope' AND category.kind == 'expense' AND leftover[m-1] > 0 THEN set leftover[m] := leftover[m] + leftover[m-1] — derived_from ACT-001.1 (explicit/intended)
+- [ACT-001.2] ABSENT operation on call:createBudgetCells: exists(budget[m]) or exists(leftover[m]) WHERE budget.type == 'envelope' AND category.kind == 'income' — note: income categories get no budget/leftover cells in envelope mode (explicit/intended)
+- [ACT-001.e1] EXAMPLE of ACT-001.1: given budget[m] = 0, carryover[m-1] = false, leftover[m-1] = 100, sum_amount[m] = 0; expect leftover[m] = 100 (explicit/intended)
+
+## ACT-029 (actual)
+- [ACT-029.type] TERM budget.type: config enum, values ["envelope","tracking"], scope budget file — file-level preference selecting the budget mode (explicit/intended)

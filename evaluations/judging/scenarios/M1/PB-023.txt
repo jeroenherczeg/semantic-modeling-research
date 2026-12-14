@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): MFA second step: conditions for completing the login [#PB-023.a]
+  # status: explicit, intended [#PB-023.a]
+  Verify 1: MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one. [#PB-023.a]
+  Verify 2: Any two distinct methods are accepted; there is no required pairing or order. [#PB-023.a]
+  # existing test: TestRecordAuthResponseMFACheck/mfa second-time with the different auth method (body param) apis/record_helpers_test.go:666-670 [#PB-023.a]
+  # uncertain: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. [#PB-023.u]

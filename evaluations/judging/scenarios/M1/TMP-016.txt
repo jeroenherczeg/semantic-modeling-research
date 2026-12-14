@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Workflow Task fails inside RespondWorkflowTaskCompleted: abort by state [#TMP-016.a]
+  # status: explicit, intended [#TMP-016.a]
+  Verify 1: When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. [#TMP-016.a]
+  Verify 2: The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable. [#TMP-016.a]
+  # existing test: WorkflowUpdateSuite/TestSpeculativeWorkflowTask_Fail tests/update_workflow_test.go:2307-2311 [#TMP-016.a]

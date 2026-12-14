@@ -1,0 +1,40 @@
+STATEMENTS
+[IMM-009.1] IS (transition, explicit/intended): POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.
+  when: POST /trash/restore [IMM-009.1]
+  facts: POST /trash/restore (restore all) . count = rows-restored [IMM-009.1]
+  contrasts: IMM-010.2 [IMM-009.1]
+  depended-on-by: IMM-007.2 [IMM-009.1]
+  premise-of: IMM-011.1 [IMM-009.1]
+  same-term: IMM-008.2 [IMM-009.1]
+[IMM-010.1] IS (rule, inferred/unclear): POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400).
+  when: POST /trash/restore/assets [IMM-010.1]
+  if: empty id list => { count: 0 } without access check | otherwise all ids must be owned [IMM-010.1]
+  uncertain: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [IMM-010.1]
+  sources-conflict: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [IMM-010.1]
+[IMM-010.2] IS (rule, inferred/unclear): The returned count is the number of ids submitted, not the number actually restored, and the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0.
+  facts: POST /trash/restore/assets (restore by ids) . count = ids-submitted [IMM-010.2]
+  contrasts: IMM-009.1, IMM-038.2 [IMM-010.2]
+  uncertain: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. [IMM-010.2]
+  sources-conflict: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [IMM-010.2]
+[IMM-011.1] MUST-NOT (nonguarantee, explicit/intended): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error).
+  facts: offline external-library asset . restorable_via_api = no [IMM-011.1]
+  jointly-imply: IMM-008.2, IMM-009.1 [IMM-011.1]
+  uncertain: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [IMM-011.1]
+[IMM-012.1] IS (transition, explicit/intended): POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job.
+  when: POST /trash/empty [IMM-012.1]
+  facts: POST /trash/empty . status = 200 [IMM-012.1]
+  depended-on-by: IMM-007.2 [IMM-012.1]
+  premise-of: IMM-014.1 [IMM-012.1]
+GLOSSARY
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-009.1]
+immich:job_empty_trash = job: AssetEmptyTrash background job (also: AssetEmptyTrash, AssetDeleteAll event) [IMM-012.1]
+immich:notifications = concept: websocket events and resource-change notifications (also: on_asset_trash, on_asset_restore, on_asset_delete, websocket) [IMM-009.1] [IMM-010.2] [IMM-012.1]
+immich:offline = concept: offline external-library asset (also: offline, isOffline, external library, file missing from disk) [IMM-011.1]
+immich:owner = actor: asset owner (also: owner, caller's own assets) [IMM-009.1] [IMM-010.1] [IMM-012.1]
+immich:perm_asset_delete = concept: permission asset.delete (also: asset.delete, delete permission, restore permission) [IMM-010.1]
+immich:st_active = state: asset status active (also: active) [IMM-009.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-012.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-009.1] [IMM-011.1] [IMM-012.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-012.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-009.1] [IMM-011.1]
+immich:trash_restore_assets = endpoint: POST /trash/restore/assets (restore by ids) (also: restore by ids, restore assets) [IMM-010.1] [IMM-010.2] [IMM-011.1]

@@ -1,0 +1,10 @@
+# immich
+## DELETE /assets [IMM-003.1] [IMM-003.2]
+- [IMM-003.1] (permission; only-if; explicit/intended) Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable.
+  - condition: any id not found or not owned by the caller => whole request fails 400 [IMM-003.1]
+  - fact: DELETE /assets . status[not-found-or-no-access] = 400 [IMM-003.1]
+  - depended-on-by: IMM-005.1 - one locked id fails the whole bulk request [IMM-003.1]
+  - evidence: 4 entries (code, test) at b7f4c807a1bd [IMM-003.1]
+- [IMM-003.2] (absence; is; explicit/intended) There is no partial success for the bulk delete.
+  - fact: DELETE /assets . partial_success = no [IMM-003.2]
+  - evidence: 4 entries (code, test) at b7f4c807a1bd [IMM-003.2]

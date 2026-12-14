@@ -1,0 +1,22 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if, must-not): On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk. [#IMM-022.a]
+  UNCERTAIN: The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [#IMM-022.u]
+  refines IMM-021.a: file handling of the job [#IMM-022.a]
+
+RULE (explicit, intended; must-not): A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk. [#IMM-033.a]
+  UNCERTAIN: The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [#IMM-033.u]
+  exception-of IMM-032.a: status 'deleted' is not brought back online [#IMM-033.a]
+
+RULE (explicit, intended; eventually, must): Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days. [#IMM-015.a]
+  detail: window: trash.days (int >= 0, default 30) [#IMM-015.a]
+  detail: comparison: deletedAt <= now - days [#IMM-015.a]
+  detail: enforcement: periodic job, see IMM-017 [#IMM-015.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost. [#IMM-035.q]
+  UNCERTAIN: Not established; library import path was outside the extraction boundary and no test covers the scenario. [#IMM-035.u]
+  questions IMM-023.a: the FAQ statement quoted there [#IMM-035.q]
+
+RULE (inferred, observed; not-guaranteed, eventually) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'. [#IMM-023.a]
+  UNCERTAIN: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown). [#IMM-023.u]
+  refines IMM-022.a: what happens when unlinking fails [#IMM-023.a]

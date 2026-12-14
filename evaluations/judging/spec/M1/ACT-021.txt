@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## actual
+
+### Cover an over-budgeted month from a category, limited by the category balance [#ACT-021.a]
+
+Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0. [#ACT-021.a]
+
+- Status: explicit, intended [#ACT-021.a]
+- Modality: at-most, only-if [#ACT-021.a]
+- Detail: examples[1].to budget: -90 [#ACT-021.a]
+- Detail: examples[1].category balance: 100 [#ACT-021.a]
+- Detail: examples[1].after.to budget: 0 [#ACT-021.a]
+- Detail: examples[1].after.category balance: 10 [#ACT-021.a]
+- Detail: examples[2].to budget: -90 [#ACT-021.a]
+- Detail: examples[2].category balance: 10 [#ACT-021.a]
+- Detail: examples[2].after.to budget: -80 [#ACT-021.a]
+- Detail: examples[2].after.category balance: 0 [#ACT-021.a]
+- depends-on ACT-004.a: over-budgeted means a negative To Budget [#ACT-021.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:366-368 (fully covers the overbudget when category has sufficient leftover) [#ACT-021.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:382-384 (partially covers the overbudget when category leftover is insufficient) [#ACT-021.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:394-396 (partially covers the overbudget when category leftover is insufficient) [#ACT-021.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:748-750 [#ACT-021.a]

@@ -1,0 +1,32 @@
+# [IMM-001.force] no scenario form for term: TERM req.force: input bool — optional body flag of DELETE /assets
+
+# [IMM-001.status] no scenario form for term: TERM asset.status: state enum, values ["active","trashed","deleted"], initial active — lifecycle status of an asset row; physical removal is delete(asset)
+
+Scenario: force delete: marked deleted now, removed later  [IMM-002.1]
+  Given req.force == true  [IMM-002.1]
+  When http:DELETE /assets by asset_owner  [IMM-002.1]
+  Then set asset.status := 'deleted'  [IMM-002.1]
+  And set asset.deleted_at := now  [IMM-002.1]
+  And respond 204  [IMM-002.1]
+  And emit event:AssetDeleteAll  [IMM-002.1]
+  And delete asset [eventually]  [IMM-002.1]
+
+Scenario: event:AssetDeleteAll  [IMM-002.2]
+  When event:AssetDeleteAll  [IMM-002.2]
+  Then emit job:AssetEmptyTrash [async] (note: BackgroundTask queue)  [IMM-002.2]
+
+Scenario: fetching a removed asset fails with 400  [IMM-002.3]
+  Given not asset.exists  [IMM-002.3]
+  When http:GET /assets/{id}  [IMM-002.3]
+  Then respond 400  [IMM-002.3]
+
+# [IMM-002.4] no scenario form for constraint/ordering: ORDER http:DELETE /assets < IMM-002.1 < event:AssetDeleteAll < job:AssetEmptyTrash < job:AssetDelete < IMM-021.2 < ws:on_asset_delete < job:FileDelete — note: no time bound stated
+
+# [IMM-002.unc] no scenario form for caveat: UNCERTAIN: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. (about IMM-002.1, IMM-002.2, IMM-002.3, IMM-002.4)
+
+Scenario: delete job removes the row and notifies  [IMM-021.2]
+  Given asset.exists  [IMM-021.2]
+  When job:AssetDelete  [IMM-021.2]
+  Then delete asset  [IMM-021.2]
+  And emit event:AssetDelete  [IMM-021.2]
+  And emit ws:on_asset_delete to owner (note: single id)  [IMM-021.2]

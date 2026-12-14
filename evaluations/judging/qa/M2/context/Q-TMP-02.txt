@@ -1,0 +1,34 @@
+STATEMENTS
+[TMP-002.1] IS (rule, explicit/intended): The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event.
+[TMP-011.3] IS (rule, explicit/intended): If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).
+  if: server-side soft timeout expires first [TMP-011.3]
+  facts: history.longPollExpirationInterval (server soft timeout) . default = 20 seconds [TMP-011.3]
+  depended-on-by: TMP-012.1, TMP-032.3 [TMP-011.3]
+[TMP-012.1] MUST (obligation, explicit/intended): Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate.
+  if: stage ADMITTED => retry | stage ACCEPTED => do not retry, poll [TMP-012.1]
+  depends-on: TMP-011.3, TMP-003.1 [TMP-012.1]
+  uncertain: Stated only in the server architecture doc; SDK behaviour is outside this repository and was not verified. [TMP-012.1]
+[TMP-013.2] IS (rule, explicit/intended): A waiter converts it as follows: if the Update had already been accepted, the waiter gets stage ACCEPTED with no error; otherwise it gets a retryable Unavailable error ('workflow update was aborted'), which is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.
+  if: already accepted => stage ACCEPTED, no error | otherwise => retryable Unavailable [TMP-013.2]
+  facts: abort reason RegistryCleared . error[pre-accepted] = Unavailable-retryable [TMP-013.2]
+  depended-on-by: TMP-012.2, TMP-016.1, TMP-039.1 [TMP-013.2]
+  sources-conflict: Naming: the doc calls the error `WorkflowUpdateAbortedErr`; no such identifier exists in the code at this SHA, where it is `AbortedByServerErr` (docs/architecture/workflow-update.md:149 vs errors_failures.go:12). [TMP-013.2]
+[TMP-031.1] IS (rule, explicit/intended): Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.
+  facts: frontend request preparation and feature flags . default_wait_stage = COMPLETED ; frontend request preparation and feature flags . stage_admitted = refused ; frontend request preparation and feature flags . enableUpdateWorkflowExecution_default = true ; frontend request preparation and feature flags . enableAsyncAccepted_default = true [TMP-031.1]
+  contrasts: TMP-032.2 [TMP-031.1]
+  uncertain: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read. [TMP-031.1]
+GLOSSARY
+temporal:abort_registry_cleared = concept: abort reason RegistryCleared (also: registryClearedErr, workflow update was aborted, Unavailable) [TMP-013.2]
+temporal:acceptance = concept: Update acceptance by the worker (also: Acceptance message, accepted) [TMP-002.1]
+temporal:client = actor: client / SDK / API caller (also: caller, SDK, frontend caller) [TMP-012.1]
+temporal:frontend_validation = concept: frontend request preparation and feature flags (also: enableUpdateWorkflowExecution, enableUpdateWorkflowExecutionAsyncAccepted, UpdateId length) [TMP-031.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-002.1]
+temporal:poll_api = endpoint: PollWorkflowExecutionUpdate API (also: PollWorkflowExecutionUpdate, poll) [TMP-012.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-002.1]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-012.1] [TMP-013.2]
+temporal:soft_timeout = setting: history.longPollExpirationInterval (server soft timeout) (also: long poll expiration, soft timeout) [TMP-011.3] [TMP-012.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-013.2]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-002.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-011.3] [TMP-012.1] [TMP-031.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-031.1]
+temporal:wait_stage = concept: wait lifecycle stage (ADMITTED / ACCEPTED / COMPLETED) (also: wait policy, lifecycle stage, WaitLifecycleStage) [TMP-011.3] [TMP-012.1] [TMP-013.2] [TMP-031.1]

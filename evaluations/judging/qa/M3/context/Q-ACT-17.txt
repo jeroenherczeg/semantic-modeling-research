@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[ACT-001.3] WHEN time:month boundary m-1 -> m IF budget.type == 'envelope' AND category.kind == 'expense' AND leftover[m-1] > 0 THEN set leftover[m] := leftover[m] + leftover[m-1] — derived_from ACT-001.1 | explicit/intended | ev: code,doc
+[IMM-017.unc] UNCERTAIN: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. (about IMM-017.start, IMM-017.cleanup, IMM-017.1, IMM-017.2, IMM-017.3, IMM-017.4, IMM-017.5) | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,config
+[ACT-024.2] ABSENT guard on call:copyUntilYearEnd: budget.type == 'envelope' — note: works in both envelope and tracking budgets | explicit/intended | ev: code,doc,test | caveats: ACT-024.unc
+[ACT-001.spent] TERM sum_amount[m]: entity int, unit minor currency units — signed sum of the category's transactions in month m; spending is negative | explicit/intended | ev: code,doc
+[ACT-001.2] ABSENT operation on call:createBudgetCells: exists(budget[m]) or exists(leftover[m]) WHERE budget.type == 'envelope' AND category.kind == 'income' — note: income categories get no budget/leftover cells in envelope mode | explicit/intended | ev: code,doc

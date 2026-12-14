@@ -1,0 +1,17 @@
+# Functional specification (projection)
+
+## immich
+
+### Emptying the trash does not remove offline external-library assets [#IMM-014.a]
+
+Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline. [#IMM-014.a]
+
+- Status: explicit, unclear [#IMM-014.a]
+- Modality: must-not [#IMM-014.a]
+- Uncertainty: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [#IMM-014.u]
+- Sources disagree: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [#IMM-014.c]
+- exception-of IMM-012.a: offline assets stay [#IMM-014.a]
+- contrasts-with IMM-019.a: the retention sweep does expire offline assets [#IMM-014.a]
+- see-also IMM-034.a: the skipped test that asserts the opposite [#IMM-014.a]
+- Evidence [test] e2e/src/specs/server/api/trash.e2e-spec.ts:89-101 (POST /trash/empty > should remove offline assets) [#IMM-014.a]
+- Evidence [test] e2e/src/specs/server/api/trash.e2e-spec.ts:64-68 [#IMM-014.a]

@@ -1,0 +1,27 @@
+STATEMENTS
+[ACT-015.1] IS (rule, explicit/unclear): Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month').
+  when: set the rollover/auto-hold flag [ACT-015.1]
+  depended-on-by: ACT-003.2, ACT-011.1 [ACT-015.1]
+  depends-on: ACT-016.1 [ACT-015.1]
+  uncertain: The test asserts the flag reaches the last existing month. That later-created months do not inherit it is inferred from the per-month storage and the default of false; I found no code that propagates the flag when the horizon grows. [ACT-015.1]
+  sources-conflict: Docs: 'For all future months'. Code: only months existing when the action runs. [ACT-015.1]
+[ACT-016.1] AT-LEAST (limit, explicit/intended): Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month.
+  facts: budget month range / horizon . months_before_earliest_transaction = 3 months ; budget month range / horizon . min_months_after_current >= 12 months [ACT-016.1]
+  depended-on-by: ACT-011.1, ACT-015.1, ACT-024.1, ACT-032.2 [ACT-016.1]
+  refined-by: ACT-016.2 [ACT-016.1]
+[ACT-016.2] AT-MOST (limit, explicit/intended): If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.
+  if: latest month with a non-zero budget amount plus 3 months lies beyond [ACT-016.2]
+  facts: budget month range / horizon . months_after_latest_allocation = 3 months ; budget month range / horizon . max_months_after_current <= 60 months [ACT-016.2]
+  refined-by: ACT-017.1 [ACT-016.2]
+  refines: ACT-016.1 [ACT-016.2]
+[ACT-017.1] IS (rule, explicit/intended): The budget month range only grows while a budget file is open: clearing the allocation that extended it leaves the extra months reachable for the rest of the session, and the range shrinks back on the next load.
+  if: budget file open (session) [ACT-017.1]
+  refines: ACT-016.2 [ACT-017.1]
+[ACT-017.2] MUST-NOT (rule, explicit/intended): Extending the range does not rebuild months that already exist.
+GLOSSARY
+actual:auto_hold = term: automatic hold (auto hold) (also: auto hold, automatic hold for next month) [ACT-015.1]
+actual:budget_type = setting: budget type preference (envelope vs tracking) (also: budget mode, switching budget type) [ACT-016.2]
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-016.2]
+actual:carryover_flag = field: per-month per-category carryover flag (also: carryover, rollover flag, zero_budgets.carryover) [ACT-015.1]
+actual:month_range = concept: budget month range / horizon (also: horizon, existing months, latest created month, visible months) [ACT-015.1] [ACT-016.1] [ACT-016.2] [ACT-017.1] [ACT-017.2]
+actual:rollover_overspending = term: Rollover overspending (also: rollover, overspending stays in category) [ACT-015.1]

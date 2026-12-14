@@ -1,0 +1,33 @@
+STATEMENTS
+[ACT-025.3] IS (formula, explicit/intended): The mean is rounded to an integer with Math.round and its sign is flipped for expense categories.
+  depends-on: ACT-026.1 [ACT-025.3]
+  uncertain: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.3]
+[ACT-026.3] IS (rule, explicit/observed): When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws.
+  when: set a budget amount [ACT-026.3]
+  uncertain: The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [ACT-026.3]
+[ACT-033.1] IS (absence, inferred/observed): A manual hold is a stored number that is not re-validated when To Budget later changes.
+  facts: manual hold for next month (cell buffered) . revalidated_after_hold = no [ACT-033.1]
+  uncertain: Inferred from the hold cell having no dependencies and the clamp existing only inside holdForNextMonth; not asserted by a test. [ACT-033.1]
+  sources-conflict: The comment's invariant ('shouldn't be allowed to pull non-existent money') holds only at the instant of holding, not as a standing invariant. [ACT-033.1]
+[TMP-023.1] AT-MOST (limit, explicit/intended): In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables).
+  if: number of Updates currently in the Registry >= history.maxInFlightUpdates [TMP-023.1]
+  facts: history.maxInFlightUpdates . default = 10 ; history.maxInFlightUpdates . comparison = >= ; history.maxInFlightUpdates . error = ResourceExhausted ; history.maxInFlightUpdates . zero_means = disabled [TMP-023.1]
+  depended-on-by: TMP-030.1 [TMP-023.1]
+  has-exception: TMP-022.2, TMP-023.3, TMP-037.2 [TMP-023.1]
+  uncertain: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [TMP-023.1]
+[TMP-025.1] AT-MOST (limit, explicit/intended): Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables).
+  if: (in-registry Updates + completed count) >= history.maxTotalUpdates [TMP-025.1]
+  facts: history.maxTotalUpdates . default = 2000 ; history.maxTotalUpdates . comparison = >= ; history.maxTotalUpdates . error = FailedPrecondition [TMP-025.1]
+  depended-on-by: TMP-026.1, TMP-030.1 [TMP-025.1]
+  uncertain: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified. [TMP-025.1]
+GLOSSARY
+actual:budgeted = quantity: budgeted amount of a category (also: budget amount, total budgeted) [ACT-026.3]
+actual:expense_category = concept: expense category (also: non-income category) [ACT-025.3]
+actual:integer_money = concept: integer money (minor currency units) (also: integers, minor units, safe number guard) [ACT-025.3] [ACT-026.3]
+actual:manual_hold = quantity: manual hold for next month (cell buffered) (also: buffered, held amount, hold for next month, forNextMonth) [ACT-033.1]
+actual:set_average = action: set to N-month average (also: average, set averages) [ACT-025.3]
+actual:to_budget = quantity: To Budget (also: to-budget, unallocated money, over-budgeted month) [ACT-033.1]
+temporal:max_in_flight = setting: history.maxInFlightUpdates (also: in-flight update limit, concurrent updates) [TMP-023.1]
+temporal:max_total = setting: history.maxTotalUpdates (also: total updates limit) [TMP-025.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-023.1] [TMP-025.1]
+temporal:update_api = endpoint: UpdateWorkflowExecution API (also: UpdateWorkflowExecution, update request call) [TMP-023.1] [TMP-025.1]

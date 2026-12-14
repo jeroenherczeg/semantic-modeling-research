@@ -1,0 +1,28 @@
+Scenario: correct OTP is deleted before the auth outcome is known  [PB-010.1]
+  Given req.password == otp.password  [PB-010.1]
+  When http:POST /api/collections/{collection}/auth-with-otp  [PB-010.1]
+  Then delete otp [best effort: failure only logged] (note: a failed deletion is only logged)  [PB-010.1]
+  And emit event:auth_response  [PB-010.1]
+
+# [PB-010.2] no scenario form for constraint/idempotency: AT_MOST_ONCE  http:POST /api/collections/{collection}/auth-with-otp key (otp.id) scope successful validation of one OTP — note: barring delete failure
+
+Scenario: invariant  [PB-010.3]
+  Given req.password == otp.password  [PB-010.3]
+  Given resp.status in [200, 401]  [PB-010.3]
+  When after any operation  [PB-010.3]
+  Then otp.deleted  [PB-010.3]
+
+Scenario: invariant  [PB-010.4]
+  Given req.password == otp.password  [PB-010.4]
+  Given resp.status == 403  [PB-010.4]
+  When after any operation  [PB-010.4]
+  Then otp.deleted  [PB-010.4]
+
+Scenario: invariant  [PB-010.5]
+  Given resp.status in [400, 429]  [PB-010.5]
+  When after any operation  [PB-010.5]
+  Then not otp.deleted  [PB-010.5]
+
+# [PB-010.6] no scenario form for constraint/ordering: ORDER delete otp < event:auth_response
+
+# [PB-010.unc] no scenario form for caveat: UNCERTAIN: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. (about PB-010.1, PB-010.2, PB-010.3, PB-010.4, PB-010.5, PB-010.6)

@@ -1,0 +1,20 @@
+# actual
+## Rollover overspending [ACT-003.1]
+- [ACT-003.1] (rule; is; explicit/intended) When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget.
+  - condition: 'Rollover overspending' enabled for an expense category [ACT-003.1]
+  - condition: negative balance [ACT-003.1]
+  - contradicts: ACT-015.2 - docs: 'for all future months'; code: only months existing when the action runs [ACT-003.1]
+  - exception-of: ACT-002.1 - flag on reverses the default [ACT-003.1]
+  - same-term: ACT-034.2 - same label; in tracking mode it also rolls over surpluses [ACT-003.1]
+  - uncertainty (whole observation ACT-003): That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [ACT-003.1]
+  - source conflict (whole observation ACT-003): ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [ACT-003.1]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-003.1]
+## per-month per-category carryover flag [ACT-003.2]
+- [ACT-003.2] (rule; is; inferred/intended) The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.
+  - depends-on: ACT-015.1 - flag only written up to the latest created month [ACT-003.2]
+  - jointly-imply: ACT-001.1 - with ACT-002: deficit counted exactly once [ACT-003.2]
+  - jointly-imply: ACT-002.1 [ACT-003.2]
+  - same-term: ACT-007.2 - carryover on expense = rollover (read from previous month); on income = auto hold (read from current month) [ACT-003.2]
+  - uncertainty (whole observation ACT-003): That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [ACT-003.2]
+  - source conflict (whole observation ACT-003): ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [ACT-003.2]
+  - evidence: 3 entries (code, doc) at 20b629eb05a7 [ACT-003.2]

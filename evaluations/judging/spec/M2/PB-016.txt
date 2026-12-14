@@ -1,0 +1,14 @@
+# pocketbase
+## password-auth identity fields [PB-016.1] [PB-016.2] [PB-016.3]
+- [PB-016.1] (rule; only-if; explicit/intended) Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error).
+  - condition: identityField given [PB-016.1]
+  - uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.1]
+  - evidence: 4 entries (code, comment, test) at 7f2773ec234b [PB-016.1]
+- [PB-016.2] (rule; is; explicit/intended) Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins.
+  - condition: identityField not given [PB-016.2]
+  - uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.2]
+  - evidence: 4 entries (code, comment, test) at 7f2773ec234b [PB-016.2]
+- [PB-016.3] (rule; is; explicit/intended) A valid credential presented under a mismatched explicit identityField fails with the generic 400.
+  - depends-on: PB-014.2 [PB-016.3]
+  - uncertainty (whole observation PB-016): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.3]
+  - evidence: 4 entries (code, comment, test) at 7f2773ec234b [PB-016.3]

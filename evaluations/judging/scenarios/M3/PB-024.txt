@@ -1,0 +1,41 @@
+Scenario: MFA: unknown mfaId  [PB-024.1]
+  Given mfa.required  [PB-024.1]
+  Given req.mfa_id != ''  [PB-024.1]
+  Given not mfa_session.exists  [PB-024.1]
+  When event:auth_response  [PB-024.1]
+  Then respond 400 "Invalid or expired MFA session."  [PB-024.1]
+
+Scenario: MFA: expired session is deleted  [PB-024.2]
+  Given mfa.required  [PB-024.2]
+  Given req.mfa_id != ''  [PB-024.2]
+  Given mfa_session.exists  [PB-024.2]
+  Given mfa_session.expired  [PB-024.2]
+  When event:auth_response  [PB-024.2]
+  Then respond 400 "Invalid or expired MFA session."  [PB-024.2]
+  And delete mfa_session  [PB-024.2]
+
+Scenario: MFA: session of another record/collection is kept  [PB-024.3]
+  Given mfa.required  [PB-024.3]
+  Given req.mfa_id != ''  [PB-024.3]
+  Given mfa_session.exists  [PB-024.3]
+  Given not mfa_session.expired  [PB-024.3]
+  Given mfa_session.record_ref != record.id or mfa_session.collection_ref != collection.id  [PB-024.3]
+  When event:auth_response  [PB-024.3]
+  Then respond 400 "Invalid MFA session."  [PB-024.3]
+  And NOT delete mfa_session  [PB-024.3]
+
+Scenario: MFA: same method; session kept for retry  [PB-024.4]
+  Given mfa.required  [PB-024.4]
+  Given req.mfa_id != ''  [PB-024.4]
+  Given mfa_session.exists  [PB-024.4]
+  Given not mfa_session.expired  [PB-024.4]
+  Given mfa_session.record_ref == record.id  [PB-024.4]
+  Given mfa_session.collection_ref == collection.id  [PB-024.4]
+  Given mfa_session.method == auth.method  [PB-024.4]
+  When event:auth_response  [PB-024.4]
+  Then respond 400 "A different authentication method is required."  [PB-024.4]
+  And NOT delete mfa_session  [PB-024.4]
+
+# [PB-024.5] no scenario form for constraint/idempotency: AT_MOST_ONCE  event:auth_response key (mfa_session.id) scope successful second factor
+
+# [PB-024.unc] no scenario form for caveat: UNCERTAIN: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. (about PB-024.1, PB-024.2, PB-024.3, PB-024.4, PB-024.5)

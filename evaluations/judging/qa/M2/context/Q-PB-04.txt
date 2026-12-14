@@ -1,0 +1,31 @@
+STATEMENTS
+[PB-005.1] IS (sideeffect, inferred/observed): If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId.
+  if: background OTP email fails to send [PB-005.1]
+  exception-of: PB-003.1 [PB-005.1]
+  uncertain: The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested. [PB-005.1]
+[PB-010.1] AT-MOST (rule, inferred/intended): A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403.
+  if: password matches [PB-010.1]
+  facts: OTP record (one-time password) . use = single [PB-010.1]
+  depended-on-by: PB-011.1 [PB-010.1]
+  depends-on: PB-022.1, PB-018.1 [PB-010.1]
+  uncertain: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [PB-010.1]
+[PB-011.1] UNKNOWN (open, unknown/unclear): Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged. Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.
+  depends-on: PB-010.1 [PB-011.1]
+  uncertain: Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window. [PB-011.1]
+[PB-022.2] IS (rule, explicit/intended): An internal ErrMFA is returned so middlewares can tell an extra step is required.
+[PB-024.1] IS (rule, explicit/intended): MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method.
+  if: unknown or expired mfaId | mfaId of another record/collection | same method as the first step [PB-024.1]
+  facts: shared auth response / gate . status[mfa-failure] = 400 [PB-024.1]
+  contrasts: PB-007.1 [PB-024.1]
+  refines: PB-023.1 [PB-024.1]
+  uncertain: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [PB-024.1]
+GLOSSARY
+pocketbase:auth_rule = setting: collection AuthRule (also: AuthRule, collection requirements to authenticate) [PB-010.1]
+pocketbase:auth_with_otp = endpoint: POST /api/collections/{collection}/auth-with-otp (also: auth-with-otp, OTP login, redeem OTP, OTP verification) [PB-010.1] [PB-011.1]
+pocketbase:concurrency = concept: concurrent requests / atomicity (also: race, double redemption) [PB-011.1]
+pocketbase:mfa = concept: multi-factor authentication (MFA) (also: MFA, second factor, two-step login) [PB-010.1] [PB-022.2] [PB-024.1]
+pocketbase:mfa_record = state: pending MFA session record (also: mfaId, MFA session, first factor passed) [PB-024.1]
+pocketbase:otp = concept: OTP record (one-time password) (also: OTP, one-time code, otpId) [PB-005.1] [PB-010.1] [PB-011.1]
+pocketbase:otp_attempt_limit = concept: OTP verification attempt limiter (brute-force guard) (also: too many attempts, 429, attempts per window) [PB-011.1]
+pocketbase:otp_email = concept: OTP email send (background) (also: mail, email send) [PB-005.1]
+pocketbase:request_otp = endpoint: POST /api/collections/{collection}/request-otp (also: request-otp, requestOTP, request a one-time password) [PB-005.1]

@@ -1,0 +1,32 @@
+# [TMP-008.state] no scenario form for term: TERM update.state: state enum, values ["Created","ProvisionallyAdmitted","Admitted","Sent","ProvisionallyAccepted","Accepted","ProvisionallyCompleted","ProvisionallyCompletedAfterAccepted","Completed","ProvisionallyAborted","Aborted"], initial Created, terminal ["Completed","Aborted"]
+
+# [TMP-013.reason] no scenario form for term: TERM abort.reason: state enum, values ["RegistryCleared","WorkflowCompleted","WorkflowContinuing","WorkflowTaskFailed"]
+
+Scenario: event:workflow_closed  [TMP-015.1]
+  Given workflow.new_run_created == true  [TMP-015.1]
+  Given workflow.close_kind in ['continue_as_new', 'retry', 'cron']  [TMP-015.1]
+  When event:workflow_closed  [TMP-015.1]
+  Then set abort.reason := 'WorkflowContinuing'  [TMP-015.1]
+  And emit event:update_abort  [TMP-015.1]
+
+Scenario: event:update_abort  [TMP-015.2]
+  Given abort.reason == 'WorkflowContinuing'  [TMP-015.2]
+  Given update.state in ['Created', 'ProvisionallyAdmitted', 'Admitted', 'Sent']  [TMP-015.2]
+  When event:update_abort  [TMP-015.2]
+  Then respond ResourceExhausted "workflow operation can not be applied because workflow is closing" body {"cause":"BUSY_WORKFLOW","scope":"NAMESPACE"} (retryable)  [TMP-015.2]
+
+Scenario: Accepted Updates are not carried over to the new run  [TMP-015.3]
+  Given abort.reason == 'WorkflowContinuing'  [TMP-015.3]
+  Given update.state in ['ProvisionallyAccepted', 'Accepted']  [TMP-015.3]
+  When event:update_abort  [TMP-015.3]
+  Then respond "Workflow Update failed because the Workflow completed before the Update completed." body {"channel":"outcome.failure","failure_type":"AcceptedUpdateCompletedWorkflow","non_retryable":true,"source":"Server"} (note: delivered on the completed future only, as an outcome, not as an error)  [TMP-015.3]
+  And NOT create update where update.run == workflow.new_run  [TMP-015.3]
+
+Scenario: Retry lands on the new run (no run ID in request)  [TMP-015.4]
+  Given req.is_retry == true  [TMP-015.4]
+  Given req.run_id == null  [TMP-015.4]
+  Given workflow.new_run_created == true  [TMP-015.4]
+  When call:UpdateWorkflowExecution  [TMP-015.4]
+  Then set req.target_run := workflow.new_run  [TMP-015.4]
+
+# [TMP-015.conf] no scenario form for caveat: SOURCE CONFLICT: Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'; the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error, and the code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. A second test (TestContinueAsNewAfterUpdateAdmitted) describes 'server internally retries'. Who retries, and whether the error is visible, is inconsistent across sources. (about TMP-015.1, TMP-015.2, TMP-015.3, TMP-015.4) | doc says: ErrWorkflowClosing will not be returned to the API caller but will be retried internally [caller sees ResourceExhausted = False] | test says: TestContinueAsNew_UpdateIsNotCarriedOver: frontend caller receives ResourceExhausted [caller sees ResourceExhausted = True] | comment says: the SDK will retry the API call [who retries = SDK] | test says: TestContinueAsNewAfterUpdateAdmitted: server internally retries [who retries = server]

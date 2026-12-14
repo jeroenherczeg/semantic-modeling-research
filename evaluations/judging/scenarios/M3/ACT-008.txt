@@ -1,0 +1,27 @@
+Scenario: hold: nothing written unless To Budget > 0  [ACT-008.1]
+  Given to_budget[m] <= 0  [ACT-008.1]
+  When call:holdForNextMonth via internal  [ACT-008.1]
+  Then do nothing  [ACT-008.1]
+  And respond body false  [ACT-008.1]
+
+Scenario: hold: clamped amount is ADDED to the manual hold  [ACT-008.2]
+  Given to_budget[m] > 0  [ACT-008.2]
+  When call:holdForNextMonth via internal  [ACT-008.2]
+  Then set buffered[m] := buffered[m] + clamp(req.amount, -buffered[m], max(to_budget[m], 0))  [ACT-008.2]
+  And respond body true  [ACT-008.2]
+
+Scenario: invariant  [ACT-008.3]
+  When after call:holdForNextMonth  [ACT-008.3]
+  Then buffered[m] >= 0 and 'held amount never exceeds existing money'  [ACT-008.3]
+
+# [ACT-008.4] no scenario form for constraint/idempotency: NOT_IDEMPOTENT  call:holdForNextMonth — note: repeating the same request accumulates; an over-large request succeeds with a smaller effect; failure is signalled only by the boolean
+
+Scenario: negative amount releases up to the existing hold  [ACT-008.5]
+  Given to_budget[m] > 0  [ACT-008.5]
+  Given req.amount < 0  [ACT-008.5]
+  When call:holdForNextMonth via internal  [ACT-008.5]
+  Then set buffered[m] := buffered[m] + max(req.amount, -buffered[m])  [ACT-008.5]
+
+# [ACT-008.conf] no scenario form for caveat: SOURCE CONFLICT: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. (about ACT-008.1, ACT-008.2, ACT-008.3, ACT-008.4, ACT-008.5) | doc says: enter a custom amount to hold [ACT-008.2.then = set] | code says: amount is added to the existing manual hold [ACT-008.2.then = accumulate]
+
+# [ACT-008.unc] no scenario form for caveat: UNCERTAIN: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. (about ACT-008.1, ACT-008.2, ACT-008.3, ACT-008.4, ACT-008.5)

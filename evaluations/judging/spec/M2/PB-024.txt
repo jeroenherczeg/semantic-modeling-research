@@ -1,0 +1,15 @@
+# pocketbase
+## multi-factor authentication (MFA) [PB-024.1] [PB-024.2]
+- [PB-024.1] (rule; is; explicit/intended) MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method.
+  - condition: unknown or expired mfaId [PB-024.1]
+  - condition: mfaId of another record/collection [PB-024.1]
+  - condition: same method as the first step [PB-024.1]
+  - fact: shared auth response / gate . status[mfa-failure] = 400 [PB-024.1]
+  - contrasts: PB-007.1 - OTP failures are indistinguishable, MFA failures are not [PB-024.1]
+  - refines: PB-023.1 [PB-024.1]
+  - uncertainty (whole observation PB-024): Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [PB-024.1]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-024.1]
+- [PB-024.2] (rule; is; explicit/intended) On success the MFA record is deleted (single use).
+  - fact: pending MFA session record . use = single [PB-024.2]
+  - uncertainty (whole observation PB-024): Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step. [PB-024.2]
+  - evidence: 5 entries (code, test) at 7f2773ec234b [PB-024.2]

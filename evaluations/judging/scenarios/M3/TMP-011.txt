@@ -1,0 +1,31 @@
+Scenario: time:caller_context_deadline  [TMP-011.1]
+  Given wait.stage_reached == false  [TMP-011.1]
+  Given timer.first == 'caller_context'  [TMP-011.1]
+  When time:caller_context_deadline  [TMP-011.1]
+  Then respond DeadlineExceeded (note: the caller's context error)  [TMP-011.1]
+
+Scenario: event:caller_context_cancelled  [TMP-011.2]
+  Given wait.stage_reached == false  [TMP-011.2]
+  Given timer.first == 'caller_context'  [TMP-011.2]
+  When event:caller_context_cancelled  [TMP-011.2]
+  Then respond Canceled  [TMP-011.2]
+
+Scenario: Soft timeout: success with the most advanced stage reached  [TMP-011.3]
+  Given wait.stage_reached == false  [TMP-011.3]
+  Given timer.first == 'server_soft_timeout'  [TMP-011.3]
+  Given wait.elapsed >= config.history.longPollExpirationInterval  [TMP-011.3]
+  When time:server_soft_timeout  [TMP-011.3]
+  Then respond OK body {"outcome":"empty","stage":"update.reached_stage"}  [TMP-011.3]
+
+Scenario: invariant  [TMP-011.4]
+  Given resp.error == null  [TMP-011.4]
+  When after any operation  [TMP-011.4]
+  Then resp.stage == req.wait_stage  [TMP-011.4]
+
+Scenario: derived value update.reached_stage  [TMP-011.reached]
+  Given update.completed == false  [TMP-011.reached]
+  Then update.reached_stage = if(update.accepted, 'ACCEPTED', 'ADMITTED')  [TMP-011.reached]
+
+# [TMP-011.soft] no scenario form for term: TERM config.history.longPollExpirationInterval: config duration, unit s, default 20, scope per namespace
+
+# [TMP-011.stage] no scenario form for term: TERM req.wait_stage: input enum, values ["UNSPECIFIED","ADMITTED","ACCEPTED","COMPLETED"]

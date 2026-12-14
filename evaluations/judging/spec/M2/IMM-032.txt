@@ -1,0 +1,8 @@
+# immich
+## external-library scan [IMM-032.1]
+- [IMM-032.1] (rule; is; explicit/intended) External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.
+  - depended-on-by: IMM-008.2 [IMM-032.1]
+  - has-exception: IMM-033.1 [IMM-032.1]
+  - premise-of: IMM-019.2 [IMM-032.1]
+  - uncertainty (whole observation IMM-032): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [IMM-032.1]
+  - evidence: 5 entries (code, doc, test) at b7f4c807a1bd [IMM-032.1]

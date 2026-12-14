@@ -1,0 +1,17 @@
+# actual
+## cover an overspent category (coverOverspending) [ACT-020.1] [ACT-020.2] [ACT-020.3]
+- [ACT-020.1] (formula; at-most; explicit/observed) Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance.
+  - trigger: cover an overspent category [ACT-020.1]
+  - contrasts: ACT-019.2 [ACT-020.1]
+  - depends-on: ACT-022.1 - appends a movement note [ACT-020.1]
+  - uncertainty (whole observation ACT-020): No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [ACT-020.1]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-020.1]
+- [ACT-020.2] (rule; is; explicit/observed) Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0).
+  - condition: target not overspent and no amount given [ACT-020.2]
+  - condition: source has nothing available (<= 0) [ACT-020.2]
+  - uncertainty (whole observation ACT-020): No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [ACT-020.2]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-020.2]
+- [ACT-020.3] (rule; is; explicit/observed) When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount.
+  - condition: source is To Budget [ACT-020.3]
+  - uncertainty (whole observation ACT-020): No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all. [ACT-020.3]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-020.3]

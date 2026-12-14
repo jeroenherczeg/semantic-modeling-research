@@ -1,0 +1,24 @@
+# actual
+## hold for next month action (holdForNextMonth) [ACT-008.1] [ACT-008.2]
+- [ACT-008.1] (rule; only-if; explicit/observed) Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false.
+  - trigger: hold for next month [ACT-008.1]
+  - condition: To Budget strictly positive [ACT-008.1]
+  - fact: hold for next month action (holdForNextMonth) . requires_to_budget > 0 [ACT-008.1]
+  - refined-by: ACT-012.2 [ACT-008.1]
+  - uncertainty (whole observation ACT-008): No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [ACT-008.1]
+  - source conflict (whole observation ACT-008): Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [ACT-008.1]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-008.1]
+- [ACT-008.2] (rule; at-most; explicit/observed) The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold.
+  - trigger: hold for next month [ACT-008.2]
+  - fact: hold for next month action (holdForNextMonth) . combines_with_existing_hold = add [ACT-008.2]
+  - contrasts: ACT-009.1 - internal action accepts negative amounts, API forbids them [ACT-008.2]
+  - uncertainty (whole observation ACT-008): No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [ACT-008.2]
+  - source conflict (whole observation ACT-008): Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [ACT-008.2]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-008.2]
+## manual hold for next month (cell buffered) [ACT-008.3]
+- [ACT-008.3] (invariant; must-not; explicit/observed) The stated intent is that the held amount never goes negative and non-existent money cannot be held.
+  - fact: manual hold for next month (cell buffered) . min >= 0 [ACT-008.3]
+  - contradicts: ACT-033.2 - stated invariant holds only at the instant of holding [ACT-008.3]
+  - uncertainty (whole observation ACT-008): No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [ACT-008.3]
+  - source conflict (whole observation ACT-008): Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [ACT-008.3]
+  - evidence: 4 entries (code, comment, doc) at 20b629eb05a7 [ACT-008.3]

@@ -1,0 +1,42 @@
+STATEMENTS
+[TMP-014.1] IS (rule, explicit/intended): When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only.
+  when: Workflow closes without creating a new run [TMP-014.1]
+  facts: abort reason WorkflowCompleted (workflow closes) . error[pre-accepted] = NotFound-non-retryable ; abort reason WorkflowCompleted (workflow closes) . result[accepted] = failure-outcome [TMP-014.1]
+  depended-on-by: TMP-019.1, TMP-038.2 [TMP-014.1]
+  refined-by: TMP-015.1 [TMP-014.1]
+[TMP-015.1] IS (rule, explicit/intended): When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.
+  when: Workflow closes by creating a new run [TMP-015.1]
+  facts: abort reason WorkflowContinuing (continue-as-new, retry, cron) . error[pre-accepted] = ResourceExhausted-retryable ; abort reason WorkflowContinuing (continue-as-new, retry, cron) . carried_over[accepted] = no [TMP-015.1]
+  contradicts: TMP-039.1 [TMP-015.1]
+  depended-on-by: TMP-020.1 [TMP-015.1]
+  refines: TMP-014.1 [TMP-015.1]
+  sources-conflict: Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'; the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error, and the code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. A second test (TestContinueAsNewAfterUpdateAdmitted) describes 'server internally retries'. Who retries, and whether the error is visible, is inconsistent across sources. [TMP-015.1]
+[TMP-020.1] MAY (nonguarantee, explicit/unclear): Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).
+  facts: Workflow Update . delivery_across_continue_as_new = at-least-once [TMP-020.1]
+  contradicts: TMP-005.1 [TMP-020.1]
+  depends-on: TMP-015.1, TMP-022.1 [TMP-020.1]
+  uncertain: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it. [TMP-020.1]
+  sources-conflict: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it. [TMP-020.1]
+[TMP-028.1] IS (rule, explicit/intended): After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it.
+  when: new Update admitted to a running Workflow [TMP-028.1]
+[TMP-037.1] IS (rule, explicit/intended): After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them.
+  depended-on-by: TMP-002.4 [TMP-037.1]
+  exception-of: TMP-003.1, TMP-001.1 [TMP-037.1]
+  uncertain: Doc-only in this extraction; the reset/reapply implementation and tests (ndc/workflow_resetter, reset tests) were not read. [TMP-037.1]
+  sources-conflict: Qualifies TMP-001/TMP-003: in the reset path an 'Update Admitted' event IS written and admission IS durable, unlike the normal path. [TMP-037.1]
+GLOSSARY
+temporal:abort_wf_completed = concept: abort reason WorkflowCompleted (workflow closes) (also: workflow completed, closing workflow, terminated, AcceptedUpdateCompletedWorkflow) [TMP-014.1]
+temporal:abort_wf_continuing = concept: abort reason WorkflowContinuing (continue-as-new, retry, cron) (also: continue-as-new, new run, workflow is closing) [TMP-015.1] [TMP-020.1]
+temporal:history = concept: Workflow history events (also: history, event, UpdateAccepted, UpdateCompleted, UpdateAdmitted event) [TMP-037.1]
+temporal:outcome = concept: Update outcome (success or failure) (also: Response message, failure outcome, result) [TMP-014.1] [TMP-015.1]
+temporal:registry = concept: Update Registry (in-memory) (also: registry, registry cleared, workflow context cleared, cache eviction) [TMP-020.1]
+temporal:reset = concept: Workflow Reset / reapply (also: reset, reapplied, history branch reconciliation) [TMP-037.1]
+temporal:retries = concept: internal / client retries of retryable errors (also: retry, retryable, retry budget) [TMP-015.1] [TMP-020.1]
+temporal:server = actor: history service / server (also: server, frontend, history host) [TMP-028.1]
+temporal:st_accepted = state: Update state Accepted (also: Accepted, ProvisionallyAccepted) [TMP-014.1] [TMP-015.1]
+temporal:st_admitted = state: Update state Admitted (also: Admitted, ProvisionallyAdmitted, not yet accepted) [TMP-014.1] [TMP-015.1] [TMP-037.1]
+temporal:st_created = state: Update state Created (also: Created) [TMP-014.1]
+temporal:st_sent = state: Update state Sent (also: Sent, delivered to worker) [TMP-014.1]
+temporal:update = concept: Workflow Update (also: Update, update request) [TMP-020.1] [TMP-028.1] [TMP-037.1]
+temporal:update_id = field: Update ID (also: update id, dedup key, idempotency) [TMP-020.1]
+temporal:wft = concept: Workflow Task (also: workflow task, WFT, transient task, heartbeat task) [TMP-028.1]

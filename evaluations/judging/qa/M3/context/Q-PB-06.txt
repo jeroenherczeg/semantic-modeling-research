@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[PB-031.2] WHEN event:http_request IF not req.auth_token.valid AND endpoint.requires_auth THEN respond any (note: rejected by the endpoint's own auth requirement) — exception_of PB-031.1 | explicit/intended | ev: code,comment | caveats: PB-031.unc
+[PB-032.caller] TERM caller.class: input enum, values ["guest","record","superuser"] | explicit/intended | ev: changelog,code,comment,test | caveats: PB-032.unc
+[PB-034.6] INVARIANT MAY 'impersonate access may later be extended beyond superusers' — note: code comment | explicit/intended | ev: changelog,code,comment,test | caveats: PB-034.unc
+[PB-034.2] WHEN http:POST /api/collections/{collection}/impersonate/{id} IF caller.class == 'record' THEN respond 403 — NOT REQUIRED: caller.id != path.id {table pb.impersonate, order 2} | explicit/intended | ev: changelog,code,comment,test | caveats: PB-034.unc
+[PB-034.1] WHEN http:POST /api/collections/{collection}/impersonate/{id} IF caller.class == 'guest' THEN respond 401 {table pb.impersonate, order 1} | explicit/intended | ev: changelog,code,comment,test | caveats: PB-034.unc

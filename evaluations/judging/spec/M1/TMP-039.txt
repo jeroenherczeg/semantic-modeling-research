@@ -1,0 +1,18 @@
+# Functional specification (projection)
+
+## temporal
+
+### OPEN QUESTION: Unknown: who retries the retryable Update errors, and what exhaustion looks like [#TMP-039.q]
+
+UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller. [#TMP-039.q]
+
+- Status: unknown, unclear [#TMP-039.q]
+- Modality: unknown [#TMP-039.q]
+- Detail: open questions: retry count / backoff / total budget per layer; is ResourceExhausted(BUSY_WORKFLOW) retried by the frontend or only by SDKs; error surfaced on exhaustion [#TMP-039.q]
+- Uncertainty: Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [#TMP-039.u]
+- Sources disagree: See TMP-015. [#TMP-039.c]
+- questions TMP-013.a: the retryable Unavailable error [#TMP-039.q]
+- questions TMP-015.a: the retryable ResourceExhausted error [#TMP-039.q]
+- Evidence [doc] docs/architecture/workflow-update.md:147-151 [#TMP-039.q]
+- Evidence [doc] docs/architecture/workflow-update.md:171-172 [#TMP-039.q]
+- Evidence [test] tests/update_workflow_test.go:5034-5038 (WorkflowUpdateSuite/TestContinueAsNew_UpdateIsNotCarriedOver) [#TMP-039.q]

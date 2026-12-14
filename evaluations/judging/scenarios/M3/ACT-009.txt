@@ -1,0 +1,24 @@
+Scenario: call:holdBudgetForNextMonth  [ACT-009.1]
+  Given not file.open  [ACT-009.1]
+  When call:holdBudgetForNextMonth via api  [ACT-009.1]
+  Then respond APIError  [ACT-009.1]
+
+Scenario: call:holdBudgetForNextMonth  [ACT-009.2]
+  Given not valid_month(req.month)  [ACT-009.2]
+  When call:holdBudgetForNextMonth via api  [ACT-009.2]
+  Then respond APIError  [ACT-009.2]
+
+Scenario: call:holdBudgetForNextMonth  [ACT-009.3]
+  Given req.amount <= 0  [ACT-009.3]
+  When call:holdBudgetForNextMonth via api  [ACT-009.3]
+  Then respond APIError "Amount to hold needs to be greater than 0"  [ACT-009.3]
+
+Scenario: call:holdBudgetForNextMonth  [ACT-009.4]
+  Given req.amount > 0  [ACT-009.4]
+  When call:holdBudgetForNextMonth via api  [ACT-009.4]
+  Then emit call:holdForNextMonth  [ACT-009.4]
+  And respond body boolean result of call:holdForNextMonth  [ACT-009.4]
+
+# [ACT-009.conf] no scenario form for caveat: SOURCE CONFLICT: API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. (about ACT-009.1, ACT-009.2, ACT-009.3, ACT-009.4) | doc says: second argument is `value`, returns Promise<null> [ACT-009.4.then = null] | code says: argument is `amount`; handler returns the action's boolean [ACT-009.4.then = boolean] | code says: internal action accepts negative amounts (ACT-008); API forbids amount <= 0 — see ACT-008
+
+# [ACT-009.unc] no scenario form for caveat: UNCERTAIN: Whether the boolean actually reaches an API caller was not traced through the connection layer. (about ACT-009.1, ACT-009.2, ACT-009.3, ACT-009.4)

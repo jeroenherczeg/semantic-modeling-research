@@ -1,0 +1,27 @@
+STATEMENTS
+[PB-014.1] IS (rule, explicit/intended): auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection.
+  when: POST auth-with-password [PB-014.1]
+  facts: POST /api/collections/{collection}/auth-with-password . status[password-auth-disabled] = 403 ; POST /api/collections/{collection}/auth-with-password . status[collection-missing] = 404 [PB-014.1]
+[PB-015.1] IS (nonguarantee, explicit/intended): Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path.
+  if: no record matches the identity [PB-015.1]
+  has-exception: PB-015.2 [PB-015.1]
+  refines: PB-014.2 [PB-015.1]
+  uncertain: No test asserts timing. The changelog scopes the motivation to 'when registrations are disabled'; the code applies it unconditionally. [PB-015.1]
+  sources-conflict: Changelog wording ('when registrations are disabled') is narrower than the implementation (always on the not-found path). [PB-015.1]
+[PB-016.1] ONLY-IF (rule, explicit/intended): Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error).
+  if: identityField given [PB-016.1]
+  uncertain: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [PB-016.1]
+[PB-017.1] IS (rule, explicit/intended): Case sensitivity of the identity match is not a fixed rule: it follows the collation of the identity field's single-column unique index. With a NOCASE collation the identity matches case-insensitively; otherwise the match is exact.
+  if: NOCASE collation => case-insensitive, otherwise exact [PB-017.1]
+  uncertain: A missing-index error is not sql.ErrNoRows, so by reading the handler it would surface as a 500 rather than the generic 400; untested here (collection validation may make the state unreachable). [PB-017.1]
+[PB-020.1] MAY (rule, explicit/intended): Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.
+  if: already authenticated with a valid token of a different record/collection [PB-020.1]
+  facts: POST /api/collections/{collection}/auth-with-password . requires_logged_out = no [PB-020.1]
+GLOSSARY
+pocketbase:auth_token = concept: record auth token (stateless JWT) (also: token, JWT, refreshable claim, token secret) [PB-020.1]
+pocketbase:auth_with_password = endpoint: POST /api/collections/{collection}/auth-with-password (also: auth-with-password, password login) [PB-014.1] [PB-015.1] [PB-016.1] [PB-017.1] [PB-020.1]
+pocketbase:email_enumeration = concept: non-disclosure of account existence (also: enumeration protection, reveal whether an email exists, generic failure) [PB-015.1]
+pocketbase:identity_field = setting: password-auth identity fields (also: identityField, IdentityFields, identity) [PB-016.1] [PB-017.1]
+pocketbase:password_auth_enabled = setting: collection password auth enabled flag (also: PasswordAuth) [PB-014.1]
+pocketbase:record_password = field: record password (also: random password, password hash, password change) [PB-015.1]
+pocketbase:unique_index = setting: unique index collation of the identity field (also: NOCASE, collation, case sensitivity) [PB-017.1]

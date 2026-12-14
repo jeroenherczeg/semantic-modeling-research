@@ -1,0 +1,28 @@
+Scenario: nightly run includes the retention sweep  [IMM-017.1]
+  Given config.nightlyTasks.databaseCleanup == true  [IMM-017.1]
+  When schedule:nightly  [IMM-017.1]
+  Then emit job:AssetDeleteCheck  [IMM-017.1]
+
+Scenario: cleanup off: no automatic expiry  [IMM-017.2]
+  Given config.nightlyTasks.databaseCleanup == false  [IMM-017.2]
+  When schedule:nightly  [IMM-017.2]
+  Then NOT emit job:AssetDeleteCheck  [IMM-017.2]
+
+Scenario: only the lock-holding non-microservices worker schedules  [IMM-017.3]
+  Given worker.type != 'microservices'  [IMM-017.3]
+  Given worker.holds_lock.nightly_jobs  [IMM-017.3]
+  When event:worker_start  [IMM-017.3]
+  Then create cron:nightly (note: fires daily at config.nightlyTasks.startTime)  [IMM-017.3]
+
+Scenario: invariant  [IMM-017.4]
+  Given config.nightlyTasks.databaseCleanup == true  [IMM-017.4]
+  When after any operation  [IMM-017.4]
+  Then asset.removal_delay >= trash.retention and asset.removal_delay <= trash.retention + 1d + queue.latency  [IMM-017.4]
+
+# [IMM-017.5] no scenario form for constraint/absence: ABSENT evidence: 'documentation linking databaseCleanup to trash expiry'
+
+# [IMM-017.cleanup] no scenario form for term: TERM config.nightlyTasks.databaseCleanup: config bool, default true
+
+# [IMM-017.start] no scenario form for term: TERM config.nightlyTasks.startTime: config string, default 00:00 — daily time of the nightly cron: '<min> <hour> * * *'
+
+# [IMM-017.unc] no scenario form for caveat: UNCERTAIN: The 'days to days+1' bound is my derivation from a daily cron; no source states it. I did not find documentation linking the databaseCleanup toggle to trash expiry. (about IMM-017.start, IMM-017.cleanup, IMM-017.1, IMM-017.2, IMM-017.3, IMM-017.4, IMM-017.5)

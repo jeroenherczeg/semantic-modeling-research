@@ -1,0 +1,5 @@
+## PB-023 (pocketbase)
+- [PB-023.id] mfaId from query parameter, else request body: DEFINE req.mfa_id := if(query.mfa_id != '', query.mfa_id, body.mfa_id) (explicit/intended)
+- [PB-023.1] MFA second step completes login: WHEN event:auth_response IF mfa.required AND req.mfa_id != '' AND mfa_session.exists AND not mfa_session.expired AND mfa_session.record_ref == record.id AND mfa_session.collection_ref == collection.id AND mfa_session.method != auth.method THEN set mfa.state := 'authenticated'; delete mfa_session {table pb.gate, order 3} (explicit/intended)
+- [PB-023.2] ABSENT guard on event:auth_response: 'required pairing or order of the two auth methods' — note: any two distinct method names are accepted; names are free strings compared for inequality (explicit/intended)
+- [PB-023.unc] UNCERTAIN: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'. (about PB-023.id, PB-023.1, PB-023.2) (explicit/intended)

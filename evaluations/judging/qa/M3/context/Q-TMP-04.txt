@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[TMP-021.1] WHEN msg:UpdateRequest by worker IF update.state == 'Sent' THEN emit msg:Acceptance | msg:Rejection | msg:Response (note: on that same Workflow Task) | explicit/intended | ev: code,comment,doc,test
+[TMP-008.2] WHEN msg:Acceptance IF update.state not in ['Sent', 'Admitted'] THEN respond InvalidArgument "invalid state transition attempted"; emit history:WorkflowTaskFailed; set wft.failure_cause := 'BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE' | explicit/intended | ev: code,comment,doc
+[TMP-008.1] WHEN msg:Acceptance IF update.state in ['Sent', 'Admitted'] THEN set update.state := 'ProvisionallyAccepted' — note: Admitted is tolerated because the Registry may have been cleared and recreated (by a retry) after the Update was sent | explicit/intended | ev: code,comment,doc
+[TMP-008.5] WHEN msg:Response IF update.state not in ['ProvisionallyAccepted', 'Accepted'] THEN respond InvalidArgument "invalid state transition attempted"; emit history:WorkflowTaskFailed; set wft.failure_cause := 'BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE' | explicit/intended | ev: code,comment,doc
+[TMP-008.4] WHEN msg:Response IF update.state in ['ProvisionallyAccepted', 'Accepted'] THEN set update.state := 'ProvisionallyCompleted' | explicit/intended | ev: code,comment,doc

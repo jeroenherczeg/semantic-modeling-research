@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: Workflow completes while an Update is accepted but not completed [#TMP-014.s1] [#TMP-014.a]
+  Given an Update that has already been accepted [#TMP-014.s1]
+  When the Workflow closes without creating a new run [#TMP-014.s1]
+  Then the completed future gets a failure outcome of type 'AcceptedUpdateCompletedWorkflow' with message 'Workflow Update failed because the Workflow completed before the Update completed.' [#TMP-014.s1]
+  And later repeated requests return the same failure [#TMP-014.s1]

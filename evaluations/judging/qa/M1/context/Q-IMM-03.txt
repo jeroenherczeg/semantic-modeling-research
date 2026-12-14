@@ -1,0 +1,25 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; only-if, must): There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete. Restoring therefore requires the delete permission. [#IMM-006.a]
+  SOURCES DISAGREE: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched. [#IMM-006.c]
+  see-also IMM-004.a: how asset.delete is evaluated [#IMM-006.a]
+
+RULE (inferred, observed; only-if, must-not) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship. [#IMM-004.a]
+  detail: matrix.owner: allow [#IMM-004.a]
+  detail: matrix.partner: deny [#IMM-004.a]
+  detail: matrix.album editor: deny [#IMM-004.a]
+  detail: matrix.shared link: deny [#IMM-004.a]
+  detail: matrix.admin (non-owner): deny (no admin branch found) [#IMM-004.a]
+  UNCERTAIN: Derived from the access switch; I found no test asserting that a partner or album editor is refused. [#IMM-004.u]
+  refines IMM-003.a: what 'access' means [#IMM-004.a]
+
+RULE (explicit, intended; must): POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification. [#IMM-009.a]
+  detail: scope: per user (ownerId) [#IMM-009.a]
+  detail: idempotent: true [#IMM-009.a]
+  detail: response.count: rows updated [#IMM-009.a]
+
+RULE (explicit, intended; must-not): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file. [#IMM-011.a]
+  UNCERTAIN: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [#IMM-011.u]
+  exception-of IMM-009.a: offline assets are not restored [#IMM-011.a]
+  exception-of IMM-010.a: offline assets are not restored [#IMM-011.a]
+  depends-on IMM-032.a: how an asset becomes offline [#IMM-011.a]

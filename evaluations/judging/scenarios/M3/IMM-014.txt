@@ -1,0 +1,18 @@
+Scenario: empty trash leaves offline library assets  [IMM-014.1]
+  Given asset.is_offline == true  [IMM-014.1]
+  Given asset.library.external == true  [IMM-014.1]
+  When http:POST /trash/empty  [IMM-014.1]
+  Then NOT delete asset [eventually]  [IMM-014.1]
+  And NOT set asset.status := 'deleted'  [IMM-014.1]
+
+# [IMM-014.conf] no scenario form for caveat: SOURCE CONFLICT: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. (about IMM-014.1, IMM-014.e1) | test says: e2e title: 'should remove offline assets' [asset.exists = False] | test says: same test's assertions: asset still present, isTrashed true, isOffline true [asset.exists = True]
+
+Scenario: example of IMM-014.1  [IMM-014.e1]
+  Given asset.is_offline = true  [IMM-014.e1]
+  Given background_queue = "drained"  [IMM-014.e1]
+  When http:POST /trash/empty  [IMM-014.e1]
+  Then asset.exists = true  [IMM-014.e1]
+  And asset.is_offline = true  [IMM-014.e1]
+  And asset.is_trashed = true  [IMM-014.e1]
+
+# [IMM-014.unc] no scenario form for caveat: UNCERTAIN: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). (about IMM-014.1, IMM-014.e1)

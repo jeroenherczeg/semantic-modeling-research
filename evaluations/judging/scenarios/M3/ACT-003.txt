@@ -1,0 +1,22 @@
+Scenario: rollover overspending: deficit stays in the category  [ACT-003.1]
+  Given budget.type == 'envelope'  [ACT-003.1]
+  Given category.kind == 'expense'  [ACT-003.1]
+  Given carryover[m-1] == true  [ACT-003.1]
+  Given leftover[m-1] < 0  [ACT-003.1]
+  When time:month boundary m-1 -> m  [ACT-003.1]
+  Then set leftover[m] := budget[m] + sum_amount[m] + leftover[m-1]  [ACT-003.1]
+  And NOT set to_budget[m] := to_budget[m] + leftover[m-1]  [ACT-003.1]
+
+# [ACT-003.2] no scenario form for constraint/ordering: ORDER carryover[m-1] <= leftover[m] <= last_month_overspent[m] by carryover[m-1] — note: the flag governing the transition M -> M+1 is the one stored on month M (previous month), for both the category balance and the last-month-overspent aggregate; not an ordering in time but 'which month's flag is read'
+
+Scenario: invariant  [ACT-003.3]
+  Given budget.type == 'envelope'  [ACT-003.3]
+  Given category.kind == 'expense'  [ACT-003.3]
+  When after any operation  [ACT-003.3]
+  Then counted_in(min(0, leftover[m-1]), leftover[m]) != counted_in(min(0, leftover[m-1]), last_month_overspent[m])  [ACT-003.3]
+
+# [ACT-003.conf] no scenario form for caveat: SOURCE CONFLICT: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). (about ACT-003.1, ACT-003.2, ACT-003.3) — see ACT-015
+
+# [ACT-003.unc] no scenario form for caveat: UNCERTAIN: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. (about ACT-003.1, ACT-003.2, ACT-003.3)
+
+# [ACT-007.exp] no scenario form for term: TERM carryover[m]: state bool, default false, scope per category, per month, applies when category.kind == 'expense' — rollover overspending; read from month m-1 when computing month m — contrasts ACT-007.inc

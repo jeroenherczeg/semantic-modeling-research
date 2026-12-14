@@ -1,0 +1,27 @@
+# [IMM-001.ids] no scenario form for term: TERM req.ids: input set — list of asset uuids
+
+Scenario: empty id list: no access check  [IMM-010.1]
+  Given len(req.ids) == 0  [IMM-010.1]
+  When http:POST /trash/restore/assets  [IMM-010.1]
+  Then respond 200 body {"count":0}  [IMM-010.1]
+  And NOT emit call:access.check asset.delete  [IMM-010.1]
+
+Scenario: all ids must be owned  [IMM-010.2]
+  Given any_id(req.ids, asset.owner_id != caller.id)  [IMM-010.2]
+  When http:POST /trash/restore/assets  [IMM-010.2]
+  Then respond 400  [IMM-010.2]
+
+Scenario: restore by ids: count = ids submitted  [IMM-010.3]
+  When http:POST /trash/restore/assets  [IMM-010.3]
+  Then set asset.status := 'active' when asset.status == 'trashed'  [IMM-010.3]
+  And set asset.deleted_at := null when asset.status == 'trashed'  [IMM-010.3]
+  And respond 200 body {"count":"len(req.ids)"}  [IMM-010.3]
+  And emit event:AssetRestoreAll (note: emitted even when zero rows changed)  [IMM-010.3]
+  And emit ws:on_asset_restore to acting_user (note: payload: all submitted ids)  [IMM-010.3]
+  And emit notify:resource_change to acting_user when restored_rows > 0  [IMM-010.3]
+
+# [IMM-010.4] no scenario form for constraint/absence: ABSENT guard on http:POST /trash/restore/assets: restored_rows > 0 — note: guard missing on the AssetRestoreAll event and on the count; present only on the resource-change notification
+
+# [IMM-010.conf] no scenario form for caveat: SOURCE CONFLICT: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). (about IMM-010.1, IMM-010.2, IMM-010.3, IMM-010.4) — see IMM-009
+
+# [IMM-010.unc] no scenario form for caveat: UNCERTAIN: Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). The e2e test only covers the case where both numbers are 1. (about IMM-010.1, IMM-010.2, IMM-010.3, IMM-010.4) — see IMM-009

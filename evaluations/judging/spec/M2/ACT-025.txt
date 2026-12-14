@@ -1,0 +1,20 @@
+# actual
+## set to N-month average [ACT-025.1] [ACT-025.2] [ACT-025.3] [ACT-025.4]
+- [ACT-025.1] (formula; is; explicit/intended) 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month.
+  - trigger: 'Set to N-month average' [ACT-025.1]
+  - refined-by: ACT-025.2 [ACT-025.1]
+  - uncertainty (whole observation ACT-025): Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.1]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-025.1]
+- [ACT-025.2] (rule; must-not; explicit/intended) The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average.
+  - refines: ACT-025.1 [ACT-025.2]
+  - uncertainty (whole observation ACT-025): Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.2]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-025.2]
+- [ACT-025.3] (formula; is; explicit/intended) The mean is rounded to an integer with Math.round and its sign is flipped for expense categories.
+  - depends-on: ACT-026.1 [ACT-025.3]
+  - uncertainty (whole observation ACT-025): Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.3]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-025.3]
+- [ACT-025.4] (rule; is; explicit/intended) If no month qualifies the result is 0.
+  - condition: no month qualifies [ACT-025.4]
+  - fact: set to N-month average . result_when_no_month = 0 [ACT-025.4]
+  - uncertainty (whole observation ACT-025): Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [ACT-025.4]
+  - evidence: 5 entries (code, test) at 20b629eb05a7 [ACT-025.4]

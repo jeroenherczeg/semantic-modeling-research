@@ -1,0 +1,27 @@
+STATEMENTS
+[PB-032.1] ONLY-IF (permission, explicit/intended): auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403.
+  when: auth-refresh [PB-032.1]
+  facts: auth-refresh endpoint . status[no-token] = 401 ; auth-refresh endpoint . status[other-collection] = 403 [PB-032.1]
+  uncertain: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established. [PB-032.1]
+[PB-032.2] IS (rule, explicit/intended): On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data.
+  if: token 'refreshable' claim true => new token | non-refreshable => returned unchanged [PB-032.2]
+  depended-on-by: PB-034.2 [PB-032.2]
+  uncertain: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established. [PB-032.2]
+[PB-033.1] UNKNOWN (open, unknown/unclear): Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes.
+  depends-on: PB-029.2 [PB-033.1]
+  uncertain: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh. [PB-033.1]
+[PB-033.2] MAY (absence, unknown/unclear): A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.
+  uncertain: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh. [PB-033.2]
+[PB-034.2] IS (rule, explicit/intended): It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400).
+  facts: POST /api/collections/{collection}/impersonate/{id} . duration_min >= 0 seconds ; POST /api/collections/{collection}/impersonate/{id} . token_refreshable = no [PB-034.2]
+  depends-on: PB-032.2 [PB-034.2]
+  uncertain: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers. [PB-034.2]
+GLOSSARY
+pocketbase:auth_refresh = endpoint: auth-refresh endpoint (also: auth-refresh, refresh token, authRefresh) [PB-032.1] [PB-032.2] [PB-033.1] [PB-033.2]
+pocketbase:auth_token = concept: record auth token (stateless JWT) (also: token, JWT, refreshable claim, token secret) [PB-032.1] [PB-032.2] [PB-033.1] [PB-033.2] [PB-034.2]
+pocketbase:guest = actor: guest / unauthenticated request (also: unauthenticated, anyone) [PB-032.1]
+pocketbase:impersonate = endpoint: POST /api/collections/{collection}/impersonate/{id} (also: impersonate, impersonation) [PB-034.2]
+pocketbase:superuser = actor: superuser (also: superuser token, superusers collection) [PB-032.1]
+pocketbase:token_duration = setting: per-collection token durations and secrets (also: token lifetime, auth token duration) [PB-033.2] [PB-034.2]
+pocketbase:token_key = field: record tokenKey (also: tokenKey rotation, RefreshTokenKey) [PB-033.1]
+pocketbase:token_revocation = concept: token revocation / logout (also: revoke, blacklist, logout) [PB-033.1]

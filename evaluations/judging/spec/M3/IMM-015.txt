@@ -1,0 +1,5 @@
+## IMM-015 (immich)
+- [IMM-015.days] TERM config.trash.days: config int, unit d, default 30, min 0 (explicit/intended)
+- [IMM-015.enabled] TERM config.trash.enabled: config bool, default true (explicit/intended)
+- [IMM-015.ret] DEFINE trash.retention := config.trash.days * 1d WHERE config.trash.enabled == true (explicit/intended)
+- [IMM-015.1] expired trashed assets are queued for deletion: WHEN job:AssetDeleteCheck IF asset.deleted_at <= now - trash.retention THEN emit job:AssetDelete (note: deleteOnDisk: true) (explicit/intended)

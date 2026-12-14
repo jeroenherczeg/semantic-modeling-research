@@ -1,0 +1,17 @@
+# temporal
+## speculative Workflow Task [TMP-029.1]
+- [TMP-029.1] (rule; is; explicit/intended) If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline.
+  - condition: pushing the speculative Workflow Task to matching fails [TMP-029.1]
+  - fact: speculative Workflow Task . schedule_to_start_timeout = 5 seconds [TMP-029.1]
+  - source conflict (whole observation TMP-029): Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [TMP-029.1]
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-029.1]
+## Workflow history events [TMP-029.2]
+- [TMP-029.2] (rule; is; explicit/intended) In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected.
+  - depended-on-by: TMP-001.2 [TMP-029.2]
+  - exception-of: TMP-001.1 - Workflow Task events remain although the Update was rejected [TMP-029.2]
+  - source conflict (whole observation TMP-029): Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [TMP-029.2]
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-029.2]
+## Workflow Task [TMP-029.3]
+- [TMP-029.3] (rule; is; explicit/intended) If the sticky worker is unavailable the task is re-sent to the normal task queue.
+  - source conflict (whole observation TMP-029): Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected. [TMP-029.3]
+  - evidence: 6 entries (code, comment, doc, test) at 63bf531f6fd5 [TMP-029.3]

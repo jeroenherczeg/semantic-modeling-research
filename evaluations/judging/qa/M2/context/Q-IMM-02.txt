@@ -1,0 +1,37 @@
+STATEMENTS
+[IMM-001.1] IS (transition, explicit/intended): DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.
+  when: DELETE /assets [IMM-001.1]
+  if: force absent or false [IMM-001.1]
+  facts: DELETE /assets . status = 204 ; DELETE /assets . result[force-false] = trashed [IMM-001.1]
+  depended-on-by: IMM-007.2 [IMM-001.1]
+[IMM-002.1] EVENTUALLY (transition, explicit/intended): DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.
+  when: DELETE /assets [IMM-002.1]
+  if: force: true [IMM-002.1]
+  facts: DELETE /assets . result[force-true] = deleted [IMM-002.1]
+  depended-on-by: IMM-007.2 [IMM-002.1]
+  depends-on: IMM-013.1, IMM-021.1 [IMM-002.1]
+  uncertain: The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [IMM-002.1]
+[IMM-006.1] MUST (permission, explicit/intended): There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete.
+  facts: POST /trash/restore (restore all) . permission = asset.delete [IMM-006.1]
+  sources-conflict: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched. [IMM-006.1]
+[IMM-023.1] IS (rule, inferred/observed): File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success.
+  uncertain: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown). [IMM-023.1]
+[IMM-025.1] ONLY-IF (sideeffect, explicit/intended): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.
+  if: no other asset still references the motion asset [IMM-025.1]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-001.1] [IMM-002.1] [IMM-006.1]
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-001.1] [IMM-002.1]
+immich:force_flag = field: force flag on DELETE /assets (also: force: true, force delete, permanent delete request) [IMM-001.1] [IMM-002.1]
+immich:job_asset_delete = job: AssetDelete job (also: AssetDelete, deleteOnDisk, physical removal) [IMM-002.1] [IMM-023.1] [IMM-025.1]
+immich:job_empty_trash = job: AssetEmptyTrash background job (also: AssetEmptyTrash, AssetDeleteAll event) [IMM-001.1] [IMM-002.1]
+immich:job_file_delete = job: FileDelete job (also: FileDelete, unlink, original file on disk, sidecar) [IMM-023.1]
+immich:live_photo = concept: live photo motion-video asset (also: motion video, livePhotoVideoId) [IMM-025.1]
+immich:notifications = concept: websocket events and resource-change notifications (also: on_asset_trash, on_asset_restore, on_asset_delete, websocket) [IMM-002.1]
+immich:owner = actor: asset owner (also: owner, caller's own assets) [IMM-001.1]
+immich:perm_asset_delete = concept: permission asset.delete (also: asset.delete, delete permission, restore permission) [IMM-006.1]
+immich:st_active = state: asset status active (also: active) [IMM-001.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-002.1]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-001.1]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-006.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-006.1]
+immich:trash_restore_assets = endpoint: POST /trash/restore/assets (restore by ids) (also: restore by ids, restore assets) [IMM-006.1]

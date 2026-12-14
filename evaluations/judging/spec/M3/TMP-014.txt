@@ -1,0 +1,11 @@
+## TMP-008 (temporal)
+- [TMP-008.state] TERM update.state: state enum, values ["Created","ProvisionallyAdmitted","Admitted","Sent","ProvisionallyAccepted","Accepted","ProvisionallyCompleted","ProvisionallyCompletedAfterAccepted","Completed","ProvisionallyAborted","Aborted"], initial Created, terminal ["Completed","Aborted"] (explicit/intended)
+
+## TMP-013 (temporal)
+- [TMP-013.reason] TERM abort.reason: state enum, values ["RegistryCleared","WorkflowCompleted","WorkflowContinuing","WorkflowTaskFailed"] (explicit/intended)
+
+## TMP-014 (temporal)
+- [TMP-014.1] WHEN event:workflow_closed IF workflow.new_run_created == false AND workflow.close_kind in ['completed', 'failed', 'terminated', 'timed_out'] THEN set abort.reason := 'WorkflowCompleted'; emit event:update_abort (explicit/intended)
+- [TMP-014.4] Same failure returned on later repeated requests: WHEN call:UpdateWorkflowExecution IF update.state == 'Aborted' AND update.accepted == true THEN respond "Workflow Update failed because the Workflow completed before the Update completed." body {"channel":"outcome.failure","failure_type":"AcceptedUpdateCompletedWorkflow","non_retryable":true,"source":"Server"} (note: delivered on the completed future only, as an outcome, not as an error) (explicit/intended)
+- [TMP-014.2] WHEN event:update_abort IF abort.reason == 'WorkflowCompleted' AND update.state in ['Created', 'ProvisionallyAdmitted', 'Admitted', 'Sent'] THEN respond NotFound "workflow update was aborted by closing workflow" (non-retryable) (note: both futures) {table tmp.abort_matrix} (explicit/intended)
+- [TMP-014.3] WHEN event:update_abort IF abort.reason == 'WorkflowCompleted' AND update.state in ['ProvisionallyAccepted', 'Accepted'] THEN respond "Workflow Update failed because the Workflow completed before the Update completed." body {"channel":"outcome.failure","failure_type":"AcceptedUpdateCompletedWorkflow","non_retryable":true,"source":"Server"} (note: delivered on the completed future only, as an outcome, not as an error); NOT respond any {table tmp.abort_matrix} (explicit/intended)

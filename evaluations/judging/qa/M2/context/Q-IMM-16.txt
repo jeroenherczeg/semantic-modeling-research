@@ -1,0 +1,39 @@
+STATEMENTS
+[IMM-001.1] IS (transition, explicit/intended): DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.
+  when: DELETE /assets [IMM-001.1]
+  if: force absent or false [IMM-001.1]
+  facts: DELETE /assets . status = 204 ; DELETE /assets . result[force-false] = trashed [IMM-001.1]
+  depended-on-by: IMM-007.2 [IMM-001.1]
+[IMM-006.1] MUST (permission, explicit/intended): There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete.
+  facts: POST /trash/restore (restore all) . permission = asset.delete [IMM-006.1]
+  sources-conflict: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched. [IMM-006.1]
+[IMM-009.1] IS (transition, explicit/intended): POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.
+  when: POST /trash/restore [IMM-009.1]
+  facts: POST /trash/restore (restore all) . count = rows-restored [IMM-009.1]
+  contrasts: IMM-010.2 [IMM-009.1]
+  depended-on-by: IMM-007.2 [IMM-009.1]
+  premise-of: IMM-011.1 [IMM-009.1]
+  same-term: IMM-008.2 [IMM-009.1]
+[IMM-030.2] MUST-NOT (rule, inferred/observed): The trashed asset is not restored by the re-upload.
+  uncertain: 'Not restored' is inferred from the absence of any status update on the duplicate path; I found no test or doc stating what a user should experience when re-uploading a file that is in the trash (clients may use the isTrashed hint - not examined). [IMM-030.2]
+[IMM-031.2] MAY (rule, inferred/unclear): Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.
+  contradicts: IMM-007.3 [IMM-031.2]
+  depended-on-by: IMM-037.1 [IMM-031.2]
+  depends-on: IMM-021.1 [IMM-031.2]
+  uncertain: Both consequences are derived from the unconditional UPDATE; neither is tested or documented. (b) is a race with the AssetDelete job, which removes the row irrespective of status (IMM-021). [IMM-031.2]
+GLOSSARY
+immich:delete_assets = endpoint: DELETE /assets (also: delete assets, soft delete, force delete) [IMM-001.1] [IMM-006.1] [IMM-031.2]
+immich:deleted_at = field: asset deletedAt timestamp (also: deletedAt, isTrashed) [IMM-001.1] [IMM-009.1] [IMM-031.2]
+immich:force_flag = field: force flag on DELETE /assets (also: force: true, force delete, permanent delete request) [IMM-001.1]
+immich:job_delete_check = job: AssetDeleteCheck retention sweep (also: AssetDeleteCheck, retention sweep, deletion check, expiry) [IMM-031.2]
+immich:job_empty_trash = job: AssetEmptyTrash background job (also: AssetEmptyTrash, AssetDeleteAll event) [IMM-001.1]
+immich:notifications = concept: websocket events and resource-change notifications (also: on_asset_trash, on_asset_restore, on_asset_delete, websocket) [IMM-009.1]
+immich:owner = actor: asset owner (also: owner, caller's own assets) [IMM-001.1] [IMM-009.1]
+immich:perm_asset_delete = concept: permission asset.delete (also: asset.delete, delete permission, restore permission) [IMM-006.1]
+immich:st_active = state: asset status active (also: active) [IMM-001.1] [IMM-009.1]
+immich:st_deleted = state: asset status deleted (pending physical removal) (also: deleted, pending deletion, permanently deleted) [IMM-031.2]
+immich:st_trashed = state: asset status trashed (also: trashed, in trash, soft-deleted) [IMM-001.1] [IMM-009.1] [IMM-030.2] [IMM-031.2]
+immich:trash_empty = endpoint: POST /trash/empty (also: empty trash, emptying the trash) [IMM-006.1]
+immich:trash_restore = endpoint: POST /trash/restore (restore all) (also: restore all, restore trash) [IMM-006.1] [IMM-009.1]
+immich:trash_restore_assets = endpoint: POST /trash/restore/assets (restore by ids) (also: restore by ids, restore assets) [IMM-006.1]
+immich:upload_dedup = concept: upload duplicate (checksum) check (also: duplicate, checksum, re-upload) [IMM-030.2]

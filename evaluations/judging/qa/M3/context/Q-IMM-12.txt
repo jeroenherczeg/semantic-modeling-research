@@ -1,0 +1,6 @@
+# Behavior facts (structured records; each line: [unit] statement | status | evidence kinds)
+[IMM-027.1] DEFINE stack.remaining_count := count_where(stack.assets, member.id != stack.primary_asset_id and member.visibility == 'timeline' and member.status != 'deleted') | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,test | caveats: IMM-027.conf,IMM-027.unc
+[IMM-027.e1] EXAMPLE of IMM-026.1: given asset.id == stack.primary_asset_id = true, member.status = "deleted", stack.remaining_count = 0; expect stack.exists = false | inferred/observed !INFERRED !IMPLEMENTATION-ONLY | ev: code,test | caveats: IMM-027.conf,IMM-027.unc
+[IMM-026.2] WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count >= 2 AND asset.id == stack.primary_asset_id THEN set stack.primary_asset_id := stack.remaining_ids[0] {table imm.stack_repair} | explicit/intended | ev: code,test
+[IMM-026.3] WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count >= 2 AND asset.id != stack.primary_asset_id THEN do nothing {table imm.stack_repair} | explicit/intended | ev: code,test
+[IMM-026.1] WHEN job:AssetDelete IF asset.stack_id != null AND stack.remaining_count < 2 THEN delete stack {table imm.stack_repair} | explicit/intended | ev: code,test
