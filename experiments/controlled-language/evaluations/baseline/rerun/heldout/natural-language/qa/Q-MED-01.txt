@@ -1,0 +1,32 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, observed; must, only-if, at-most) (implementation behaviour; no source states it is intended): Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards. A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code. [#MED-025.a]
+  detail: lock timeout: 3s [#MED-025.a]
+  detail: lock order: by id [#MED-025.a]
+  detail: count rules.promotion.limit: +1 per registration [#MED-025.a]
+  detail: count rules.usage budget: +1 per code per registration [#MED-025.a]
+  detail: count rules.spend budget: + adjustment amount per action [#MED-025.a]
+  UNCERTAIN: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [#MED-025.u]
+  refines MED-016.a: details the 'registering promotion usage' operation of the parallel group [#MED-025.a]
+
+RULE (explicit, intended; must, only-if): After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation. [#MED-016.a]
+  detail: sequence: create order; parallel{links, cart.completed_at, reserve inventory, register promotion usage, emit order.placed}; emit reservation-item.created; beforePaymentAuthorization hook; authorize payment; add order transactions; orderCreated hook; release lock [#MED-016.a]
+  UNCERTAIN: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [#MED-016.u]
+  depends-on MED-015.a: 'the order is created' is the creation from the cart snapshot described there [#MED-016.a]
+
+RULE (explicit, intended; must, at-most-once, at-most): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing. [#MED-035.a]
+  detail: actors: storefront completion; provider webhook [#MED-035.a]
+  detail: final state.payment status: captured [#MED-035.a]
+  detail: final state.authorized amount: 3000 [#MED-035.a]
+  detail: final state.captured amount: 3000 [#MED-035.a]
+  detail: final state.payment collection.status: completed [#MED-035.a]
+  UNCERTAIN: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [#MED-035.u]
+  see-also MED-027.a: the deferred-authorization case in which the webhook is what creates the payment [#MED-035.a]
+  depends-on MED-016.a: the completion workflow whose order-then-payment sequence both actors run into [#MED-035.a]
+
+RULE (inferred, observed; only-if, must-not, at-least, is-defined-as) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. Its own time limit is the fast-cycle duration. The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old. [#RED-021.a]
+  detail: state: timelimit_exit; last_fast_cycle; server.stat_expired_stale_perc [#RED-021.a]
+  detail: ewma weight new sample: 0.05 [#RED-021.a]
+  UNCERTAIN: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [#RED-021.u]
+  SOURCES DISAGREE: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. [#RED-021.c]
+  refines RED-001.a: when the fast variant of the background active expire cycle is allowed to run [#RED-021.a]

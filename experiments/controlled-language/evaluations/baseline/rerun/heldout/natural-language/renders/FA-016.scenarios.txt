@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Overrides for lifespan dependencies are looked up at startup, not at request time [#FA-016.a]
+  # status: explicit, intended [#FA-016.a]
+  Verify 1: Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden. [#FA-016.a]
+  Verify 2: At request time a lifespan value is read from the startup cache without consulting dependency_overrides. [#FA-016.a]
+  # existing test: test_overrides_are_resolved_at_startup tests/test_dependency_lifespan.py:124-154 [#FA-016.a]
+  # uncertain: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [#FA-016.u]

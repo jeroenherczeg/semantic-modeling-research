@@ -1,0 +1,27 @@
+# Functional specification (projection)
+
+## redis
+
+### WATCH/EXEC: a watched key that becomes logically expired, or gets EXPIRE, aborts EXEC [#RED-031.a]
+
+Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC. [#RED-031.a]
+
+- Status: explicit, intended [#RED-031.a]
+- Modality: must, only-if, must-not [#RED-031.a]
+- Detail: cases[1].at watch: valid [#RED-031.a]
+- Detail: cases[1].at exec: logically expired [#RED-031.a]
+- Detail: cases[1].exec: aborted [#RED-031.a]
+- Detail: cases[2].at watch: already expired [#RED-031.a]
+- Detail: cases[2].at exec: expired or lazily deleted or flushed [#RED-031.a]
+- Detail: cases[2].exec: runs [#RED-031.a]
+- Detail: cases[3].at watch: valid [#RED-031.a]
+- Detail: cases[3].between: EXPIRE on key [#RED-031.a]
+- Detail: cases[3].exec: aborted [#RED-031.a]
+- Uncertainty: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [#RED-031.u]
+- depends-on RED-001.a: separates logical expiry from physical deletion by the lazy and active mechanisms [#RED-031.a]
+- Evidence [test] tests/unit/multi.tcl:134-152 (EXEC fail on lazy expired WATCHed key) [#RED-031.a]
+- Evidence [code] src/multi.c:139-142 [#RED-031.a]
+- Evidence [code] src/multi.c:391-406 [#RED-031.a]
+- Evidence [test] tests/unit/multi.tcl:154-178 (WATCH stale keys should not fail EXEC) [#RED-031.a]
+- Evidence [test] tests/unit/multi.tcl:352-375 (WATCH will consider touched keys target of EXPIRE) [#RED-031.a]
+- Evidence [test] tests/unit/multi.tcl:180-191 (FLUSHDB while watching stale keys should not fail EXEC) [#RED-031.a]

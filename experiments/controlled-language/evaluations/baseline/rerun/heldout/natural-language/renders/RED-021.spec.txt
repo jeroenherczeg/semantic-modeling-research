@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## redis
+
+### Fast expire cycle: when it is skipped; never within 2x its duration; stale-key estimate [#RED-021.a]
+
+A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. Its own time limit is the fast-cycle duration. The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old. [#RED-021.a]
+
+- Status: inferred, observed [#RED-021.a]
+- Modality: only-if, must-not, at-least, is-defined-as [#RED-021.a]
+- Detail: state: timelimit_exit; last_fast_cycle; server.stat_expired_stale_perc [#RED-021.a]
+- Detail: ewma weight new sample: 0.05 [#RED-021.a]
+- Uncertainty: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [#RED-021.u]
+- Sources disagree: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. [#RED-021.c]
+- refines RED-001.a: when the fast variant of the background active expire cycle is allowed to run [#RED-021.a]
+- Evidence [code] src/expire.c:334-347 [#RED-021.a]
+- Evidence [code] src/expire.c:339-341 [#RED-021.a]
+- Evidence [code] src/expire.c:514-522 [#RED-021.a]
+- Evidence [comment] src/expire.c:78-82 [#RED-021.a]

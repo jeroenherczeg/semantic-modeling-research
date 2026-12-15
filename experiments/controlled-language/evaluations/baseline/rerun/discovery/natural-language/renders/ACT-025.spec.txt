@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## actual
+
+### Set to N-month average: window, cut-off, rounding and sign [#ACT-025.a]
+
+'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0. [#ACT-025.a]
+
+- Status: explicit, intended [#ACT-025.a]
+- Modality: is-defined-as, at-most [#ACT-025.a]
+- Detail: divisor: number of qualifying months (<= N) [#ACT-025.a]
+- Detail: rounding: Math.round on signed mean, then negate for expense [#ACT-025.a]
+- Detail: test values.current month: 2024-02 [#ACT-025.a]
+- Detail: test values.target: 2024-04 [#ACT-025.a]
+- Detail: test values.N: 3 [#ACT-025.a]
+- Detail: test values.result: 600 [#ACT-025.a]
+- Detail: test values.with extra -100 txn: 633 [#ACT-025.a]
+- Uncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window. [#ACT-025.u]
+- depends-on ACT-027.a: the monthly activity that is averaged [#ACT-025.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:169-171 (sets a single category average from complete months) [#ACT-025.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:176-178 (sets a single category average from the first activity month) [#ACT-025.a]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:185-187 (rounds a single category average to an integer amount) [#ACT-025.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:484-486 [#ACT-025.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:571-575 [#ACT-025.a]

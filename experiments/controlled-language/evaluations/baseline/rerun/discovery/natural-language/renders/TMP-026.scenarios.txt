@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Continue-as-new suggestion threshold [#TMP-026.a]
+  # status: explicit, intended [#TMP-026.a]
+  Verify 1: Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. [#TMP-026.a]
+  Verify 2: The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits. [#TMP-026.a]
+  # existing test: WorkflowUpdateSuite/TestContinueAsNew_Suggestion tests/update_workflow_test.go:5056-5059 [#TMP-026.a]
+  # existing test: WorkflowUpdateSuite/TestContinueAsNew_Suggestion tests/update_workflow_test.go:5087-5093 [#TMP-026.a]

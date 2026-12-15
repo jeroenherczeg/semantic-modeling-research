@@ -1,0 +1,38 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; is-defined-as): In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month. [#ACT-001.a]
+  detail: formula: leftover[m] = budget[m] + sum_amount[m] + (carryover[m-1] ? leftover[m-1] : max(0, leftover[m-1])) [#ACT-001.a]
+  detail: applies to: non-income categories only (income categories get no budget/leftover cells in envelope mode) [#ACT-001.a]
+  detail: units: integer minor currency units [#ACT-001.a]
+  depends-on ACT-032.a: the recurrence needs the blank month before the first budget month as its base case [#ACT-001.a]
+  depends-on ACT-027.a: 'spent' is the category activity defined there [#ACT-001.a]
+
+RULE (explicit, intended; must, must-not): 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group. [#ACT-024.a]
+  detail: target months: {m in created_months | selected < m <= December of selected year} [#ACT-024.a]
+  UNCERTAIN: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared. [#ACT-024.u]
+  depends-on ACT-016.a: only existing months are written [#ACT-024.a]
+  see-also ACT-023.a: another copy action [#ACT-024.a]
+
+RULE (explicit, intended; must-not, only-if): In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received. [#ACT-034.a]
+  UNCERTAIN: Tracking budget was read only as a contrast to the envelope rules; its summary cells were not analysed. [#ACT-034.u]
+  contrasts-with ACT-001.a: envelope budgets carry positive balances [#ACT-034.a]
+  same-term ACT-003.a: rollover overspending carries the whole balance here, positive or negative [#ACT-034.a]
+
+RULE (explicit, intended; must, must-not, only-if): When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate. [#ACT-003.a]
+  detail: invariant: for each expense category and month boundary, min(0, leftover[m-1]) is counted in exactly one of {leftover[m], last-month-overspent[m]} [#ACT-003.a]
+  UNCERTAIN: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies. [#ACT-003.u]
+  SOURCES DISAGREE: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [#ACT-003.c]
+  exception-of ACT-002.a: with the flag set the deficit is not deducted from To Budget [#ACT-003.a]
+  depends-on ACT-015.a: the flag only exists for months that existed when it was set [#ACT-003.a]
+  same-term ACT-007.a: the same carryover field means auto hold on income categories [#ACT-003.a]
+
+RULE (explicit, observed; only-if, at-most, at-least, must-not) (implementation behaviour; no source states it is intended): Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held. [#ACT-008.a]
+  detail: precondition: to_budget > 0 [#ACT-008.a]
+  detail: new hold: old_hold + clamp(amount, -old_hold, max(to_budget, 0)) [#ACT-008.a]
+  detail: returns: true if written, false otherwise [#ACT-008.a]
+  detail: negative amount: releases up to the existing hold, but only while to_budget > 0 [#ACT-008.a]
+  UNCERTAIN: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [#ACT-008.u]
+  SOURCES DISAGREE: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [#ACT-008.c]
+  depends-on ACT-004.a: the guard and clamp read To Budget [#ACT-008.a]
+  depends-on ACT-006.a: the amount is added to the manual hold defined there [#ACT-008.a]
+  contrasts-with ACT-009.a: the public API forbids amounts this internal action accepts [#ACT-008.a]

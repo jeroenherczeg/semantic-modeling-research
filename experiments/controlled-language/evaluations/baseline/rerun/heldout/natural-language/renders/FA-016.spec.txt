@@ -1,0 +1,16 @@
+# Functional specification (projection)
+
+## fastapi
+
+### Overrides for lifespan dependencies are looked up at startup, not at request time [#FA-016.a]
+
+Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden. At request time a lifespan value is read from the startup cache without consulting dependency_overrides. [#FA-016.a]
+
+- Status: explicit, intended [#FA-016.a]
+- Modality: must, only-if, must-not [#FA-016.a]
+- Uncertainty: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [#FA-016.u]
+- Sources disagree: Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [#FA-016.c]
+- depends-on FA-014.a: the startup cache of lifespan values is described there [#FA-016.a]
+- Evidence [doc] docs/en/docs/advanced/testing-lifespan.md:15-15 [#FA-016.a]
+- Evidence [test] tests/test_dependency_lifespan.py:124-154 (test_overrides_are_resolved_at_startup) [#FA-016.a]
+- Evidence [code] fastapi/dependencies/utils.py:740-742 [#FA-016.a]

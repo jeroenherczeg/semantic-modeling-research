@@ -1,0 +1,28 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, unclear; must-not, only-if) (intent unclear): Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held. [#ACT-009.a]
+  UNCERTAIN: Whether the boolean actually reaches an API caller was not traced through the connection layer. [#ACT-009.u]
+  SOURCES DISAGREE: API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [#ACT-009.c]
+  contrasts-with ACT-008.a: the internal action accepts negative amounts and returns a boolean [#ACT-009.a]
+
+RULE (explicit, observed; only-if, at-most, at-least, must-not) (implementation behaviour; no source states it is intended): Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held. [#ACT-008.a]
+  detail: precondition: to_budget > 0 [#ACT-008.a]
+  detail: new hold: old_hold + clamp(amount, -old_hold, max(to_budget, 0)) [#ACT-008.a]
+  detail: returns: true if written, false otherwise [#ACT-008.a]
+  detail: negative amount: releases up to the existing hold, but only while to_budget > 0 [#ACT-008.a]
+  UNCERTAIN: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [#ACT-008.u]
+  SOURCES DISAGREE: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [#ACT-008.c]
+  depends-on ACT-004.a: the guard and clamp read To Budget [#ACT-008.a]
+  depends-on ACT-006.a: the amount is added to the manual hold defined there [#ACT-008.a]
+  contrasts-with ACT-009.a: the public API forbids amounts this internal action accepts [#ACT-008.a]
+
+RULE (inferred, unclear; only-if, must-not) (intent unclear) (inferred, not stated by a source): The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method. [#ACT-013.a]
+  UNCERTAIN: The rejection of income categories is explicit in code; that this makes auto hold unreachable via the API is my inference (no other API method setting the flag was found in api.ts). [#ACT-013.u]
+  SOURCES DISAGREE: UI path (ACT-011) sets the flag on income categories through the internal handler without this validation. [#ACT-013.c]
+  depends-on ACT-007.a: auto hold is the same flag on an income category [#ACT-013.a]
+  contrasts-with ACT-011.a: the UI path sets the flag on income categories without this validation [#ACT-013.a]
+
+RULE (inferred, observed; must, must-not, only-if) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month. [#ACT-010.a]
+  UNCERTAIN: The interaction 'reset does not free auto-held money' is derived from combining resetHold with the buffered-selected rule; it is not asserted by a test or doc. [#ACT-010.u]
+  depends-on ACT-006.a: a manual hold of 0 falls back to the automatic hold [#ACT-010.a]
+  see-also ACT-012.a: the UI action that disables the current auto hold [#ACT-010.a]

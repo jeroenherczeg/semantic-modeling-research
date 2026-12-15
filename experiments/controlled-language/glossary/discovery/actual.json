@@ -1,0 +1,2116 @@
+{
+ "repo": "actual",
+ "contexts": [
+  {
+   "id": "budget",
+   "name": "Budget core",
+   "description": "Concepts shared by both budget types: categories, months, the month range, budgeted amounts, bulk budget actions, category deletion. Not: arithmetic that differs per budget type."
+  },
+  {
+   "id": "envelope",
+   "name": "Envelope budget",
+   "description": "Rules that hold only when the budget type is envelope: To Budget, category balance with carry-in, overspending, holds, money-moving actions."
+  },
+  {
+   "id": "tracking",
+   "name": "Tracking budget",
+   "description": "Rules that hold only when the budget type is tracking. Read only as a contrast in the observations (ACT-034)."
+  },
+  {
+   "id": "api",
+   "name": "Public API",
+   "description": "Names and admissible inputs of the public API methods and reported fields, where they differ from the internal actions."
+  }
+ ],
+ "terms": [
+  {
+   "id": "actual:budget:User",
+   "name": "User",
+   "context": "budget",
+   "kind": "actor",
+   "definition": "The person operating the budget through the UI.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-010",
+    "ACT-022",
+    "ACT-033"
+   ],
+   "notes": "Never defined by the observations beyond 'the user'; no roles are distinguished.",
+   "rev": 1
+  },
+  {
+   "id": "actual:api:ApiCaller",
+   "name": "API caller",
+   "context": "api",
+   "kind": "actor",
+   "definition": "Whoever calls a method of the public API.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:budget:User",
+     "note": "different entry point with different admissible inputs (ACT-009, ACT-013)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-009",
+    "ACT-013",
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Client",
+   "name": "Client",
+   "context": "budget",
+   "kind": "actor",
+   "definition": "The UI layer that asks the server questions and issues mutations; it enforces some obligations the server does not.",
+   "aliases": [
+    "UI",
+    "UI flow"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:budget:Server",
+     "note": "an obligation stated by the client may be only advisory at the server (ACT-031)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-010",
+    "ACT-011",
+    "ACT-012",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Server",
+   "name": "Server",
+   "context": "budget",
+   "kind": "actor",
+   "definition": "The layer that executes budget actions and handlers and could enforce rules at its boundary.",
+   "aliases": [
+    "server boundary",
+    "delete handler"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:EntryPoint",
+   "name": "Entry point",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "The way an operation is invoked: UI/internal handler or public API method. The same operation can admit different inputs per entry point.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-009",
+    "ACT-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:BudgetFile",
+   "name": "Budget file",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "The unit that is opened in a session and holds the budget data and the budget type preference.",
+   "aliases": [
+    "file"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-009",
+    "ACT-017",
+    "ACT-029"
+   ],
+   "notes": "Thin: observations only mention it as the thing that is open / carries a file-level preference.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:BudgetType",
+   "name": "Budget type",
+   "context": "budget",
+   "kind": "setting",
+   "definition": "File-level preference selecting which budgeting rules apply: envelope or tracking. Amounts, goals and carryover flags are stored separately per type; only the active type's values are applied.",
+   "aliases": [
+    "active budget type"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-016",
+    "ACT-023",
+    "ACT-024",
+    "ACT-027",
+    "ACT-029"
+   ],
+   "notes": "Default value not in evidence.",
+   "rev": 1,
+   "value": {
+    "values": [
+     "envelope",
+     "tracking"
+    ],
+    "unit": "none",
+    "scope": "budget file"
+   }
+  },
+  {
+   "id": "actual:envelope:EnvelopeBudget",
+   "name": "Envelope budget",
+   "context": "envelope",
+   "kind": "state",
+   "definition": "A budget whose budget type is envelope.",
+   "aliases": [
+    "envelope mode",
+    "envelope"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:BudgetType",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "actual:tracking:TrackingBudget",
+     "note": "same labels, different arithmetic (ACT-034)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-023",
+    "ACT-024",
+    "ACT-027",
+    "ACT-028",
+    "ACT-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:tracking:TrackingBudget",
+   "name": "Tracking budget",
+   "context": "tracking",
+   "kind": "state",
+   "definition": "A budget whose budget type is tracking.",
+   "aliases": [
+    "tracking mode"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:BudgetType",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-024",
+    "ACT-027",
+    "ACT-029",
+    "ACT-030",
+    "ACT-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Budget",
+   "name": "Budget",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "Bare word. Used for (a) the amount budgeted for a category in a month, (b) the whole budget of a file ('exists in the budget'), (c) the budget type ('a tracking budget'), (d) a month's plan ('create a new budget for next month', docs).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:budget:BudgetedAmount",
+     "note": "ACT-018 'the category's budget'"
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:budget:BudgetFile",
+     "note": "ACT-015 'exists in the budget'"
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:budget:BudgetType",
+     "note": "ACT-029 'the budget is not a tracking budget'"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-015",
+    "ACT-018",
+    "ACT-019",
+    "ACT-029"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:budget:BudgetMonth",
+   "name": "Budget month",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A calendar month for which the budget has computed cells. Only months inside the budget month range exist.",
+   "aliases": [
+    "existing month",
+    "created month",
+    "existing budget month",
+    "month that exists in the budget"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-015",
+    "ACT-016",
+    "ACT-017",
+    "ACT-024",
+    "ACT-030",
+    "ACT-031",
+    "ACT-035"
+   ],
+   "notes": "Bare 'month' is used throughout for this; not listed as alias because 'month' is also a plain unit of time (ACT-016).",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:VisibleMonth",
+   "name": "Visible month",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "Quoted in ACT-015 as 'every visible month' for the months a flag is written to. Whether it means the same as existing budget month is not stated.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:budget:BudgetMonth",
+     "note": "ACT-015 equates it with 'the latest month that exists'"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-015"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "actual:budget:BudgetMonthRange",
+   "name": "Budget month range",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The span of budget months that exist: from 3 months before the earliest transaction's month (or the current month) to at least 12 months after the current month, extended to the latest non-zero budgeted month plus 3, capped at 60 months after the current month. Grows during a session and shrinks only on the next load.",
+   "aliases": [
+    "month range",
+    "budget horizon",
+    "horizon",
+    "range"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "actual:budget:BudgetMonth",
+     "note": "defines which months exist"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-015",
+    "ACT-016",
+    "ACT-017",
+    "ACT-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:CurrentMonth",
+   "name": "Current month",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The calendar month of the wall-clock date.",
+   "aliases": [
+    "current calendar month"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:budget:StartMonth",
+     "note": "docs say 'current month' where code uses the viewed month (ACT-011)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-016",
+    "ACT-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:StartMonth",
+   "name": "Start month",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The month from which a flag-setting action is applied forward; in the UI the month being viewed.",
+   "aliases": [
+    "viewed month"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-015"
+   ],
+   "notes": "'selected month' (ACT-024) and 'target month' (ACT-025) play other roles and are not aliases; they are not glossed (one observation each).",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:BlankPriorMonth",
+   "name": "Blank prior month",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "The synthetic month immediately before the first existing budget month: To Budget 0, hold 0, every category balance 0, rollover flag off.",
+   "aliases": [
+    "blank sheet",
+    "month immediately before the first existing budget month"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-032"
+   ],
+   "notes": "Name minted by the glossary author; the observation has no single name for it.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:MonthsBeforeEarliestTransaction",
+   "name": "Months before earliest transaction",
+   "context": "budget",
+   "kind": "constant",
+   "definition": "How many months before the earliest transaction's month the budget month range starts.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-016"
+   ],
+   "notes": "Configurability not established; treated as constant (R5.2).",
+   "rev": 1,
+   "value": {
+    "value": 3,
+    "unit": "months"
+   }
+  },
+  {
+   "id": "actual:budget:MinMonthsAfterCurrent",
+   "name": "Minimum months after current month",
+   "context": "budget",
+   "kind": "constant",
+   "definition": "The budget month range always reaches at least this many months after the current month.",
+   "aliases": [
+    "minimum budget horizon"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:AutoHoldDocumentedSpan",
+     "note": "docs' '12 months' for auto hold coincides with this default (ACT-011)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-016"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 12,
+    "unit": "months"
+   }
+  },
+  {
+   "id": "actual:budget:MonthsAfterLatestAllocation",
+   "name": "Months after latest allocation",
+   "context": "budget",
+   "kind": "constant",
+   "definition": "The range extends to the latest month with a non-zero budgeted amount plus this many months.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-016"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 3,
+    "unit": "months"
+   }
+  },
+  {
+   "id": "actual:budget:MaxMonthsAfterCurrent",
+   "name": "Maximum months after current month",
+   "context": "budget",
+   "kind": "constant",
+   "definition": "Cap on how far after the current month the budget month range can extend.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-011",
+    "ACT-016"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 60,
+    "unit": "months"
+   }
+  },
+  {
+   "id": "actual:budget:Category",
+   "name": "Category",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A budget category; it has a budgeted amount, activity and a balance per month.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-016",
+    "ACT-018",
+    "ACT-019",
+    "ACT-023",
+    "ACT-024",
+    "ACT-025",
+    "ACT-027",
+    "ACT-028",
+    "ACT-030",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:ExpenseCategory",
+   "name": "Expense category",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A category that is not an income category.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:Category",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-002",
+    "ACT-003",
+    "ACT-007",
+    "ACT-013",
+    "ACT-025",
+    "ACT-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:IncomeCategory",
+   "name": "Income category",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:Category",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-007",
+    "ACT-011",
+    "ACT-012",
+    "ACT-013",
+    "ACT-023",
+    "ACT-024",
+    "ACT-028",
+    "ACT-030",
+    "ACT-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:CategoryGroup",
+   "name": "Category group",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A group of categories.",
+   "aliases": [
+    "group"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-023",
+    "ACT-024",
+    "ACT-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:HiddenCategory",
+   "name": "Hidden category",
+   "context": "budget",
+   "kind": "state",
+   "definition": "A category marked hidden, or a category group marked hidden. In an envelope budget hidden categories still count in totals; in a tracking budget they are excluded.",
+   "aliases": [
+    "hidden",
+    "hidden category group",
+    "hidden group"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:Category",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-002",
+    "ACT-023",
+    "ACT-027",
+    "ACT-028"
+   ],
+   "notes": "One term covers hidden categories and hidden groups; ACT-023 treats 'hidden categories or categories in hidden groups' as one exclusion set.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:VisibleCategory",
+   "name": "Visible category",
+   "context": "budget",
+   "kind": "state",
+   "definition": "Used in ACT-023/024 for the categories a group action applies to. Presumably 'not hidden and not in a hidden group', but no observation states the equivalence.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:budget:HiddenCategory",
+     "note": "probably its negation"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-023",
+    "ACT-024"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "actual:budget:DeletedCategory",
+   "name": "Deleted category",
+   "context": "budget",
+   "kind": "state",
+   "definition": "A category that has been deleted. Non-deleted categories are the ones considered by the range rule and by set-to-zero.",
+   "aliases": [
+    "non-deleted category"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:Category",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-016",
+    "ACT-028",
+    "ACT-030"
+   ],
+   "notes": "'non-deleted' is the negation, listed as a surface for lookup only.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Transaction",
+   "name": "Transaction",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "A dated, signed amount in an account, optionally assigned to a category. Spending is negative.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-016",
+    "ACT-027",
+    "ACT-030",
+    "ACT-031",
+    "ACT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:LiveTransaction",
+   "name": "Live transaction",
+   "context": "budget",
+   "kind": "state",
+   "definition": "Used for the transactions that count toward activity and that force a transfer target on category deletion. What makes a transaction 'live' is not stated (ACT-035 mentions deletion state and parent state as separate attributes).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:Transaction",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-027",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "actual:budget:Account",
+   "name": "Account",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "An account holding transactions.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-027",
+    "ACT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:OnBudgetAccount",
+   "name": "On-budget account",
+   "context": "budget",
+   "kind": "state",
+   "definition": "An account whose transactions count toward category activity.",
+   "aliases": [
+    "on-budget",
+    "on/off-budget status",
+    "on-budget transaction"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "actual:budget:Account",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-025",
+    "ACT-027",
+    "ACT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:MinorCurrencyUnit",
+   "name": "Minor currency unit",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The unit of all budget arithmetic: integer minor currency units.",
+   "aliases": [
+    "integer minor currency units"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:SafeAmountBound",
+   "name": "Safe amount bound",
+   "context": "budget",
+   "kind": "constant",
+   "definition": "Computed cells must be integers within plus or minus this bound, otherwise the guard throws.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-026"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": "2^51 - 1",
+    "unit": "minor currency units"
+   }
+  },
+  {
+   "id": "actual:budget:BudgetedAmount",
+   "name": "Budgeted amount",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The amount budgeted for one category in one month (stored per budget type).",
+   "aliases": [
+    "budgeted",
+    "budget amount",
+    "budgeted value",
+    "category's budget",
+    "allocation"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-016",
+    "ACT-018",
+    "ACT-019",
+    "ACT-020",
+    "ACT-021",
+    "ACT-023",
+    "ACT-024",
+    "ACT-026",
+    "ACT-029",
+    "ACT-030",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Activity",
+   "name": "Activity",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "A category's signed sum of live transactions dated within the month in on-budget accounts (spending negative).",
+   "aliases": [
+    "spent",
+    "monthly activity",
+    "sum-amount",
+    "sum_amount"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-025",
+    "ACT-027",
+    "ACT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:ReceivedAmount",
+   "name": "Received amount",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "The amount received in an income category in a month.",
+   "aliases": [
+    "received",
+    "received amounts"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "actual:budget:Activity",
+     "note": "probably the activity of an income category; no observation says so"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-007",
+    "ACT-034"
+   ],
+   "notes": "Undecided synonym/subtype of Activity for income categories.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Carryover",
+   "name": "Carryover",
+   "context": "budget",
+   "kind": "attribute",
+   "definition": "Bare word. Used for (a) the stored per-month, per-category field, (b) its two meanings (rollover overspending, auto hold), (c) the amount carried from one month to the next, (d) the carryover arithmetic as a whole (ACT-038).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:budget:CarryoverFlag",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:RolloverOverspending",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:AutoHoldFlag",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:CarriedInAmount",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-001",
+    "ACT-007",
+    "ACT-015",
+    "ACT-038"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:budget:CarryoverFlag",
+   "name": "Carryover flag",
+   "context": "budget",
+   "kind": "attribute",
+   "definition": "The stored per-month, per-category boolean field. Its meaning depends on the category kind and budget type; absent means off.",
+   "aliases": [
+    "zero_budgets.carryover",
+    "rollover/auto-hold flag"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:RolloverOverspending",
+     "note": "one meaning of the field, on expense categories, read from month m-1"
+    },
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:AutoHoldFlag",
+     "note": "other meaning, on income categories, read from month m"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-003",
+    "ACT-007",
+    "ACT-013",
+    "ACT-015",
+    "ACT-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Rollover",
+   "name": "Rollover",
+   "context": "budget",
+   "kind": "quantity",
+   "definition": "Bare word. Used for (a) leftover category money moving into the same category next month, (b) To Budget moving to next month (also negative, ACT-005), (c) the Rollover overspending flag, (d) 'rollover chains' as a whole (ACT-032).",
+   "aliases": [
+    "rolls over",
+    "roll over"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:CarriedInAmount",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:FromLastMonth",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:RolloverOverspending",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:tracking:RolloverOverspending",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-001",
+    "ACT-003",
+    "ACT-005",
+    "ACT-015",
+    "ACT-032",
+    "ACT-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:budget:SetCarryover",
+   "name": "Set carryover",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "A: sets the carryover flag for a category for all future months (docs; for auto hold: the current month and the following 12 months). B: writes the flag for each month from the start month through the latest month existing at that moment; later-created months default to off (code, test).",
+   "aliases": [
+    "setting the rollover/auto-hold flag",
+    "set rollover across months"
+   ],
+   "relations": [],
+   "status": "conflicting",
+   "evidence": [
+    "ACT-011",
+    "ACT-013",
+    "ACT-015",
+    "ACT-037"
+   ],
+   "notes": "Docs vs code on the span (ACT-011, ACT-015). Which is intended is not established.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:BulkBudgetAction",
+   "name": "Bulk budget action",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "An action that sets budgeted amounts for many categories or months at once.",
+   "aliases": [
+    "bulk action",
+    "bulk budget actions"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-016",
+    "ACT-024",
+    "ACT-028",
+    "ACT-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:CopyLastMonth",
+   "name": "Copy last month's budget",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Whole-month variant: copies the previous month's stored budget rows to the current month, skipping income categories (envelope) and hidden categories; categories without a previous row are unchanged.",
+   "aliases": [
+    "copy last month",
+    "copy-last-month",
+    "whole-month copy"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:BulkBudgetAction",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "actual:budget:CopyLastMonthForGroup",
+     "note": "same user-facing description; differ when nothing was budgeted last month (ACT-023)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-023",
+    "ACT-028",
+    "ACT-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:CopyLastMonthForGroup",
+   "name": "Copy last month's budget (group)",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Per-group variant: sets each visible category of the group to its previous-month value read from the sheet, 0 if none.",
+   "aliases": [
+    "group copy",
+    "per-group variant"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:BulkBudgetAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:CopyUntilYearEnd",
+   "name": "Copy until year end",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting. Works in both budget types; a group variant exists.",
+   "aliases": [
+    "copyGroupUntilYearEnd"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:BulkBudgetAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:SetAverage",
+   "name": "Set to N-month average",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month, never including the current month or later, cut off at the category's first month of activity.",
+   "aliases": [
+    "set averages",
+    "average bulk action",
+    "N-month average"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:BulkBudgetAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-025",
+    "ACT-028",
+    "ACT-037"
+   ],
+   "notes": "N is a parameter; its allowed values are not in the evidence.",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:SetZero",
+   "name": "Set budgets to zero",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Sets every non-deleted category's budgeted amount to 0 for a month, including hidden ones; income categories skipped in envelope mode.",
+   "aliases": [
+    "setZero",
+    "set zero"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:budget:BulkBudgetAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-028",
+    "ACT-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Undo",
+   "name": "Undo",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Reverting a budget action. What unit undo groups by is not established.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-022",
+    "ACT-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "actual:budget:DeleteCategory",
+   "name": "Delete category",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Deletes a category; with a transfer target it adds the category's budgeted amounts to the target in every existing month and re-points its transactions.",
+   "aliases": [
+    "deleting a category"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-030",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:TransferTarget",
+   "name": "Transfer target",
+   "context": "budget",
+   "kind": "entity",
+   "definition": "The category chosen to receive a deleted category's budgeted amounts and transactions.",
+   "aliases": [
+    "transferId"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-030",
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:MustCategoryTransfer",
+   "name": "Must-category-transfer check",
+   "context": "budget",
+   "kind": "permission",
+   "definition": "Query the client asks: a transfer target is required if any live transaction uses the category or it has a non-zero budgeted value in any existing month. Enforced by the UI flow, not by the server.",
+   "aliases": [
+    "must-category-transfer"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:budget:Transfer",
+   "name": "Transfer",
+   "context": "budget",
+   "kind": "operation",
+   "definition": "Bare word. Used for (a) moving budgeted money between categories, (b) moving money from To Budget into a category, (c) re-homing a deleted category's amounts and transactions.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:TransferCategory",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:TransferAvailable",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:budget:DeleteCategory",
+     "note": "ACT-030 'transferring between an income and an expense category is rejected'"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-018",
+    "ACT-019",
+    "ACT-022",
+    "ACT-030",
+    "ACT-031",
+    "ACT-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:budget:ChangeTrigger",
+   "name": "Change trigger",
+   "context": "budget",
+   "kind": "event",
+   "definition": "The mechanism by which a change to a transaction or account recomputes the affected activity cells.",
+   "aliases": [
+    "change triggers"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:CategoryBalance",
+   "name": "Category balance",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "For an expense category and month: budgeted + activity + carried-in amount.",
+   "aliases": [
+    "balance",
+    "leftover",
+    "leftover-<cat>",
+    "category's balance"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "actual:tracking:CategoryBalance",
+     "note": "tracking balance carries nothing over by default (ACT-034)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-002",
+    "ACT-003",
+    "ACT-019",
+    "ACT-020",
+    "ACT-021",
+    "ACT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:CarriedInAmount",
+   "name": "Carried-in amount",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "What a category receives from the previous month: the previous balance in full if the previous month's rollover-overspending flag is set, else the previous balance floored at zero.",
+   "aliases": [
+    "amount carried in from the previous month",
+    "carried-in amount"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:FromLastMonth",
+     "note": "category-level vs To Budget-level carry"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-003",
+    "ACT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:Overspending",
+   "name": "Overspending",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "A negative category balance of an expense category (the category is 'overspent').",
+   "aliases": [
+    "overspent",
+    "overspend",
+    "overspent category",
+    "negative balance"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:OverBudgeted",
+     "note": "category-level vs month-level deficit"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-002",
+    "ACT-003",
+    "ACT-020",
+    "ACT-030"
+   ],
+   "notes": "Used both as a state ('overspent') and as the amount; kept as one quantity term (R5.4).",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:LastMonthOverspent",
+   "name": "Last month's overspending",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.",
+   "aliases": [
+    "last-month-overspent",
+    "last_month_overspent",
+    "lastMonthOverspent"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-002",
+    "ACT-003",
+    "ACT-004",
+    "ACT-014",
+    "ACT-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:ToBudget",
+   "name": "To Budget",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').",
+   "aliases": [
+    "to-budget",
+    "to_budget",
+    "toBudget",
+    "To Be Budgeted",
+    "To Budget pool"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-002",
+    "ACT-004",
+    "ACT-005",
+    "ACT-008",
+    "ACT-012",
+    "ACT-014",
+    "ACT-018",
+    "ACT-019",
+    "ACT-020",
+    "ACT-021",
+    "ACT-032",
+    "ACT-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:OverBudgeted",
+   "name": "Over-budgeted",
+   "context": "envelope",
+   "kind": "state",
+   "definition": "A month whose To Budget is negative.",
+   "aliases": [
+    "over-budgeted month",
+    "overbudgeted",
+    "negative To Budget"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-005",
+    "ACT-021",
+    "ACT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:AvailableFunds",
+   "name": "Available funds",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "This month's total income plus the amount coming from last month.",
+   "aliases": [
+    "available_funds"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-004",
+    "ACT-005"
+   ],
+   "notes": "API field incomeAvailable (ACT-014) probably reports this; not stated, so not an alias.",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:Available",
+   "name": "Available",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Bare word in ACT-020/008: what a source can give (To Budget if the source is To Budget, otherwise the source category's balance), or the money that can be held. Not the same as available funds.",
+   "aliases": [
+    "source's available"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:ToBudget",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:CategoryBalance",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:AvailableFunds",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-008",
+    "ACT-020",
+    "ACT-033"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:envelope:TotalIncome",
+   "name": "Total income",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "The month's total income.",
+   "aliases": [
+    "total_income"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-004"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:TotalBudgeted",
+   "name": "Total budgeted",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Negated sum of the month's category budgeted amounts.",
+   "aliases": [
+    "total_budgeted",
+    "totalBudgeted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-004",
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:FromLastMonth",
+   "name": "Amount from last month",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Previous month's To Budget plus previous month's selected hold; not clamped at zero.",
+   "aliases": [
+    "amount coming from last month",
+    "from_last_month"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-004",
+    "ACT-005"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:RolloverOverspending",
+   "name": "Rollover overspending",
+   "context": "envelope",
+   "kind": "setting",
+   "definition": "Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.",
+   "aliases": [
+    "rollover flag",
+    "rollover overspending flag",
+    "rollover-overspending flag"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "actual:tracking:RolloverOverspending",
+     "note": "same label and flag, different arithmetic"
+    },
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:AutoHoldFlag",
+     "note": "same stored field on a different category kind (ACT-007)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-001",
+    "ACT-002",
+    "ACT-003",
+    "ACT-015",
+    "ACT-032",
+    "ACT-038"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": false,
+    "unit": "none",
+    "scope": "category x month"
+   }
+  },
+  {
+   "id": "actual:tracking:RolloverOverspending",
+   "name": "Rollover overspending",
+   "context": "tracking",
+   "kind": "setting",
+   "definition": "Per category and month (tracking): when on, the previous month's whole balance, positive or negative, is added to the category.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": false,
+    "unit": "none",
+    "scope": "category x month"
+   }
+  },
+  {
+   "id": "actual:tracking:CategoryBalance",
+   "name": "Category balance",
+   "context": "tracking",
+   "kind": "quantity",
+   "definition": "Tracking budget: nothing carries over by default; income category balance is budgeted minus received.",
+   "aliases": [
+    "balance"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-034"
+   ],
+   "notes": "Thin: tracking summary cells were not analysed (ACT-034).",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:AutoHold",
+   "name": "Auto hold",
+   "context": "envelope",
+   "kind": "setting",
+   "definition": "Bare phrase. Used for (a) the flag on an income category, (b) the amount it holds, (c) the feature.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:AutoHoldFlag",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:AutomaticHold",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-010",
+    "ACT-012",
+    "ACT-013",
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:envelope:AutoHoldFlag",
+   "name": "Auto-hold flag",
+   "context": "envelope",
+   "kind": "setting",
+   "definition": "Per income category and month: when on for month m, that category's received amount in month m is held automatically.",
+   "aliases": [
+    "auto hold flag"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:AutomaticHold",
+     "note": "flags can be set while the amount is 0 (ACT-012)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-007",
+    "ACT-011",
+    "ACT-012",
+    "ACT-013",
+    "ACT-015"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": false,
+    "unit": "none",
+    "scope": "income category x month"
+   }
+  },
+  {
+   "id": "actual:envelope:AutoHoldDocumentedSpan",
+   "name": "Auto-hold span (documented)",
+   "context": "envelope",
+   "kind": "constant",
+   "definition": "A: 'the current month and the following 12 months' (docs). B: from the viewed month through the latest existing month (code).",
+   "aliases": [],
+   "relations": [],
+   "status": "conflicting",
+   "evidence": [
+    "ACT-011"
+   ],
+   "notes": "The 12 is a coincidence of the minimum horizon when started from the current month (ACT-011).",
+   "rev": 1,
+   "value": {
+    "value": 12,
+    "unit": "months"
+   }
+  },
+  {
+   "id": "actual:envelope:Hold",
+   "name": "Hold",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Bare word. Used for the manual hold, the automatic hold, the selected hold, and the action of holding.",
+   "aliases": [
+    "held amount",
+    "buffer",
+    "hold amount",
+    "hold-for-next-month amount"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:ManualHold",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:AutomaticHold",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:SelectedHold",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "actual:envelope:HoldForNextMonth",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "ACT-004",
+    "ACT-008",
+    "ACT-010",
+    "ACT-026",
+    "ACT-029",
+    "ACT-033"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "actual:envelope:ManualHold",
+   "name": "Manual hold",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.",
+   "aliases": [
+    "manually held amount",
+    "buffered",
+    "next month's buffer"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:SelectedHold",
+     "note": "API forNextMonth reports this one; To Budget uses the selected hold (ACT-014)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-006",
+    "ACT-008",
+    "ACT-010",
+    "ACT-011",
+    "ACT-014",
+    "ACT-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:AutomaticHold",
+   "name": "Automatic hold",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "Sum of the month's received amounts of every income category whose auto-hold flag for that month is set.",
+   "aliases": [
+    "auto-held money"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-006",
+    "ACT-007",
+    "ACT-010",
+    "ACT-012",
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:SelectedHold",
+   "name": "Selected hold",
+   "context": "envelope",
+   "kind": "quantity",
+   "definition": "The hold that reduces To Budget: the manual hold if non-zero, otherwise the automatic hold.",
+   "aliases": [
+    "buffered-selected",
+    "buffered_selected",
+    "selected hold for next month"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-004",
+    "ACT-005",
+    "ACT-006",
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:HoldForNextMonth",
+   "name": "Hold for next month",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "A: enter an amount to hold (docs; reads as setting the hold). B: only when To Budget > 0, clamp the amount to [-existing hold, To Budget] and ADD it to the manual hold; returns whether anything was written (code).",
+   "aliases": [
+    "holdForNextMonth",
+    "holding for next month"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:api:HoldBudgetForNextMonth",
+     "note": "API rejects amount <= 0; internal action accepts negatives (ACT-009)"
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "ACT-008",
+    "ACT-009",
+    "ACT-012",
+    "ACT-029",
+    "ACT-033"
+   ],
+   "notes": "ACT-008: docs vs code on set vs accumulate. From the UI menu it also clears auto-hold flags for that month (ACT-012).",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:ResetHold",
+   "name": "Reset hold",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Writes a manual hold of 0 for the month, unconditionally. Does not release automatically held money.",
+   "aliases": [
+    "resetHold",
+    "Reset next month's buffer",
+    "resetting the hold"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-010",
+    "ACT-011",
+    "ACT-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:DisableCurrentAutoHold",
+   "name": "Disable current auto hold",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Clears the auto-hold flag of every income category for one month only.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-010",
+    "ACT-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:MoneyMovingAction",
+   "name": "Money-moving action",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Any action that moves budgeted money: transfer, cover, hold.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-022",
+    "ACT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:TransferAvailable",
+   "name": "Transfer from To Budget",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Adds to a category's budgeted amount an amount clamped to between 0 and the current To Budget. Writes no movement note.",
+   "aliases": [
+    "transferAvailable"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:envelope:MoneyMovingAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-018",
+    "ACT-019",
+    "ACT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:TransferCategory",
+   "name": "Transfer between categories",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Subtracts the amount from the source category's budgeted amount and adds it to the target's, without a check on balance or sign; when the target is To Budget only the source is lowered.",
+   "aliases": [
+    "transferCategory",
+    "category-to-category transfer"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:envelope:MoneyMovingAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-019",
+    "ACT-022",
+    "ACT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:CoverOverspending",
+   "name": "Cover overspending",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Moves min(|amount to cover|, source's available) from a category or To Budget into an overspent category.",
+   "aliases": [
+    "coverOverspending",
+    "cover-overspending"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:envelope:MoneyMovingAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-019",
+    "ACT-020",
+    "ACT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:CoverOverbudgeted",
+   "name": "Cover over-budgeted",
+   "context": "envelope",
+   "kind": "operation",
+   "definition": "Lowers a category's budgeted amount by min(|To Budget| or the given amount, the category's balance) to bring a negative To Budget toward 0.",
+   "aliases": [
+    "cover-overbudgeted"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "actual:envelope:MoneyMovingAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-019",
+    "ACT-021",
+    "ACT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:envelope:MovementNote",
+   "name": "Movement note",
+   "context": "envelope",
+   "kind": "entity",
+   "definition": "A line appended to the budget month's notes by category transfers and cover actions: '- Reassigned <amount> from <source> → <target> on <Month dd>'.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-020",
+    "ACT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:api:HoldBudgetForNextMonth",
+   "name": "holdBudgetForNextMonth",
+   "context": "api",
+   "kind": "operation",
+   "definition": "Public API method for holding: rejects amount <= 0 with 'Amount to hold needs to be greater than 0'. Return documented as Promise<null>; handler returns the action's boolean.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-009"
+   ],
+   "notes": "Return value: doc vs implementation disagree (ACT-009).",
+   "rev": 1
+  },
+  {
+   "id": "actual:api:SetBudgetCarryover",
+   "name": "setBudgetCarryover",
+   "context": "api",
+   "kind": "operation",
+   "definition": "Public API method setting the carryover flag; accepts only existing expense categories.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:budget:SetCarryover",
+     "note": "the UI path sets the flag on income categories without this validation"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:api:ForNextMonth",
+   "name": "forNextMonth",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "Field of the API month summary, read from the manual hold cell.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "actual:envelope:SelectedHold",
+     "note": "with auto hold active it reports 0 while To Budget is already reduced (inferred, ACT-014)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "ACT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "actual:api:ApiError",
+   "name": "APIError",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "The error raised by API methods on invalid input.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "ACT-009",
+    "ACT-013"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

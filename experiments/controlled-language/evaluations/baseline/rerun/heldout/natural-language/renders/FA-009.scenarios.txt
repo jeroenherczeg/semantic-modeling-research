@@ -1,0 +1,7 @@
+# Acceptance scenarios (projection)
+
+Scenario: Order of cleanup with a StreamingResponse and background tasks [#FA-009.s1] [#FA-009.a]
+  Given a yield dependency, a path operation returning a StreamingResponse, and background tasks [#FA-009.s1]
+  When the dependency is declared with scope="function" [#FA-009.s1]
+  Then the observable order is cleanup, stream body, background task [#FA-009.s1]
+  And with scope="request" the observable order is stream body, background task, cleanup [#FA-009.s1]

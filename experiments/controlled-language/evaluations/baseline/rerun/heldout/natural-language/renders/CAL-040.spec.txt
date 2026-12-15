@@ -1,0 +1,19 @@
+# Functional specification (projection)
+
+## calcom
+
+### Restriction schedules: filtering logic and test exist, but the gate returns false [#CAL-040.a]
+
+Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult. [#CAL-040.a]
+
+- Status: inferred, unclear [#CAL-040.a]
+- Modality: only-if, not-guaranteed [#CAL-040.a]
+- Detail: gate: checkRestrictionScheduleEnabled() => false [#CAL-040.a]
+- Detail: rule if enabled: slot.start >= range.start && slot.end <= range.end for some restriction range [#CAL-040.a]
+- Uncertainty: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [#CAL-040.u]
+- Sources disagree: Test (restriction respected) vs implementation (feature gate hard-wired off). [#CAL-040.c]
+- see-also CAL-028.a: another slots-service filter evaluated in the booker's time zone [#CAL-040.a]
+- Evidence [code] packages/trpc/server/routers/viewer/slots/util.ts:856-858 [#CAL-040.a]
+- Evidence [code] packages/trpc/server/routers/viewer/slots/util.ts:1108-1116 [#CAL-040.a]
+- Evidence [comment] apps/web/test/lib/getSchedule/restrictionSchedule.test.ts:19-20 [#CAL-040.a]
+- Evidence [test] apps/web/test/lib/getSchedule/restrictionSchedule.test.ts:98-98 (should respect date override rule in restrictionSchedule (Europe/London, useBookerTimezone=false)) [#CAL-040.a]

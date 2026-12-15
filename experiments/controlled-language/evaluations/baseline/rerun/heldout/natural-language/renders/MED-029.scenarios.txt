@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Authorize step: MedusaError rethrown unchanged, other errors mapped by session status [#MED-029.a]
+  # status: inferred, unclear [#MED-029.a]
+  Verify 1: Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. [#MED-029.a]
+  Verify 2: But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200. [#MED-029.a]
+  # existing test: should return cart when payment authorization fails integration-tests/modules/__tests__/cart/store/carts.spec.ts:2191-2199 [#MED-029.a]
+  # uncertain: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [#MED-029.u]

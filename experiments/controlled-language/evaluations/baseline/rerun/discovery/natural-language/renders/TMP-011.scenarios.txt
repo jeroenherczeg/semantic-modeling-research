@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario: Server soft timeout before acceptance [#TMP-011.s1] [#TMP-011.a]
+  Given an Update that has not been accepted [#TMP-011.s1]
+  And the caller's context deadline is later than the server-side soft timeout [#TMP-011.s1]
+  When the soft timeout (history.longPollExpirationInterval, default 20s) expires [#TMP-011.s1]
+  Then the call succeeds with an empty outcome [#TMP-011.s1]
+  And the reported stage is ADMITTED [#TMP-011.s1]

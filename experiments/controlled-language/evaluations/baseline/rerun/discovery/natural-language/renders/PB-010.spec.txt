@@ -1,0 +1,20 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### A correct OTP is single-use and consumed before the login outcome is known [#PB-010.a]
+
+A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication. [#PB-010.a]
+
+- Status: inferred, intended [#PB-010.a]
+- Modality: at-most-once, must [#PB-010.a]
+- Detail: invariant: an OTP that validated once can never validate again (barring delete failure) [#PB-010.a]
+- Detail: consumed on: 200 success; 401 mfa required; 403 auth rule (inferred) [#PB-010.a]
+- Detail: not consumed on: 400 failures; 429 [#PB-010.a]
+- Uncertainty: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [#PB-010.u]
+- depends-on PB-022.a: the 401 MFA outcome after which the OTP is already consumed [#PB-010.a]
+- depends-on PB-018.a: the 403 AuthRule outcome after which the OTP is already consumed [#PB-010.a]
+- Evidence [comment] apis/record_auth_with_otp.go:69-73 [#PB-010.a]
+- Evidence [code] apis/record_auth_with_otp.go:73-77 [#PB-010.a]
+- Evidence [test] apis/record_auth_with_otp_test.go:223-227 (TestRecordAuthWithOTP/valid otp with valid password (enabled MFA)) [#PB-010.a]
+- Evidence [test] apis/record_auth_with_otp_test.go:212-216 (TestRecordAuthWithOTP/valid otp with valid password (enabled MFA)) [#PB-010.a]

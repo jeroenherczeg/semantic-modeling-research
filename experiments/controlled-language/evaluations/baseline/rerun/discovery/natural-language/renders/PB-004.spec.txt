@@ -1,0 +1,27 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### Per-record cap of 10 non-expired OTPs [#PB-004.a]
+
+Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode. [#PB-004.a]
+
+- Status: explicit, intended [#PB-004.a]
+- Modality: at-most, must-not, only-if [#PB-004.a]
+- Detail: limit.max non expired otps per record: 10 [#PB-004.a]
+- Detail: limit.window: collection.OTP.Duration seconds (expiry of each OTP) [#PB-004.a]
+- Detail: over limit.status: 200 [#PB-004.a]
+- Detail: over limit.body: otpId of newest existing OTP [#PB-004.a]
+- Detail: over limit.new otp: false [#PB-004.a]
+- Detail: over limit.email: false [#PB-004.a]
+- Detail: over limit.log: warn 'Too many OTP requests - reusing the last issued' [#PB-004.a]
+- Detail: disabled when: app.IsDev() [#PB-004.a]
+- Uncertainty: Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). With exactly 9 non-expired existing OTPs the code creates a 10th; that boundary is untested. [#PB-004.u]
+- Sources disagree: Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule. [#PB-004.c]
+- exception-of PB-003.a: at the cap no OTP is created and no email is sent [#PB-004.a]
+- depends-on PB-008.a: defines non-expired [#PB-004.a]
+- Evidence [code] apis/record_auth_otp_request.go:73-77 [#PB-004.a]
+- Evidence [code] apis/record_auth_otp_request.go:74-78 [#PB-004.a]
+- Evidence [code] apis/record_auth_otp_request.go:61-65 [#PB-004.a]
+- Evidence [test] apis/record_auth_otp_request_test.go:236-240 (TestRecordRequestOTP/existing auth record (with > 9 non-expired)) [#PB-004.a]
+- Evidence [test] apis/record_auth_otp_request_test.go:244-248 (TestRecordRequestOTP/existing auth record (with > 9 non-expired)) [#PB-004.a]

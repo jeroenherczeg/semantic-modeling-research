@@ -1,0 +1,2463 @@
+{
+ "repo": "pocketbase",
+ "contexts": [
+  {
+   "id": "auth",
+   "name": "Record authentication",
+   "description": "Auth collections and records, principals, tokens, the shared auth-response gate (AuthRule, superuser IPs, auth alert), password login, refresh, impersonation."
+  },
+  {
+   "id": "otp",
+   "name": "One-time password",
+   "description": "OTP issuance, verification, expiry, consumption and the OTP-specific side effects on the auth record."
+  },
+  {
+   "id": "mfa",
+   "name": "Multi-factor authentication",
+   "description": "The two-step MFA protocol, MFA sessions and their configuration."
+  },
+  {
+   "id": "ratelimit",
+   "name": "Rate limiting",
+   "description": "Configurable rate-limit rules and their exemptions. The hard-coded OTP attempt limiter is defined in otp."
+  }
+ ],
+ "terms": [
+  {
+   "id": "pocketbase:auth:Guest",
+   "name": "Guest",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "A request with no valid auth token; a missing, malformed, expired or wrongly signed token makes the request a guest request rather than an error.",
+   "aliases": [
+    "unauthenticated"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-001",
+    "PB-019",
+    "PB-031",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "Repo: apis/middlewares.go RequireGuestOnly ('request to NOT have a valid Authorization').",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Caller",
+   "name": "Caller",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "The principal a request is authenticated as (the ORIGINAL request's auth context), independent of which record the request tries to authenticate.",
+   "aliases": [
+    "caller identity",
+    "client"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:auth:AuthenticatingRecord",
+     "note": "two principals in one request (PB-019, PB-020)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-005",
+    "PB-009",
+    "PB-019",
+    "PB-020",
+    "PB-031",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "'client' is used for the HTTP client receiving responses (PB-005) and as IP source; kept as alias, weakly supported.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthenticatingRecord",
+   "name": "Authenticating record",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "The auth record that a login, refresh or impersonation request is trying to authenticate as.",
+   "aliases": [
+    "newly authenticated identity"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-018",
+    "PB-019",
+    "PB-020",
+    "PB-021",
+    "PB-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Superuser",
+   "name": "Superuser",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate.",
+   "aliases": [
+    "superuser record",
+    "superuser token",
+    "superuser-authenticated"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:AuthRecord",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-019",
+    "PB-021",
+    "PB-032",
+    "PB-034",
+    "PB-035",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:RegularRecord",
+   "name": "Regular record",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "A caller authenticated as a record that is not a superuser.",
+   "aliases": [
+    "non-superuser record",
+    "other user",
+    "same user"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:auth:Superuser",
+     "note": "superuser privilege changes AuthRule, rate-limit and impersonation outcomes"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-019",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:User",
+   "name": "User",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "Bare word (PB-024 'so the user can retry', PB-026 'a user with no OAuth2 link', PB-034 'other user'). Not defined; could be the person, an auth record, or a non-superuser caller.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:AuthRecord",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:RegularRecord",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-024",
+    "PB-026",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "pocketbase:auth:ImpersonationTarget",
+   "name": "Impersonation target",
+   "context": "auth",
+   "kind": "actor",
+   "definition": "The record for which an impersonation request returns a token.",
+   "aliases": [
+    "target record"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:auth:Caller",
+     "note": "the target itself may not call impersonate (PB-034)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-019",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Collection",
+   "name": "Collection",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A named collection of records; the {collection} path segment of the auth endpoints.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-001",
+    "PB-007",
+    "PB-014",
+    "PB-018",
+    "PB-029",
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthCollection",
+   "name": "Auth collection",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A collection of type auth; only these have auth endpoints and auth settings.",
+   "aliases": [
+    "auth type"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:Collection",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-001",
+    "PB-006",
+    "PB-008",
+    "PB-014",
+    "PB-027",
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:SuperusersCollection",
+   "name": "Superusers collection",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "The auth collection whose records are superusers.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:AuthCollection",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-021",
+    "PB-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Record",
+   "name": "Record",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "Bare word. Mostly the auth record, but also the OTP record and the MFA record (PB-024 'an expired record is deleted').",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:AuthRecord",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:otp:OTP",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:mfa:MFASession",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-004",
+    "PB-012",
+    "PB-024"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:auth:AuthRecord",
+   "name": "Auth record",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-002",
+    "PB-003",
+    "PB-004",
+    "PB-007",
+    "PB-009",
+    "PB-012",
+    "PB-013",
+    "PB-018",
+    "PB-027",
+    "PB-029",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Verified",
+   "name": "Verified",
+   "context": "auth",
+   "kind": "state",
+   "definition": "The auth record's verified flag is true.",
+   "aliases": [
+    "unverified",
+    "verified flag"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "pocketbase:auth:AuthRecord",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-012",
+    "PB-013",
+    "PB-018"
+   ],
+   "notes": "'unverified' is the negation, listed for lookup.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Email",
+   "name": "Email",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "The auth record's email address.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-002",
+    "PB-012",
+    "PB-016",
+    "PB-028",
+    "PB-029",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Password",
+   "name": "Password",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "Bare word. The auth record's password, or the OTP's one-time code (the OTP endpoints call the code 'password').",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:RecordPassword",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:otp:OTPCode",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-003",
+    "PB-007",
+    "PB-012",
+    "PB-014"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:auth:RecordPassword",
+   "name": "Record password",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "The auth record's own password (stored as a hash). Changing it rotates the tokenKey and deletes the record's MFA sessions.",
+   "aliases": [
+    "password hash"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPCode",
+     "note": "both are called 'password' in the endpoints"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-012",
+    "PB-013",
+    "PB-014",
+    "PB-015",
+    "PB-027",
+    "PB-029",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:TokenKey",
+   "name": "tokenKey",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "Per-record secret that is part of the signing key of every token of that record; regenerated when password or email changes.",
+   "aliases": [
+    "token key"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-012",
+    "PB-013",
+    "PB-029",
+    "PB-033",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:HiddenField",
+   "name": "Hidden field",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "A record field not serialized to callers (password and tokenKey never; others per visibility rules).",
+   "aliases": [
+    "hidden fields"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-034",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:ExternalAuth",
+   "name": "External auth",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "An OAuth2 link of an auth record.",
+   "aliases": [
+    "OAuth2 external-auth link",
+    "external auths",
+    "OAuth2 link"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-013",
+    "PB-026",
+    "PB-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Identity",
+   "name": "Identity",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "The value a client submits to password login to identify the record.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-015",
+    "PB-016",
+    "PB-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:IdentityField",
+   "name": "Identity field",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "A field of the collection configured as usable to look up a record by identity (PasswordAuth.IdentityFields); also the optional request parameter selecting one of them.",
+   "aliases": [
+    "identityField",
+    "IdentityFields",
+    "configured identity fields"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-016",
+    "PB-017"
+   ],
+   "notes": "One term for the setting and the request parameter that must name one of its values.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:auth:Authentication",
+   "name": "Authentication",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "A login: the whole flow that ends with a token being returned (credential check, superuser IP check, AuthRule, MFA, alert).",
+   "aliases": [
+    "login",
+    "completed login",
+    "logging in",
+    "authenticate"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:auth:CredentialCheck",
+     "note": "a credential can be valid while the login does not complete (PB-010, PB-022)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-012",
+    "PB-018",
+    "PB-020",
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:CredentialCheck",
+   "name": "Credential check",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "Verification of one presented credential (password, OTP, OAuth2) for a record, before the shared auth-response gate.",
+   "aliases": [
+    "successful credential check",
+    "first-factor authentication"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-018",
+    "PB-022",
+    "PB-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthResponse",
+   "name": "Auth response",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "The shared step after a successful credential check (and for refresh and impersonate): superuser IP check, AuthRule, MFA, auth alert, then 200 {token, record, meta?}.",
+   "aliases": [
+    "shared gate",
+    "RecordAuthResponse"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-018",
+    "PB-021",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthWithPassword",
+   "name": "auth-with-password",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "POST /api/collections/{collection}/auth-with-password.",
+   "aliases": [
+    "password login",
+    "password auth"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-015",
+    "PB-016",
+    "PB-018",
+    "PB-020",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthWithOAuth2",
+   "name": "auth-with-oauth2",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "The OAuth2 credential endpoint.",
+   "aliases": [
+    "OAuth2 login"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-018",
+    "PB-025",
+    "PB-036"
+   ],
+   "notes": "Not examined by the observations beyond being listed.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthRefresh",
+   "name": "auth-refresh",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "Exchanges a valid auth token of a record of the path collection for a new one if refreshable, else returns the same token.",
+   "aliases": [
+    "refresh",
+    "refreshing"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-018",
+    "PB-025",
+    "PB-032",
+    "PB-033",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Impersonate",
+   "name": "Impersonate",
+   "context": "auth",
+   "kind": "operation",
+   "definition": "POST /api/collections/{collection}/impersonate/{id}: a superuser obtains a non-refreshable auth token for the target record.",
+   "aliases": [
+    "impersonation"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-018",
+    "PB-019",
+    "PB-025",
+    "PB-034",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthMethod",
+   "name": "Auth method",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "The name of the method used for a credential check (password, OTP, OAuth2, or any custom string). Empty for auth-refresh, impersonate and custom calls.",
+   "aliases": [
+    "auth method name",
+    "method"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-022",
+    "PB-023",
+    "PB-024",
+    "PB-025",
+    "PB-026",
+    "PB-028",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "Compared as a label, not a factor class (PB-023).",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Hook",
+   "name": "Hook",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "An extension point fired by the server (e.g. OnRecordRequestOTPRequest, model hooks, mailer hooks).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-002",
+    "PB-003",
+    "PB-005",
+    "PB-007",
+    "PB-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthRule",
+   "name": "AuthRule",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Collection setting evaluated against the authenticating record after every successful credential check, refresh and impersonate: empty string allows any record; a filter expression must match; failure is 403.",
+   "aliases": [
+    "auth rule",
+    "collection AuthRule"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-018",
+    "PB-019",
+    "PB-021",
+    "PB-032"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": "''",
+    "unit": "none",
+    "scope": "auth collection",
+    "values": [
+     "nil",
+     "''",
+     "<filter expression>"
+    ]
+   }
+  },
+  {
+   "id": "pocketbase:auth:AuthRuleNil",
+   "name": "AuthRule nil",
+   "context": "auth",
+   "kind": "state",
+   "definition": "A: nil disallows authentication altogether (doc comment). B: nil rejects guests and regular records, but a request carrying a superuser token is allowed (rule engine short-circuit; inferred, untested).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "pocketbase:auth:AuthRule",
+     "note": ""
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "PB-018",
+    "PB-019"
+   ],
+   "notes": "PB-019: doc comment vs composition of two code facts.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:PasswordAuthEnabled",
+   "name": "Password auth enabled",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Whether password login is enabled for the collection.",
+   "aliases": [
+    "password auth disabled"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-026"
+   ],
+   "notes": "Default not in evidence.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:auth:SuperuserIPs",
+   "name": "Superuser IPs",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "List of IPs or subnets; when non-empty, an auth response for a superuser record is refused with 403 unless the client IP is listed.",
+   "aliases": [
+    "Settings.SuperuserIPs"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-021"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": "empty (no restriction)",
+    "unit": "none",
+    "scope": "application"
+   }
+  },
+  {
+   "id": "pocketbase:auth:ClientIP",
+   "name": "Client IP",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "The request's IP as the server resolves it.",
+   "aliases": [
+    "RealIP",
+    "IP"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-021",
+    "PB-028",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:DevMode",
+   "name": "Dev mode",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Application run mode in which the OTP issuance cap is skipped.",
+   "aliases": [
+    "app.IsDev()"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-004"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "application"
+   }
+  },
+  {
+   "id": "pocketbase:auth:AuthAlert",
+   "name": "Auth alert",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Collection setting: when enabled, a completed login from a new client fingerprint sends an alert email (not on first login, needs an email).",
+   "aliases": [
+    "new-device login alert",
+    "login alert",
+    "AuthAlert.Enabled"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-028",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "Default not in evidence. 'MFA and login alerts do not apply' (PB-032).",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:auth:AuthOrigin",
+   "name": "Auth origin",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A stored client fingerprint of a record: MD5(IP + User-Agent truncated to 200 chars).",
+   "aliases": [
+    "origin",
+    "stored origin",
+    "fingerprint"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:MaxAuthOrigins",
+   "name": "Max auth origins per record",
+   "context": "auth",
+   "kind": "constant",
+   "definition": "At most this many origins are kept per record; oldest dropped.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 5,
+    "unit": "origins"
+   }
+  },
+  {
+   "id": "pocketbase:auth:FingerprintUserAgentLength",
+   "name": "Fingerprint User-Agent length",
+   "context": "auth",
+   "kind": "constant",
+   "definition": "User-Agent is truncated to this length for the fingerprint.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 200,
+    "unit": "characters"
+   }
+  },
+  {
+   "id": "pocketbase:auth:AuthAlertSendWait",
+   "name": "Auth alert send wait",
+   "context": "auth",
+   "kind": "constant",
+   "definition": "The login waits at most this long for the alert mail; on timeout the failure is only logged.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 15,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:RecordToken",
+   "name": "Record token",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A stateless JWT of a record, signed with record.tokenKey + the collection's secret for the token type. Types: auth, file, verification, passwordReset, emailChange.",
+   "aliases": [
+    "token",
+    "JWT"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-013",
+    "PB-029",
+    "PB-030",
+    "PB-031",
+    "PB-033"
+   ],
+   "notes": "Bare 'token' is listed here although most uses mean the auth token; a normalizer should prefer AuthToken when the observation says so.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthToken",
+   "name": "Auth token",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "A record token of type 'auth'; the only type accepted as request credential.",
+   "aliases": [
+    "Authorization token"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:RecordToken",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-020",
+    "PB-029",
+    "PB-031",
+    "PB-032",
+    "PB-033",
+    "PB-034",
+    "PB-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Refreshable",
+   "name": "Refreshable",
+   "context": "auth",
+   "kind": "attribute",
+   "definition": "Claim of an auth token; true means auth-refresh replaces it with a new token. Missing is treated as false.",
+   "aliases": [
+    "refreshable token"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-029",
+    "PB-032",
+    "PB-033",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:NonRefreshableToken",
+   "name": "Non-refreshable token",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "An auth token whose refreshable claim is false or missing.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:AuthToken",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "PB-032 writes 'non-refreshable (static/impersonation) token'; whether static = impersonation is not stated.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:ImpersonationToken",
+   "name": "Impersonation token",
+   "context": "auth",
+   "kind": "entity",
+   "definition": "The non-refreshable auth token returned by impersonate, with a custom duration.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:NonRefreshableToken",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:TokenExpired",
+   "name": "Token expired",
+   "context": "auth",
+   "kind": "state",
+   "definition": "A token past its exp claim; as a request credential it makes the request a guest request.",
+   "aliases": [
+    "expired token"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "pocketbase:auth:RecordToken",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-031",
+    "PB-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:TokenInvalidation",
+   "name": "Token invalidation",
+   "context": "auth",
+   "kind": "event",
+   "definition": "Outstanding tokens stop verifying because the record's tokenKey or the collection's token secret changed. There is no revoke operation.",
+   "aliases": [
+    "revocation",
+    "invalidates every previously issued token"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-013",
+    "PB-029",
+    "PB-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Duration",
+   "name": "Duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Bare word. Token duration (per type), OTP duration, MFA duration, or the impersonation request's custom duration.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:otp:OTPDuration",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:mfa:MFADuration",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:ImpersonationDuration",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-006",
+    "PB-023",
+    "PB-030",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "seconds"
+   },
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:auth:TokenDuration",
+   "name": "Token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Lifetime of a token, per collection and per token type.",
+   "aliases": [
+    "token lifetime"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-030",
+    "PB-033"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds",
+    "scope": "auth collection x token type"
+   }
+  },
+  {
+   "id": "pocketbase:auth:AuthTokenDuration",
+   "name": "Auth token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Token duration for type auth.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-030",
+    "PB-034"
+   ],
+   "notes": "Code comment says 5 days.",
+   "rev": 1,
+   "value": {
+    "default": 432000,
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:PasswordResetTokenDuration",
+   "name": "Password-reset token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Token duration for type passwordReset.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 1800,
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:EmailChangeTokenDuration",
+   "name": "Email-change token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Token duration for type emailChange.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 1800,
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:VerificationTokenDuration",
+   "name": "Verification token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Token duration for type verification.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 86400,
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:FileTokenDuration",
+   "name": "File token duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Token duration for type file.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "pocketbase:auth:TokenDuration",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPDuration",
+     "note": "both default to 180 s"
+    },
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPAttemptWindow",
+     "note": "equal number, unrelated"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 180,
+    "min": 10,
+    "max": 94670856,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:auth:TokenSecret",
+   "name": "Token secret",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Per-collection, per-token-type secret that is part of the signing key.",
+   "aliases": [
+    "collection secret",
+    "collection's token secret"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-029",
+    "PB-030",
+    "PB-033"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "min": 30,
+    "max": 255,
+    "unit": "characters"
+   }
+  },
+  {
+   "id": "pocketbase:auth:ImpersonationDuration",
+   "name": "Impersonation duration",
+   "context": "auth",
+   "kind": "setting",
+   "definition": "Request parameter of impersonate: custom token duration; 0 or omitted falls back to the auth token duration; negative is a 400. No upper bound found.",
+   "aliases": [
+    "custom duration"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "min": 0,
+    "unit": "seconds",
+    "scope": "request"
+   }
+  },
+  {
+   "id": "pocketbase:auth:GenericAuthFailure",
+   "name": "Generic auth failure",
+   "context": "auth",
+   "kind": "outcome",
+   "definition": "400 'Failed to authenticate.' with empty data; same for unknown identity, wrong password, and MFA rule evaluation error.",
+   "aliases": [
+    "Failed to authenticate.",
+    "generic 400",
+    "generic failure"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-015",
+    "PB-016",
+    "PB-017",
+    "PB-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:AuthRuleRejection",
+   "name": "AuthRule rejection",
+   "context": "auth",
+   "kind": "outcome",
+   "definition": "403 'The request doesn't satisfy the collection requirements to authenticate.'",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:auth:GenericAuthFailure",
+     "note": "reveals that the credentials were correct (PB-018)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:auth:Status401",
+   "name": "401",
+   "context": "auth",
+   "kind": "outcome",
+   "definition": "Status code with two meanings: MFA first step passed and a second factor is required; or no/invalid token on an endpoint that requires auth.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:mfa:MFARequired",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:Guest",
+     "note": "401 for a guest request on auth-refresh / impersonate"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-010",
+    "PB-014",
+    "PB-022",
+    "PB-032",
+    "PB-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:auth:Expired",
+   "name": "Expired",
+   "context": "auth",
+   "kind": "state",
+   "definition": "Bare word. Applies to OTPs, MFA sessions and tokens, each with its own rule.",
+   "aliases": [
+    "expiry"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:otp:OTPExpired",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:mfa:MFAExpired",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:auth:TokenExpired",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-007",
+    "PB-008",
+    "PB-024",
+    "PB-027",
+    "PB-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:otp:OTP",
+   "name": "OTP",
+   "context": "otp",
+   "kind": "entity",
+   "definition": "A one-time password record linked to an auth record and its collection, holding a code, creation time and sentTo.",
+   "aliases": [
+    "OTP record"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-002",
+    "PB-003",
+    "PB-004",
+    "PB-005",
+    "PB-007",
+    "PB-008",
+    "PB-009",
+    "PB-010",
+    "PB-011",
+    "PB-012",
+    "PB-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPId",
+   "name": "otpId",
+   "context": "otp",
+   "kind": "attribute",
+   "definition": "Identifier of an OTP returned by request-otp; a random fake id is returned when no record matches.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-002",
+    "PB-003",
+    "PB-004",
+    "PB-005",
+    "PB-007",
+    "PB-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPCode",
+   "name": "OTP code",
+   "context": "otp",
+   "kind": "attribute",
+   "definition": "The random numeric secret of an OTP; submitted as 'password' to auth-with-otp.",
+   "aliases": [
+    "OTP password",
+    "code"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-003",
+    "PB-006",
+    "PB-007",
+    "PB-009",
+    "PB-010",
+    "PB-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:SentTo",
+   "name": "sentTo",
+   "context": "otp",
+   "kind": "attribute",
+   "definition": "The address an OTP's email was successfully sent to; set once after a successful send; empty if the send was suppressed.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-005",
+    "PB-012",
+    "PB-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:RequestOTP",
+   "name": "request-otp",
+   "context": "otp",
+   "kind": "operation",
+   "definition": "POST /api/collections/{collection}/request-otp: issues an OTP for the record matching the email (or pretends to) and emails the code in the background.",
+   "aliases": [
+    "requestOTP",
+    "OTP request"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-001",
+    "PB-002",
+    "PB-003",
+    "PB-004",
+    "PB-005",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:AuthWithOTP",
+   "name": "auth-with-otp",
+   "context": "otp",
+   "kind": "operation",
+   "definition": "POST /api/collections/{collection}/auth-with-otp: credential check by otpId and code.",
+   "aliases": [
+    "authWithOTP",
+    "OTP login",
+    "OTP verification"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-006",
+    "PB-007",
+    "PB-009",
+    "PB-010",
+    "PB-011",
+    "PB-012",
+    "PB-013",
+    "PB-018",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPEnabled",
+   "name": "OTP enabled",
+   "context": "otp",
+   "kind": "setting",
+   "definition": "Whether OTP auth is enabled for the collection; the other OTP settings are validated only when it is on.",
+   "aliases": [
+    "OTP disabled",
+    "collection.OTP.Enabled"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-001",
+    "PB-006",
+    "PB-008",
+    "PB-026"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": false,
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPDuration",
+   "name": "OTP duration",
+   "context": "otp",
+   "kind": "setting",
+   "definition": "Seconds after creation during which an OTP is not expired; read at use time from the collection's current setting.",
+   "aliases": [
+    "collection.OTP.Duration"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPAttemptWindow",
+     "note": "both 180 s; one is configurable expiry, the other a hard-coded limiter window"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-004",
+    "PB-006",
+    "PB-008"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 180,
+    "min": 10,
+    "max": 86400,
+    "unit": "seconds",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPLength",
+   "name": "OTP length",
+   "context": "otp",
+   "kind": "setting",
+   "definition": "Number of digits of generated OTP codes.",
+   "aliases": [
+    "collection.OTP.Length"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-003",
+    "PB-006"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 8,
+    "min": 4,
+    "max": null,
+    "unit": "digits",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPCodeMaxSubmitLength",
+   "name": "OTP code max submitted length",
+   "context": "otp",
+   "kind": "constant",
+   "definition": "auth-with-otp rejects a submitted password longer than this.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-006",
+    "PB-007"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 71,
+    "unit": "characters"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPExpired",
+   "name": "OTP expired",
+   "context": "otp",
+   "kind": "state",
+   "definition": "More than the collection's current OTP duration has elapsed since the OTP's creation (strictly greater).",
+   "aliases": [
+    "expired OTP",
+    "non-expired OTP"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "pocketbase:otp:OTP",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPCleanup",
+     "note": "logical expiry vs physical deletion, up to an hour apart (PB-008)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-004",
+    "PB-007",
+    "PB-008"
+   ],
+   "notes": "'non-expired' is the negation, listed for lookup.",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPCleanup",
+   "name": "OTP cleanup",
+   "context": "otp",
+   "kind": "operation",
+   "definition": "Hourly cron job deleting expired OTPs of all auth collections, even those with OTP disabled.",
+   "aliases": [
+    "hourly cron job"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-008"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:CleanupSchedule",
+   "name": "OTP cleanup schedule",
+   "context": "otp",
+   "kind": "constant",
+   "definition": "Cron schedule of the OTP cleanup.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-008"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": "0 * * * *",
+    "unit": "cron expression"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPIssuanceCap",
+   "name": "OTP issuance cap",
+   "context": "otp",
+   "kind": "constant",
+   "definition": "If a record already has this many non-expired OTPs, request-otp creates none and returns the newest existing otpId. Skipped in dev mode.",
+   "aliases": [
+    "per-record OTP issuance cap",
+    "max non-expired OTPs per record"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-004",
+    "PB-027",
+    "PB-037"
+   ],
+   "notes": "Code condition is 'count > 9'; test names say '< 9' / '> 9' with fixtures 8 and 10 (PB-004). 9 existing is untested.",
+   "rev": 1,
+   "value": {
+    "value": 10,
+    "unit": "non-expired OTPs per record"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPAttemptLimiter",
+   "name": "OTP attempt limiter",
+   "context": "otp",
+   "kind": "permission",
+   "definition": "Hard-coded brute-force guard on auth-with-otp, keyed by (auth record, client IP), fixed window; over the limit even a correct code gets 429.",
+   "aliases": [
+    "brute-force guard",
+    "OTP attempt limit",
+    "hard-coded OTP attempt limiter"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:ratelimit:RateLimitRule",
+     "note": "appears not to honor the enabled flag, superuser or excluded-IP exemptions (PB-036)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-007",
+    "PB-009",
+    "PB-011",
+    "PB-036",
+    "PB-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPAttemptMax",
+   "name": "OTP attempts per window",
+   "context": "otp",
+   "kind": "constant",
+   "definition": "Maximum auth-with-otp attempts per window per (record, IP).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 5,
+    "unit": "attempts"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPAttemptWindow",
+   "name": "OTP attempt window",
+   "context": "otp",
+   "kind": "constant",
+   "definition": "Length of the fixed window of the OTP attempt limiter.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 180,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "pocketbase:otp:OTPAttempt",
+   "name": "OTP attempt",
+   "context": "otp",
+   "kind": "event",
+   "definition": "An auth-with-otp request that reaches the attempt limiter (after OTP-exists, collection, expiry and record checks); counted whether or not the code is right.",
+   "aliases": [
+    "attempt"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:OTPConsumption",
+   "name": "OTP consumption",
+   "context": "otp",
+   "kind": "event",
+   "definition": "Deletion of the OTP as soon as its code matches, before the outcome of the authentication is known.",
+   "aliases": [
+    "consumed",
+    "single-use",
+    "redemption"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-011"
+   ],
+   "notes": "Atomicity under concurrent requests is an open question (PB-011).",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:InvalidOrExpiredOTP",
+   "name": "Invalid or expired OTP",
+   "context": "otp",
+   "kind": "outcome",
+   "definition": "Generic 400 for every OTP-specific failure: unknown otpId, other collection, expired, record missing, wrong code.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-007",
+    "PB-009"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:VerifiedUpgrade",
+   "name": "Verified upgrade",
+   "context": "otp",
+   "kind": "operation",
+   "definition": "After a correct OTP, an unverified record whose email equals the OTP's non-empty sentTo is marked verified, regardless of whether the login completes.",
+   "aliases": [
+    "verified-upgrade"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-005",
+    "PB-012",
+    "PB-013",
+    "PB-029",
+    "PB-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:otp:RandomPasswordReset",
+   "name": "Random password reset",
+   "context": "otp",
+   "kind": "operation",
+   "definition": "As part of a verified upgrade on a collection without MFA, the record password is replaced with a random one (rotating the tokenKey).",
+   "aliases": [
+    "random-password reset"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-012",
+    "PB-013",
+    "PB-027",
+    "PB-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFAEnabled",
+   "name": "MFA enabled",
+   "context": "mfa",
+   "kind": "setting",
+   "definition": "Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth methods enabled.",
+   "aliases": [
+    "MFA",
+    "MFA disabled",
+    "collection.MFA.Enabled"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-012",
+    "PB-013",
+    "PB-022",
+    "PB-025",
+    "PB-026",
+    "PB-027"
+   ],
+   "notes": "Default not in evidence.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:mfa:MFASession",
+   "name": "MFA session",
+   "context": "mfa",
+   "kind": "entity",
+   "definition": "A server-side record (collection, record, method, created) created when a first factor passes; referenced by mfaId; single use.",
+   "aliases": [
+    "MFA record",
+    "pending MFA record"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-022",
+    "PB-023",
+    "PB-024",
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFAId",
+   "name": "mfaId",
+   "context": "mfa",
+   "kind": "attribute",
+   "definition": "Opaque id of an MFA session, returned by the first step and supplied (query or body) to the second.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-014",
+    "PB-022",
+    "PB-023",
+    "PB-024",
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFAFirstStep",
+   "name": "MFA first step",
+   "context": "mfa",
+   "kind": "operation",
+   "definition": "A successful credential check without mfaId when MFA applies: no token; creates an MFA session and responds 401 {mfaId}.",
+   "aliases": [
+    "first factor",
+    "first step"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-022",
+    "PB-024",
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFASecondStep",
+   "name": "MFA second step",
+   "context": "mfa",
+   "kind": "operation",
+   "definition": "A later successful credential check supplying an mfaId; completes login only if the session exists, is not expired, matches record and collection, and used a different auth method.",
+   "aliases": [
+    "second factor",
+    "second step",
+    "final MFA step"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-023",
+    "PB-024",
+    "PB-027",
+    "PB-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFARequired",
+   "name": "MFA required",
+   "context": "mfa",
+   "kind": "outcome",
+   "definition": "401 with body {mfaId} (internally ErrMFA): the first factor passed and another step is required.",
+   "aliases": [
+    "ErrMFA",
+    "401 {mfaId}"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-010",
+    "PB-014",
+    "PB-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MFARule",
+   "name": "MFA rule",
+   "context": "mfa",
+   "kind": "setting",
+   "definition": "Optional filter over (record, request); empty means MFA for everyone; a non-matching rule skips MFA; an evaluation error fails the login with 400.",
+   "aliases": [
+    "MFA.Rule"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-022",
+    "PB-025"
+   ],
+   "notes": "Default inferred from 'empty rule means MFA for everyone'; not stated as default.",
+   "rev": 1,
+   "value": {
+    "default": "''",
+    "unit": "none",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:mfa:MFADuration",
+   "name": "MFA duration",
+   "context": "mfa",
+   "kind": "setting",
+   "definition": "Seconds after creation during which an MFA session is not expired; read from the collection's current setting.",
+   "aliases": [
+    "collection.MFA.Duration"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-023",
+    "PB-026",
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 600,
+    "min": 10,
+    "max": 86400,
+    "unit": "seconds",
+    "scope": "auth collection"
+   }
+  },
+  {
+   "id": "pocketbase:mfa:MFAExpired",
+   "name": "MFA session expired",
+   "context": "mfa",
+   "kind": "state",
+   "definition": "More than the collection's current MFA duration has elapsed since the session's creation.",
+   "aliases": [
+    "expired MFA record",
+    "expired mfaId"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "pocketbase:mfa:MFASession",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-023",
+    "PB-024",
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:MinAuthMethodsForMFA",
+   "name": "Minimum auth methods for MFA",
+   "context": "mfa",
+   "kind": "constant",
+   "definition": "Enabling MFA requires at least this many of the built-in auth methods (password, OAuth2, OTP) enabled on the collection.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-026"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 2,
+    "unit": "auth methods"
+   }
+  },
+  {
+   "id": "pocketbase:mfa:MFACleanup",
+   "name": "MFA cleanup",
+   "context": "mfa",
+   "kind": "operation",
+   "definition": "Hourly purge of expired MFA sessions for all auth collections.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:otp:OTPCleanup",
+     "note": "separate job for a separate record kind"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:InvalidOrExpiredMFASession",
+   "name": "Invalid or expired MFA session",
+   "context": "mfa",
+   "kind": "outcome",
+   "definition": "400 'Invalid or expired MFA session.' for an unknown or expired mfaId (an expired session is deleted).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:InvalidMFASession",
+   "name": "Invalid MFA session",
+   "context": "mfa",
+   "kind": "outcome",
+   "definition": "400 'Invalid MFA session.' for an mfaId of another record or collection; the session is kept.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "pocketbase:mfa:InvalidOrExpiredMFASession",
+     "note": "different message and different effect on the session"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "PB-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:mfa:DifferentMethodRequired",
+   "name": "Different method required",
+   "context": "mfa",
+   "kind": "outcome",
+   "definition": "400 'A different authentication method is required.' when the second step uses the same method as the first; the session is kept.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:ratelimit:RateLimit",
+   "name": "Rate limit",
+   "context": "ratelimit",
+   "kind": "permission",
+   "definition": "Bare phrase. The configurable rate-limit rules, or the hard-coded OTP attempt limiter.",
+   "aliases": [
+    "rate-limit",
+    "limiter"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "pocketbase:ratelimit:RateLimitRule",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "pocketbase:otp:OTPAttemptLimiter",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "PB-007",
+    "PB-009",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "pocketbase:ratelimit:RateLimitsEnabled",
+   "name": "Rate limits enabled",
+   "context": "ratelimit",
+   "kind": "setting",
+   "definition": "Application setting switching the configurable rate limits on.",
+   "aliases": [
+    "RateLimits.Enabled",
+    "configurable rate-limit settings"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-036"
+   ],
+   "notes": "Default not in evidence.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "application"
+   }
+  },
+  {
+   "id": "pocketbase:ratelimit:RateLimitRule",
+   "name": "Rate limit rule",
+   "context": "ratelimit",
+   "kind": "permission",
+   "definition": "A configured rule matched to a request by label ('<collection>:<tag>', '*:<tag>', '<METHOD> <path>', '<path>'); exceeding it yields 429. No rule means no limit.",
+   "aliases": [
+    "matching rule"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:ratelimit:RateLimitTag",
+   "name": "Rate limit tag",
+   "context": "ratelimit",
+   "kind": "attribute",
+   "definition": "The action tag of an auth endpoint used in rule labels: authWithPassword, authWithOAuth2, authWithOTP, auth (shared by the three), requestOTP, authRefresh, listAuthMethods.",
+   "aliases": [
+    "action tag",
+    "label"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:ratelimit:ExcludedIPs",
+   "name": "Excluded IPs",
+   "context": "ratelimit",
+   "kind": "setting",
+   "definition": "Client IPs exempt from the configurable rate limits.",
+   "aliases": [
+    "RateLimits.ExcludedIPs",
+    "excluded list"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "application"
+   }
+  },
+  {
+   "id": "pocketbase:ratelimit:FixedWindow",
+   "name": "Fixed window",
+   "context": "ratelimit",
+   "kind": "attribute",
+   "definition": "Counting strategy of both limiters: in-memory counter per key per fixed time window.",
+   "aliases": [
+    "fixed-window"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-009",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "pocketbase:ratelimit:TooManyRequests",
+   "name": "429",
+   "context": "ratelimit",
+   "kind": "outcome",
+   "definition": "Response when a limiter's budget is exhausted. For the OTP attempt limiter the message is 'Too many attempts, please try again later with a new OTP.'",
+   "aliases": [
+    "Too many attempts"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "PB-007",
+    "PB-009",
+    "PB-036"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

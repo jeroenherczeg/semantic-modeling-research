@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## redis
+
+### GETEX is never propagated verbatim: PERSIST, DEL/UNLINK, PEXPIREAT <ms> or nothing [#RED-029.a]
+
+GETEX is never propagated verbatim. Depending on the option and state it is propagated as: PERSIST (only if a TTL was actually removed), DEL or UNLINK (EXAT/PXAT timestamp already elapsed: the key is deleted after its value has been returned to the client), PEXPIREAT <ms> (a new expiry was set), or nothing at all (no option given, or PERSIST on a key without TTL). GETEX PERSIST removes the TTL (TTL -1), also after an AOF reload. [#RED-029.a]
+
+- Status: explicit, intended [#RED-029.a]
+- Modality: must-not, only-if [#RED-029.a]
+- Detail: propagation.PERSIST & had TTL: PERSIST key [#RED-029.a]
+- Detail: propagation.PERSIST & no TTL: (nothing) [#RED-029.a]
+- Detail: propagation.no option: (nothing) [#RED-029.a]
+- Detail: propagation.EX|PX|EXAT|PXAT in future: PEXPIREAT key ms [#RED-029.a]
+- Detail: propagation.EXAT|PXAT elapsed: DEL|UNLINK key [#RED-029.a]
+- Uncertainty: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only. [#RED-029.u]
+- refines RED-014.a: full list of GETEX propagation forms, including those that are not a PEXPIREAT rewrite [#RED-029.a]
+- depends-on RED-034.a: DEL versus UNLINK is selected by lazyfree-lazy-expire [#RED-029.a]
+- see-also RED-012.a: GETEX rejects values <= 0, yet an elapsed EXAT/PXAT timestamp deletes the key [#RED-029.a]
+- Evidence [test] tests/unit/expire.tcl:647-663 (GETEX propagate as to replica as PERSIST, DEL, or nothing) [#RED-029.a]
+- Evidence [code] src/t_string.c:517-531 [#RED-029.a]
+- Evidence [code] src/t_string.c:542-549 [#RED-029.a]
+- Evidence [test] tests/unit/expire.tcl:633-645 (GETEX use of PERSIST option should remove TTL) [#RED-029.a]

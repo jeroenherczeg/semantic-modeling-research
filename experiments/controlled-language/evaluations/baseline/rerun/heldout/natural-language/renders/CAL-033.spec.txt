@@ -1,0 +1,18 @@
+# Functional specification (projection)
+
+## calcom
+
+### isOutOfBounds does not enforce the ROLLING_WINDOW future limit at booking time [#CAL-033.a]
+
+The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked. [#CAL-033.a]
+
+- Status: explicit, observed [#CAL-033.a]
+- Modality: not-guaranteed [#CAL-033.a]
+- Detail: enforced in: slot listing (calculatePeriodLimits with bookability map) [#CAL-033.a]
+- Detail: skipped in: isOutOfBounds default export [#CAL-033.a]
+- Uncertainty: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established. [#CAL-033.u]
+- Sources disagree: Comment states a need ('absolutely need to check') that the code in the same file does not meet. [#CAL-033.c]
+- see-also CAL-029.a: the other rolling period type (ROLLING) of the same future booking limit, as applied to slot listing [#CAL-033.a]
+- Evidence [comment] packages/lib/isOutOfBounds.tsx:38-43 [#CAL-033.a]
+- Evidence [code] packages/lib/isOutOfBounds.tsx:84-91 [#CAL-033.a]
+- Evidence [code] packages/lib/isOutOfBounds.tsx:367-377 [#CAL-033.a]

@@ -1,0 +1,6 @@
+# Acceptance scenarios (projection)
+
+Scenario: SET with a non-positive expire value is rejected [#RED-012.s1] [#RED-012.a]
+  Given a SET command with EX/PX/EXAT/PXAT [#RED-012.s1]
+  When its expire value is <= 0 [#RED-012.s1]
+  Then the command is rejected with "ERR invalid expire time in '<cmd>' command" [#RED-012.s1]

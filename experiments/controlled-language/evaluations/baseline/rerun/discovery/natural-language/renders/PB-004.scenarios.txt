@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario: request-otp at the per-record cap [#PB-004.s1] [#PB-004.a]
+  Given the app is not in dev mode [#PB-004.s1]
+  And a record that already has 10 non-expired OTPs [#PB-004.s1]
+  When request-otp is called for that record's email [#PB-004.s1]
+  Then the response is 200 with the id of the most recently issued existing OTP [#PB-004.s1]
+  And no new OTP is created [#PB-004.s1]
+  And no email is sent [#PB-004.s1]

@@ -1,0 +1,12 @@
+# Acceptance scenarios (projection)
+
+Scenario: A watched key that logically expires before EXEC aborts the transaction [#RED-031.s1] [#RED-031.a]
+  Given active expiry is disabled [#RED-031.s1]
+  And a key that is not expired when WATCH is issued for it [#RED-031.s1]
+  When the key is logically expired at the time EXEC runs and has not been physically deleted [#RED-031.s1]
+  Then EXEC is aborted and returns nil [#RED-031.s1]
+
+Scenario: A key already expired at WATCH time does not abort EXEC [#RED-031.s2] [#RED-031.a]
+  Given a key that is already logically expired when WATCH is issued for it [#RED-031.s2]
+  When the key is later lazily deleted or FLUSHDB is run [#RED-031.s2]
+  Then EXEC is not aborted [#RED-031.s2]

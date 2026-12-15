@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## temporal
+
+### In-flight Update count limit (default 10) [#TMP-023.a]
+
+In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check. [#TMP-023.a]
+
+- Status: explicit, intended [#TMP-023.a]
+- Modality: at-most, only-if [#TMP-023.a]
+- Detail: config: history.maxInFlightUpdates [#TMP-023.a]
+- Detail: default: 10 [#TMP-023.a]
+- Detail: comparison: count >= limit -> reject [#TMP-023.a]
+- Detail: error.type: ResourceExhausted [#TMP-023.a]
+- Detail: error.cause: CONCURRENT_LIMIT [#TMP-023.a]
+- Detail: error.scope: NAMESPACE [#TMP-023.a]
+- Detail: disabled when: 0 [#TMP-023.a]
+- Uncertainty: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test. [#TMP-023.u]
+- Evidence [code] service/history/workflow/update/registry.go:434-448 [#TMP-023.a]
+- Evidence [code] service/history/workflow/update/registry.go:442-446 [#TMP-023.a]
+- Evidence [config] common/dynamicconfig/constants.go:2920-2924 [#TMP-023.a]
+- Evidence [config] common/dynamicconfig/constants.go:2921-2923 [#TMP-023.a]
+- Evidence [test] service/history/workflow/update/registry_test.go:341-389 (TestFindOrCreate/enforce in-flight update limit) [#TMP-023.a]
+- Evidence [code] service/history/workflow/update/registry.go:250-256 [#TMP-023.a]

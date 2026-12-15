@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Restriction schedules: filtering logic and test exist, but the gate returns false [#CAL-040.a]
+  # status: inferred, unclear [#CAL-040.a]
+  Verify 1: Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. [#CAL-040.a]
+  Verify 2: However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult. [#CAL-040.a]
+  # existing test: should respect date override rule in restrictionSchedule (Europe/London, useBookerTimezone=false) apps/web/test/lib/getSchedule/restrictionSchedule.test.ts:98-98 [#CAL-040.a]
+  # uncertain: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read. [#CAL-040.u]

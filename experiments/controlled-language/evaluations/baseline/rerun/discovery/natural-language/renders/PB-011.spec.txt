@@ -1,0 +1,15 @@
+# Functional specification (projection)
+
+## pocketbase
+
+### OPEN QUESTION: Open: concurrent redemption of the same OTP [#PB-011.q]
+
+Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged. Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading. [#PB-011.q]
+
+- Status: unknown, unclear [#PB-011.q]
+- Modality: unknown [#PB-011.q]
+- Detail: open question: Is OTP redemption atomic under concurrent requests? [#PB-011.q]
+- Detail: looked at: apis/record_auth_with_otp.go; core/otp_model.go; core/otp_query.go [#PB-011.q]
+- Uncertainty: Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window. [#PB-011.u]
+- questions PB-010.a: single use is not shown to hold under concurrency [#PB-011.q]
+- Evidence [code] apis/record_auth_with_otp.go:70-76 [#PB-011.q]

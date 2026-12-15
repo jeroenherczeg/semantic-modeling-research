@@ -1,0 +1,28 @@
+# Functional specification (projection)
+
+## temporal
+
+### Continue-as-new suggestion threshold [#TMP-026.a]
+
+Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits. [#TMP-026.a]
+
+- Status: explicit, intended [#TMP-026.a]
+- Modality: must, only-if [#TMP-026.a]
+- Detail: formula: inFlight + completed >= ceil(maxTotal * threshold) [#TMP-026.a]
+- Detail: example from test.maxTotal: 3 [#TMP-026.a]
+- Detail: example from test.threshold: 0.5 [#TMP-026.a]
+- Detail: example from test.computed: 2 [#TMP-026.a]
+- Detail: example from test.first update: false [#TMP-026.a]
+- Detail: example from test.second update: true [#TMP-026.a]
+- Detail: defaults.maxTotal: 2000 [#TMP-026.a]
+- Detail: defaults.threshold: 0.9 [#TMP-026.a]
+- Detail: defaults.computed: 1800 [#TMP-026.a]
+- depends-on TMP-025.a: the total limit the threshold multiplies [#TMP-026.a]
+- Evidence [code] service/history/workflow/update/registry.go:204-206 [#TMP-026.a]
+- Evidence [code] service/history/workflow/update/registry.go:539-549 [#TMP-026.a]
+- Evidence [comment] service/history/workflow/update/registry.go:102-104 [#TMP-026.a]
+- Evidence [config] common/dynamicconfig/constants.go:2935-2939 [#TMP-026.a]
+- Evidence [code] service/history/workflow/workflow_task_state_machine.go:492-495 [#TMP-026.a]
+- Evidence [test] tests/update_workflow_test.go:5056-5059 (WorkflowUpdateSuite/TestContinueAsNew_Suggestion) [#TMP-026.a]
+- Evidence [test] tests/update_workflow_test.go:5087-5093 (WorkflowUpdateSuite/TestContinueAsNew_Suggestion) [#TMP-026.a]
+- Evidence [doc] docs/architecture/workflow-update.md:337-340 [#TMP-026.a]

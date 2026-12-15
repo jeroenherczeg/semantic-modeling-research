@@ -1,0 +1,3088 @@
+{
+ "repo": "temporal",
+ "contexts": [
+  {
+   "id": "update",
+   "name": "Workflow Update (server side)",
+   "description": "The Update as the history service manages it: registry, state machine, worker messages, aborts, limits, history events of Updates."
+  },
+  {
+   "id": "api",
+   "name": "Update API (caller side)",
+   "description": "What an API caller sees: UpdateWorkflowExecution and PollWorkflowExecutionUpdate, lifecycle stages, timeouts, error types, retries."
+  },
+  {
+   "id": "workflow",
+   "name": "Workflow execution",
+   "description": "The surrounding machinery the Update feature depends on: workflow, run, history, mutable state, Workflow Task and its types, worker, server services."
+  }
+ ],
+ "terms": [
+  {
+   "id": "temporal:api:ApiCaller",
+   "name": "API caller",
+   "context": "api",
+   "kind": "actor",
+   "definition": "Whoever issued an UpdateWorkflowExecution or PollWorkflowExecutionUpdate call and waits for its response.",
+   "aliases": [
+    "caller",
+    "frontend caller",
+    "Update caller",
+    "waiter"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:api:ClientSdk",
+     "note": "the SDK may retry on the caller's behalf; sources disagree on who sees what (TMP-015)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-005",
+    "TMP-011",
+    "TMP-013",
+    "TMP-015",
+    "TMP-017",
+    "TMP-029"
+   ],
+   "notes": "'waiter' is the server-side view of a waiting caller (TMP-013).",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:ClientSdk",
+   "name": "Client / SDK",
+   "context": "api",
+   "kind": "actor",
+   "definition": "The client library or user client that sends the call and is expected to retry or switch to polling.",
+   "aliases": [
+    "client",
+    "SDK",
+    "user client",
+    "client / SDK"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-012",
+    "TMP-013",
+    "TMP-015",
+    "TMP-022"
+   ],
+   "notes": "Undecided whether this is the same principal as API caller (TMP-012 names it as a separate actor with obligations).",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Worker",
+   "name": "Worker",
+   "context": "workflow",
+   "kind": "actor",
+   "definition": "The process that polls Workflow Tasks, runs Workflow code, and answers with commands and Update messages.",
+   "aliases": [
+    "Workflow (worker)",
+    "sticky worker"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-002",
+    "TMP-008",
+    "TMP-017",
+    "TMP-021",
+    "TMP-022",
+    "TMP-027",
+    "TMP-029",
+    "TMP-038"
+   ],
+   "notes": "TMP-001 says 'the Workflow (worker) rejects': the Workflow as acting party is the worker.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Server",
+   "name": "Server",
+   "context": "workflow",
+   "kind": "actor",
+   "definition": "The Temporal server as a whole, when no service is singled out.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-021",
+    "TMP-022",
+    "TMP-028",
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:HistoryService",
+   "name": "History service",
+   "context": "workflow",
+   "kind": "actor",
+   "definition": "The server service that owns a workflow execution, its mutable state and its Update Registry.",
+   "aliases": [
+    "history host",
+    "history node",
+    "history handler",
+    "history gRPC handler"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-013",
+    "TMP-020",
+    "TMP-036",
+    "TMP-039"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Frontend",
+   "name": "Frontend",
+   "context": "workflow",
+   "kind": "actor",
+   "definition": "The server service that validates and forwards API requests to the history service.",
+   "aliases": [
+    "history client in frontend",
+    "frontend gRPC handler"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-015",
+    "TMP-020",
+    "TMP-031",
+    "TMP-032",
+    "TMP-039"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:MatchingService",
+   "name": "Matching service",
+   "context": "workflow",
+   "kind": "actor",
+   "definition": "The server service Workflow Tasks are pushed to for dispatch to workers.",
+   "aliases": [
+    "matching"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-028",
+    "TMP-029",
+    "TMP-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Workflow",
+   "name": "Workflow",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A workflow execution addressed by workflow ID; may consist of a chain of runs.",
+   "aliases": [
+    "workflow execution",
+    "target Workflow"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-003",
+    "TMP-006",
+    "TMP-007",
+    "TMP-014",
+    "TMP-019",
+    "TMP-025",
+    "TMP-028",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowRun",
+   "name": "Workflow run",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "One run of a Workflow. Update dedup and the total-Updates limit are scoped to a run.",
+   "aliases": [
+    "run",
+    "new run",
+    "successor run"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-005",
+    "TMP-007",
+    "TMP-014",
+    "TMP-015",
+    "TMP-020",
+    "TMP-025",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:FirstExecutionRunId",
+   "name": "FirstExecutionRunId",
+   "context": "workflow",
+   "kind": "attribute",
+   "definition": "Optional request field; if set and not equal to the workflow chain's first run ID the request fails with NotFound.",
+   "aliases": [
+    "first_execution_run_id"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-007",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Namespace",
+   "name": "Namespace",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The scope at which the dynamic-config limits and feature flags of this area are set.",
+   "aliases": [
+    "per namespace",
+    "per-namespace"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-011",
+    "TMP-023",
+    "TMP-024",
+    "TMP-025",
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:DynamicConfig",
+   "name": "Dynamic config",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "Server configuration read at each check; values can change at runtime.",
+   "aliases": [
+    "dynamic-config value",
+    "dynamic config value"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-011",
+    "TMP-023",
+    "TMP-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowHistory",
+   "name": "Workflow history",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The durable sequence of events of a run.",
+   "aliases": [
+    "history"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-003",
+    "TMP-005",
+    "TMP-029",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:HistoryEvent",
+   "name": "History event",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "One durable event in the Workflow history.",
+   "aliases": [
+    "event"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-002",
+    "TMP-027",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:MutableState",
+   "name": "Mutable state",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The persisted summary state of a run; holds an UpdateInfo map pointing to the Update events.",
+   "aliases": [
+    "UpdateInfo"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-005",
+    "TMP-006",
+    "TMP-025",
+    "TMP-028",
+    "TMP-032",
+    "TMP-033",
+    "TMP-034",
+    "TMP-040"
+   ],
+   "notes": "Repo: docs/architecture/workflow-update.md:58-61 (UpdateInfo is one of UpdateAcceptanceInfo, UpdateCompletionInfo, UpdateAdmissionInfo).",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowContext",
+   "name": "Workflow context",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The in-memory context of a workflow on a history host; holds the Update Registry; cleared on every error.",
+   "aliases": [
+    "Context.Clear()",
+    "workflow cache"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-013",
+    "TMP-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowLock",
+   "name": "Workflow lock",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The lock under which all Update and Registry access must happen, except WaitLifecycleStage.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-028",
+    "TMP-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Command",
+   "name": "Command",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A worker instruction in a Workflow Task completion; every Command produces an event.",
+   "aliases": [
+    "workflow completion command"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-019",
+    "TMP-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:Signal",
+   "name": "Signal",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "Another kind of input to a Workflow; Updates are not ordered relative to Signals.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-027",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:CompletionCallback",
+   "name": "Completion callback",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A callback attached to an Update via a request with a request ID.",
+   "aliases": [
+    "callback"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-030",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:RequestId",
+   "name": "Request ID",
+   "context": "workflow",
+   "kind": "attribute",
+   "definition": "Idempotency key for attaching completion callbacks, nested under the Update ID.",
+   "aliases": [
+    "request_id"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowTask",
+   "name": "Workflow Task",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A unit of work sent to a worker carrying events and Update messages.",
+   "aliases": [
+    "WFT"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-003",
+    "TMP-005",
+    "TMP-006",
+    "TMP-016",
+    "TMP-017",
+    "TMP-021",
+    "TMP-022",
+    "TMP-027",
+    "TMP-028",
+    "TMP-029",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:NormalWorkflowTask",
+   "name": "Normal Workflow Task",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A Workflow Task whose events are persisted.",
+   "aliases": [
+    "normal task"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowTask",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-022",
+    "TMP-028",
+    "TMP-029"
+   ],
+   "notes": "Repo: docs/architecture/speculative-workflow-task.md:3-17.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:SpeculativeWorkflowTask",
+   "name": "Speculative Workflow Task",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A Workflow Task not written to history or mutable-state persistence; used to deliver an Update; discarded if the Update is rejected.",
+   "aliases": [
+    "speculative task"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowTask",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-022",
+    "TMP-028",
+    "TMP-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:TransientWorkflowTask",
+   "name": "Transient Workflow Task",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "The Workflow Task used for attempts after a failure; its events are not written to history.",
+   "aliases": [
+    "transient"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowTask",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-017"
+   ],
+   "notes": "Definition from repo: docs/architecture/speculative-workflow-task.md:19-27; the observation only names it.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:HeartbeatWorkflowTask",
+   "name": "Heartbeat Workflow Task",
+   "context": "workflow",
+   "kind": "entity",
+   "definition": "A kind of Workflow Task for which unprocessed Sent Updates are not rejected.",
+   "aliases": [
+    "heartbeat WFT"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowTask",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-021"
+   ],
+   "notes": "What makes a task a heartbeat is not in the evidence.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:workflow:WorkflowTaskFailure",
+   "name": "Workflow Task failure",
+   "context": "workflow",
+   "kind": "event",
+   "definition": "Bare phrase 'the Workflow Task failed'. Two different things with different effects on Updates.",
+   "aliases": [
+    "workflow task failed",
+    "Workflow Task fails"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:WorkflowTaskFailureOnCompletion",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:WorkflowTaskFailureByWorker",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-016",
+    "TMP-017"
+   ],
+   "notes": "Repo: docs/architecture/speculative-workflow-task.md:14-16 lists both under 'fails'.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:workflow:WorkflowTaskFailureOnCompletion",
+   "name": "Workflow Task failure while processing completion",
+   "context": "workflow",
+   "kind": "event",
+   "definition": "The server fails the Workflow Task while processing RespondWorkflowTaskCompleted (e.g. malformed Update message); Updates are aborted with reason WorkflowTaskFailed.",
+   "aliases": [
+    "unexpected workflow task failure"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:workflow:WorkflowTaskFailureByWorker",
+     "note": "Update aborted vs Update kept and redelivered"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-016",
+    "TMP-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowTaskFailureByWorker",
+   "name": "Workflow Task failed by worker",
+   "context": "workflow",
+   "kind": "event",
+   "definition": "The worker explicitly fails the Workflow Task via RespondWorkflowTaskFailed; the Update is not aborted and is redelivered.",
+   "aliases": [
+    "worker-reported failure"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-016",
+    "TMP-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:RespondWorkflowTaskCompleted",
+   "name": "RespondWorkflowTaskCompleted",
+   "context": "workflow",
+   "kind": "operation",
+   "definition": "Worker API completing a Workflow Task with commands and messages.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-016",
+    "TMP-017",
+    "TMP-021",
+    "TMP-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:RespondWorkflowTaskFailed",
+   "name": "RespondWorkflowTaskFailed",
+   "context": "workflow",
+   "kind": "operation",
+   "definition": "Worker API failing a Workflow Task.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowTaskAttempt",
+   "name": "Workflow Task attempt",
+   "context": "workflow",
+   "kind": "quantity",
+   "definition": "The attempt counter of the current Workflow Task.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:FailUpdateWorkflowTaskAttemptCount",
+   "name": "Failing Workflow Task attempt threshold",
+   "context": "workflow",
+   "kind": "constant",
+   "definition": "A new Update is refused with WorkflowNotReady when the Workflow Task attempt is at or above this.",
+   "aliases": [
+    "failUpdateWorkflowTaskAttemptCount"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 3,
+    "unit": "attempts"
+   }
+  },
+  {
+   "id": "temporal:workflow:SpeculativeWorkflowTaskScheduleToStartTimeout",
+   "name": "Speculative Workflow Task schedule-to-start timeout",
+   "context": "workflow",
+   "kind": "constant",
+   "definition": "A speculative Workflow Task not started within this time times out and a normal Workflow Task is scheduled.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-029"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 5,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "temporal:workflow:WorkflowTaskStartedEvent",
+   "name": "WorkflowTaskStarted",
+   "context": "workflow",
+   "kind": "event",
+   "definition": "History event of a started Workflow Task; carries SuggestContinueAsNew; its event ID minus one is the sequencing ID of all Update messages.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-026",
+    "TMP-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowRunning",
+   "name": "Workflow running",
+   "context": "workflow",
+   "kind": "state",
+   "definition": "The Workflow has not closed.",
+   "aliases": [
+    "running",
+    "running Workflow"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:workflow:Workflow",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-007",
+    "TMP-021",
+    "TMP-028",
+    "TMP-030",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowClosed",
+   "name": "Workflow closed",
+   "context": "workflow",
+   "kind": "state",
+   "definition": "The Workflow is no longer running: it completed, failed, was terminated, timed out, or closed by creating a new run.",
+   "aliases": [
+    "closed",
+    "not running",
+    "no longer running",
+    "workflow closes"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:workflow:Workflow",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-006",
+    "TMP-007",
+    "TMP-014",
+    "TMP-015",
+    "TMP-034",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:ClosedWithoutNewRun",
+   "name": "Closed without new run",
+   "context": "workflow",
+   "kind": "state",
+   "definition": "The Workflow closed (completes, fails, is terminated, times out) and no new run was created.",
+   "aliases": [
+    "final close"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowClosed",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-014",
+    "TMP-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:ClosedWithNewRun",
+   "name": "Closed with new run",
+   "context": "workflow",
+   "kind": "state",
+   "definition": "The Workflow closed by creating a new run: continue-as-new, retry, cron.",
+   "aliases": [
+    "workflow is closing",
+    "closing"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:workflow:WorkflowClosed",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-015",
+    "TMP-020",
+    "TMP-030"
+   ],
+   "notes": "'workflow is closing' is the error text; in TMP-030 it denotes a transient guard, so the alias is weak.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowPaused",
+   "name": "Workflow paused",
+   "context": "workflow",
+   "kind": "state",
+   "definition": "A paused Workflow refuses new Updates with FailedPrecondition.",
+   "aliases": [
+    "paused"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:workflow:Workflow",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-030"
+   ],
+   "notes": "What pausing is is not in the evidence.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:workflow:ContinueAsNew",
+   "name": "Continue-as-new",
+   "context": "workflow",
+   "kind": "operation",
+   "definition": "Closing a run by starting a new run of the same Workflow.",
+   "aliases": [
+    "continue-as-new",
+    "Continue-as-New"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-015",
+    "TMP-020",
+    "TMP-025",
+    "TMP-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:SuggestContinueAsNew",
+   "name": "SuggestContinueAsNew",
+   "context": "workflow",
+   "kind": "event",
+   "definition": "Advisory flag on WorkflowTaskStarted, reason TOO_MANY_UPDATES, when in-flight + completed Updates reach the suggestion threshold.",
+   "aliases": [
+    "continue-as-new suggestion"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:workflow:WorkflowReset",
+   "name": "Workflow Reset",
+   "context": "workflow",
+   "kind": "operation",
+   "definition": "Creating a new run from an earlier point of history; Updates after the reset point are reapplied.",
+   "aliases": [
+    "reset"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-037",
+    "TMP-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Update",
+   "name": "Update",
+   "context": "update",
+   "kind": "entity",
+   "definition": "A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.",
+   "aliases": [
+    "Workflow Update"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-002",
+    "TMP-003",
+    "TMP-004",
+    "TMP-005",
+    "TMP-006",
+    "TMP-008",
+    "TMP-014",
+    "TMP-021",
+    "TMP-027",
+    "TMP-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateId",
+   "name": "Update ID",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Caller-supplied (or server-generated UUID) identifier of an Update; dedup key within a run.",
+   "aliases": [
+    "update_id",
+    "UpdateId"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-004",
+    "TMP-005",
+    "TMP-006",
+    "TMP-007",
+    "TMP-020",
+    "TMP-022",
+    "TMP-023",
+    "TMP-028",
+    "TMP-031",
+    "TMP-032",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateRequest",
+   "name": "Update request",
+   "context": "update",
+   "kind": "entity",
+   "definition": "The request payload of an Update; held only in memory until acceptance, then stored in the UpdateAccepted event (or an earlier UpdateAdmitted event).",
+   "aliases": [
+    "request payload",
+    "original request",
+    "accepted_request"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-005",
+    "TMP-022",
+    "TMP-024",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateRegistry",
+   "name": "Update Registry",
+   "context": "update",
+   "kind": "entity",
+   "definition": "The in-memory, per-workflow-context store of in-flight Updates, rebuilt from mutable state; not durable.",
+   "aliases": [
+    "Registry"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-008",
+    "TMP-013",
+    "TMP-017",
+    "TMP-018",
+    "TMP-022",
+    "TMP-023",
+    "TMP-024",
+    "TMP-033",
+    "TMP-034",
+    "TMP-036"
+   ],
+   "notes": "Repo: docs/architecture/workflow-update.md:50-56 ('stores admitted and accepted Updates, i.e., in-flight Updates only').",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Outcome",
+   "name": "Update outcome",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "The result of an accepted Update: success or failure; stored in the UpdateCompleted event.",
+   "aliases": [
+    "outcome"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:WorkerRejection",
+     "note": "a failure outcome is distinct from a rejection (TMP-002)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-005",
+    "TMP-006",
+    "TMP-010",
+    "TMP-011",
+    "TMP-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:FailureOutcome",
+   "name": "Failure outcome",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "An outcome that is a failure. Either from the worker or server-generated (e.g. type 'AcceptedUpdateCompletedWorkflow' when the Workflow closed before the Update completed).",
+   "aliases": [
+    "outcome.failure",
+    "server-generated failure outcome"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:Outcome",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:Abort",
+     "note": "accepted Updates get a failure outcome, not an error (TMP-014)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-014",
+    "TMP-015",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AcceptedFuture",
+   "name": "Accepted future",
+   "context": "update",
+   "kind": "entity",
+   "definition": "The future resolved when an Update's acceptance is committed.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-009",
+    "TMP-010",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:OutcomeFuture",
+   "name": "Outcome future",
+   "context": "update",
+   "kind": "entity",
+   "definition": "The future resolved with the Update's outcome after commit; resolved before the accepted future when both happen in one Workflow Task.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-009",
+    "TMP-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:CompletedFuture",
+   "name": "Completed future",
+   "context": "update",
+   "kind": "entity",
+   "definition": "Named in TMP-014 as the future that receives the failure outcome. Probably the outcome future; no observation says so.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:OutcomeFuture",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-014"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:update:StateCreated",
+   "name": "Created (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "A newly created Update not yet admitted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-005",
+    "TMP-008",
+    "TMP-014",
+    "TMP-016",
+    "TMP-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateProvisionallyAdmitted",
+   "name": "ProvisionallyAdmitted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Admission is pending commit.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-014",
+    "TMP-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateAdmitted",
+   "name": "Admitted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "The Update is in the Registry and waiting to be sent to the worker; not durable except when backed by an UpdateAdmitted event (reset/reapply).",
+   "aliases": [
+    "state Admitted"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-008",
+    "TMP-014",
+    "TMP-016",
+    "TMP-021",
+    "TMP-022",
+    "TMP-034",
+    "TMP-035",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateSent",
+   "name": "Sent (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "The Update has been delivered to the worker on a Workflow Task; never moves back to Admitted.",
+   "aliases": [
+    "state Sent"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-010",
+    "TMP-014",
+    "TMP-016",
+    "TMP-017",
+    "TMP-021",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateProvisionallyAccepted",
+   "name": "ProvisionallyAccepted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "An Acceptance was processed; effect pending commit.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-009",
+    "TMP-010",
+    "TMP-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateAccepted",
+   "name": "Accepted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Acceptance is committed (UpdateAccepted event written; accepted future resolved).",
+   "aliases": [
+    "state Accepted"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-010",
+    "TMP-021",
+    "TMP-034",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateProvisionallyCompleted",
+   "name": "ProvisionallyCompleted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "A Response was processed; effect pending commit.",
+   "aliases": [
+    "state ProvisionallyCompleted"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-009",
+    "TMP-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateProvisionallyCompletedAfterAccepted",
+   "name": "ProvisionallyCompletedAfterAccepted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Intermediate state when acceptance and completion (or abort) happen in one Workflow Task; skips Accepted.",
+   "aliases": [
+    "state ProvisionallyCompletedAfterAccepted"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateCompleted",
+   "name": "Completed (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Terminal: the outcome is committed. Cannot be aborted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-010",
+    "TMP-018",
+    "TMP-021",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateProvisionallyAborted",
+   "name": "ProvisionallyAborted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Abort pending commit. Cannot be aborted again.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-009",
+    "TMP-010",
+    "TMP-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:StateAborted",
+   "name": "Aborted (state)",
+   "context": "update",
+   "kind": "state",
+   "definition": "Terminal: the Update was aborted; stays Aborted in the Registry.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "temporal:update:Update",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-010",
+    "TMP-018",
+    "TMP-023",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:ProvisionalState",
+   "name": "Provisional state",
+   "context": "update",
+   "kind": "state",
+   "definition": "Any of the Provisionally* states: a worker message was applied in memory and the persistence write is not yet committed.",
+   "aliases": [
+    "provisional states",
+    "provisional"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-009",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:TerminalState",
+   "name": "Terminal state",
+   "context": "update",
+   "kind": "state",
+   "definition": "Completed or Aborted.",
+   "aliases": [
+    "terminal",
+    "absorbing states",
+    "non-terminal"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-018"
+   ],
+   "notes": "TMP-018 detail lists Completed and Aborted as absorbing; ProvisionallyAborted is also un-abortable but not called terminal.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:PreAccepted",
+   "name": "Not yet accepted",
+   "context": "update",
+   "kind": "state",
+   "definition": "Created, ProvisionallyAdmitted, Admitted or Sent (TMP-014). TMP-016 splits this group further (Sent treated separately).",
+   "aliases": [
+    "pre-accepted",
+    "Updates not yet accepted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-015",
+    "TMP-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AlreadyAccepted",
+   "name": "Already accepted",
+   "context": "update",
+   "kind": "state",
+   "definition": "'Accepted or later, not completed' (TMP-013). Exact member states are not listed; TMP-016 says 'at or past ProvisionallyAccepted'.",
+   "aliases": [
+    "accepted or later",
+    "Updates already accepted"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-015",
+    "TMP-016"
+   ],
+   "notes": "Boundary (ProvisionallyAccepted included or not) differs by passage.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:update:InFlightUpdate",
+   "name": "In-flight Update",
+   "context": "update",
+   "kind": "state",
+   "definition": "A: admitted but not yet completed (TMP-023; doc: 'admitted and accepted Updates'). B: every Update currently in the Registry, which may include Aborted ones (TMP-023 uncertainty, unconfirmed).",
+   "aliases": [
+    "in-flight",
+    "in-flight Updates"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-014",
+    "TMP-019",
+    "TMP-023",
+    "TMP-024",
+    "TMP-026",
+    "TMP-037"
+   ],
+   "notes": "Whether Aborted Updates count is not established. Repo doc: docs/architecture/workflow-update.md:52-53.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:update:Admitted",
+   "name": "Admitted",
+   "context": "update",
+   "kind": "state",
+   "definition": "Bare word. State Admitted, caller-visible stage ADMITTED, the UpdateAdmitted history event, or loosely 'received by the server'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:StateAdmitted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:api:StageAdmitted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:UpdateAdmittedEvent",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:Admission",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-001",
+    "TMP-003",
+    "TMP-011",
+    "TMP-023",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:update:Accepted",
+   "name": "Accepted",
+   "context": "update",
+   "kind": "state",
+   "definition": "Bare word. State Accepted, any state at or after acceptance, stage ACCEPTED, the Acceptance message, or the UpdateAccepted event.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:StateAccepted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:AlreadyAccepted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:api:StageAccepted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:AcceptanceMessage",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:UpdateAcceptedEvent",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-002",
+    "TMP-010",
+    "TMP-012",
+    "TMP-013",
+    "TMP-014",
+    "TMP-025"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:update:Completed",
+   "name": "Completed",
+   "context": "update",
+   "kind": "state",
+   "definition": "Bare word. Update state Completed, stage COMPLETED, the UpdateCompleted event, a Workflow that closed (any way) or completed successfully, a completed Workflow Task, the abort reason WorkflowCompleted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:StateCompleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:api:StageCompleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:UpdateCompletedEvent",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:WorkflowClosed",
+     "note": "error text 'workflow execution already completed' covers every close"
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:AbortReasonWorkflowCompleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:RespondWorkflowTaskCompleted",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-006",
+    "TMP-010",
+    "TMP-014",
+    "TMP-019",
+    "TMP-025",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:update:Rejected",
+   "name": "Rejected",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "Bare word. The worker rejected the Update; the server rejected it on the worker's behalf; or the server refused to admit it.",
+   "aliases": [
+    "rejection",
+    "refused"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:WorkerRejection",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:UnprocessedUpdateRejection",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:update:AdmissionRefusal",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-001",
+    "TMP-004",
+    "TMP-021",
+    "TMP-023",
+    "TMP-025",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:update:Failed",
+   "name": "Failed",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "Bare word. An Update with a failure outcome, a failed Workflow Task, a failed Workflow, a failed API call.",
+   "aliases": [
+    "failure"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:update:FailureOutcome",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:WorkflowTaskFailure",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:workflow:ClosedWithoutNewRun",
+     "note": "'fails' as one way of closing"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-002",
+    "TMP-014",
+    "TMP-016",
+    "TMP-017"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:update:Message",
+   "name": "Update message",
+   "context": "update",
+   "kind": "event",
+   "definition": "A protocol message between server and worker about an Update; not a history event.",
+   "aliases": [
+    "protocol Message",
+    "message",
+    "worker message"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-008",
+    "TMP-021",
+    "TMP-022",
+    "TMP-027",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AcceptanceMessage",
+   "name": "Acceptance",
+   "context": "update",
+   "kind": "event",
+   "definition": "Worker message accepting an Update; allowed in state Sent or Admitted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:Message",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-022",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:RejectionMessage",
+   "name": "Rejection message",
+   "context": "update",
+   "kind": "event",
+   "definition": "Worker message rejecting an Update; allowed in state Sent or Admitted; creates no events.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:Message",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-022",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:ResponseMessage",
+   "name": "Response",
+   "context": "update",
+   "kind": "event",
+   "definition": "Worker message carrying the outcome; allowed in ProvisionallyAccepted or Accepted.",
+   "aliases": [
+    "Update Response",
+    "Response message"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:Message",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-020",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateAdmittedEvent",
+   "name": "WorkflowExecutionUpdateAdmitted",
+   "context": "update",
+   "kind": "event",
+   "definition": "History event carrying the original request; written only by reset/reapply, not on normal receipt.",
+   "aliases": [
+    "UpdateAdmitted event",
+    "UpdateAdmitted"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:StateAdmitted",
+     "note": "an Admitted Update normally has no such event (TMP-001, TMP-003)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-002",
+    "TMP-034",
+    "TMP-037",
+    "TMP-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateAcceptedEvent",
+   "name": "WorkflowExecutionUpdateAccepted",
+   "context": "update",
+   "kind": "event",
+   "definition": "History event written when an Update is accepted; first durable home of the request payload.",
+   "aliases": [
+    "UpdateAccepted event",
+    "UpdateAccepted",
+    "Accepted event"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-005",
+    "TMP-025",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UpdateCompletedEvent",
+   "name": "WorkflowExecutionUpdateCompleted",
+   "context": "update",
+   "kind": "event",
+   "definition": "History event storing the Update outcome.",
+   "aliases": [
+    "UpdateCompleted event",
+    "UpdateCompleted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-002",
+    "TMP-005",
+    "TMP-006"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Admission",
+   "name": "Admission",
+   "context": "update",
+   "kind": "operation",
+   "definition": "Creating an Update in the Registry for a new Update ID after the guards and limits pass; under the workflow lock on the owning history host.",
+   "aliases": [
+    "admit",
+    "admitting",
+    "admission guards"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-005",
+    "TMP-023",
+    "TMP-024",
+    "TMP-027",
+    "TMP-028",
+    "TMP-030",
+    "TMP-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:DurableAdmission",
+   "name": "Durable admission",
+   "context": "update",
+   "kind": "state",
+   "definition": "An admitted Update that survives loss of the Registry. Not provided on the normal path (doc TODO; stage ADMITTED refused); provided on the reset path via UpdateAdmitted events.",
+   "aliases": [
+    "Durable Admitted",
+    "durable in state Admitted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-031",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Delivery",
+   "name": "Delivery",
+   "context": "update",
+   "kind": "operation",
+   "definition": "Sending an admitted Update to the worker on a Workflow Task, in admission-time order.",
+   "aliases": [
+    "delivered",
+    "shipped to the worker",
+    "sent to the worker",
+    "redelivered"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-004",
+    "TMP-017",
+    "TMP-020",
+    "TMP-021",
+    "TMP-027",
+    "TMP-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Deduplication",
+   "name": "Deduplication by Update ID",
+   "context": "update",
+   "kind": "operation",
+   "definition": "A repeated request with the same Update ID within a run joins the existing in-flight Update or returns the stored outcome of a completed one; not available for rejected Updates.",
+   "aliases": [
+    "deduplicated",
+    "dedup",
+    "idempotent by Update ID"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-004",
+    "TMP-005",
+    "TMP-006",
+    "TMP-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:TwoPhaseTransition",
+   "name": "Two-phase transition",
+   "context": "update",
+   "kind": "operation",
+   "definition": "State changes from worker messages go through a provisional state; effects become visible only in an after-commit callback, and an after-rollback callback restores the prior state.",
+   "aliases": [
+    "after-commit callback",
+    "after-rollback callback"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-009",
+    "TMP-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Resurrection",
+   "name": "Update resurrection",
+   "context": "update",
+   "kind": "operation",
+   "definition": "Recreating an Update in state Admitted from the original request echoed in a worker Acceptance or Rejection, when the Update is not in the Registry.",
+   "aliases": [
+    "resurrected",
+    "TryResurrect"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-020",
+    "TMP-022",
+    "TMP-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Reapply",
+   "name": "Reapply Update",
+   "context": "update",
+   "kind": "operation",
+   "definition": "After Workflow Reset or history branch reconciliation, Updates after the reset point are written as UpdateAdmitted events in the new run.",
+   "aliases": [
+    "reapplied",
+    "reapplied Updates"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-037",
+    "TMP-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:RegistryClear",
+   "name": "Registry cleared",
+   "context": "update",
+   "kind": "event",
+   "definition": "The Update Registry is discarded (context cleared, failover version change, cache eviction, shard close); all non-terminal Updates are aborted with reason RegistryCleared and the completed count is reset.",
+   "aliases": [
+    "registry is cleared",
+    "Registry.Clear()"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-013",
+    "TMP-016",
+    "TMP-025",
+    "TMP-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:WorkerRejection",
+   "name": "Rejection by worker",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "The worker rejects the Update: nothing is written to history, the Update is not stored, a later request with the same ID is not deduplicated, Poll returns NotFound.",
+   "aliases": [
+    "rejected Update",
+    "worker rejection",
+    "Update that the Workflow (worker) rejects"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:AdmissionRefusal",
+     "note": "refusal happens before the worker sees the Update"
+    },
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:Abort",
+     "note": "abort is a server decision with error or failure outcome; rejection is the worker's answer"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-001",
+    "TMP-002",
+    "TMP-004",
+    "TMP-025",
+    "TMP-029",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:UnprocessedUpdateRejection",
+   "name": "Rejection on the worker's behalf",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "The server rejects a Sent Update that the worker did not process on its Workflow Task, with non-retryable failure type 'UnprocessedUpdate'.",
+   "aliases": [
+    "UnprocessedUpdate"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:WorkerRejection",
+     "note": "decided by the server from the absence of a message"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AdmissionRefusal",
+   "name": "Admission refusal",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "The server refuses to create a new Update (paused workflow, failing Workflow Task, closing workflow, limits); the worker never sees it.",
+   "aliases": [
+    "Update is refused"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-023",
+    "TMP-024",
+    "TMP-025",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:Abort",
+   "name": "Abort",
+   "context": "update",
+   "kind": "operation",
+   "definition": "The server ends an in-flight Update for an abort reason; what waiters receive depends on (reason x state). No-op for Completed, ProvisionallyAborted and Aborted.",
+   "aliases": [
+    "aborted",
+    "aborting an Update"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-015",
+    "TMP-016",
+    "TMP-017",
+    "TMP-018",
+    "TMP-019",
+    "TMP-033",
+    "TMP-034",
+    "TMP-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortReason",
+   "name": "Abort reason",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Why an Update is aborted: RegistryCleared, WorkflowCompleted, WorkflowContinuing, WorkflowTaskFailed. An unknown (reason, state) pair panics.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-015",
+    "TMP-016",
+    "TMP-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortReasonRegistryCleared",
+   "name": "RegistryCleared (abort reason)",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Pre-accepted Updates get retryable Unavailable; accepted ones get stage ACCEPTED with no error.",
+   "aliases": [
+    "RegistryCleared",
+    "registryClearedErr"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:AbortReason",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-016",
+    "TMP-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortReasonWorkflowCompleted",
+   "name": "WorkflowCompleted (abort reason)",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Workflow closed without a new run: pre-accepted Updates get non-retryable NotFound; accepted ones get a server-generated failure outcome.",
+   "aliases": [
+    "AbortReasonWorkflowCompleted",
+    "WorkflowCompleted"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:AbortReason",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-014",
+    "TMP-034",
+    "TMP-038"
+   ],
+   "notes": "Covers completion, failure, termination and timeout, not only successful completion.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortReasonWorkflowContinuing",
+   "name": "WorkflowContinuing (abort reason)",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Workflow closed by creating a new run: pre-accepted Updates get retryable ResourceExhausted (BUSY_WORKFLOW); accepted ones get the same failure outcome as for a final close.",
+   "aliases": [
+    "AbortReasonWorkflowContinuing",
+    "WorkflowContinuing"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:AbortReason",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortReasonWorkflowTaskFailed",
+   "name": "WorkflowTaskFailed (abort reason)",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "Workflow Task failed while processing completion: not-yet-sent Updates get the retryable registry-cleared error; Sent ones get non-retryable WorkflowNotReady; accepted ones are not aborted.",
+   "aliases": [
+    "AbortReasonWorkflowTaskFailed"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "temporal:update:AbortReason",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-016",
+    "TMP-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AbortedByServerErr",
+   "name": "AbortedByServerErr",
+   "context": "update",
+   "kind": "outcome",
+   "definition": "The retryable Unavailable error 'workflow update was aborted' a pre-accepted waiter gets when the Registry is cleared.",
+   "aliases": [
+    "WorkflowUpdateAbortedErr",
+    "workflow update was aborted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-039"
+   ],
+   "notes": "Name conflict: doc calls it WorkflowUpdateAbortedErr; code at this SHA has AbortedByServerErr (TMP-013). Same thing, two names.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:MaxInFlightUpdates",
+   "name": "In-flight Update count limit",
+   "context": "update",
+   "kind": "setting",
+   "definition": "A new Update is refused with ResourceExhausted (CONCURRENT_LIMIT) when the number of Updates in the Registry is >= this. Not checked for existing Update IDs, resurrection or reapply.",
+   "aliases": [
+    "history.maxInFlightUpdates",
+    "in-flight limit",
+    "in-flight count limit"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-022",
+    "TMP-023",
+    "TMP-030",
+    "TMP-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 10,
+    "unit": "Updates",
+    "key": "history.maxInFlightUpdates",
+    "scope": "namespace",
+    "disabled_when": 0
+   }
+  },
+  {
+   "id": "temporal:update:MaxInFlightUpdatePayloads",
+   "name": "In-flight Update payload size limit",
+   "context": "update",
+   "kind": "setting",
+   "definition": "A new Update is refused when approximate Registry size + request size >= this.",
+   "aliases": [
+    "history.maxInFlightUpdatePayloads",
+    "in-flight payload size"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-022",
+    "TMP-024",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 20971520,
+    "unit": "bytes",
+    "key": "history.maxInFlightUpdatePayloads",
+    "scope": "namespace",
+    "disabled_when": 0
+   }
+  },
+  {
+   "id": "temporal:update:MaxTotalUpdates",
+   "name": "Total Updates limit",
+   "context": "update",
+   "kind": "setting",
+   "definition": "A new Update is refused with FailedPrecondition when in-Registry + completed count >= this, per run. Rejected Updates do not count.",
+   "aliases": [
+    "history.maxTotalUpdates",
+    "total-Updates limit",
+    "total limit",
+    "maxTotalUpdates"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-022",
+    "TMP-025",
+    "TMP-026",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 2000,
+    "unit": "Updates",
+    "key": "history.maxTotalUpdates",
+    "scope": "namespace (counted per run)",
+    "disabled_when": 0
+   }
+  },
+  {
+   "id": "temporal:update:SuggestContinueAsNewThreshold",
+   "name": "Continue-as-new suggestion threshold",
+   "context": "update",
+   "kind": "setting",
+   "definition": "Fraction of the total Updates limit at which SuggestContinueAsNew is set: in-flight + completed >= ceil(maxTotalUpdates * threshold).",
+   "aliases": [
+    "history.maxTotalUpdates.suggestContinueAsNewThreshold",
+    "threshold"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-026"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 0.9,
+    "unit": "fraction of MaxTotalUpdates",
+    "key": "history.maxTotalUpdates.suggestContinueAsNewThreshold",
+    "disabled_when": 0
+   }
+  },
+  {
+   "id": "temporal:update:CompletedCount",
+   "name": "Completed count",
+   "context": "update",
+   "kind": "quantity",
+   "definition": "Number of Updates of the run that have an accepted event and completed; reset on Registry clear and re-derived from mutable state.",
+   "aliases": [
+    "completedCount",
+    "completed Updates"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-025",
+    "TMP-026",
+    "TMP-033",
+    "TMP-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:RegistrySize",
+   "name": "Registry size",
+   "context": "update",
+   "kind": "quantity",
+   "definition": "Approximate size in bytes of the Registry: IDs, requests, serialization context, resolved future values.",
+   "aliases": [
+    "registrySize"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:AdmittedTime",
+   "name": "Admission time",
+   "context": "update",
+   "kind": "attribute",
+   "definition": "UTC wall-clock time at commit of admission; sort key for delivery order. Rebuilt and resurrected Updates get the construction time instead.",
+   "aliases": [
+    "admittedTime",
+    "admission timestamp"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-027",
+    "TMP-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:update:WorkflowCacheSize",
+   "name": "History workflow cache size",
+   "context": "update",
+   "kind": "setting",
+   "definition": "Operational parameter on which loss of admitted Updates by cache eviction depends.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-003"
+   ],
+   "notes": "No key, value or unit in the evidence.",
+   "rev": 1,
+   "value": {
+    "unit": "unknown"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:api:UpdateWorkflowExecution",
+   "name": "UpdateWorkflowExecution",
+   "context": "api",
+   "kind": "operation",
+   "definition": "API creating an Update or, for an existing Update ID, joining it / returning its stored outcome (get-or-create), then waiting for a stage.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-005",
+    "TMP-006",
+    "TMP-007",
+    "TMP-012",
+    "TMP-016",
+    "TMP-017",
+    "TMP-031",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:PollWorkflowExecutionUpdate",
+   "name": "PollWorkflowExecutionUpdate",
+   "context": "api",
+   "kind": "operation",
+   "definition": "API reading the status/outcome of an existing Update (get); with no wait stage it returns the current status immediately.",
+   "aliases": [
+    "Poll"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-004",
+    "TMP-006",
+    "TMP-012",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:LifecycleStage",
+   "name": "Lifecycle stage",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "The caller-visible progress of an Update that a call waits for and that a response reports; the requested stage is a lower bound.",
+   "aliases": [
+    "stage",
+    "wait stage",
+    "requested stage",
+    "reached stage"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:update:StateAccepted",
+     "note": "eleven internal states vs. a few caller-visible stages"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-010",
+    "TMP-011",
+    "TMP-012",
+    "TMP-013",
+    "TMP-031",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:StageAdmitted",
+   "name": "ADMITTED (stage)",
+   "context": "api",
+   "kind": "state",
+   "definition": "Stage reported when the Update is not yet accepted; means it was not persisted and might be lost. Cannot be requested as a wait stage (PermissionDenied).",
+   "aliases": [
+    "stage ADMITTED",
+    "stage=ADMITTED"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "temporal:update:StateAdmitted",
+     "note": "state machine state vs caller-visible stage"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-011",
+    "TMP-012",
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:StageAccepted",
+   "name": "ACCEPTED (stage)",
+   "context": "api",
+   "kind": "state",
+   "definition": "Stage reported once the Update is accepted; waiting for it is allowed only if the async-accepted flag is on.",
+   "aliases": [
+    "stage ACCEPTED",
+    "stage=ACCEPTED"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "temporal:update:StateAccepted",
+     "note": "state machine state vs caller-visible stage; a waiter for ACCEPTED may get COMPLETED (TMP-010)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-010",
+    "TMP-011",
+    "TMP-012",
+    "TMP-013",
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:StageCompleted",
+   "name": "COMPLETED (stage)",
+   "context": "api",
+   "kind": "state",
+   "definition": "Stage reported together with the outcome; the default wait stage of UpdateWorkflowExecution.",
+   "aliases": [
+    "stage COMPLETED"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "temporal:update:StateCompleted",
+     "note": "state machine state vs caller-visible stage"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-010",
+    "TMP-031",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:StageUnspecified",
+   "name": "UNSPECIFIED (stage)",
+   "context": "api",
+   "kind": "state",
+   "definition": "No wait stage given: defaulted to COMPLETED for UpdateWorkflowExecution; for Poll the current status is returned immediately (inferred).",
+   "aliases": [
+    "unspecified stage"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-031",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:WaitPolicy",
+   "name": "Wait policy",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "Request field holding the lifecycle stage to wait for; defaulted when missing on UpdateWorkflowExecution.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-031",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:CallerDeadline",
+   "name": "Caller deadline",
+   "context": "api",
+   "kind": "quantity",
+   "definition": "The caller's own context deadline; expiring before the requested stage makes the call fail with the context error.",
+   "aliases": [
+    "own deadline",
+    "context deadline"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-011",
+    "TMP-017",
+    "TMP-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:ServerSoftTimeout",
+   "name": "Server soft timeout",
+   "context": "api",
+   "kind": "setting",
+   "definition": "Server-side wait limit; on expiry the call succeeds with an empty outcome and the most advanced stage reached.",
+   "aliases": [
+    "history.longPollExpirationInterval",
+    "soft timeout",
+    "soft-timeout"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "temporal:api:CallerDeadline",
+     "note": "which fires first changes error into success-with-partial-progress"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "TMP-011",
+    "TMP-012",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 20,
+    "unit": "seconds",
+    "key": "history.longPollExpirationInterval",
+    "scope": "namespace"
+   }
+  },
+  {
+   "id": "temporal:api:EnableUpdateWorkflowExecution",
+   "name": "Update API enabled",
+   "context": "api",
+   "kind": "setting",
+   "definition": "Per-namespace gate for the whole UpdateWorkflowExecution API; off means PermissionDenied.",
+   "aliases": [
+    "frontend.enableUpdateWorkflowExecution"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": true,
+    "unit": "none",
+    "key": "frontend.enableUpdateWorkflowExecution",
+    "scope": "namespace"
+   }
+  },
+  {
+   "id": "temporal:api:EnableUpdateWorkflowExecutionAsyncAccepted",
+   "name": "Wait-for-ACCEPTED enabled",
+   "context": "api",
+   "kind": "setting",
+   "definition": "Gate for requesting wait stage ACCEPTED.",
+   "aliases": [
+    "frontend.enableUpdateWorkflowExecutionAsyncAccepted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": true,
+    "unit": "none",
+    "key": "frontend.enableUpdateWorkflowExecutionAsyncAccepted"
+   }
+  },
+  {
+   "id": "temporal:api:MaxIdLength",
+   "name": "Max ID length",
+   "context": "api",
+   "kind": "setting",
+   "definition": "An Update ID longer than this is InvalidArgument 'UpdateId length exceeds limit.'",
+   "aliases": [
+    "max ID length"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-031"
+   ],
+   "notes": "Value and unit not in the evidence.",
+   "rev": 1,
+   "value": {
+    "unit": "unknown"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "temporal:api:Retry",
+   "name": "Retry",
+   "context": "api",
+   "kind": "operation",
+   "definition": "Bare word. A retry by the caller/SDK, an internal server retry (history handler, frontend), or the worker's retry of a Workflow Task.",
+   "aliases": [
+    "retried",
+    "retries"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "temporal:api:CallerRetry",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "temporal:api:InternalRetry",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "TMP-003",
+    "TMP-012",
+    "TMP-013",
+    "TMP-015",
+    "TMP-019",
+    "TMP-020",
+    "TMP-039"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "temporal:api:CallerRetry",
+   "name": "Caller retry",
+   "context": "api",
+   "kind": "operation",
+   "definition": "The caller or SDK repeats UpdateWorkflowExecution with the same Update ID.",
+   "aliases": [
+    "caller retry"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-003",
+    "TMP-012",
+    "TMP-015",
+    "TMP-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:InternalRetry",
+   "name": "Internal retry",
+   "context": "api",
+   "kind": "operation",
+   "definition": "A: retryable Update errors are retried inside the server and the caller does not notice (doc). B: the caller does receive the ResourceExhausted error and the SDK retries (test, code comment).",
+   "aliases": [
+    "internal retry",
+    "retried internally",
+    "server internally retries"
+   ],
+   "relations": [],
+   "status": "conflicting",
+   "evidence": [
+    "TMP-003",
+    "TMP-013",
+    "TMP-015",
+    "TMP-020",
+    "TMP-039"
+   ],
+   "notes": "TMP-015, TMP-039: who retries and whether the error is visible is inconsistent across doc, test and code comment; retry budget unknown.",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:Retryable",
+   "name": "Retryable",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "Classification of an error that tells retry loops whether to try again.",
+   "aliases": [
+    "retryable",
+    "non-retryable"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-013",
+    "TMP-014",
+    "TMP-015",
+    "TMP-016",
+    "TMP-021",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:NotFound",
+   "name": "NotFound",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Error type. Used for: workflow closed and Update ID unknown; FirstExecutionRunId mismatch; unknown Update ID on Poll (including rejected Updates); pre-accepted Update aborted by closing workflow; worker message for an unknown Update.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-004",
+    "TMP-007",
+    "TMP-014",
+    "TMP-022",
+    "TMP-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:Unavailable",
+   "name": "Unavailable",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Retryable error type; 'workflow update was aborted' after the Registry was cleared; also what exhaustion of internal retries is said to surface as.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-012",
+    "TMP-013",
+    "TMP-016",
+    "TMP-039"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:ResourceExhausted",
+   "name": "ResourceExhausted",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Error type with a cause: BUSY_WORKFLOW ('workflow is closing', provisional state) or CONCURRENT_LIMIT (in-flight limits).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-015",
+    "TMP-023",
+    "TMP-024",
+    "TMP-030",
+    "TMP-035",
+    "TMP-039"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:FailedPrecondition",
+   "name": "FailedPrecondition",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Error type for the total Updates limit and for a paused Workflow; signals non-retryability.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-025",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:WorkflowNotReady",
+   "name": "WorkflowNotReady",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Non-retryable error type: Workflow Task in failed state, or unexpected Workflow Task failure with a Sent Update.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-016",
+    "TMP-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:InvalidArgument",
+   "name": "InvalidArgument",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Error type for invalid state transition, over-long Update ID, callbacks without request ID.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-008",
+    "TMP-031",
+    "TMP-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "temporal:api:PermissionDenied",
+   "name": "PermissionDenied",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "Error type when the API or the requested wait stage is not enabled/supported.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "TMP-031"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Budget arithmetic is integer-only and range-guarded [#ACT-026.a]
+  # status: explicit, observed [#ACT-026.a]
+  Verify 1: All budget arithmetic is done on integers (minor currency units). [#ACT-026.a]
+  Verify 2: Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1). [#ACT-026.a]
+  Verify 3: When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws. [#ACT-026.a]
+  Verify 4: Cell inputs that are not numbers are read as 0, and numeric strings are parsed. [#ACT-026.a]
+  # uncertain: The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested. [#ACT-026.u]

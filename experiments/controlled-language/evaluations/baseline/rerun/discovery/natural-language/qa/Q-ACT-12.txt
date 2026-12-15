@@ -1,0 +1,25 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (inferred, unclear; must) (intent unclear) (inferred, not stated by a source): Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups. [#ACT-028.a]
+  UNCERTAIN: Whether setZero touching hidden categories is deliberate is not stated; no test of setZero with hidden categories was found. `v_categories` was assumed not to filter hidden rows (view definition not read). [#ACT-028.u]
+  SOURCES DISAGREE: Sibling bulk actions disagree on whether hidden categories are in scope. [#ACT-028.c]
+  contrasts-with ACT-023.a: copy last month skips hidden categories [#ACT-028.a]
+  contrasts-with ACT-025.a: the average action skips hidden categories [#ACT-028.a]
+
+RULE (explicit, intended; is-defined-as, only-if): A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals. [#ACT-027.a]
+  see-also ACT-029.a: envelope versus tracking mode [#ACT-027.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step? All budget actions are registered as `mutator(undoable(...))` and perform their per-category writes inside one batch, but several issue the writes without awaiting them (`void setBudget(...)`), and I did not establish what unit the undo system groups by. [#ACT-037.q]
+  UNCERTAIN: server/undo.ts and the mutator wrapper were not read. A test title 'sets a bulk 6 month average before resolving' suggests completion-before-return was a past concern, but it says nothing about undo grouping. [#ACT-037.u]
+  questions ACT-023.a: bulk copy [#ACT-037.q]
+  questions ACT-025.a: bulk average [#ACT-037.q]
+  questions ACT-028.a: bulk set to zero [#ACT-037.q]
+
+RULE (inferred, unclear; must, must-not) (intent unclear) (inferred, not stated by a source): 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0. [#ACT-023.a]
+  UNCERTAIN: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test. [#ACT-023.u]
+  SOURCES DISAGREE: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'. [#ACT-023.c]
+  contrasts-with ACT-028.a: sibling bulk action with a different hidden-category scope [#ACT-023.a]
+  see-also ACT-024.a: another copy action [#ACT-023.a]
+
+RULE (explicit, intended; must, only-if): Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months. [#ACT-035.a]
+  depends-on ACT-027.a: the activity cell being recomputed [#ACT-035.a]

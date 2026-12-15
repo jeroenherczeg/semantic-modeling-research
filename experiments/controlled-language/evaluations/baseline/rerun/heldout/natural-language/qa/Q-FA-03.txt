@@ -1,0 +1,32 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, is-defined-as, only-if): Exit code (after yield) timing by scope for HTTP: scope="function" runs it after the path operation function returns but before the response is sent; scope="request" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup. [#FA-009.a]
+  detail: ordering.function: dep setup; path operation; dep cleanup; send response/stream; background tasks [#FA-009.a]
+  detail: ordering.request: dep setup; path operation; send response/stream; background tasks; dep cleanup [#FA-009.a]
+  detail: mechanism: two nested AsyncExitStacks; response is sent after the inner (function) stack closes and before the outer (request) stack closes [#FA-009.a]
+  depends-on FA-008.a: "request" is the default scope of a yield dependency [#FA-009.a]
+
+RULE (explicit, intended; must): Yield dependencies are torn down in reverse order of their setup (LIFO), so a sub-dependency's value is still available while the dependent's exit code runs. This also holds for two uncached executions of the same dependency in one request. [#FA-023.a]
+  detail: ordering: LIFO per scope stack; function stack closes before request stack [#FA-023.a]
+  UNCERTAIN: Docs only say 'the correct order'; strict LIFO is from tests and from the AsyncExitStack mechanism. LIFO holds WITHIN one scope stack; across scopes all function-scoped teardowns precede all request-scoped ones regardless of setup order (FA-009), which the scope rule FA-011 keeps consistent for generators. [#FA-023.u]
+  depends-on FA-009.a: across scopes, function-scoped teardown precedes request-scoped teardown [#FA-023.a]
+  depends-on FA-002.a: 'two uncached executions of the same dependency' relies on use_cache=False [#FA-023.a]
+
+RULE (explicit, observed; must, only-if, at-most) (implementation behaviour; no source states it is intended): Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards. A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code. [#MED-025.a]
+  detail: lock timeout: 3s [#MED-025.a]
+  detail: lock order: by id [#MED-025.a]
+  detail: count rules.promotion.limit: +1 per registration [#MED-025.a]
+  detail: count rules.usage budget: +1 per code per registration [#MED-025.a]
+  detail: count rules.spend budget: + adjustment amount per action [#MED-025.a]
+  UNCERTAIN: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established. [#MED-025.u]
+  refines MED-016.a: details the 'registering promotion usage' operation of the parallel group [#MED-025.a]
+
+RULE (explicit, intended; must, at-most-once, at-most): Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing. [#MED-035.a]
+  detail: actors: storefront completion; provider webhook [#MED-035.a]
+  detail: final state.payment status: captured [#MED-035.a]
+  detail: final state.authorized amount: 3000 [#MED-035.a]
+  detail: final state.captured amount: 3000 [#MED-035.a]
+  detail: final state.payment collection.status: completed [#MED-035.a]
+  UNCERTAIN: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it. [#MED-035.u]
+  see-also MED-027.a: the deferred-authorization case in which the webhook is what creates the payment [#MED-035.a]
+  depends-on MED-016.a: the completion workflow whose order-then-payment sequence both actors run into [#MED-035.a]

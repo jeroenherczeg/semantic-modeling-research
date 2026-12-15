@@ -1,0 +1,32 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged. [#PB-012.a]
+  detail: trigger: OTP password validated [#PB-012.a]
+  detail: conditions: record.verified == false; otp.sentTo != ''; otp.sentTo == record.email [#PB-012.a]
+  detail: effects[1]: record.verified = true [#PB-012.a]
+  detail: effects[2].if: collection.MFA.Enabled == false [#PB-012.a]
+  detail: effects[2].then: record.password = random (~30 chars), tokenKey refreshed [#PB-012.a]
+  detail: independent of: final auth outcome (200/401/403) [#PB-012.a]
+  UNCERTAIN: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found. [#PB-012.u]
+  depends-on PB-005.a: sentTo is filled only after a successful send [#PB-012.a]
+  depends-on PB-025.a: whether MFA is enabled decides the password reset [#PB-012.a]
+  see-also PB-010.a: both effects happen before the login outcome [#PB-012.a]
+
+RULE (explicit, intended; must, must-not, may): Successful auth response shape: 200 with {token, record, meta?}; meta is omitted when nil. The authenticated record's own email is always included regardless of its emailVisibility flag; hidden fields such as tokenKey and password are never included (for superuser records all other fields are unhidden). Relations may be expanded via the ?expand query parameter, and expand failures are only logged. [#PB-035.a]
+  detail: body.token: string [#PB-035.a]
+  detail: body.record: object [#PB-035.a]
+  detail: body.meta: optional [#PB-035.a]
+  detail: always visible to self: email [#PB-035.a]
+  detail: never serialized: password; tokenKey [#PB-035.a]
+
+RULE (inferred, observed; eventually, only-if) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty. [#PB-005.a]
+  detail: sentTo set: after Mailer.Send succeeds, to first To address, only if currently empty [#PB-005.a]
+  detail: on send error: delete OTP; log error [#PB-005.a]
+  detail: client visible: nothing (already answered 200) [#PB-005.a]
+  UNCERTAIN: The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested. [#PB-005.u]
+  refines PB-003.a: failure of the background send [#PB-005.a]
+
+RULE (explicit, intended; must, only-if): Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. A valid credential presented under a mismatched explicit identityField fails with the generic 400. [#PB-016.a]
+  detail: algorithm: if identityField: search only that field; else fields = IdentityFields with 'email' first; skip email if identity not email-formatted; first found record wins; then validate password on that single record [#PB-016.a]
+  UNCERTAIN: The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. If a record matches by an earlier field but the password is wrong, later fields are not tried (first match wins) - inferred from the loop. [#PB-016.u]
+  refines PB-014.a: how the record is looked up [#PB-016.a]

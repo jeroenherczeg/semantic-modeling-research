@@ -1,0 +1,23 @@
+# Functional specification (projection)
+
+## actual
+
+### Hold for next month: only with positive To Budget, clamped, accumulating [#ACT-008.a]
+
+Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held. [#ACT-008.a]
+
+- Status: explicit, observed [#ACT-008.a]
+- Modality: only-if, at-most, at-least, must-not [#ACT-008.a]
+- Detail: precondition: to_budget > 0 [#ACT-008.a]
+- Detail: new hold: old_hold + clamp(amount, -old_hold, max(to_budget, 0)) [#ACT-008.a]
+- Detail: returns: true if written, false otherwise [#ACT-008.a]
+- Detail: negative amount: releases up to the existing hold, but only while to_budget > 0 [#ACT-008.a]
+- Uncertainty: No test for holdForNextMonth or calcBufferedAmount was found in loot-core (searched *.test.ts for holdForNextMonth, hold-for-next-month, calcBufferedAmount). The docs do not say whether a second hold adds to or replaces the first. [#ACT-008.u]
+- Sources disagree: Docs say 'enter a custom amount to hold', which reads as setting the hold; the code accumulates. Because To Budget already excludes the existing hold, both readings agree only for the first hold of a month. [#ACT-008.c]
+- depends-on ACT-004.a: the guard and clamp read To Budget [#ACT-008.a]
+- depends-on ACT-006.a: the amount is added to the manual hold defined there [#ACT-008.a]
+- contrasts-with ACT-009.a: the public API forbids amounts this internal action accepts [#ACT-008.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:625-627 [#ACT-008.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:42-44 [#ACT-008.a]
+- Evidence [comment] packages/loot-core/src/server/budget/actions.ts:33-37 [#ACT-008.a]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:49-49 [#ACT-008.a]

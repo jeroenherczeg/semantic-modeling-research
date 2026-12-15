@@ -1,0 +1,1889 @@
+{
+ "repo": "immich",
+ "contexts": [
+  {
+   "id": "asset",
+   "name": "Asset lifecycle",
+   "description": "The asset, its status and timestamps, delete requests, the background deletion pipeline (jobs, events, files), stacks."
+  },
+  {
+   "id": "trash",
+   "name": "Trash",
+   "description": "The trash as a feature: its settings, the retention sweep, empty and restore endpoints, the API's notion of 'trashed'."
+  },
+  {
+   "id": "library",
+   "name": "External library",
+   "description": "External libraries, offline assets and library scans, as far as they touch trash and deletion."
+  },
+  {
+   "id": "access",
+   "name": "Access",
+   "description": "Principals, their relationship to an asset, permissions and access-check outcomes."
+  }
+ ],
+ "terms": [
+  {
+   "id": "immich:access:Caller",
+   "name": "Caller",
+   "context": "access",
+   "kind": "actor",
+   "definition": "The authenticated user making the request; notifications are addressed to it.",
+   "aliases": [
+    "acting user",
+    "actor",
+    "auth.user.id"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:access:Owner",
+     "note": "actor == owner only because only owners can act (IMM-038)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-003",
+    "IMM-009",
+    "IMM-012",
+    "IMM-013",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:Owner",
+   "name": "Owner",
+   "context": "access",
+   "kind": "actor",
+   "definition": "The user who owns an asset (ownerId). Only the owner can trash, force-delete or restore it.",
+   "aliases": [
+    "asset owner"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-003",
+    "IMM-004",
+    "IMM-005",
+    "IMM-013",
+    "IMM-021",
+    "IMM-024",
+    "IMM-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:User",
+   "name": "User",
+   "context": "access",
+   "kind": "actor",
+   "definition": "Bare word. The caller, the owner, or a person using a client.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:access:Caller",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:access:Owner",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-013",
+    "IMM-020",
+    "IMM-024",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:access:Partner",
+   "name": "Partner",
+   "context": "access",
+   "kind": "actor",
+   "definition": "A user the owner's library is shared with. Gets no delete or restore right and cannot view the owner's trashed assets.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-028",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:AlbumMember",
+   "name": "Album member",
+   "context": "access",
+   "kind": "actor",
+   "definition": "A user with access to an asset through a shared album, including editors.",
+   "aliases": [
+    "album editor",
+    "album members/editors"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-029",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:SharedLinkHolder",
+   "name": "Shared-link holder",
+   "context": "access",
+   "kind": "actor",
+   "definition": "Someone accessing an asset through a shared link.",
+   "aliases": [
+    "shared link"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:Admin",
+   "name": "Admin",
+   "context": "access",
+   "kind": "actor",
+   "definition": "System administrator; configures trash settings; has no delete right on other users' assets (no admin branch found).",
+   "aliases": [
+    "system administrator",
+    "admin (non-owner)"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-019"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:Client",
+   "name": "Client",
+   "context": "access",
+   "kind": "actor",
+   "definition": "Software calling the API: web client, mobile app, or any API client. Decides the force flag.",
+   "aliases": [
+    "web client",
+    "API client",
+    "cooperating clients",
+    "web"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-020",
+    "IMM-030",
+    "IMM-036",
+    "IMM-037",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:AssetDeletePermission",
+   "name": "asset.delete",
+   "context": "access",
+   "kind": "permission",
+   "definition": "The permission required by DELETE /assets and all three trash endpoints; evaluated purely as an ownership check.",
+   "aliases": [
+    "Permission.AssetDelete",
+    "delete permission",
+    "asset.delete access"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-003",
+    "IMM-004",
+    "IMM-005",
+    "IMM-006"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:AssetRestoreAccess",
+   "name": "Asset restore access",
+   "context": "access",
+   "kind": "permission",
+   "definition": "A: a unit test title speaks of 'asset restore access'. B: no restore permission exists; restore checks asset.delete.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "conflicts_with",
+     "to": "immich:access:AssetDeletePermission",
+     "note": "test title vs permission actually checked"
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "IMM-006"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:ElevatedPermission",
+   "name": "Elevated permission",
+   "context": "access",
+   "kind": "permission",
+   "definition": "A session property required for the owner to act on an asset whose visibility is locked.",
+   "aliases": [
+    "session elevation"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-005"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:access:NotFoundOrNoAccess",
+   "name": "Not found or no access",
+   "context": "access",
+   "kind": "outcome",
+   "definition": "400 'Not found or no asset.delete access': the whole request fails if any id is not found or not owned; the two causes are indistinguishable.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-003",
+    "IMM-005",
+    "IMM-010"
+   ],
+   "notes": "Also the generic 400 after physical deletion (IMM-002).",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Asset",
+   "name": "Asset",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "A photo or video record with an owner, a status, deletedAt and files.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-002",
+    "IMM-007",
+    "IMM-021",
+    "IMM-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetStatus",
+   "name": "Asset status",
+   "context": "asset",
+   "kind": "attribute",
+   "definition": "Three-valued lifecycle field of an asset: active, trashed, deleted.",
+   "aliases": [
+    "status",
+    "lifecycle status"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-002",
+    "IMM-007",
+    "IMM-008",
+    "IMM-019",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:StatusActive",
+   "name": "Status active",
+   "context": "asset",
+   "kind": "state",
+   "definition": "Asset status is 'active'. An offline library asset stays active although deletedAt is set.",
+   "aliases": [
+    "status 'active'",
+    "active"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "immich:asset:Asset",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-007",
+    "IMM-008",
+    "IMM-009",
+    "IMM-011",
+    "IMM-019",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:StatusTrashed",
+   "name": "Status trashed",
+   "context": "asset",
+   "kind": "state",
+   "definition": "Asset status is 'trashed' (set by soft delete together with deletedAt). The only status the restore and empty-trash endpoints match.",
+   "aliases": [
+    "status 'trashed'",
+    "user-trashed"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "immich:asset:Asset",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "immich:trash:IsTrashed",
+     "note": "isTrashed is derived from deletedAt, not status (IMM-008)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-007",
+    "IMM-008",
+    "IMM-009",
+    "IMM-011",
+    "IMM-012",
+    "IMM-014",
+    "IMM-027",
+    "IMM-031",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:StatusDeleted",
+   "name": "Status deleted",
+   "context": "asset",
+   "kind": "state",
+   "definition": "Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active.",
+   "aliases": [
+    "status 'deleted'",
+    "pending deletion",
+    "pending permanent deletion",
+    "pending physical deletion",
+    "pending background removal"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "immich:asset:Asset",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "immich:asset:Removed",
+     "note": "row present vs row gone"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-007",
+    "IMM-012",
+    "IMM-013",
+    "IMM-019",
+    "IMM-027",
+    "IMM-031",
+    "IMM-033",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Removed",
+   "name": "Removed",
+   "context": "asset",
+   "kind": "state",
+   "definition": "The asset row no longer exists (after the AssetDelete job); GET /assets/:id returns 400.",
+   "aliases": [
+    "row removed",
+    "(removed)",
+    "physical removal"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:asset:FileRemoval",
+     "note": "file removal is a later, best-effort job"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-007",
+    "IMM-012",
+    "IMM-021",
+    "IMM-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:DeletedAt",
+   "name": "deletedAt",
+   "context": "asset",
+   "kind": "attribute",
+   "definition": "Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:asset:StatusTrashed",
+     "note": "set without status change for offline assets"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-002",
+    "IMM-008",
+    "IMM-015",
+    "IMM-016",
+    "IMM-018",
+    "IMM-019",
+    "IMM-029",
+    "IMM-031",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Deleted",
+   "name": "Deleted",
+   "context": "asset",
+   "kind": "state",
+   "definition": "Bare word. A user 'delete' (soft or forced), status 'deleted', deletedAt being set, the row being removed, or the file being removed from disk.",
+   "aliases": [
+    "delete",
+    "deletion"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:asset:SoftDelete",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:ForceDelete",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:StatusDeleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:Removed",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:FileRemoval",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:PermanentDeletion",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-002",
+    "IMM-007",
+    "IMM-012",
+    "IMM-020",
+    "IMM-022",
+    "IMM-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:asset:DeleteAssets",
+   "name": "DELETE /assets",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204.",
+   "aliases": [
+    "bulk delete",
+    "delete request"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-002",
+    "IMM-003",
+    "IMM-006",
+    "IMM-007",
+    "IMM-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:ForceFlag",
+   "name": "force",
+   "context": "asset",
+   "kind": "attribute",
+   "definition": "Client-supplied boolean of DELETE /assets; absent or false means soft delete, true means force delete. The server does not derive it from trash.enabled.",
+   "aliases": [
+    "force flag",
+    "force: true",
+    "force=false"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-002",
+    "IMM-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:SoftDelete",
+   "name": "Soft delete",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job.",
+   "aliases": [
+    "trashing",
+    "trash transition",
+    "non-force delete",
+    "trash"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-007",
+    "IMM-020",
+    "IMM-029",
+    "IMM-031",
+    "IMM-037",
+    "IMM-038"
+   ],
+   "notes": "Alias 'trash' is the verb; the noun is trash:Trash in another context.",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:ForceDelete",
+   "name": "Force delete",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "DELETE /assets with force: true: sets status 'deleted' and deletedAt synchronously; removal follows asynchronously.",
+   "aliases": [
+    "force-delete",
+    "force-deleted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-004",
+    "IMM-007",
+    "IMM-020",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:PermanentDeletion",
+   "name": "Permanent deletion",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.",
+   "aliases": [
+    "permanently deleted",
+    "permanently delete",
+    "physical deletion"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-012",
+    "IMM-015",
+    "IMM-020",
+    "IMM-022",
+    "IMM-024",
+    "IMM-025",
+    "IMM-027",
+    "IMM-037"
+   ],
+   "notes": "Endpoint descriptions use 'permanently delete' for the eventual outcome, not the state at response time (IMM-012).",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetDeleteJob",
+   "name": "AssetDelete job",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.",
+   "aliases": [
+    "job AssetDelete"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:asset:AssetDeleteEvent",
+     "note": "job and event share the name AssetDelete"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-007",
+    "IMM-013",
+    "IMM-015",
+    "IMM-021",
+    "IMM-025",
+    "IMM-031",
+    "IMM-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetDeleteEvent",
+   "name": "AssetDelete event",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Event emitted by the AssetDelete job after the row is removed; leads to websocket on_asset_delete.",
+   "aliases": [
+    "event AssetDelete"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetDelete",
+   "name": "AssetDelete",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Bare identifier. The AssetDelete job or the AssetDelete event.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:asset:AssetDeleteJob",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:asset:AssetDeleteEvent",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-002",
+    "IMM-021"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:asset:AssetEmptyTrashJob",
+   "name": "AssetEmptyTrash job",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Background job that streams every asset with status 'deleted' of any owner and queues an AssetDelete job with deleteOnDisk: true for each.",
+   "aliases": [
+    "AssetEmptyTrash",
+    "job AssetEmptyTrash"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:trash:EmptyTrash",
+     "note": "per-user endpoint vs system-wide job (IMM-013)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-012",
+    "IMM-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:FileDeleteJob",
+   "name": "FileDelete job",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Background job that unlinks file paths; an unlink failure is logged and the job still succeeds.",
+   "aliases": [
+    "FileDelete",
+    "job FileDelete"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:FileRemoval",
+   "name": "File removal",
+   "context": "asset",
+   "kind": "operation",
+   "definition": "Deleting an asset's files from disk; best-effort and after record removal.",
+   "aliases": [
+    "deleted from disk",
+    "unlink"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-022",
+    "IMM-023",
+    "IMM-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:DeleteOnDisk",
+   "name": "deleteOnDisk",
+   "context": "asset",
+   "kind": "attribute",
+   "definition": "Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-013",
+    "IMM-015",
+    "IMM-022",
+    "IMM-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:OriginalFile",
+   "name": "Original file",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "The asset's original file on disk.",
+   "aliases": [
+    "original",
+    "original files"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-011",
+    "IMM-012",
+    "IMM-022",
+    "IMM-023",
+    "IMM-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Sidecar",
+   "name": "Sidecar",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "The asset's sidecar file; treated like the original file on deletion.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:GeneratedFiles",
+   "name": "Generated files",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "Thumbnail, preview, full-size, their edited variants, encoded video; always queued for deletion on permanent deletion.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetTrashAllEvent",
+   "name": "AssetTrashAll",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Event emitted on soft delete.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetDeleteAllEvent",
+   "name": "AssetDeleteAll",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Event emitted on force delete; queues the AssetEmptyTrash job.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:AssetRestoreAllEvent",
+   "name": "AssetRestoreAll",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Event emitted by restore-by-ids (even when zero rows changed), not by restore all.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-010",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:OnAssetTrash",
+   "name": "on_asset_trash",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Websocket event (array of ids) to the acting user on soft delete.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:OnAssetRestore",
+   "name": "on_asset_restore",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Websocket event (array of ids) on restore-by-ids.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-010",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:OnAssetDelete",
+   "name": "on_asset_delete",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Websocket event (single id) to the owner once the background job removed the asset.",
+   "aliases": [
+    "asset-delete websocket event"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-002",
+    "IMM-021",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:ResourceChangeNotification",
+   "name": "Resource-change notification",
+   "context": "asset",
+   "kind": "event",
+   "definition": "Notification to the acting user that assets (and visibility-dependent resources) changed.",
+   "aliases": [
+    "change notification"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-009",
+    "IMM-010",
+    "IMM-012",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Visibility",
+   "name": "Visibility",
+   "context": "asset",
+   "kind": "attribute",
+   "definition": "Asset attribute with at least the values 'locked' and timeline; 'archived' appears in docs.",
+   "aliases": [
+    "timeline visibility",
+    "non-archived"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-005",
+    "IMM-027",
+    "IMM-028",
+    "IMM-038"
+   ],
+   "notes": "Full value set not in the evidence.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "immich:asset:Locked",
+   "name": "Locked",
+   "context": "asset",
+   "kind": "state",
+   "definition": "Asset visibility is 'locked'; acting on it requires elevated permission.",
+   "aliases": [
+    "locked folder"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "immich:asset:Asset",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-005"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:StorageUsage",
+   "name": "Storage usage",
+   "context": "asset",
+   "kind": "quantity",
+   "definition": "Per-owner usage; decreased by the asset's recorded file size on permanent deletion, only for assets not in a library.",
+   "aliases": [
+    "usage",
+    "quota"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-024"
+   ],
+   "notes": "'quota' appears only in an inference; weak alias.",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:Stack",
+   "name": "Stack",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "A group of assets with one primary; never left with fewer than 2 assets.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-026",
+    "IMM-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:StackPrimary",
+   "name": "Stack primary",
+   "context": "asset",
+   "kind": "state",
+   "definition": "The primary asset of a stack.",
+   "aliases": [
+    "primary"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-026",
+    "IMM-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:asset:RemainingStackAssets",
+   "name": "Remaining stack assets",
+   "context": "asset",
+   "kind": "quantity",
+   "definition": "A: assets that would remain in the stack after a deletion (IMM-026). B: non-primary members with timeline visibility and status other than 'deleted'; trashed ones count (IMM-027).",
+   "aliases": [
+    "remaining",
+    "remains"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-026",
+    "IMM-027"
+   ],
+   "notes": "IMM-026 uses the word without the IMM-027 filter; a test title says 'trashed' where it sets Deleted.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "immich:asset:Duplicate",
+   "name": "Duplicate",
+   "context": "asset",
+   "kind": "outcome",
+   "definition": "Used for the upload outcome when a checksum matches an existing (possibly trashed) asset, and for the 'duplicate resolution' feature that consults trash.enabled. Whether these are one concept is not established.",
+   "aliases": [
+    "duplicate resolution",
+    "duplicate detection"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-020",
+    "IMM-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "immich:asset:Album",
+   "name": "Album",
+   "context": "asset",
+   "kind": "entity",
+   "definition": "A shared album; trashed assets are excluded from album-based access and album statistics while membership rows stay.",
+   "aliases": [
+    "shared album",
+    "album membership"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:Trash",
+   "name": "Trash",
+   "context": "trash",
+   "kind": "entity",
+   "definition": "The feature and the place where soft-deleted assets stay until restored, emptied or expired.",
+   "aliases": [
+    "the trash"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-015",
+    "IMM-016",
+    "IMM-018",
+    "IMM-020",
+    "IMM-030",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:Trashed",
+   "name": "Trashed",
+   "context": "trash",
+   "kind": "state",
+   "definition": "Bare word. Status 'trashed', API isTrashed (deletedAt set), or docs' 'moved to trash' for an offline library asset.",
+   "aliases": [
+    "in the trash",
+    "in trash",
+    "trashed asset"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:asset:StatusTrashed",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:trash:IsTrashed",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:library:Offline",
+     "note": "docs: 'move it to trash' (IMM-032)"
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-008",
+    "IMM-011",
+    "IMM-014",
+    "IMM-027",
+    "IMM-028",
+    "IMM-030",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:trash:IsTrashed",
+   "name": "isTrashed",
+   "context": "trash",
+   "kind": "attribute",
+   "definition": "API field (and filter) derived from deletedAt being set, not from status.",
+   "aliases": [
+    "shown as trashed",
+    "appears as trashed",
+    "reported as trashed"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-001",
+    "IMM-008",
+    "IMM-014",
+    "IMM-028",
+    "IMM-030",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:TrashEnabled",
+   "name": "Trash enabled",
+   "context": "trash",
+   "kind": "setting",
+   "definition": "Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.",
+   "aliases": [
+    "trash.enabled",
+    "trash disabled",
+    "trash is disabled"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-015",
+    "IMM-016",
+    "IMM-018",
+    "IMM-020",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": true,
+    "unit": "none",
+    "key": "trash.enabled",
+    "scope": "system"
+   }
+  },
+  {
+   "id": "immich:trash:TrashDays",
+   "name": "Trash days",
+   "context": "trash",
+   "kind": "setting",
+   "definition": "Configured number of days assets stay in the trash before the retention sweep expires them.",
+   "aliases": [
+    "trash.days"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "immich:trash:RetentionWindow",
+     "note": "the effective window is 0 when trash is disabled"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-015",
+    "IMM-016",
+    "IMM-017",
+    "IMM-018",
+    "IMM-019",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 30,
+    "min": 0,
+    "unit": "days",
+    "key": "trash.days",
+    "scope": "system"
+   }
+  },
+  {
+   "id": "immich:trash:RetentionWindow",
+   "name": "Retention window",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "The effective period used by the sweep: trash.days if trash is enabled, else 0; computed at sweep time, so changes apply retroactively.",
+   "aliases": [
+    "retention period",
+    "window"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-015",
+    "IMM-016",
+    "IMM-017",
+    "IMM-018",
+    "IMM-030",
+    "IMM-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:RetentionCutoff",
+   "name": "Retention cutoff",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "now minus the retention window; an asset with deletedAt <= cutoff is expired by the sweep.",
+   "aliases": [
+    "cutoff"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-007",
+    "IMM-008",
+    "IMM-015",
+    "IMM-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:DeletionDate",
+   "name": "Deletion date",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "Docs' phrase 'until the deletion date'; could be read as a per-asset fixed date, which the code does not store.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-018"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "immich:trash:RetentionSweep",
+   "name": "Retention sweep",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.",
+   "aliases": [
+    "AssetDeleteCheck",
+    "deletion check",
+    "nightly sweep",
+    "nightly check",
+    "sweep",
+    "nightly AssetDeleteCheck"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-007",
+    "IMM-015",
+    "IMM-016",
+    "IMM-017",
+    "IMM-018",
+    "IMM-019",
+    "IMM-020",
+    "IMM-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:Expiry",
+   "name": "Trash expiry",
+   "context": "trash",
+   "kind": "event",
+   "definition": "An asset being picked by the retention sweep.",
+   "aliases": [
+    "expired",
+    "expire",
+    "expiry"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "immich:trash:RetentionSweep",
+     "note": "effect vs mechanism; kept separate"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-008",
+    "IMM-017",
+    "IMM-019",
+    "IMM-034",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:NightlyJobs",
+   "name": "Nightly jobs",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "The daily cron run that includes the retention sweep if database cleanup is on; scheduled only by the worker holding the NightlyJobs lock.",
+   "aliases": [
+    "nightly run"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-016",
+    "IMM-017",
+    "IMM-020",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:NightlyStartTime",
+   "name": "Nightly tasks start time",
+   "context": "trash",
+   "kind": "setting",
+   "definition": "Time of day the nightly jobs cron fires.",
+   "aliases": [
+    "nightlyTasks.startTime"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-017"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": "00:00",
+    "unit": "time of day",
+    "key": "nightlyTasks.startTime"
+   }
+  },
+  {
+   "id": "immich:trash:NightlyDatabaseCleanup",
+   "name": "Nightly database cleanup",
+   "context": "trash",
+   "kind": "setting",
+   "definition": "Toggle that includes AssetDeleteCheck in the nightly jobs; off means no automatic expiry.",
+   "aliases": [
+    "nightlyTasks.databaseCleanup",
+    "databaseCleanup"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-017"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": true,
+    "unit": "none",
+    "key": "nightlyTasks.databaseCleanup"
+   }
+  },
+  {
+   "id": "immich:trash:TrashFeatureFlag",
+   "name": "Trash feature flag",
+   "context": "trash",
+   "kind": "attribute",
+   "definition": "Server feature flag the web client reads to derive force (force = requested || !features.trash).",
+   "aliases": [
+    "features.trash",
+    "server feature flag"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-020",
+    "IMM-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:Immediately",
+   "name": "Immediately",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "Test-title word for deletion with trash disabled; means 'at the next run of the nightly check', not right after the request.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-016"
+   ],
+   "notes": "IMM-016 flags the word.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "immich:trash:EmptyTrash",
+   "name": "Empty trash",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "POST /trash/empty: sets all of the caller's status-'trashed' assets to 'deleted', returns { count }, and if count > 0 queues the AssetEmptyTrash job.",
+   "aliases": [
+    "POST /trash/empty",
+    "emptying the trash",
+    "emptied"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-006",
+    "IMM-007",
+    "IMM-012",
+    "IMM-013",
+    "IMM-014",
+    "IMM-034",
+    "IMM-035",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:TrashRestore",
+   "name": "Restore from trash",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "Setting status-'trashed' assets back to active with deletedAt null, via either restore endpoint. Requires asset.delete.",
+   "aliases": [
+    "trash restore"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-004",
+    "IMM-005",
+    "IMM-006",
+    "IMM-007",
+    "IMM-011",
+    "IMM-029",
+    "IMM-030",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:RestoreAll",
+   "name": "Restore all",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "POST /trash/restore: restores all of the caller's trashed assets; count = rows restored; emits no AssetRestoreAll event.",
+   "aliases": [
+    "POST /trash/restore"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "immich:trash:TrashRestore",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "immich:trash:RestoreAssets",
+     "note": "count semantics and emitted events differ (IMM-010, IMM-038)"
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-006",
+    "IMM-007",
+    "IMM-009",
+    "IMM-010",
+    "IMM-011",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:RestoreAssets",
+   "name": "Restore by ids",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "POST /trash/restore/assets: restores the listed assets; count = number of ids submitted; emits AssetRestoreAll even if nothing changed.",
+   "aliases": [
+    "POST /trash/restore/assets",
+    "restore-by-ids"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "immich:trash:TrashRestore",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-006",
+    "IMM-007",
+    "IMM-010",
+    "IMM-011",
+    "IMM-038"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:Restore",
+   "name": "Restore",
+   "context": "trash",
+   "kind": "operation",
+   "definition": "Bare word. Restore from trash, or restoring the original file of an offline library asset.",
+   "aliases": [
+    "restoring"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:trash:TrashRestore",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:library:FileRestoration",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-006",
+    "IMM-011",
+    "IMM-029",
+    "IMM-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:trash:Count",
+   "name": "count",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "Bare response field. Rows changed (restore all, empty trash) or ids submitted (restore by ids).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "immich:trash:ChangedCount",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "immich:trash:SubmittedCount",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "IMM-009",
+    "IMM-010",
+    "IMM-012"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "immich:trash:ChangedCount",
+   "name": "Changed count",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "Number of rows an endpoint actually changed; the meaning of count for restore all and empty trash.",
+   "aliases": [
+    "rows restored",
+    "rows updated"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-009",
+    "IMM-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:trash:SubmittedCount",
+   "name": "Submitted count",
+   "context": "trash",
+   "kind": "quantity",
+   "definition": "Number of ids submitted; the meaning of count for restore by ids.",
+   "aliases": [
+    "ids.length"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:ExternalLibrary",
+   "name": "External library",
+   "context": "library",
+   "kind": "entity",
+   "definition": "A library whose files live outside Immich's storage and are discovered by scanning.",
+   "aliases": [
+    "library"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-008",
+    "IMM-011",
+    "IMM-014",
+    "IMM-019",
+    "IMM-023",
+    "IMM-024",
+    "IMM-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:ReadOnlyExternalLibrary",
+   "name": "Read-only external library",
+   "context": "library",
+   "kind": "entity",
+   "definition": "An external library whose files cannot be deleted by Immich; per the FAQ a deleted asset's file 'will re-appear in the main timeline'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "immich:library:ExternalLibrary",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "IMM-023",
+    "IMM-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:LibraryAsset",
+   "name": "Library asset",
+   "context": "library",
+   "kind": "entity",
+   "definition": "An asset that belongs to a library (libraryId not null); does not count toward storage usage.",
+   "aliases": [
+    "external-library asset",
+    "external asset"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-008",
+    "IMM-011",
+    "IMM-014",
+    "IMM-019",
+    "IMM-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:Offline",
+   "name": "Offline",
+   "context": "library",
+   "kind": "state",
+   "definition": "A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).",
+   "aliases": [
+    "isOffline",
+    "offline asset",
+    "went offline",
+    "offline external-library asset"
+   ],
+   "relations": [],
+   "status": "conflicting",
+   "evidence": [
+    "IMM-008",
+    "IMM-011",
+    "IMM-014",
+    "IMM-019",
+    "IMM-022",
+    "IMM-032",
+    "IMM-033",
+    "IMM-034"
+   ],
+   "notes": "IMM-022 vs IMM-032. Docs call the same thing 'move it to trash'.",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:OfflineRetention",
+   "name": "Offline asset retention (documented)",
+   "context": "library",
+   "kind": "constant",
+   "definition": "A: 'After 30 days the file will be removed from trash' (library docs, fixed). B: the admin-configurable trash.days, or 0 when trash is disabled (code).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "conflicts_with",
+     "to": "immich:trash:TrashDays",
+     "note": "hard-coded doc number vs configurable setting"
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "IMM-019"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 30,
+    "unit": "days"
+   }
+  },
+  {
+   "id": "immich:library:LibraryScan",
+   "name": "Library scan",
+   "context": "library",
+   "kind": "operation",
+   "definition": "Scan of an external library: marks vanished or excluded files' assets offline (deletedAt = existing or scan start), brings returned files online unless status is 'trashed', ignores status 'deleted'.",
+   "aliases": [
+    "scan",
+    "rescan"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-023",
+    "IMM-032",
+    "IMM-033",
+    "IMM-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "immich:library:FileRestoration",
+   "name": "Restore the original file",
+   "context": "library",
+   "kind": "operation",
+   "definition": "Putting an offline asset's original file back so that a scan brings the asset online; the documented only way to restore an offline asset.",
+   "aliases": [
+    "file comes back",
+    "brought back online"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "IMM-011",
+    "IMM-032",
+    "IMM-033"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

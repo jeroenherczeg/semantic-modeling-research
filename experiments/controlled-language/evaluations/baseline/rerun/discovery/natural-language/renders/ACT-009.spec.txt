@@ -1,0 +1,16 @@
+# Functional specification (projection)
+
+## actual
+
+### API holdBudgetForNextMonth rejects amounts <= 0; reference and implementation differ [#ACT-009.a]
+
+Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held. [#ACT-009.a]
+
+- Status: explicit, unclear [#ACT-009.a]
+- Modality: must-not, only-if [#ACT-009.a]
+- Uncertainty: Whether the boolean actually reaches an API caller was not traced through the connection layer. [#ACT-009.u]
+- Sources disagree: API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [#ACT-009.c]
+- contrasts-with ACT-008.a: the internal action accepts negative amounts and returns a boolean [#ACT-009.a]
+- Evidence [code] packages/loot-core/src/server/api.ts:604-606 [#ACT-009.a]
+- Evidence [doc] packages/docs/docs/api/reference.md:188-188 [#ACT-009.a]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:616-618 [#ACT-009.a]

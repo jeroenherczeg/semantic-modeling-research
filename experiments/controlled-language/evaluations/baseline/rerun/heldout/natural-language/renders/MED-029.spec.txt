@@ -1,0 +1,26 @@
+# Functional specification (projection)
+
+## medusa
+
+### Authorize step: MedusaError rethrown unchanged, other errors mapped by session status [#MED-029.a]
+
+Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200. [#MED-029.a]
+
+- Status: inferred, unclear [#MED-029.a]
+- Modality: only-if [#MED-029.a]
+- Detail: paths[1].module throws: MedusaError [#MED-029.a]
+- Detail: paths[1].result: same error rethrown [#MED-029.a]
+- Detail: paths[2].module throws: other error [#MED-029.a]
+- Detail: paths[2].session.status: requires_more [#MED-029.a]
+- Detail: paths[2].result: payment_requires_more_error [#MED-029.a]
+- Detail: paths[3].module throws: other error [#MED-029.a]
+- Detail: paths[3].session.status: != authorized or no payment [#MED-029.a]
+- Detail: paths[3].result: payment_authorization_error [#MED-029.a]
+- Uncertainty: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping. [#MED-029.u]
+- Sources disagree: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved. [#MED-029.c]
+- depends-on MED-028.a: the two special error types are the ones the store route maps to HTTP 200 [#MED-029.a]
+- see-also MED-027.a: pending_authorization is among the statuses for which the Payment Module does not throw [#MED-029.a]
+- Evidence [code] packages/core/core-flows/src/payment/steps/authorize-payment-session.ts:57-66 [#MED-029.a]
+- Evidence [code] packages/core/core-flows/src/payment/steps/authorize-payment-session.ts:83-99 [#MED-029.a]
+- Evidence [code] packages/modules/payment/src/services/payment-module.ts:600-616 [#MED-029.a]
+- Evidence [test] integration-tests/modules/__tests__/cart/store/carts.spec.ts:2191-2199 (should return cart when payment authorization fails) [#MED-029.a]

@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, is-defined-as): Every TTL-setting command is propagated to replicas and to the AOF with an absolute millisecond timestamp, whatever form the client used: SET ... EX/PX/EXAT and SETEX/PSETEX become SET key value PXAT <ms>; EXPIRE/PEXPIRE/EXPIREAT become PEXPIREAT <ms>; GETEX with EX/PX/EXAT/PXAT becomes PEXPIREAT <ms>; RESTORE with a relative TTL becomes RESTORE ... ABSTTL. As a result PEXPIRETIME is identical on primary and replica, and after an AOF reload 2 s later the absolute expiry is unchanged (relative TTL has decreased). [#RED-014.a]
+  detail: rewrites.SET k v EX|PX|EXAT n / SETEX / PSETEX: SET k v PXAT ms [#RED-014.a]
+  detail: rewrites.EXPIRE|PEXPIRE|EXPIREAT: PEXPIREAT ms [#RED-014.a]
+  detail: rewrites.GETEX k EX|PX|EXAT|PXAT: PEXPIREAT ms [#RED-014.a]
+  detail: rewrites.RESTORE k ttl data: RESTORE k ms data ABSTTL [#RED-014.a]
+  detail: invariant: PEXPIRETIME(primary,key) == PEXPIRETIME(replica,key) [#RED-014.a]
+  UNCERTAIN: When SET carries extra flags (NX, XX, GET...) the code rewrites the whole command to plain SET key value PXAT ms, stripping them; that detail is code-only. A client-supplied PXAT/PEXPIREAT is propagated without rewriting (the test stream shows the client's lower-case 'pxat' passed through). [#RED-014.u]
+
+RULE (explicit, intended; only-if, must-not, at-least): Reopening an issue grants it a fresh auto-resolve interval even though its last_seen is unchanged: an issue reopened via the API is not auto-resolved at 59 minutes with a 1-hour resolve age but is at 60 minutes; likewise an archive-for-duration that expires via the periodic snooze task counts as a reopening. Only activities of type 'set unresolved' count. Archived issues are never candidates (the filter requires stored status UNRESOLVED). [#SEN-031.a]
+  detail: clock reset by: manual unresolve; time-snooze expiry via periodic task / event (SET_UNRESOLVED) [#SEN-031.a]
+  detail: example.resolve age h: 1 [#SEN-031.a]
+  detail: example.t+59m: still unresolved [#SEN-031.a]
+  detail: example.t+60m: resolved [#SEN-031.a]
+  UNCERTAIN: Transitions that reopen with other activity types (regression: SET_REGRESSION; un-archive by escalation: SET_ESCALATING; auto-ongoing: AUTO_SET_ONGOING) do not match this exception per the query; regressions and escalations are event-driven and so refresh last_seen anyway (my inference). [#SEN-031.u]
+  refines SEN-030.a: details the 'set unresolved' activity exception to the last_seen cutoff [#SEN-031.a]
+  see-also SEN-014.a: un-archiving by an event records SET_UNRESOLVED only for snoozes with a time limit [#SEN-031.a]
+
+RULE (explicit, intended; must-not, must, eventually): A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands. Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives. [#RED-015.a]
+  detail: actors.master: decides and propagates deletions [#RED-015.a]
+  detail: actors.replica: hides expired keys from reads, keeps them stored [#RED-015.a]
+  detail: observable: DBSIZE still counts the key [#RED-015.a]
+  UNCERTAIN: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica. [#RED-015.u]
+  exception-of RED-001.a: on a replica neither access nor a local scan reclaims the key; the master drives deletion [#RED-015.a]
+  depends-on RED-034.a: the master's synthesized deletion is DEL or UNLINK as chosen there [#RED-015.a]
+
+RULE (inferred, observed; only-if, must-not, at-least, is-defined-as) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. Its own time limit is the fast-cycle duration. The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old. [#RED-021.a]
+  detail: state: timelimit_exit; last_fast_cycle; server.stat_expired_stale_perc [#RED-021.a]
+  detail: ewma weight new sample: 0.05 [#RED-021.a]
+  UNCERTAIN: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read. [#RED-021.u]
+  SOURCES DISAGREE: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high. [#RED-021.c]
+  refines RED-001.a: when the fast variant of the background active expire cycle is allowed to run [#RED-021.a]

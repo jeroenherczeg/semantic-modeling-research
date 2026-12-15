@@ -1,0 +1,12 @@
+# Acceptance scenarios (projection)
+
+Scenario: Manually unresolving a resolved issue labels it REGRESSED [#SEN-005.s1] [#SEN-005.a]
+  Given a single issue whose previous status is RESOLVED [#SEN-005.s1]
+  When a user sets status=unresolved without a substatus for that one issue [#SEN-005.s1]
+  Then the substatus is REGRESSED [#SEN-005.s1]
+
+Scenario: Unresolving a recently first-seen archived issue labels it NEW [#SEN-005.s2] [#SEN-005.a]
+  Given a single issue whose previous status is IGNORED [#SEN-005.s2]
+  And the issue was first seen less than 7 days ago [#SEN-005.s2]
+  When a user sets status=unresolved without a substatus for that one issue [#SEN-005.s2]
+  Then the substatus is NEW [#SEN-005.s2]

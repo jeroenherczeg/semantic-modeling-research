@@ -1,0 +1,33 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; only-if, at-least, eventually): Archived-until-escalating: on each event for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), the system compares the number of events in the current clock hour (count cached for 60 s) with today's value of a stored per-issue forecast; if the count is greater the issue becomes UNRESOLVED/ESCALATING, with the forecast recorded in the SET_ESCALATING activity. If no forecast is stored, a default forecast of 10 per day is used and regeneration is scheduled asynchronously. Issues younger than 24 hours skip this check. Issue types with escalation detection disabled skip the whole step. [#SEN-015.a]
+  detail: window: start of current clock hour .. now [#SEN-015.a]
+  detail: cache ttl s: 60 [#SEN-015.a]
+  detail: min age h: 24 [#SEN-015.a]
+  detail: default forecast: [10]*14 [#SEN-015.a]
+  detail: comparison: count > forecast (strict) [#SEN-015.a]
+  UNCERTAIN: How the forecast itself is computed was not analysed. For an UNTIL_ESCALATING issue younger than 24h the code falls through to the snooze check, which finds no snooze and does nothing - so, as far as I can tell, such an issue cannot escalate until it is a day old (the 'new -> escalating' detector only acts on substatus NEW, see SEN-016). [#SEN-015.u]
+  SOURCES DISAGREE: UI text says events must exceed a 'weekly forecast'; the code compares the current clock-hour count with a single daily forecast value. The helper's docstring says 'events a group has had today in the last hour' while the query window is start-of-current-hour..now (not a rolling 60 minutes). [#SEN-015.c]
+  contrasts-with SEN-014.a: until-escalating issues are compared with a forecast; other archived issues are un-archived by their snooze [#SEN-015.a]
+
+RULE (explicit, intended; only-if, must-not, at-least): Reopening an issue grants it a fresh auto-resolve interval even though its last_seen is unchanged: an issue reopened via the API is not auto-resolved at 59 minutes with a 1-hour resolve age but is at 60 minutes; likewise an archive-for-duration that expires via the periodic snooze task counts as a reopening. Only activities of type 'set unresolved' count. Archived issues are never candidates (the filter requires stored status UNRESOLVED). [#SEN-031.a]
+  detail: clock reset by: manual unresolve; time-snooze expiry via periodic task / event (SET_UNRESOLVED) [#SEN-031.a]
+  detail: example.resolve age h: 1 [#SEN-031.a]
+  detail: example.t+59m: still unresolved [#SEN-031.a]
+  detail: example.t+60m: resolved [#SEN-031.a]
+  UNCERTAIN: Transitions that reopen with other activity types (regression: SET_REGRESSION; un-archive by escalation: SET_ESCALATING; auto-ongoing: AUTO_SET_ONGOING) do not match this exception per the query; regressions and escalations are event-driven and so refresh last_seen anyway (my inference). [#SEN-031.u]
+  refines SEN-030.a: details the 'set unresolved' activity exception to the last_seen cutoff [#SEN-031.a]
+  see-also SEN-014.a: un-archiving by an event records SET_UNRESOLVED only for snoozes with a time limit [#SEN-031.a]
+
+RULE (explicit, intended; must, only-if): When an event arrives for an existing archived issue that has a snooze whose condition no longer holds, post-processing un-archives it: if the snooze had a time limit ('until' set) the issue becomes UNRESOLVED/ONGOING, otherwise (count / user-count conditions) it becomes UNRESOLVED/ESCALATING; the snooze row is deleted, an 'issue_unignored' signal with transition_type 'automatic' is sent, and the event is flagged has_reappeared (and has_escalated for the escalating case) for downstream alert evaluation. The step is skipped entirely for reprocessed events and for events that created the issue. If the issue has no snooze, or the snooze still holds, has_reappeared is set to False and nothing changes. [#SEN-014.a]
+  detail: actor: system (event post-processing) [#SEN-014.a]
+  detail: trigger: event on existing issue [#SEN-014.a]
+  detail: outcomes.snooze.until set: UNRESOLVED/ONGOING + SET_UNRESOLVED activity [#SEN-014.a]
+  detail: outcomes.else: UNRESOLVED/ESCALATING + SET_ESCALATING activity with expired_snooze details [#SEN-014.a]
+  detail: flags for alerting: has_reappeared; has_escalated [#SEN-014.a]
+  UNCERTAIN: The ONGOING outcome for expired time snoozes is tested; the ESCALATING outcome for count-based expiry is stated in the docstring and code (other tests exist but were not read). A snooze with both 'until' and a count that trips on the count still yields ONGOING because the branch only looks at whether 'until' is set (code reading). [#SEN-014.u]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: could not establish that the 'untilEscalating' status detail is reachable through the public issue-update API. The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails. [#SEN-006.q]
+  UNCERTAIN: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers; other internal callers of the update helper (integrations) were not enumerated. The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [#SEN-006.u]
+  SOURCES DISAGREE: Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.c]
+  see-also SEN-015.a: behaviour of the archived-until-escalating state that these request spellings are meant to select [#SEN-006.q]

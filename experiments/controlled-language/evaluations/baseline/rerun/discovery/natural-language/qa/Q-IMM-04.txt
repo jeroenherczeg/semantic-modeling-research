@@ -1,0 +1,27 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must-not): A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous. [#IMM-028.a]
+  SOURCES DISAGREE: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded. [#IMM-028.c]
+  see-also IMM-004.a: partners get no delete or restore right either [#IMM-028.a]
+
+OPEN QUESTION — not established, do not assume an answer: OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost. [#IMM-035.q]
+  UNCERTAIN: Not established; library import path was outside the extraction boundary and no test covers the scenario. [#IMM-035.u]
+  questions IMM-023.a: the FAQ statement quoted there [#IMM-035.q]
+
+RULE (explicit, intended; must-not): Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file. [#IMM-011.a]
+  UNCERTAIN: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome. [#IMM-011.u]
+  exception-of IMM-009.a: offline assets are not restored [#IMM-011.a]
+  exception-of IMM-010.a: offline assets are not restored [#IMM-011.a]
+  depends-on IMM-032.a: how an asset becomes offline [#IMM-011.a]
+
+RULE (explicit, unclear; must-not) (intent unclear): Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline. [#IMM-014.a]
+  UNCERTAIN: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [#IMM-014.u]
+  SOURCES DISAGREE: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [#IMM-014.c]
+  exception-of IMM-012.a: offline assets stay [#IMM-014.a]
+  contrasts-with IMM-019.a: the retention sweep does expire offline assets [#IMM-014.a]
+  see-also IMM-034.a: the skipped test that asserts the opposite [#IMM-014.a]
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]

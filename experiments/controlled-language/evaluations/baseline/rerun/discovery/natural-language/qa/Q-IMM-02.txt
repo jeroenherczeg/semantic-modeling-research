@@ -1,0 +1,28 @@
+# Behaviour context (projection; each line cites its source unit)
+
+RULE (explicit, intended; must, only-if): When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives. [#IMM-025.a]
+  detail: condition: getLivePhotoCount(livePhotoVideoId) === 0 after removing the still asset [#IMM-025.a]
+  detail: cascade: new AssetDelete job for the motion asset [#IMM-025.a]
+  refines IMM-021.a: cascade of the job [#IMM-025.a]
+
+RULE (explicit, intended; only-if, must): There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete. Restoring therefore requires the delete permission. [#IMM-006.a]
+  SOURCES DISAGREE: The unit test title speaks of 'asset restore access', but the permission actually checked is asset.delete; no restore permission exists in the code I searched. [#IMM-006.c]
+  see-also IMM-004.a: how asset.delete is evaluated [#IMM-006.a]
+
+RULE (explicit, intended; must, only-if): Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage. [#IMM-024.a]
+  UNCERTAIN: The library exclusion is code-only (no test found). Inferred consequence: trashed-but-not-yet-deleted assets still count against usage/quota, since usage changes only in this job. [#IMM-024.u]
+  refines IMM-021.a: usage accounting of the job [#IMM-024.a]
+
+RULE (inferred, observed; is-defined-as) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack. [#IMM-027.a]
+  UNCERTAIN: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found. [#IMM-027.u]
+  SOURCES DISAGREE: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary. [#IMM-027.c]
+  refines IMM-026.a: the count used by the repair [#IMM-027.a]
+  depends-on IMM-007.a: status values trashed and deleted [#IMM-027.a]
+
+RULE (explicit, intended; must, must-not): DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true. [#IMM-001.a]
+  detail: actor: authenticated asset owner [#IMM-001.a]
+  detail: input.ids: uuid[] [#IMM-001.a]
+  detail: input.force: optional boolean [#IMM-001.a]
+  detail: transition: active -> trashed [#IMM-001.a]
+  detail: http: 204 [#IMM-001.a]
+  detail: side effects: deletedAt=now; event AssetTrashAll; resource-change notification to acting user [#IMM-001.a]

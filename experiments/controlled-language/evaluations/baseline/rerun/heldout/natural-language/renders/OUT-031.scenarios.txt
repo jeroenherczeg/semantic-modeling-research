@@ -1,0 +1,8 @@
+# Acceptance scenarios (projection)
+
+Scenario: Documents in the trash for 25 days are kept, for 60 days destroyed [#OUT-031.s1] [#OUT-031.a]
+  Given a document deleted 25 days ago [#OUT-031.s1]
+  And a document deleted 60 days ago [#OUT-031.s1]
+  When the hourly background task runs [#OUT-031.s1]
+  Then the document deleted 25 days ago is kept [#OUT-031.s1]
+  And the document deleted 60 days ago is permanently destroyed [#OUT-031.s1]

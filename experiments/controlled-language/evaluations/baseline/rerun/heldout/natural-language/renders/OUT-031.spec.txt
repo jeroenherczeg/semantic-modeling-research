@@ -1,0 +1,24 @@
+# Functional specification (projection)
+
+## outline
+
+### Trash retention is 30 days: hourly task permanently destroys older trashed documents [#OUT-031.a]
+
+Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'. [#OUT-031.a]
+
+- Status: explicit, intended [#OUT-031.a]
+- Modality: eventually, at-least, must [#OUT-031.a]
+- Detail: retention days: 30 [#OUT-031.a]
+- Detail: schedule: hourly cron, partitionWindow 15 min [#OUT-031.a]
+- Detail: retry.attempts: 3 [#OUT-031.a]
+- Detail: retry.backoff: exponential, 15 min [#OUT-031.a]
+- Detail: bound: deletedAt < now - 30d (strict) [#OUT-031.a]
+- Detail: actor: system [#OUT-031.a]
+- Uncertainty: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks. [#OUT-031.u]
+- depends-on OUT-018.a: the deletedAt timestamp the 30 days are counted from is set by the soft delete described there [#OUT-031.a]
+- Evidence [code] server/queues/tasks/CleanupDeletedDocumentsTask.ts:22-25 [#OUT-031.a]
+- Evidence [code] server/queues/tasks/CleanupDeletedDocumentsTask.ts:49-54 [#OUT-031.a]
+- Evidence [test] server/queues/tasks/CleanupDeletedDocumentsTask.test.ts:35-54 (CleanupDeletedDocumentsTask > should not destroy documents deleted less than 30 days ago) [#OUT-031.a]
+- Evidence [test] server/queues/tasks/CleanupDeletedDocumentsTask.test.ts:77-95 (CleanupDeletedDocumentsTask > should destroy draft documents deleted more than 30 days ago) [#OUT-031.a]
+- Evidence [code] app/models/Document.ts:446-453 [#OUT-031.a]
+- Evidence [comment] app/scenes/Document/components/Notices.tsx:43-49 [#OUT-031.a]

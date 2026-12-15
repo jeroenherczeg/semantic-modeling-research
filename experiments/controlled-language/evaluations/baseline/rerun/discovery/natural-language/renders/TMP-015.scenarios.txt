@@ -1,0 +1,6 @@
+# Acceptance scenarios (projection)
+
+Scenario (DERIVED checklist, no authored scenario): Workflow closes by creating a new run: abort outcome depends on Update state [#TMP-015.a]
+  # status: explicit, intended [#TMP-015.a]
+  Verify 1: When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close. [#TMP-015.a]
+  # existing test: WorkflowUpdateSuite/TestContinueAsNew_UpdateIsNotCarriedOver tests/update_workflow_test.go:5030-5038 [#TMP-015.a]

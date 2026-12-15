@@ -1,0 +1,6 @@
+# Acceptance scenarios (projection)
+
+Scenario: Sixth OTP attempt in the window is refused even with the right code [#PB-009.s1] [#PB-009.a]
+  Given 5 auth-with-otp attempts for the same auth record from the same client IP have reached the limiter within one 180-second window [#PB-009.s1]
+  When a further auth-with-otp attempt is made in that window with the correct code [#PB-009.s1]
+  Then the response is 429 'Too many attempts, please try again later with a new OTP.' [#PB-009.s1]
