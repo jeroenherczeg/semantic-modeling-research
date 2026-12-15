@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 changes only how hidden categories count in monthly activity (spending) totals for group and month, now excluded in envelope budgets too. CHG-2 says archiving hides a category but leaves To Budget unchanged and keeps budgeted amounts in total budgeted. Per ACT-004, To Budget is built from income, carry-over, last month's overspending and total budgeted, not from the activity totals CHG-1 changes. The two changes address different quantities, so I found no concrete situation where they demand incompatible things. The candidates (ACT-023, ACT-028, ACT-030 and others) concern copy, bulk and deletion behaviour and are not contradicted.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4404,
+  "output_tokens": 631,
+  "output_tokens_details": {
+   "thinking_tokens": 385
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 631,
+    "cache_read_input_tokens": 4404,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 631,
+   "cacheReadInputTokens": 4404,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0067544,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 385,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0067544,
+ "duration_ms": 5521,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-027:\n  [CHG-1] A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. Hidden categories and hidden category groups are excluded from group and month totals in both envelope and tracking budgets.\n  replaces (old text, no longer part of the specification, not quotable):\n    - A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.\n\n- Branch b ADDS observation ACT-N03:\n  [CHG-2] Archiving a category marks it as hidden. Archiving never changes any month's To Budget: the archived category's budgeted amounts stay part of each month's total budgeted, so the money remains assigned.\n\nCANDIDATE UNITS (unchanged)\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-035] Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months.\n[ACT-029] Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them.\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\n[ACT-016] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\n[ACT-018] Moving money from To Budget into a category (transferAvailable) adds to the category's budget an amount clamped to between 0 and the current To Budget: it never makes To Budget negative, does nothing when To Budget is not positive, and never lowers the category's budget for a negative amount.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

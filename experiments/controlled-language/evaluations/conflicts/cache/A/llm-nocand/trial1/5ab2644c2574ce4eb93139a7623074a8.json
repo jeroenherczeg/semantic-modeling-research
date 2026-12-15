@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit says the bounds call returns the first and last existing budget month, with the last at most 60 months after the current month. ACT-011 mentions 'the latest month that currently exists' and docs describing 12 months ahead, which fits within a 60-month cap. ACT-015 and ACT-032 concern the latest month and the first month, and nothing there sets an incompatible horizon. No unit states a different cap or a contradicting value, so no concrete incompatible situation exists.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1831,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 179,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1831,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 179,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1831,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1831
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 179,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1831,
+   "webSearchRequests": 0,
+   "costUSD": 0.0092992,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1831,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0092992,
+ "duration_ms": 2037,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N54:\n  [CHG-1] A 'get budget bounds' call returns the first and last existing budget month; the last month it returns is never more than 60 months after the current month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-015] Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again.\n[ACT-022] Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.\n[ACT-036] OPEN: What happens when two devices move money concurrently and then sync? Every money-moving action (transfer, cover, hold) reads the current budgeted value and writes a new absolute value per category, in two separate per-category writes, rather than recording a delta. I could not establish from this area's code or tests whether concurrent moves merge additively or whether one write wins, nor whether the two writes of one transfer are guaranteed to be applied together on another device.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-035] Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

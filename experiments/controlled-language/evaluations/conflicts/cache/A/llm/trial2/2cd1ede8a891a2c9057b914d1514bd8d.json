@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 claims the device-side formula incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth always equals the API's toBudget. ACT-004 defines To Budget with the selected hold (auto or manual). ACT-014 says the API's forNextMonth comes from the manual hold cell only. With auto hold active and no manual hold, forNextMonth = 0 while toBudget is already reduced by the automatic hold. The recomputed value would then be larger than toBudget by the auto hold amount, so 'always equals' fails.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-014\"], \"kind\": \"violated-invariant\", \"quotes\": {\"CHG-1\": \"this always equals the toBudget field returned by the API, so the two are shown interchangeably\", \"ACT-014\": \"With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\"}, \"explanation\": \"With auto hold active and no manual hold, the API reports forNextMonth = 0 but toBudget is reduced by the auto hold, so the device-computed value differs from toBudget and the 'always equals' claim breaks.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3773,
+  "output_tokens": 420,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 420,
+    "cache_read_input_tokens": 3773,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 420,
+   "cacheReadInputTokens": 3773,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0045813,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0045813,
+ "duration_ms": 3194,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N53:\n  [CHG-1] The mobile month summary recomputes To Budget on the device from the API month fields as incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth; this always equals the toBudget field returned by the API, so the two are shown interchangeably.\n\nCANDIDATE UNITS (unchanged)\n[ACT-014] The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula. With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\n[ACT-035] Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\n[ACT-007] The automatic hold for a month is the sum of that month's received amounts of every income category whose flag for that same month is set. The flag is the same per-month, per-category `carryover` field that means 'rollover overspending' on expense categories; on income categories it means 'auto hold'.\n[ACT-009] Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held.\n[ACT-013] The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

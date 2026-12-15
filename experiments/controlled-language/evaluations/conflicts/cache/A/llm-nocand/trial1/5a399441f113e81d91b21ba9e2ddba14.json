@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 both modify IMM-016 on different branches. With trash disabled, CHG-1 says the retention window is 0 days and every asset with a deletedAt in the past is queued for permanent deletion (also right after each delete request). CHG-2 says the deletion check does nothing and assets with a deletedAt are kept until trash is re-enabled. For an asset with deletedAt set while trash is disabled, one branch deletes it and the other keeps it. The candidates do not add a further contradiction beyond that.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"every asset with a deletedAt in the past is queued for permanent deletion without waiting for the nightly run\", \"CHG-2\": \"the deletion check does nothing: assets that already have a deletedAt are kept until the trash is enabled again\"}, \"explanation\": \"With trash disabled and an asset that has a deletedAt, branch a queues it for permanent deletion while branch b keeps it and does nothing, so both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2432,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 387,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2432,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 387,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2432,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2432
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 387,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2432,
+   "webSearchRequests": 0,
+   "costUSD": 0.0137832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2432,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0137832,
+ "duration_ms": 2964,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-016:\n  [CHG-1] When trash is disabled (trash.enabled = false), the retention window is treated as 0 days and the deletion check is additionally triggered right after every delete request, so every asset with a deletedAt in the past is queued for permanent deletion without waiting for the nightly run, regardless of the configured trash.days value.\n  replaces (old text, no longer part of the specification, not quotable):\n    - When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n\n- Branch b MODIFIES observation IMM-016:\n  [CHG-2] When trash is disabled (trash.enabled = false), the deletion check does nothing: assets that already have a deletedAt are kept until the trash is enabled again, after which the configured trash.days applies to them.\n  replaces (old text, no longer part of the specification, not quotable):\n    - When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n\nCANDIDATE UNITS (unchanged)\n[IMM-017] The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true). Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron. Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-037] OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\n[IMM-004] Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.\n[IMM-021] The AssetDelete job returns JobStatus.Failed if the asset no longer exists, and otherwise removes the asset row from the database and emits an AssetDelete event (websocket on_asset_delete to the owner).\n[IMM-036] OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\n[IMM-003] Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable. There is no partial success for the bulk delete.\n[IMM-029] Trashing also removes an asset from what shared-link and shared-album access grant: the album-based and shared-link-based asset access checks require asset.deletedAt to be null, and album statistics (assetCount, per-contributor counts) do not count trashed assets. The album membership row itself is not shown to be removed by trashing.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

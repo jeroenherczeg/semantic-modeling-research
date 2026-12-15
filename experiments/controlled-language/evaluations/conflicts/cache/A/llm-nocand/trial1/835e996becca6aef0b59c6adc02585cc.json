@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Both branches modify ACT-008 independently. Branch a changes the clamp range and makes the requested amount REPLACE the existing hold instead of being added to it. Branch b keeps the clamp and ADD semantics, and changes the return value to the resulting total hold instead of a boolean. The two branches disagree on how the requested amount combines with the existing hold (replace vs add) and on the clamp lower bound. Branch b also retains the 'returns false' wording while saying it returns the total hold. Same situation: To Budget positive, existing hold 50, request 30. Branch a gives 30, branch b gives 80. Both cannot hold for the same unit.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"then REPLACES the existing manual hold\", \"CHG-2\": \"then ADDED to the existing manual hold\"}, \"explanation\": \"With an existing hold of 50 and a request of 30 (To Budget positive), branch a yields a hold of 30 while branch b yields 80, so both versions of the same unit cannot hold together.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2513,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 393,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2513,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 393,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2513,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2513
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 393,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2513,
+   "webSearchRequests": 0,
+   "costUSD": 0.014167200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2513,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.014167200000000001,
+ "duration_ms": 3272,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-008:\n  [CHG-1] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to between 0 and (current To Budget + the amount already held) and then REPLACES the existing manual hold. The held amount never goes negative and non-existent money cannot be held.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n\n- Branch b MODIFIES observation ACT-008:\n  [CHG-2] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold; the action now returns the resulting total hold instead of a boolean. The held amount never goes negative and non-existent money cannot be held.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n\nCANDIDATE UNITS (unchanged)\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\n[ACT-015] Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again.\n[ACT-012] Choosing 'Hold for next month' in the To Budget menu also clears the auto-hold flag of every income category for that single month. The menu item is offered only when To Budget > 0 and the automatic hold is 0. 'Disable current auto hold' clears the same flags for that month only, leaving later months' auto hold in place.\n[ACT-038] OPEN: No automated test was found for the core envelope carryover arithmetic itself (positive rollover, overspending deducted from next month's To Budget, rollover-overspending flag, hold/auto-hold precedence) in the budget test files examined; those rules are supported by docs and code only. The tests found exercise them only indirectly, through fixtures of other tests (e.g. January budgets of 100, -20 with rollover on, and 10, no income, giving an expected February To Budget of -90 and a 100 balance carried in the first category).\n[ACT-026] All budget arithmetic is done on integers (minor currency units). Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1). When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws. Cell inputs that are not numbers are read as 0, and numeric strings are parsed.\n[ACT-016] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n[ACT-037] OPEN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step? All budget actions are registered as `mutator(undoable(...))` and perform their per-category writes inside one batch, but several issue the writes without awaiting them (`void setBudget(...)`), and I did not establish what unit the undo system groups by.\n[ACT-031] Deleting a category requires choosing a transfer target if any live transaction uses the category or if the category has a non-zero budgeted value in any existing month.\n[ACT-029] Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

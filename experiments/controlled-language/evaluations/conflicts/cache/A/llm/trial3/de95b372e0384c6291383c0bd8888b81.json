@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Both branches modify IMM-016 on the same situation (trash disabled). CHG-1 says the deletion check queues every asset with a deletedAt in the past (retention 0 days) and is also triggered after every delete request. CHG-2 says the deletion check does nothing when trash is disabled, and existing deletedAt assets are kept. For an asset with deletedAt in the past while trash is disabled, CHG-1 queues it for permanent deletion, CHG-2 keeps it. These cannot both hold. Also CHG-2 contradicts IMM-018's claim that toggling trash.enabled applies retroactively, perhaps, but the branch conflict is clear.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"every asset with a deletedAt in the past is queued for permanent deletion without waiting for the nightly run\", \"CHG-2\": \"the deletion check does nothing: assets that already have a deletedAt are kept until the trash is enabled again\"}, \"explanation\": \"With trash disabled and an asset already having a deletedAt, CHG-1 queues it for permanent deletion while CHG-2 keeps it and does nothing; both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4289,
+  "output_tokens": 437,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 437,
+    "cache_read_input_tokens": 4289,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 437,
+   "cacheReadInputTokens": 4289,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0048029,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0048029,
+ "duration_ms": 3250,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-016:\n  [CHG-1] When trash is disabled (trash.enabled = false), the retention window is treated as 0 days and the deletion check is additionally triggered right after every delete request, so every asset with a deletedAt in the past is queued for permanent deletion without waiting for the nightly run, regardless of the configured trash.days value.\n  replaces (old text, no longer part of the specification, not quotable):\n    - When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n\n- Branch b MODIFIES observation IMM-016:\n  [CHG-2] When trash is disabled (trash.enabled = false), the deletion check does nothing: assets that already have a deletedAt are kept until the trash is enabled again, after which the configured trash.days applies to them.\n  replaces (old text, no longer part of the specification, not quotable):\n    - When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n\nCANDIDATE UNITS (unchanged)\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-036] OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.\n[IMM-017] The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true). Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron. Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-019] The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

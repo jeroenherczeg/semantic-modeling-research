@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a new Update is refused only when the registry count is strictly greater than the limit, and that with the default of 10 an eleventh concurrent Update is still admitted. Refusing only above the limit is a self-consistent reading. The candidates do not state the in-flight limit's comparison operator or any default value. TMP-030 mentions registry limits only by reference (TMP-023..025), which are not shown. TMP-026 and TMP-022 mention the in-flight limit only in passing, without a comparison. No candidate contradicts the new statement.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2387,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 206,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2387,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 206,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2387,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2387
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 206,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2387,
+   "webSearchRequests": 0,
+   "costUSD": 0.011793199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2387,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.011793199999999998,
+ "duration_ms": 2265,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N51:\n  [CHG-1] A new Update is refused for exceeding the in-flight limit only when the number of Updates in the Registry is strictly greater than history.maxInFlightUpdates; with the default of 10, an eleventh concurrent Update is still admitted.\n\nCANDIDATE UNITS (unchanged)\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\n[TMP-018] Completed, ProvisionallyAborted and Aborted Updates cannot be aborted by any reason (the abort is a no-op). Aborted is a terminal state: an aborted Update cannot change afterwards and stays Aborted in the Registry.\n[TMP-026] Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits.\n[TMP-012] Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate. If a registry-cleared Unavailable error leaks to the client it should behave as for ADMITTED (retry).\n[TMP-039] UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller.\n[TMP-015] When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\n[TMP-033] The Update Registry of a Workflow context is discarded and rebuilt from mutable state whenever its recorded failover version differs from the mutable state's current version, and whenever the Workflow context is cleared (which happens on every error). Clearing aborts all Updates with reason RegistryCleared and resets the completed count.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

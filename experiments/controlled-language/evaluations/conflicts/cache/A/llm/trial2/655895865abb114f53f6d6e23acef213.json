@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Both branches modify the same unit ACT-016 and set different caps on the range extension: branch a uses 120 months after the current month, branch b uses 36 months. Both cannot hold for the same system. If the latest non-zero budget month plus 3 months lies, say, 60 months out, the range extends to it under one cap and is cut at 36 under the other. Branch a also drops the qualifier about the active budget type and non-deleted categories, while branch b drops the same qualifier, so those edits agree. No candidate unit is contradicted by either change.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"capped at 120 months after the current month\", \"CHG-2\": \"capped at 36 months after the current month\"}, \"explanation\": \"When a non-zero budget exists 60 months ahead, one branch extends the range to about 63 months (capped at 120) while the other caps it at 36 months, so the two caps for the same quantity are incompatible.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4122,
+  "output_tokens": 356,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 356,
+    "cache_read_input_tokens": 4122,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 356,
+   "cacheReadInputTokens": 4122,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039762,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039762,
+ "duration_ms": 2892,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-016:\n  [CHG-1] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 120 months after the current month.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n\n- Branch b MODIFIES observation ACT-016:\n  [CHG-2] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 36 months after the current month.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-017] The budget month range only grows while a budget file is open: clearing the allocation that extended it leaves the extra months reachable for the rest of the session, and the range shrinks back on the next load. Extending the range does not rebuild months that already exist.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\n[ACT-008] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n[ACT-022] Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

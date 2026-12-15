@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 limits trash.days to 0..60 inclusive and rejects configurations outside that on save and startup. CHG-2 sets the default configuration to 90 days. The default value of 90 lies outside the allowed range, so the default configuration would be rejected on startup. The two branches cannot both hold. The candidates (IMM-036 and IMM-018) do not conflict with the changes: IMM-036 is an open question about 0 days, which is within range.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"The system configuration is rejected on save and on startup unless trash.days is between 0 and 60 inclusive.\", \"CHG-2\": \"Default configuration is trash enabled with 90 days.\"}, \"explanation\": \"With the default trash.days of 90, a fresh default configuration falls outside the 0 to 60 range and would be rejected on startup and on save, so the default cannot be both valid and 90.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2499,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 351,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2499,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 351,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2499,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2499
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 351,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2499,
+   "webSearchRequests": 0,
+   "costUSD": 0.0136912,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2499,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0136912,
+ "duration_ms": 7705,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N02:\n  [CHG-1] The system configuration is rejected on save and on startup unless trash.days is between 0 and 60 inclusive.\n\n- Branch b MODIFIES observation IMM-015:\n  [CHG-2] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 90 days.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n\nCANDIDATE UNITS (unchanged)\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n[IMM-002] DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.\n[IMM-026] Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-037] OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.\n[IMM-036] OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.\n[IMM-008] The API field isTrashed is derived from deletedAt being set, not from status. The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.\n[IMM-024] Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

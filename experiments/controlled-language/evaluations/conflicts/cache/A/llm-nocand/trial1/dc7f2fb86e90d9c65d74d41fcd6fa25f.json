@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Both branches modify TMP-011 on different sides. Branch a keeps the server-side soft timeout and changes its default from 20s to 30s. Branch b removes the soft timeout entirely and says the server never returns an empty successful response. Both cannot hold: when the server-side wait expires before the caller's deadline, a returns an empty success with the reached stage, while b says the server keeps waiting and never returns that. Candidate TMP-012 relies on the soft-timeout response, so it breaks under b as well.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"If the server-side soft timeout expires first (history.longPollExpirationInterval, default 30s, per namespace), the call succeeds with an empty outcome\", \"CHG-2\": \"There is no server-side soft timeout any more, so the server never returns an empty successful response with only the reached stage.\"}, \"explanation\": \"When the wait outlasts the soft timeout interval and the caller's deadline has not expired, branch a returns an empty successful response and branch b never does, so both cannot be accepted together.\"}, {\"units\": [\"CHG-2\", \"TMP-012\"], \"kind\": \"broken-dependency\", \"quotes\": {\"CHG-2\": \"There is no server-side soft timeout any more, so the server never returns an empty successful response with only the reached stage.\", \"TMP-012\": \"Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost\"}, \"explanation\": \"TMP-012 defines client obligations after a soft-timeout response, which CHG-2 says the server can never produce.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3400,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 577,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3400,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 577,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3400,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3400
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 577,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3400,
+   "webSearchRequests": 0,
+   "costUSD": 0.019555200000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3400,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.019555200000000002,
+ "duration_ms": 3992,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation TMP-011:\n  [CHG-1] Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 30s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n  replaces (old text, no longer part of the specification, not quotable):\n    - Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n\n- Branch b MODIFIES observation TMP-011:\n  [CHG-2] Waiting has a single timeout: the server waits until the caller's own context deadline expires (or is cancelled) and then fails the call with that context error. There is no server-side soft timeout any more, so the server never returns an empty successful response with only the reached stage.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n\nCANDIDATE UNITS (unchanged)\n[TMP-023] In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.\n[TMP-039] UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller.\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\n[TMP-012] Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate. If a registry-cleared Unavailable error leaks to the client it should behave as for ADMITTED (retry).\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\n[TMP-026] Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-034] When a Registry is constructed from mutable state: an UpdateInfo with admission info becomes an Admitted Update without request payload (payload lives in the UpdateAdmitted event); one with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted (so waiters get the 'workflow completed' failure outcome); one with completion info is not loaded but increments the completed count.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\n[TMP-029] If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.\n[TMP-019] In-flight Updates never block a Workflow from completing: a workflow completion command succeeds even while Updates are admitted or accepted, and those Updates are aborted afterwards.\n[TMP-024] In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 20*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

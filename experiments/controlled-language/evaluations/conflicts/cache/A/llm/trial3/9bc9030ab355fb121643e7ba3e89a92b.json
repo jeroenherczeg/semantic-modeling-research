@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 makes request-otp wait for the mail server to accept the message before responding for existing records. PB-002 says that for unknown emails no email is sent, so the response returns immediately. CHG-1 requires both cases to complete within the same latency envelope. Synchronous delivery adds mail latency only to the existing-record path, so the two timings differ and account enumeration becomes possible. PB-005 describes the background send, which CHG-2 replaces. It states that the client has already received 200, and it also says the OTP is deleted on a failed send. CHG-2 says a delivery failure is only logged and the response is still 200. PB-005 is therefore inconsistent with CHG-2 on whether the OTP survives a failed send, and on the background timing.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"both cases must complete within the same latency envelope, so that response time cannot be used to enumerate accounts\",\"CHG-2\":\"hands the message to the mail server and waits for the mail server to accept it, and only then responds 200 {otpId}\"},\"explanation\":\"For an existing record the response waits on mail server acceptance, while an unknown email sends no mail and answers immediately (PB-002). The latencies differ, which breaks the equal-latency requirement.\"},{\"units\":[\"CHG-2\",\"PB-005\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"A delivery failure is logged and the response is still 200 {otpId}.\",\"PB-005\":\"the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId\"},\"explanation\":\"PB-005 describes a background send in which the client has already received 200 before the send finishes. CHG-2 makes the send synchronous before the response, so the two cannot both hold for the same request.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4689,
+  "output_tokens": 632,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 632,
+    "cache_read_input_tokens": 4689,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 632,
+   "cacheReadInputTokens": 4689,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006792899999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006792899999999999,
+ "duration_ms": 4569,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N02:\n  [CHG-1] For request-otp, the time the server takes to answer must not depend on whether the submitted email belongs to an existing auth record: both cases must complete within the same latency envelope, so that response time cannot be used to enumerate accounts.\n\n- Branch b MODIFIES observation PB-003:\n  [CHG-2] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, hands the message to the mail server and waits for the mail server to accept it, and only then responds 200 {otpId}. A delivery failure is logged and the response is still 200 {otpId}.\n  replaces (old text, no longer part of the specification, not quotable):\n    - For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n\nCANDIDATE UNITS (unchanged)\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n[PB-008] An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP). Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\n[PB-007] auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password. No hook/event fires for these failures.\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n[PB-011] Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged. Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.\n[PB-013] Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept.\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\n[PB-006] OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\n[PB-023] MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one. Any two distinct methods are accepted; there is no required pairing or order.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\n[PB-035] Successful auth response shape: 200 with {token, record, meta?}; meta is omitted when nil. The authenticated record's own email is always included regardless of its emailVisibility flag; hidden fields such as tokenKey and password are never included (for superuser records all other fields are unhidden). Relations may be expanded via the ?expand query parameter, and expand failures are only logged.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

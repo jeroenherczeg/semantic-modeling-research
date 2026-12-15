@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit says a successful auth response returns emailVisibility as stored and includes the record's own email even when the flag is false. None of the candidates mention emailVisibility or the email field of the auth response. They cover OTP request, IP restrictions, refresh, identity resolution, rate limiting and MFA configuration, which are all unrelated to what the new unit asserts. No concrete situation produces incompatible demands.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2066,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2066,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 159,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2066,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2066
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 159,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2066,
+   "webSearchRequests": 0,
+   "costUSD": 0.0100392,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2066,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0100392,
+ "duration_ms": 6625,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N56:\n  [CHG-1] In a successful auth response the record's emailVisibility flag is returned as stored, and the record's own email is present even when that flag is false.\n\nCANDIDATE UNITS (unchanged)\n[PB-001] POST /api/collections/{collection}/request-otp returns 404 when the path collection is missing or is not an auth collection, and 403 when the auth collection has OTP disabled; both checks happen before the request body is read or validated.\n[PB-021] When the authenticating record is a superuser and the SuperuserIPs setting is non-empty, the auth response is refused with 403 unless the client IP is in the list (individual IPs or subnets). The check precedes the AuthRule and MFA checks.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n[PB-016] Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. A valid credential presented under a mismatched explicit identityField fails with the generic 400.\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-011] Concurrent redemption of the same valid OTP: I looked for a lock, transaction or compare-and-delete that would guarantee that two simultaneous auth-with-otp requests with the same otpId and correct code cannot both succeed, and found none in the handler; the delete result is only logged. Whether double redemption is actually possible or prevented elsewhere (e.g. by DB serialization) could not be established from reading.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\n[PB-037] Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests. I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

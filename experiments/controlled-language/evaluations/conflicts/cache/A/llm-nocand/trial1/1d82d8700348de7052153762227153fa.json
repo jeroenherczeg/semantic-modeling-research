@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 changes the minimum forward range of budget months from 12 to 18 months after the current month. CHG-2 changes the rounding description of the N-month average and drops the parenthetical on how the first month of activity is determined. The two changes touch different units and different topics. None of the candidates states a forward range of 12 months, an averaging rule, or a rounding rule, so none of them is contradicted. ACT-032 (blank month before the first budget month) is unaffected by the longer forward range. ACT-028 and ACT-023 concern bulk actions that skip hidden categories, which CHG-2 does not change.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2782,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 224,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2782,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 224,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2782,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2782
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 224,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2782,
+   "webSearchRequests": 0,
+   "costUSD": 0.013553200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2782,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.013553200000000001,
+ "duration_ms": 2296,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-016:\n  [CHG-1] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 18 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n\n- Branch b MODIFIES observation ACT-025:\n  [CHG-2] 'Set to N-month average' budgets a category at the mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity. The mean is rounded to an integer half away from zero (so the absolute budget is rounded up on an exact half) and its sign is flipped for expense categories. If no month qualifies the result is 0.\n  replaces (old text, no longer part of the specification, not quotable):\n    - 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\n\nCANDIDATE UNITS (unchanged)\n[ACT-013] The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method.\n[ACT-033] A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold.\n[ACT-012] Choosing 'Hold for next month' in the To Budget menu also clears the auto-hold flag of every income category for that single month. The menu item is offered only when To Budget > 0 and the automatic hold is 0. 'Disable current auto hold' clears the same flags for that month only, leaving later months' auto hold in place.\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\n[ACT-038] OPEN: No automated test was found for the core envelope carryover arithmetic itself (positive rollover, overspending deducted from next month's To Budget, rollover-overspending flag, hold/auto-hold precedence) in the budget test files examined; those rules are supported by docs and code only. The tests found exercise them only indirectly, through fixtures of other tests (e.g. January budgets of 100, -20 with rollover on, and 10, no income, giving an expected February To Budget of -90 and a 100 balance carried in the first category).\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\n[ACT-020] Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\n[ACT-008] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-014] The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula. With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

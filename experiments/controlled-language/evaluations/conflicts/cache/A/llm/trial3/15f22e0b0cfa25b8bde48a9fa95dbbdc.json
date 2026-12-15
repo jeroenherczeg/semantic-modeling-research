@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds an observation that exports two per-namespace gauges: the number of Updates in the Registry and the configured history.maxInFlightUpdates value. It asserts nothing that changes the limits, defaults, or admission behaviour in TMP-023 to TMP-025. TMP-023 already uses both quantities, so the gauge only reports them. The other candidates (reset, registry clearing, deduplication, frontend preparation) describe behaviour the gauge does not touch. I found no situation where the gauge contradicts any of them.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4178,
+  "output_tokens": 203,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 203,
+    "cache_read_input_tokens": 4178,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 203,
+   "cacheReadInputTokens": 4178,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024518000000000005,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024518000000000005,
+ "duration_ms": 2103,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N54:\n  [CHG-1] The number of Updates currently in the Registry and the configured history.maxInFlightUpdates value are exported as per-namespace gauges.\n\nCANDIDATE UNITS (unchanged)\n[TMP-023] In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.\n[TMP-024] In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 20*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\n[TMP-033] The Update Registry of a Workflow context is discarded and rebuilt from mutable state whenever its recorded failover version differs from the mutable state's current version, and whenever the Workflow context is cleared (which happens on every error). Clearing aborts all Updates with reason RegistryCleared and resets the completed count.\n[TMP-003] Updates in the admitted (not yet accepted) state are not durable: the Update Registry exists only in memory, so when it is cleared or lost (Workflow context cleared, cache eviction, shard movement) admitted Updates are lost. After such a loss with no caller retry, no Workflow Task carrying the Update is created and the Workflow history shows no Update events.\n[TMP-005] Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.\n[TMP-013] When the Update Registry is cleared, every non-terminal Update's futures are failed with an internal registryClearedErr. A waiter converts it as follows: if the Update had already been accepted, the waiter gets stage ACCEPTED with no error; otherwise it gets a retryable Unavailable error ('workflow update was aborted'), which is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\n[TMP-031] Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

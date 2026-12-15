@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 lowers the OTP duration upper bound from 86400 to 3600 seconds. CHG-2 lowers the MFA duration upper bound from 86400 to 43200 seconds. These are independent settings, so the two branches combine without conflict. Candidates: PB-008 says OTP expiry is evaluated against the collection's current duration, which is consistent with any bound. PB-030 covers token lifetimes, not OTP or MFA. PB-027 refers to MFA duration without stating a range. None of the candidates states a value that falls outside the new bounds.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3303,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 214,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3303,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 214,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3303,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3303
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 214,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3303,
+   "webSearchRequests": 0,
+   "costUSD": 0.0155372,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3303,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0155372,
+ "duration_ms": 2197,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation PB-006:\n  [CHG-1] OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 3600 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\n  replaces (old text, no longer part of the specification, not quotable):\n    - OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\n\n- Branch b MODIFIES observation PB-026:\n  [CHG-2] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..43200 seconds (default 600).\n  replaces (old text, no longer part of the specification, not quotable):\n    - MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\n\nCANDIDATE UNITS (unchanged)\n[PB-014] auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.\n[PB-037] Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests. I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-020] Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\n[PB-007] auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password. No hook/event fires for these failures.\n[PB-015] Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path. If the collection has no records at all, no dummy check runs.\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-027] MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections. I found no cap on how many pending MFA records one record may accumulate: each first-step success without mfaId creates a new one.\n[PB-008] An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP). Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.\n[PB-029] Record tokens are stateless JWTs signed with (record.tokenKey + the per-collection, per-token-type secret). Verification recomputes that key from the current record, so rotating the record's tokenKey invalidates every outstanding token of every type for that record, and rotating a collection's token secret invalidates that type for all records. The tokenKey is automatically regenerated whenever the record's password or email changes (unless it was already changed in the same save).\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n[PB-030] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-019] AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

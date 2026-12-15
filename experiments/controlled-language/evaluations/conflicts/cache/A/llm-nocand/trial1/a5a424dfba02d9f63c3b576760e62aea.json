@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds a UI restriction in the transfer dialog: the source category cannot be chosen as the target. The only candidate on the same topic is ACT-031, which deals with choosing a transfer target when deleting a category. That is a different flow (deletion), and nothing says the deletion target may equal the category being deleted. ACT-018 concerns transferring from To Budget, not category-to-category transfers. No unit asserts that a self-transfer is allowed or that the dialog offers the source category.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1713,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 188,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1713,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 188,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1713,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1713
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 188,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1713,
+   "webSearchRequests": 0,
+   "costUSD": 0.0089172,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1713,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0089172,
+ "duration_ms": 2030,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N56:\n  [CHG-1] In the transfer dialog the user cannot pick the source category itself as the target; the choice is filtered out in the UI before any transfer action is sent.\n\nCANDIDATE UNITS (unchanged)\n[ACT-013] The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method.\n[ACT-018] Moving money from To Budget into a category (transferAvailable) adds to the category's budget an amount clamped to between 0 and the current To Budget: it never makes To Budget negative, does nothing when To Budget is not positive, and never lowers the category's budget for a negative amount.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\n[ACT-027] A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-031] Deleting a category requires choosing a transfer target if any live transaction uses the category or if the category has a non-zero budgeted value in any existing month.\n[ACT-034] In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The single added unit describes a hover tooltip on the To Budget amount with four lines. No candidate unit mentions the hover breakdown or restricts what the tooltip shows. The candidates concern rollover, holds, averages and category deletion, which are consistent with a breakdown that lists available funds, previous-month overspending, budgeted and held amounts. No situation was found in which the added unit and a candidate demand incompatible things.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1825,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 163,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1825,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 163,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1825,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1825
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 163,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1825,
+   "webSearchRequests": 0,
+   "costUSD": 0.0091152,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1825,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0091152,
+ "duration_ms": 2025,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N55:\n  [CHG-1] Hovering the To Budget amount shows a breakdown with four lines: available funds, overspent in the previous month, budgeted, and held for next month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-010] Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month.\n[ACT-034] In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\n[ACT-015] Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again.\n[ACT-033] A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\n[ACT-031] Deleting a category requires choosing a transfer target if any live transaction uses the category or if the category has a non-zero budgeted value in any existing month.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

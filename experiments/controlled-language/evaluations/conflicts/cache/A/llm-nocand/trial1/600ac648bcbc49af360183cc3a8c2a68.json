@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says every Update the Workflow rejects is recorded in history as a WorkflowExecutionUpdateRejected event. No candidate states that rejections are absent from history. TMP-023 and TMP-035 only describe slot release and callback dropping on rejection. TMP-021 describes the server rejecting on the worker's behalf, which is a rejection that could also be recorded. TMP-037 mentions a second attempt rejecting reapplied Updates, which does not conflict with a rejection event being written. Refusals under the in-flight limit are not Workflow rejections. I found no concrete situation where two units demand incompatible things.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2519,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 572,
+  "output_tokens_details": {
+   "thinking_tokens": 338
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2519,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 572,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2519,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2519
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 572,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2519,
+   "webSearchRequests": 0,
+   "costUSD": 0.0159812,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 338,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2519,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0159812,
+ "duration_ms": 5050,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N52:\n  [CHG-1] For auditability, every Update that the Workflow rejects is recorded in the Workflow history as a WorkflowExecutionUpdateRejected event carrying the rejection failure.\n\nCANDIDATE UNITS (unchanged)\n[TMP-031] Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.\n[TMP-023] In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.\n[TMP-034] When a Registry is constructed from mutable state: an UpdateInfo with admission info becomes an Admitted Update without request payload (payload lives in the UpdateAdmitted event); one with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted (so waiters get the 'workflow completed' failure outcome); one with completion info is not loaded but increments the completed count.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\n[TMP-027] Updates are delivered to the worker in the order they were admitted (stable sort by admission time), because Go map iteration is non-deterministic. All Update messages on a Workflow Task carry a sequencing event ID equal to the WorkflowTaskStarted event ID minus one, meaning all messages are processed after all events.\n[TMP-036] Concurrency invariant: all Update and Registry methods and fields must be accessed while holding the Workflow lock, with the single exception of WaitLifecycleStage, which only touches thread-safe futures; it cannot hold the lock while waiting because RespondWorkflowTaskCompleted needs the lock to process the worker's response. Admission of all Updates to an execution happens under the workflow lock on the single history host that owns the execution.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-035] Completion callbacks attached to an Update are handled by state and deduplicated by request ID: callbacks require a non-empty request_id (else InvalidArgument); for a request with a different request ID on an Update that is Admitted/Sent, the callbacks are buffered in memory (once per request ID) and written in the same transaction as the UpdateAccepted event, one WorkflowExecutionOptionsUpdated event per buffered entry; on an Accepted Update a WorkflowExecutionOptionsUpdated event is written unless that request ID is already attached; on a Completed Update nothing is attached (caller gets the outcome synchronously); in provisional states a retryable ResourceExhausted (BUSY_WORKFLOW) is returned. Buffered callbacks are dropped on rejection or abort.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

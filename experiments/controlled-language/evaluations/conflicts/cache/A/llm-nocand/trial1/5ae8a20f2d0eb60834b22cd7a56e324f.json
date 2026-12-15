@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says DELETE /assets is best-effort: unowned ids are skipped and the caller's own assets are still trashed. IMM-005 says that when a locked asset is trashed/deleted without elevated permission, the ownership check does not return the id and the whole request fails as 'Not found or no asset.delete access'. In one request with a locked asset and an ordinary owned asset, CHG-1 demands partial success and IMM-005 demands total failure. The other candidates cover different aspects (stacks, storage, events, files) and do not contradict the change.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-005\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"ids the caller does not own are skipped, the caller's own assets in the same request are trashed\", \"IMM-005\": \"the whole request fails as 'Not found or no asset.delete access'\"}, \"explanation\": \"A request containing an inaccessible asset (locked without elevated permission, or not owned) alongside the caller's ordinary assets is partially processed under CHG-1 but fails entirely under IMM-005.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1733,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 388,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1733,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 388,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1733,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1733
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 388,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1733,
+   "webSearchRequests": 0,
+   "costUSD": 0.010997199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1733,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.010997199999999999,
+ "duration_ms": 2986,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N51:\n  [CHG-1] DELETE /assets is best-effort: ids the caller does not own are skipped, the caller's own assets in the same request are trashed, and the response lists the skipped ids.\n\nCANDIDATE UNITS (unchanged)\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\n[IMM-021] The AssetDelete job returns JobStatus.Failed if the asset no longer exists, and otherwise removes the asset row from the database and emits an AssetDelete event (websocket on_asset_delete to the owner).\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-005] An asset whose visibility is 'locked' can only be trashed/deleted/restored by its owner when the session has elevated permission; without it the ownership check does not return the id and the whole request fails as 'Not found or no asset.delete access'.\n[IMM-026] Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.\n[IMM-024] Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n[IMM-008] The API field isTrashed is derived from deletedAt being set, not from status. The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

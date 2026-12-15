@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 asserts that permanent deletion always removes the original file from disk, even for offline external-library assets. IMM-022 says the original and sidecar are queued for deletion only when the asset is not offline, so for an offline asset they stay on disk. IMM-034 states the requirement that emptying the trash or expiry must not delete an offline asset's original file. IMM-023 says file removal is best-effort and the FAQ says read-only libraries cannot have files deleted, which is weaker but also points against 'always'.\",\"findings\":[{\"units\":[\"CHG-1\",\"IMM-022\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"its original file is always removed from disk, including for external-library assets that are currently offline\",\"IMM-022\":\"For an offline asset the original and sidecar are left on disk.\"},\"explanation\":\"When an offline external-library asset is permanently deleted, CHG-1 requires its original file to be removed, while IMM-022 requires the original to be left on disk.\"},{\"units\":[\"CHG-1\",\"IMM-034\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"its original file is always removed from disk, including for external-library assets that are currently offline\",\"IMM-034\":\"emptying the trash / expiry must not delete an offline asset's original file from disk\"},\"explanation\":\"For an offline asset on expiry, CHG-1 demands the original file be deleted while IMM-034 states it must not be deleted.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1675,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 499,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1675,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 499,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1675,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1675
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 499,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1675,
+   "webSearchRequests": 0,
+   "costUSD": 0.011875199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1675,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.011875199999999999,
+ "duration_ms": 3350,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N52:\n  [CHG-1] When an asset is permanently deleted, its original file is always removed from disk, including for external-library assets that are currently offline.\n\nCANDIDATE UNITS (unchanged)\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n[IMM-024] Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n[IMM-034] The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job).\n[IMM-019] The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}
