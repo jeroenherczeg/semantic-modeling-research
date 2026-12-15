@@ -1,0 +1,25 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-010 [immich]: 7 statement(s); normalizable: full
+
+1. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }. [#IMM-010.n1]
+2. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check. [#IMM-010.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400. [#IMM-010.n3]
+   - ambiguity (unresolved): MODALITY: the source says 'must be owned' but the observation's intent is unclear, so MUST is not allowed; the requirement is carried only through the failure branch [#IMM-010.n3]
+   - ambiguity (unresolved): REFERENT: owned by whom? The observation does not say (presumably the caller) [#IMM-010.n3]
+   - relation: alternative-of IMM-010.n1: empty / non-empty id list [#IMM-010.n3]
+4. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED TO EQUAL the number of ids submitted. [#IMM-010.n4]
+   - uncertainty (source): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). [#IMM-010.n4]
+   - uncertainty (source): The e2e test only covers the case where both numbers are 1. [#IMM-010.n4]
+   - sources disagree (source): Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [#IMM-010.n4]
+   - ambiguity (unresolved): CONFLICT: the two restore endpoints report different counts (ids submitted versus rows restored); the observation does not say which is intended [#IMM-010.n4]
+   - relation: conflicts-with IMM-009: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [#IMM-010.n4]
+5. Verify [OBSERVED NOT; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored. [#IMM-010.n5]
+   - uncertainty (source): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). [#IMM-010.n5]
+   - uncertainty (source): The e2e test only covers the case where both numbers are 1. [#IMM-010.n5]
+   - relation: refines IMM-010.n4 [#IMM-010.n5]
+6. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO emit the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) EVEN IF zero rows changed. [#IMM-010.n6]
+7. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO send the resource-change notification ONLY IF [[count > 0]]. [#IMM-010.n7]
+   - ambiguity (unresolved): REFERENT: which count? The returned count is the number of ids submitted (n4), which is > 0 for every non-empty list; 'count' here may be the number of rows changed [#IMM-010.n7]
+   - ambiguity (unresolved): MODALITY: 'is conditional on' written as ONLY IF (necessary); the observation may mean 'if and only if' [#IMM-010.n7]

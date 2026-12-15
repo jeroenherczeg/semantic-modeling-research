@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that with NEXT_PUBLIC_MINUTES_TO_BOOK unset, a hold from the tRPC reserve handler is released after 900 seconds, which is 15 minutes. CAL-018 says the same handler sets releaseAt = now + MINUTES_TO_BOOK minutes, with a default of \\\"5\\\" (300 seconds). So in the unset case the two units give 900 s and 300 s for the same quantity. The 10-minute remark in the API reference text is only a 'typically' statement and is not needed for the finding.\", \"findings\": [{\"units\": [\"CHG-1\", \"CAL-018\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"a slot hold created through the tRPC reserve handler is released 900 seconds after it was created\", \"CAL-018\": \"sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to \\\"5\\\"\"}, \"explanation\": \"With the env variable unset, CAL-018 gives a 5-minute (300 s) hold, while CHG-1 says the hold is released after 900 s (15 minutes). Both cannot be true for the same reservation.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2561,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 453,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2561,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 453,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2561,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2561
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 453,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2561,
+   "webSearchRequests": 0,
+   "costUSD": 0.014959199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2561,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.014959199999999999,
+ "duration_ms": 3867,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X01:\n  [CHG-1] When NEXT_PUBLIC_MINUTES_TO_BOOK is not set, a slot hold created through the tRPC reserve handler is released 900 seconds after it was created.\n\nCANDIDATE UNITS (unchanged)\n[CAL-018] Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to \"5\"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well. The API reference text shipped in the repo says reservations 'typically' expire after 10 minutes.\n[CAL-009] Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...\n[CAL-033] The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.\n[CAL-003] Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding). When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour. An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded.\n[CAL-013] Buffers are applied by widening busy blocks, not by padding candidate slots. For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain.\n[CAL-034] Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots. Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots. Period boundaries are computed in the event schedule's time zone, falling back to the first host's time zone, then UTC. Tests for PER_WEEK duration limits, team-wide duration limits and combined booking+duration limits are skipped.\n[CAL-029] Future booking limit, period type ROLLING: slots are bookable only up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays) - calendar days if periodCountCalendarDays, otherwise business days. With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled.\n[CAL-040] Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult.\n[CAL-015] Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting.\n[CAL-022] Round-robin availability of different hosts is not merged into one continuous range: a slot must fit entirely inside a single host's free range. Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is. Ranges fully contained in another range are dropped as redundant; identical ranges are de-duplicated.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

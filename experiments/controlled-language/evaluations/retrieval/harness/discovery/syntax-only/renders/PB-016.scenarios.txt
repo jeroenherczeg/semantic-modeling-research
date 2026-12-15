@@ -1,0 +1,25 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-016 [pocketbase]: 7 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: IN identity resolution for password login, IF identityField is given, the System MUST search ONLY the field named by identityField. [#PB-016.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'that field' resolved to the field named by identityField [#PB-016.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error. [#PB-016.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' resolved to identityField [#PB-016.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: IN identity resolution for password login, IF identityField is not given, the System MUST try the configured identity fields in order with "email" moved to the front. [#PB-016.n3]
+   - uncertainty (source): The email-first reordering carries a @todo to possibly remove it; so it is current but flagged as transitional. [#PB-016.n3]
+   - relation: alternative-of PB-016.n1: identityField given / not given [#PB-016.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence medium]: IN identity resolution for password login, IF identityField is not given AND the submitted identity is not syntactically an email, the System MUST skip the email field. [#PB-016.n4]
+   - ambiguity (unresolved): SCOPE: does the skip apply only in the 'identityField not given' branch (as written here) or also when identityField = email is given? [#PB-016.n4]
+   - relation: refines PB-016.n3: step of the otherwise-branch [#PB-016.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence medium]: IN identity resolution for password login, IF identityField is not given, the first field that yields a record MUST win. [#PB-016.n5]
+   - ambiguity (unresolved): SCOPE: written under the 'identityField not given' branch; the claim joins the clause with a semicolon and does not say so [#PB-016.n5]
+   - relation: refines PB-016.n3: step of the otherwise-branch [#PB-016.n5]
+6. Verify [MUST; explicit, intended; normalizer confidence medium]: IN identity resolution for password login, IF a valid credential is presented under a mismatched explicit identityField, the System MUST fail the login with the generic 400. [#PB-016.n6]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the relation consequence-of n1 has no derivation word in the source; added because the sentence restates n1 for one case [#PB-016.n6]
+   - ambiguity (unresolved): SYNONYM: 'the generic 400' is not defined in this observation; it differs from the '400 validation error' of n2 [#PB-016.n6]
+   - ambiguity (unresolved): REFERENT: 'mismatched': a configured field that does not hold the submitted identity (as read here), or a field that is not configured (n2)? [#PB-016.n6]
+   - relation: consequence-of PB-016.n1: only that field is searched [#PB-016.n6]
+7. Verify [OBSERVED NOT; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IN identity resolution for password login, IF a record matches by an earlier field AND the password is wrong, the System IS OBSERVED NOT TO try later fields. [#PB-016.n7]
+   - relation: consequence-of PB-016.n5: first match wins [#PB-016.n7]

@@ -1,0 +1,113 @@
+{"concept": "redis/expired-key", "repo": "redis", "kind": "entity", "definition": "Key whose expiry time has passed (RED-001, RED-015, RED-024).", "surfaces": ["expired keys"]}
+{"concept": "redis/mechanism", "repo": "redis", "kind": "event", "definition": "One of the two independent mechanisms that reclaim expired keys (RED-001).", "surfaces": ["two independent mechanisms"]}
+{"concept": "redis/key", "repo": "redis", "kind": "entity", "definition": "A key of the keyspace (all RED observations).", "surfaces": ["key", "keys"]}
+{"concept": "redis/active-expire-scan", "repo": "redis", "kind": "event", "definition": "Background 'active expire' scan that runs without client access (RED-001); possibly the same as active-expiry and active-cycle.", "surfaces": ["'active expire' scan"]}
+{"concept": "redis/client-access", "repo": "redis", "kind": "event", "definition": "Access to a key by a client (RED-001).", "surfaces": ["client access"]}
+{"concept": "redis/active-expiry", "repo": "redis", "kind": "setting", "definition": "Active expiry, which can be on or disabled with DEBUG SET-ACTIVE-EXPIRE (RED-001, RED-031).", "surfaces": ["active expiry"]}
+{"concept": "redis/dbsize", "repo": "redis", "kind": "quantity", "definition": "Count of stored keys reported by DBSIZE (RED-001, RED-015).", "surfaces": ["DBSIZE"]}
+{"concept": "redis/ttl", "repo": "redis", "kind": "quantity", "definition": "Time to live of a key; also the TTL command's reply (RED-001, RED-009, RED-029).", "surfaces": ["TTL"]}
+{"concept": "redis/debug-set-active-expire", "repo": "redis", "kind": "setting", "definition": "DEBUG SET-ACTIVE-EXPIRE switch (RED-001).", "surfaces": ["DEBUG SET-ACTIVE-EXPIRE 0"]}
+{"concept": "redis/read", "repo": "redis", "kind": "event", "definition": "A read that touches keys, e.g. MGET (RED-001); 'reads' in RED-025.", "surfaces": ["read", "reads"]}
+{"concept": "redis/three-places", "repo": "redis", "kind": "actor", "definition": "The three places that decide whether an expiry time is already past (RED-002).", "surfaces": ["three places"]}
+{"concept": "redis/boundary-comparison", "repo": "redis", "kind": "setting", "definition": "Comparison between now and the expiry time used by a place (RED-002).", "surfaces": ["boundary comparisons"]}
+{"concept": "redis/keyisexpired", "repo": "redis", "kind": "actor", "definition": "Lazy/logical expiry check, function keyIsExpired (RED-002, RED-003).", "surfaces": ["lazy/logical check (keyIsExpired)", "keyIsExpired"]}
+{"concept": "redis/per-command-time-snapshot", "repo": "redis", "kind": "quantity", "definition": "The per-command time snapshot used as now (RED-002); possibly the same as command-time-snapshot.", "surfaces": ["per-command time snapshot"]}
+{"concept": "redis/activeexpirecycletryexpire", "repo": "redis", "kind": "actor", "definition": "Active cycle check, function activeExpireCycleTryExpire (RED-002).", "surfaces": ["active cycle (activeExpireCycleTryExpire)"]}
+{"concept": "redis/mstime", "repo": "redis", "kind": "quantity", "definition": "Real time mstime() read inside the active cycle (RED-002).", "surfaces": ["real mstime()"]}
+{"concept": "redis/checkalreadyexpired", "repo": "redis", "kind": "actor", "definition": "Command-time check for EXPIRE/SET/GETEX with a past time, function checkAlreadyExpired (RED-002).", "surfaces": ["command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired)"]}
+{"concept": "redis/command-time-snapshot", "repo": "redis", "kind": "quantity", "definition": "'command time snapshot' (RED-002); possibly the same as per-command-time-snapshot.", "surfaces": ["command time snapshot"]}
+{"concept": "redis/active-cycle", "repo": "redis", "kind": "event", "definition": "The active expire cycle (RED-002, RED-035); possibly the same as active-expire-scan.", "surfaces": ["active cycle"]}
+{"concept": "redis/expireat", "repo": "redis", "kind": "event", "definition": "EXPIREAT command (RED-002).", "surfaces": ["EXPIREAT"]}
+{"concept": "redis/lookup", "repo": "redis", "kind": "event", "definition": "Lookup of a key by a command (RED-002, RED-024).", "surfaces": ["lookup"]}
+{"concept": "redis/existing-key", "repo": "redis", "kind": "entity", "definition": "A key that is still stored (RED-002, RED-017).", "surfaces": ["existing key"]}
+{"concept": "redis/logical-expiry-check", "repo": "redis", "kind": "event", "definition": "Logical expiry check (RED-003).", "surfaces": ["logical expiry checks"]}
+{"concept": "redis/server-state", "repo": "redis", "kind": "state", "definition": "Server state in which logical expiry checks are suppressed (RED-003).", "surfaces": ["two server states"]}
+{"concept": "redis/server.loading", "repo": "redis", "kind": "state", "definition": "The server is loading data (RED-003).", "surfaces": ["server is loading data (server.loading)"]}
+{"concept": "redis/server.allow_access_expired", "repo": "redis", "kind": "setting", "definition": "The allow_access_expired flag (RED-003).", "surfaces": ["allow_access_expired flag"]}
+{"concept": "redis/key-with-no-expire", "repo": "redis", "kind": "entity", "definition": "Key with no expire, stored value < 0 (RED-003).", "surfaces": ["key with no expire"]}
+{"concept": "redis/master", "repo": "redis", "kind": "actor", "definition": "Master node (RED-009, RED-015, RED-017); possibly the same as primary.", "surfaces": ["master"]}
+{"concept": "redis/expire-family", "repo": "redis", "kind": "event", "definition": "EXPIRE-family command (RED-009); 'the EXPIRE family' (RED-012).", "surfaces": ["EXPIRE-family command", "EXPIRE family"]}
+{"concept": "redis/resulting-absolute-time", "repo": "redis", "kind": "quantity", "definition": "Absolute expiry time resulting from an EXPIRE-family command (RED-009).", "surfaces": ["resulting absolute time"]}
+{"concept": "redis/relative-ttl", "repo": "redis", "kind": "quantity", "definition": "TTL given relative to now (RED-009, RED-014).", "surfaces": ["relative TTL"]}
+{"concept": "redis/expireat-pexpireat-timestamp", "repo": "redis", "kind": "quantity", "definition": "Timestamp argument of EXPIREAT/PEXPIREAT (RED-009).", "surfaces": ["EXPIREAT/PEXPIREAT timestamp"]}
+{"concept": "redis/expiry", "repo": "redis", "kind": "quantity", "definition": "Stored expiry of a key (RED-009, RED-029).", "surfaces": ["expiry"]}
+{"concept": "redis/del-event", "repo": "redis", "kind": "event", "definition": "Keyspace event 'del' (RED-009, RED-035).", "surfaces": ["keyspace event 'del'", "'del' event"]}
+{"concept": "redis/replicas-aof", "repo": "redis", "kind": "actor", "definition": "Replicas and the AOF as targets of propagation (RED-009, RED-014).", "surfaces": ["replicas/AOF", "replicas and to the AOF"]}
+{"concept": "redis/del", "repo": "redis", "kind": "event", "definition": "DEL command as propagated or synthesized (RED-009, RED-015, RED-024, RED-029, RED-034).", "surfaces": ["DEL"]}
+{"concept": "redis/unlink", "repo": "redis", "kind": "event", "definition": "UNLINK command as propagated (RED-009, RED-029, RED-034).", "surfaces": ["UNLINK"]}
+{"concept": "redis/lazyfree-lazy-expire", "repo": "redis", "kind": "setting", "definition": "Config lazyfree-lazy-expire (RED-009, RED-029, RED-034).", "surfaces": ["lazyfree-lazy-expire"]}
+{"concept": "redis/expiregenericcommand", "repo": "redis", "kind": "actor", "definition": "Function expireGenericCommand (RED-009).", "surfaces": ["expireGenericCommand"]}
+{"concept": "redis/expired-keys-statistic", "repo": "redis", "kind": "quantity", "definition": "The expired-keys statistic (RED-009); possibly the same as expired_keys.", "surfaces": ["expired-keys statistic"]}
+{"concept": "redis/expire-value", "repo": "redis", "kind": "quantity", "definition": "Expire value given to SET/SETEX/PSETEX/GETEX (RED-012).", "surfaces": ["expire value"]}
+{"concept": "redis/second-unit-value", "repo": "redis", "kind": "quantity", "definition": "Expire value given in seconds (RED-012).", "surfaces": ["second-unit value"]}
+{"concept": "redis/relative-value", "repo": "redis", "kind": "quantity", "definition": "Expire value relative to the current time (RED-012).", "surfaces": ["relative value"]}
+{"concept": "redis/getex", "repo": "redis", "kind": "event", "definition": "GETEX command (RED-012, RED-029).", "surfaces": ["GETEX"]}
+{"concept": "redis/zero-and-negative-value", "repo": "redis", "kind": "quantity", "definition": "Zero and negative TTL values given to the EXPIRE family (RED-012).", "surfaces": ["zero and negative values"]}
+{"concept": "redis/ttl-setting-command", "repo": "redis", "kind": "event", "definition": "Command that sets a TTL (RED-014).", "surfaces": ["TTL-setting command"]}
+{"concept": "redis/absolute-millisecond-timestamp", "repo": "redis", "kind": "quantity", "definition": "Absolute expiry timestamp in milliseconds (RED-014).", "surfaces": ["absolute millisecond timestamp"]}
+{"concept": "redis/client", "repo": "redis", "kind": "actor", "definition": "Client that sends a command (RED-014, RED-029); 'clients' paused in RED-025.", "surfaces": ["client"]}
+{"concept": "redis/pexpiretime", "repo": "redis", "kind": "quantity", "definition": "PEXPIRETIME of a key (RED-014).", "surfaces": ["PEXPIRETIME"]}
+{"concept": "redis/primary", "repo": "redis", "kind": "actor", "definition": "Primary node (RED-014); possibly the same as master.", "surfaces": ["primary"]}
+{"concept": "redis/replica", "repo": "redis", "kind": "actor", "definition": "Replica node (RED-014, RED-015, RED-017, RED-035).", "surfaces": ["replica", "replicas"]}
+{"concept": "redis/aof", "repo": "redis", "kind": "entity", "definition": "Append-only file (RED-014, RED-029).", "surfaces": ["AOF"]}
+{"concept": "redis/absolute-expiry", "repo": "redis", "kind": "quantity", "definition": "Absolute expiry time of a key (RED-014).", "surfaces": ["absolute expiry"]}
+{"concept": "redis/extra-flag", "repo": "redis", "kind": "setting", "definition": "Extra flags on SET such as NX, XX, GET (RED-014).", "surfaces": ["extra flags"]}
+{"concept": "redis/client-supplied-pxat-pexpireat", "repo": "redis", "kind": "event", "definition": "PXAT/PEXPIREAT given by the client itself (RED-014).", "surfaces": ["client-supplied PXAT/PEXPIREAT"]}
+{"concept": "redis/key-expiry", "repo": "redis", "kind": "event", "definition": "Expiry of keys as driven by the master (RED-015).", "surfaces": ["key expiry"]}
+{"concept": "redis/read-command", "repo": "redis", "kind": "event", "definition": "Read command executed on a replica (RED-015).", "surfaces": ["read commands"]}
+{"concept": "redis/logically-expired-key", "repo": "redis", "kind": "entity", "definition": "Key that is past its TTL but may still be stored (RED-015).", "surfaces": ["logically expired key"]}
+{"concept": "redis/logical-expiry", "repo": "redis", "kind": "state", "definition": "Logical expiry as evaluated by a node (RED-015).", "surfaces": ["logical expiry"]}
+{"concept": "redis/clock-skew", "repo": "redis", "kind": "quantity", "definition": "Clock skew between master and replica (RED-015).", "surfaces": ["clock skew"]}
+{"concept": "redis/replication-link", "repo": "redis", "kind": "entity", "definition": "Replication link from the master (RED-017).", "surfaces": ["replication link"]}
+{"concept": "redis/client_master", "repo": "redis", "kind": "setting", "definition": "Client flag CLIENT_MASTER (RED-017).", "surfaces": ["CLIENT_MASTER"]}
+{"concept": "redis/replicated-write", "repo": "redis", "kind": "event", "definition": "Write replicated from the master (RED-017).", "surfaces": ["replicated write"]}
+{"concept": "redis/replica-clock", "repo": "redis", "kind": "quantity", "definition": "The replica's own clock (RED-015, RED-017).", "surfaces": ["replica's clock", "clock of the replica"]}
+{"concept": "redis/server.masterhost", "repo": "redis", "kind": "setting", "definition": "server.masterhost (RED-017).", "surfaces": ["server.masterhost"]}
+{"concept": "redis/cluster-mode", "repo": "redis", "kind": "setting", "definition": "Cluster mode (RED-017).", "surfaces": ["cluster mode"]}
+{"concept": "redis/client_master-exemption", "repo": "redis", "kind": "event", "definition": "Exemption from expiry for the CLIENT_MASTER client (RED-017).", "surfaces": ["CLIENT_MASTER exemption"]}
+{"concept": "redis/fast-expire-cycle", "repo": "redis", "kind": "event", "definition": "Fast expire cycle (RED-021).", "surfaces": ["fast expire cycle", "fast cycle"]}
+{"concept": "redis/previous-cycle", "repo": "redis", "kind": "event", "definition": "'the previous cycle' whose exit reason is remembered (RED-021); fast or slow is not stated.", "surfaces": ["previous cycle"]}
+{"concept": "redis/time-limit", "repo": "redis", "kind": "quantity", "definition": "Time limit of an expire cycle (RED-021).", "surfaces": ["time limit"]}
+{"concept": "redis/stale-key-estimate", "repo": "redis", "kind": "quantity", "definition": "Running estimate of the stale-key fraction (RED-021).", "surfaces": ["running estimate of the stale-key fraction", "stale-key estimate"]}
+{"concept": "redis/acceptable-stale-threshold", "repo": "redis", "kind": "setting", "definition": "Acceptable-stale threshold (RED-021).", "surfaces": ["acceptable-stale threshold"]}
+{"concept": "redis/fast-cycle-duration", "repo": "redis", "kind": "quantity", "definition": "Fast-cycle duration, 1000 us at default effort (RED-021).", "surfaces": ["fast-cycle duration"]}
+{"concept": "redis/nominal-duration", "repo": "redis", "kind": "quantity", "definition": "Nominal duration of the fast cycle (RED-021).", "surfaces": ["nominal duration"]}
+{"concept": "redis/latest-slow-cycle", "repo": "redis", "kind": "event", "definition": "The latest slow cycle (RED-021 conflicts).", "surfaces": ["latest slow cycle"]}
+{"concept": "redis/lazyexpire-nested-arbitrary-keys", "repo": "redis", "kind": "setting", "definition": "Hidden config lazyexpire-nested-arbitrary-keys (RED-024).", "surfaces": ["lazyexpire-nested-arbitrary-keys"]}
+{"concept": "redis/lazy-expire-deletion", "repo": "redis", "kind": "event", "definition": "Deletion of an expired key on lazy expiry (RED-024).", "surfaces": ["lazy-expire deletion"]}
+{"concept": "redis/nested-execution", "repo": "redis", "kind": "state", "definition": "Execution of a command inside MULTI/EXEC or a Lua script (RED-024).", "surfaces": ["nested execution"]}
+{"concept": "redis/command-touching-arbitrary-keys", "repo": "redis", "kind": "event", "definition": "Command flagged as touching arbitrary keys, e.g. SCAN (RED-024).", "surfaces": ["command flagged as touching arbitrary keys"]}
+{"concept": "redis/multi-exec", "repo": "redis", "kind": "state", "definition": "MULTI/EXEC transaction (RED-024).", "surfaces": ["MULTI/EXEC"]}
+{"concept": "redis/lua-script", "repo": "redis", "kind": "state", "definition": "Lua script (RED-024).", "surfaces": ["Lua script"]}
+{"concept": "redis/replication-stream", "repo": "redis", "kind": "entity", "definition": "Replication stream (RED-024).", "surfaces": ["replication stream"]}
+{"concept": "redis/three-modes", "repo": "redis", "kind": "state", "definition": "The three execution modes of RED-024 (direct, MULTI/EXEC, Lua script).", "surfaces": ["three modes"]}
+{"concept": "redis/lookup-that-forces-deletion", "repo": "redis", "kind": "event", "definition": "Lookups that force deletion (write commands) (RED-024).", "surfaces": ["Lookups that force deletion"]}
+{"concept": "redis/write-command", "repo": "redis", "kind": "event", "definition": "Write command (RED-024).", "surfaces": ["write commands"]}
+{"concept": "redis/paused-clients", "repo": "redis", "kind": "state", "definition": "Clients are paused by CLIENT PAUSE (RED-025).", "surfaces": ["clients are paused", "clients were paused"]}
+{"concept": "redis/active-and-lazy-expiration", "repo": "redis", "kind": "event", "definition": "Active and lazy expiration (RED-025).", "surfaces": ["active and lazy expiration"]}
+{"concept": "redis/expired_keys", "repo": "redis", "kind": "quantity", "definition": "expired_keys statistic (RED-025); possibly the same as expired-keys-statistic.", "surfaces": ["expired_keys statistic", "expired_keys"]}
+{"concept": "redis/client-unpause", "repo": "redis", "kind": "event", "definition": "CLIENT UNPAUSE (RED-025).", "surfaces": ["CLIENT UNPAUSE"]}
+{"concept": "redis/expireifneeded", "repo": "redis", "kind": "actor", "definition": "Function expireIfNeeded (RED-025).", "surfaces": ["expireIfNeeded"]}
+{"concept": "redis/pause-check", "repo": "redis", "kind": "event", "definition": "The pause check in expireIfNeeded (RED-025).", "surfaces": ["pause check"]}
+{"concept": "redis/replica-and-forced-delete-branch", "repo": "redis", "kind": "event", "definition": "The replica and forced-delete branches of expireIfNeeded (RED-025).", "surfaces": ["replica and forced-delete branches"]}
+{"concept": "redis/forced-delete-lookup", "repo": "redis", "kind": "event", "definition": "Forced-delete (write) lookup (RED-025).", "surfaces": ["forced-delete (write) lookup"]}
+{"concept": "redis/pause", "repo": "redis", "kind": "state", "definition": "A client pause (RED-025).", "surfaces": ["pause"]}
+{"concept": "redis/persist", "repo": "redis", "kind": "event", "definition": "PERSIST as the propagated form of GETEX (RED-029).", "surfaces": ["PERSIST"]}
+{"concept": "redis/exat-pxat-timestamp", "repo": "redis", "kind": "quantity", "definition": "EXAT/PXAT timestamp option of GETEX (RED-029).", "surfaces": ["EXAT/PXAT timestamp"]}
+{"concept": "redis/pexpireat", "repo": "redis", "kind": "event", "definition": "PEXPIREAT command as propagated (RED-029).", "surfaces": ["PEXPIREAT"]}
+{"concept": "redis/getex-persist", "repo": "redis", "kind": "event", "definition": "GETEX with the PERSIST option (RED-029).", "surfaces": ["GETEX PERSIST"]}
+{"concept": "redis/aof-reload", "repo": "redis", "kind": "event", "definition": "Reload of the AOF (RED-014, RED-029).", "surfaces": ["AOF reload"]}
+{"concept": "redis/watched-key", "repo": "redis", "kind": "entity", "definition": "Key under WATCH (RED-031).", "surfaces": ["WATCHed key"]}
+{"concept": "redis/watch-time", "repo": "redis", "kind": "event", "definition": "The time WATCH was issued (RED-031).", "surfaces": ["WATCH time"]}
+{"concept": "redis/exec", "repo": "redis", "kind": "event", "definition": "EXEC command (RED-031).", "surfaces": ["EXEC"]}
+{"concept": "redis/watch", "repo": "redis", "kind": "event", "definition": "WATCH command (RED-031).", "surfaces": ["WATCH"]}
+{"concept": "redis/lazy-deletion", "repo": "redis", "kind": "event", "definition": "Lazy deletion of an expired key (RED-031).", "surfaces": ["lazy deletion"]}
+{"concept": "redis/flushdb", "repo": "redis", "kind": "event", "definition": "FLUSHDB command (RED-031).", "surfaces": ["FLUSHDB"]}
+{"concept": "redis/expire", "repo": "redis", "kind": "event", "definition": "EXPIRE command called on a watched key (RED-031).", "surfaces": ["EXPIRE"]}
+{"concept": "redis/deletion-due-to-expiry", "repo": "redis", "kind": "event", "definition": "Deletion of a key due to expiry (RED-034).", "surfaces": ["deletion of a key due to expiry"]}
+{"concept": "redis/memory", "repo": "redis", "kind": "entity", "definition": "Memory of a deleted key (RED-034).", "surfaces": ["memory"]}
+{"concept": "redis/expired-event", "repo": "redis", "kind": "event", "definition": "'expired' keyspace event, class x (RED-035).", "surfaces": ["'expired' keyspace event", "'expired' event"]}
+{"concept": "redis/reclamation", "repo": "redis", "kind": "event", "definition": "Actual removal of an expired key (RED-035).", "surfaces": ["reclamation"]}
+{"concept": "redis/lazy-access", "repo": "redis", "kind": "event", "definition": "Access that lazily expires a key (RED-035).", "surfaces": ["lazy access"]}
+{"concept": "redis/explicit-expire-getex-set", "repo": "redis", "kind": "event", "definition": "Explicit EXPIRE/GETEX/SET with an already-past time (RED-035).", "surfaces": ["explicit EXPIRE/GETEX/SET"]}
+{"concept": "redis/already-past-time", "repo": "redis", "kind": "quantity", "definition": "Expiry time that is already past when the command runs (RED-035).", "surfaces": ["already-past time"]}

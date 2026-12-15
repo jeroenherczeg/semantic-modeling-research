@@ -1,0 +1,20 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## ACT-036 [actual]: 5 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: What happens when two devices move money concurrently and then sync? [#ACT-036.n1]
+2. Statement [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN a money-moving action (transfer, cover, hold) runs, the System IS OBSERVED TO read the current budgeted value and write a new absolute value per category rather than record a delta. [#ACT-036.n2]
+3. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN a money-moving action (transfer, cover, hold) runs, the System IS OBSERVED TO write the new values in two separate per-category writes. [#ACT-036.n3]
+   - ambiguity (unresolved): QUANTIFIER: 'two separate per-category writes' is said of every money-moving action, but a hold has no two categories [#ACT-036.n3]
+4. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: WHEN two devices move money concurrently and then sync, do the concurrent moves merge additively or does one write win? [#ACT-036.n4]
+   - relation: refines ACT-036.n1 [#ACT-036.n4]
+   - relation: depends-on ACT-036.n2 [#ACT-036.n4]
+5. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: Are the two writes of one transfer guaranteed to be applied together on another device? [#ACT-036.n5]
+   - uncertainty (source): batchMessages suggests the writes are sent as one batch, but atomicity on the receiving side was not verified. [#ACT-036.n5]
+   - relation: refines ACT-036.n1 [#ACT-036.n5]
+   - relation: depends-on ACT-036.n3 [#ACT-036.n5]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: method note: says what the researcher did not read; no behavior) [#ACT-036.n1] [#ACT-036.n2] [#ACT-036.n3] [#ACT-036.n4] [#ACT-036.n5]
+
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:790-792 [#ACT-036.*]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:783-785 [#ACT-036.*]

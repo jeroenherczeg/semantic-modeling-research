@@ -1,0 +1,14 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-011 [pocketbase]: 3 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: Can two simultaneous auth-with-otp requests with the same otpId and correct code both succeed? [#PB-011.n1]
+   - uncertainty (source): Open question. Not executed; SQLite write serialization and the per-record 5-attempt limiter reduce but may not eliminate the window. [#PB-011.n1]
+2. Verify [NOT GUARANTEED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): IN the auth-with-otp handler, WHEN two simultaneous auth-with-otp requests with the same otpId and correct code arrive, it is NOT GUARANTEED THAT AT MOST one request succeeds. [#PB-011.n2]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'looked for a guarantee and found none in the handler' written as a non-guarantee scoped to the handler [#PB-011.n2]
+   - relation: depends-on PB-011.n1: whether prevented elsewhere is the open question [#PB-011.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IN the auth-with-otp handler, the System IS OBSERVED TO log the delete result of the OTP without acting on the delete result. [#PB-011.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'only logged' written as 'log ... without acting on' [#PB-011.n3]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading) [#PB-011.n1] [#PB-011.n2] [#PB-011.n3]

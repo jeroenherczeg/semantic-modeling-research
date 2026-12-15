@@ -1,0 +1,3747 @@
+{
+ "repo": "sentry",
+ "contexts": [
+  {
+   "id": "issues",
+   "name": "Issue lifecycle (stored model and system processing)",
+   "description": "The stored lifecycle of an issue (Group): status and substatus, snoozes, resolution records, commit links, activities, group history, open periods, and the system processes that change them (event ingestion, post-processing, escalation detection, auto-resolve, periodic snooze expiry). Words here denote stored values and internal operations. Outside: the spelling of requests and responses of the issue-update API (context api), alert rules, how forecasts are computed."
+  },
+  {
+   "id": "api",
+   "name": "Issue-update API (request and response vocabulary)",
+   "description": "The request and response vocabulary of the public issue-update endpoint: the status and substatus values a caller sends, the statusDetails keys, the response fields and the HTTP errors. Created by the layer test (R3.1): the same intent has different names and different admissible inputs at the request layer and in the stored model (SEN-006, SEN-022). Outside: what is stored as a result (context issues)."
+  }
+ ],
+ "terms": [
+  {
+   "id": "sentry:issues:User",
+   "name": "user",
+   "context": "issues",
+   "kind": "actor",
+   "definition": "A person who changes an issue's status by hand (sets it unresolved, archives it, resolves it).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:HttpCaller",
+     "note": "A user acts through some client; the HTTP caller is whoever sends the request, including the web UI on the user's behalf (section 8, principals)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:System",
+     "note": "Manual vs automatic transitions carry different activities, signals and transition_type."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-022",
+    "SEN-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:System",
+   "name": "system",
+   "context": "issues",
+   "kind": "actor",
+   "definition": "Sentry acting without a user request: event ingestion, event post-processing, scheduled tasks.",
+   "aliases": [
+    "system (event post-processing)",
+    "system (ingest)"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:User",
+     "note": "See User."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014",
+    "SEN-015",
+    "SEN-026"
+   ],
+   "notes": "Named as actor only in detail fields; the claims say \"the system compares\" (SEN-015) or use passive voice.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Scheduler",
+   "name": "scheduler",
+   "context": "issues",
+   "kind": "actor",
+   "definition": "The periodic trigger that runs every 10 minutes and enqueues per-project auto-resolve work.",
+   "aliases": [
+    "sentry.tasks.schedule_auto_resolution"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:AutoResolve",
+     "note": "Enqueues it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "Actor vs operation is a judgment call (SEN-030 says \"a scheduler running every 10 minutes enqueues\").",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:InternalCaller",
+   "name": "internal caller",
+   "context": "issues",
+   "kind": "actor",
+   "definition": "A caller of the update helper other than the HTTP endpoint (integrations are named as an example).",
+   "aliases": [
+    "internal callers",
+    "integrations"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:HttpCaller",
+     "note": "May be able to pass statusDetails keys that the request validator does not declare (SEN-006)."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-006"
+   ],
+   "notes": "SEN-006 states these callers were not enumerated.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:Issue",
+   "name": "issue",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "The unit whose lifecycle is tracked: a group of events with a status, a substatus, first-seen and last-seen times. Stored as Group.",
+   "aliases": [
+    "Group",
+    "group"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-002",
+    "SEN-005",
+    "SEN-008",
+    "SEN-014",
+    "SEN-015",
+    "SEN-022",
+    "SEN-026",
+    "SEN-030",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "Alias Group: SEN-002 \"a Group is saved\", SEN-026 \"In-memory group object\" for the issue being regressed.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Event",
+   "name": "event",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "One occurrence ingested into an issue; its arrival triggers post-processing checks.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-012",
+    "SEN-014",
+    "SEN-015",
+    "SEN-026"
+   ],
+   "notes": "Not a glossary \"event\" kind: this is Sentry's own entity called event.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Project",
+   "name": "project",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "The container of issues and releases; carries the resolve-age option. Release and commit resolutions may not span more than one project.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Release",
+   "name": "release",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A released version of a project, used to anchor resolutions and to decide regressions.",
+   "aliases": [
+    "latest release"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-024",
+    "SEN-026"
+   ],
+   "notes": "Which ordering of releases is used depends on the versioning scheme and a feature flag (SEN-023). \"latest release\" is one instance, listed because SEN-022/023 use it as an anchor.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Commit",
+   "name": "commit",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A source commit that an issue can be resolved in; may or may not be contained in a release.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-024",
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Snooze",
+   "name": "snooze",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "The row (GroupSnooze) that holds the conditions under which an archived issue is un-archived: a time limit (until), an event count optionally within a window, or a user count.",
+   "aliases": [
+    "GroupSnooze",
+    "snooze row"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:StatusIgnored",
+     "note": "An issue can be IGNORED with no snooze row (FOREVER, UNTIL_ESCALATING, and the emergent case of SEN-010)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": "Bookkeeping of the opposite state (SEN-032)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008",
+    "SEN-010",
+    "SEN-012",
+    "SEN-014",
+    "SEN-015",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionRecord",
+   "name": "resolution record",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "The row (GroupResolution) that records in which release an issue was resolved, with a type (in_next_release / in_release) and a status (pending / resolved).",
+   "aliases": [
+    "GroupResolution",
+    "release-resolution record",
+    "release resolution record"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:StatusResolved",
+     "note": "A RESOLVED issue need not have one (plain resolve, auto-resolve, unreleased commit)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:CommitLink",
+     "note": "Two separate records of a resolution; a commit resolution without a release creates only the link (SEN-024)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Snooze",
+     "note": "See Snooze."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-024",
+    "SEN-026",
+    "SEN-030",
+    "SEN-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:CommitLink",
+   "name": "'resolves' commit link",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A link from an issue to a commit with relationship \"resolves\" (GroupLink).",
+   "aliases": [
+    "'resolves' link",
+    "GroupLink",
+    "commit links"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": "See ResolutionRecord."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-024",
+    "SEN-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Activity",
+   "name": "activity",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A record of something that happened to an issue, with a type (for example SET_REGRESSION) and a data payload.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:GroupHistory",
+     "note": "Two parallel logs with different type vocabularies."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014",
+    "SEN-015",
+    "SEN-022",
+    "SEN-023",
+    "SEN-024",
+    "SEN-026",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:GroupHistory",
+   "name": "GroupHistory",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A history record of an issue's status changes, with its own status vocabulary (ARCHIVED_FOREVER, REGRESSED, AUTO_RESOLVED).",
+   "aliases": [
+    "history"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Activity",
+     "note": "See Activity."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008",
+    "SEN-024",
+    "SEN-026",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:OpenPeriod",
+   "name": "open period",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "A period during which an issue is open; a regression starts a new one, auto-resolve closes the current one.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:IssueType",
+   "name": "issue type",
+   "context": "issues",
+   "kind": "entity",
+   "definition": "The category of an issue, which carries capabilities such as auto-resolve and escalation detection.",
+   "aliases": [
+    "issue types"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-015",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:IssueStatus",
+   "name": "issue status",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The stored status field of an issue (GroupStatus): UNRESOLVED, RESOLVED or IGNORED in the sampled observations.",
+   "aliases": [
+    "stored status",
+    "GroupStatus"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:RequestStatus",
+     "note": "The request value resolvedInNextRelease has no stored counterpart (SEN-022)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionRecordStatus",
+     "note": "Different entity; both have a value spelled \"resolved\"."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-002",
+    "SEN-005",
+    "SEN-022",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "Other stored values may exist; the sample names three.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Substatus",
+   "name": "substatus",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The stored second-level status of an issue (GroupSubStatus). Each status allows a set of substatuses; RESOLVED has none.",
+   "aliases": [
+    "GroupSubStatus"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "related",
+     "to": "sentry:issues:IssueStatus",
+     "note": "Legal values depend on the status; the rule is logged, not enforced (SEN-002)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-002",
+    "SEN-005",
+    "SEN-010",
+    "SEN-014",
+    "SEN-022",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:FirstSeen",
+   "name": "first_seen",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "When the issue was first seen; the reference for the issue's age.",
+   "aliases": [
+    "first seen"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:LastSeen",
+   "name": "last_seen",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "When the issue last received an event; the idle time since then is compared with the resolve age.",
+   "aliases": [
+    "last-seen"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActiveAt",
+     "note": "Two timestamps used by different guards."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActiveAt",
+   "name": "active_at",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Timestamp on the issue that the regression guard compares with the event time: the write applies only if active_at is more than 5 seconds older.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:LastSeen",
+     "note": "See LastSeen."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "What sets active_at is not stated in the sample.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolvedAt",
+   "name": "resolved_at",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Timestamp set when an issue is resolved manually.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeUntil",
+   "name": "snooze until",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The time limit of a snooze; if set, expiry of the snooze makes the issue UNRESOLVED/ONGOING, whichever condition tripped.",
+   "aliases": [
+    "until",
+    "'until' set",
+    "time limit"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Snooze",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeCount",
+   "name": "snooze count",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The event-count threshold of a snooze: the snooze is lifted when the number of events (over the window, if one is set) is >= count.",
+   "aliases": [
+    "self.count"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Snooze",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCacheCounter",
+     "note": "Threshold vs the counter compared with it."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:IgnoreCount",
+     "note": "Request key vs stored field: ignoreCount=0 is accepted by the request and yields no snooze row (SEN-010)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012",
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeWindow",
+   "name": "snooze window",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The number of minutes over which events are counted for a count-within-window snooze.",
+   "aliases": [
+    "'window' minutes",
+    "window minutes"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Snooze",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCounterTtl",
+     "note": "The TTL is window*60 seconds and deliberately over-long."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionRecordType",
+   "name": "resolution record type",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The type field of a resolution record: in_next_release or in_release.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionRecordStatus",
+   "name": "resolution record status",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The status field of a resolution record (GroupResolution.Status): pending or resolved.",
+   "aliases": [
+    "GroupResolution.Status"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:IssueStatus",
+     "note": "See IssueStatus."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-023",
+    "SEN-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HasReappeared",
+   "name": "has_reappeared",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "A flag on the post-processing job of one event. It carries two meanings along the pipeline: first \"the event did not create the issue\", later \"this event un-archived the issue\".",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:HasReappearedNotNew",
+     "note": "First meaning of the field."
+    },
+    {
+     "type": "related",
+     "to": "sentry:issues:HasReappearedUnarchived",
+     "note": "Second meaning of the field."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "R4.4: raw field plus one term per meaning.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HasReappearedNotNew",
+   "name": "has_reappeared (event on an existing issue)",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The initial value of has_reappeared: true when the event did not create the issue (not is_new). The un-archive step is skipped when it is false.",
+   "aliases": [
+    "not new"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasReappearedUnarchived",
+     "note": "Same field, two meanings (R4.4): an event on an existing issue that is not archived starts true and ends false."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HasReappearedUnarchived",
+   "name": "has_reappeared (un-archived by this event)",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The value of has_reappeared after the snooze step: true only if this event un-archived the issue; set to false if the issue has no snooze or the snooze still holds. Read by downstream alert evaluation.",
+   "aliases": [
+    "was un-archived by this event"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasReappearedNotNew",
+     "note": "See HasReappearedNotNew."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasEscalated",
+     "note": "Both flags feed alerting; has_escalated is set only in the escalating case."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HasEscalated",
+   "name": "has_escalated",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "A flag on the post-processing job of one event, set when the event un-archived the issue into ESCALATING.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasReappearedUnarchived",
+     "note": "See HasReappearedUnarchived."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusEscalating",
+     "note": "Per-event flag vs stored substatus."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:IsRegression",
+   "name": "is_regression",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Per-ingestion flag: true only for the event whose guarded write actually reopened the issue.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusRegressed",
+     "note": "The in-memory group is set to REGRESSED even when the guarded write lost, so the substatus can read REGRESSED while is_regression is false (SEN-026 uncertainty)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:IgnoreUntilEscalatingField",
+   "name": "ignoreUntilEscalating",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "The key the activity payload reads from the status details when an issue is archived.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:UntilEscalatingDetail",
+     "note": "A different key read by a different function for the same intent (SEN-006)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-006"
+   ],
+   "notes": "SEN-006: neither key is declared by the request validator.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:AutoResolveEnabled",
+   "name": "auto-resolve enabled",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Capability of an issue type (enable_auto_resolve): only issues of types with it are candidates for auto-resolve.",
+   "aliases": [
+    "enable_auto_resolve"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:IssueType",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "R5.2: not shown to be configurable, hence attribute rather than setting.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:EscalationDetectionEnabled",
+   "name": "escalation detection enabled",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Capability of an issue type: types with escalation detection disabled skip the whole escalation/snooze step in post-processing.",
+   "aliases": [
+    "escalation detection disabled"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:IssueType",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "Same kind judgment as AutoResolveEnabled.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:StatusUnresolved",
+   "name": "UNRESOLVED status",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Stored issue status UNRESOLVED: the issue is open. Only issues in this status are candidates for auto-resolve.",
+   "aliases": [
+    "GroupStatus.UNRESOLVED"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "homonym",
+     "to": "sentry:api:RequestStatusUnresolved",
+     "note": "The stored status vs the request value status=unresolved; the request also triggers substatus inference and cleanup."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetUnresolved",
+     "note": "State vs the activity of type \"set unresolved\"; regressions reach the state without that activity (SEN-031)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-014",
+    "SEN-015",
+    "SEN-026",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:StatusResolved",
+   "name": "RESOLVED status",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Stored issue status RESOLVED, with substatus cleared.",
+   "aliases": [
+    "GroupStatus.RESOLVED"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionStatusResolved",
+     "note": "Issue status vs resolution-record status; an issue is RESOLVED while its record is pending (SEN-023)."
+    },
+    {
+     "type": "homonym",
+     "to": "sentry:api:ResponseStatus",
+     "note": "The response reports status \"resolved\" in lower case as a field value."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": "See ResolutionRecord."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-022",
+    "SEN-023",
+    "SEN-024",
+    "SEN-026",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:StatusIgnored",
+   "name": "IGNORED status",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Stored issue status IGNORED: the issue is archived, with substatus FOREVER, UNTIL_ESCALATING or UNTIL_CONDITION_MET.",
+   "aliases": [
+    "archived",
+    "archived issue",
+    "Archived issues"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "homonym",
+     "to": "sentry:api:RequestStatusIgnored",
+     "note": "Stored status vs the request/response value \"ignored\"."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Snooze",
+     "note": "See Snooze."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-002",
+    "SEN-005",
+    "SEN-008",
+    "SEN-010",
+    "SEN-014",
+    "SEN-015",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "Alias \"archived\": SEN-008 \"Archiving ... the issue ends in IGNORED/FOREVER\"; SEN-031 \"Archived issues are never candidates (the filter requires stored status UNRESOLVED)\".",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Resolved",
+   "name": "resolved",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare word. Means the issue status RESOLVED, the resolution-record status resolved, or the response value \"resolved\".",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:StatusResolved",
+     "note": "SEN-022 \"the stored state is RESOLVED\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ResolutionStatusResolved",
+     "note": "SEN-023 \"in_release / resolved\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:ResponseStatus",
+     "note": "SEN-022 \"the response reports status 'resolved'\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-024"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:Ignored",
+   "name": "ignored",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare word. Means the stored status IGNORED or the request/response value \"ignored\".",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:StatusIgnored",
+     "note": "SEN-005 \"previously IGNORED\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:RequestStatusIgnored",
+     "note": "SEN-008 detail: input status \"ignored\", response status \"ignored\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-005",
+    "SEN-008"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:Unresolved",
+   "name": "unresolved",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare word. Means the stored status UNRESOLVED, the request value status=unresolved, or the activity type \"set unresolved\".",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:StatusUnresolved",
+     "note": "SEN-023 \"the issue stays unresolved\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:RequestStatusUnresolved",
+     "note": "SEN-005 \"a user sets status=unresolved\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ActivitySetUnresolved",
+     "note": "SEN-031 \"activities of type 'set unresolved'\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ManualUnresolve",
+     "note": "SEN-032 \"setting an issue to unresolved\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-005",
+    "SEN-023",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:Status",
+   "name": "status",
+   "context": "issues",
+   "kind": "attribute",
+   "definition": "Bare word. Means the stored issue status, the request field status, the response field status, or the resolution-record status.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:IssueStatus",
+     "note": "SEN-005 \"the PREVIOUS status\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:RequestStatus",
+     "note": "SEN-005 \"sets status=unresolved\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:ResponseStatus",
+     "note": "SEN-022 \"the response reports status\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ResolutionRecordStatus",
+     "note": "SEN-023 \"status pending\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-002",
+    "SEN-005",
+    "SEN-022",
+    "SEN-023",
+    "SEN-032"
+   ],
+   "notes": "Disambiguation entry (R4.3). GroupHistory has a further status vocabulary, modelled here as events.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:SubstatusNew",
+   "name": "NEW substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus NEW of an unresolved issue. Assigned by inference when a single issue that was IGNORED is set unresolved less than 7 days after it was first seen.",
+   "aliases": [
+    "GroupSubStatus.NEW"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasReappearedNotNew",
+     "note": "\"new\" for the substatus vs \"not new\" for an event that did not create the issue."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusOngoing",
+   "name": "ONGOING substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus ONGOING of an unresolved issue: the fallback of substatus inference, the result for every issue of a bulk update, and the result of a time-limited snooze expiring.",
+   "aliases": [
+    "ONGOING",
+    "GroupSubStatus.ONGOING"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusRegressed",
+   "name": "REGRESSED substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus REGRESSED of an unresolved issue. Reached by a regression (new event on a RESOLVED issue) and also by inference when a user sets a single previously RESOLVED issue to unresolved.",
+   "aliases": [
+    "GroupSubStatus.REGRESSED"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Regression",
+     "note": "A manually reopened resolved issue is labelled REGRESSED although no regression occurred (SEN-005)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HistoryRegressed",
+     "note": "State vs history entry of the same name (section 8)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetRegression",
+     "note": "State vs activity; the activity is written only by the event that wins the guarded write."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:IsRegression",
+     "note": "See IsRegression."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusEscalating",
+   "name": "ESCALATING substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus ESCALATING of an unresolved issue: reached when an archived-until-escalating issue exceeds its forecast, or when a count or user-count snooze expires.",
+   "aliases": [
+    "ESCALATING"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusUntilEscalating",
+     "note": "Unresolved and escalating vs archived until it escalates."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetEscalating",
+     "note": "State vs activity."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HasEscalated",
+     "note": "See HasEscalated."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014",
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusForever",
+   "name": "FOREVER substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus FOREVER of an IGNORED issue: archived with no condition and no snooze.",
+   "aliases": [
+    "FOREVER"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusUntilConditionMet",
+     "note": "An issue labelled UNTIL_CONDITION_MET with no snooze row behaves like FOREVER (SEN-010)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HistoryArchivedForever",
+     "note": "State vs history entry."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusUntilEscalating",
+   "name": "UNTIL_ESCALATING substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus UNTIL_ESCALATING of an IGNORED issue: archived until the hourly event count exceeds the forecast. No snooze row is involved.",
+   "aliases": [
+    "UNTIL_ESCALATING",
+    "Archived-until-escalating"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusEscalating",
+     "note": "See SubstatusEscalating."
+    },
+    {
+     "type": "homonym",
+     "to": "sentry:api:RequestSubstatusArchivedUntilEscalating",
+     "note": "Stored substatus vs the request value substatus=archived_until_escalating that asks for it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusUntilConditionMet",
+   "name": "UNTIL_CONDITION_MET substatus",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Substatus UNTIL_CONDITION_MET of an IGNORED issue: assigned by inference when any condition key in the status details is not None.",
+   "aliases": [
+    "UNTIL_CONDITION_MET",
+    "until condition met"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Issue",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusForever",
+     "note": "See SubstatusForever."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Snooze",
+     "note": "The label does not guarantee a snooze row (SEN-010, inferred, code-only)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:New",
+   "name": "new",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare word. Means the substatus NEW, an event that created its issue (is_new), or simply a fresh object (\"a NEW open period\").",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SubstatusNew",
+     "note": "SEN-005 \"IGNORED -> NEW\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:HasReappearedNotNew",
+     "note": "SEN-014 quote: has_reappeared = not is_new."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-005",
+    "SEN-014",
+    "SEN-015",
+    "SEN-026"
+   ],
+   "notes": "Disambiguation entry (R4.3). The third reading (\"a NEW open period\", SEN-026) is an ordinary adjective and has no candidate term.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:Regressed",
+   "name": "regressed",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare word, also as \"regression\". Means the substatus, the operation that reopens a resolved issue on a new event, the GroupHistory entry, the activity, or the per-event flag.",
+   "aliases": [
+    "regression"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SubstatusRegressed",
+     "note": "SEN-005 \"previously RESOLVED -> REGRESSED\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:Regression",
+     "note": "SEN-026 \"Regression: when a new event is ingested\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:HistoryRegressed",
+     "note": "SEN-026 \"GroupHistory REGRESSED\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ActivitySetRegression",
+     "note": "SEN-031 \"regression: SET_REGRESSION\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:IsRegression",
+     "note": "SEN-026 \"is_regression is False\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-005",
+    "SEN-026",
+    "SEN-031"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:ArchivedForever",
+   "name": "archived forever",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Bare phrase. Means the state IGNORED/FOREVER (\"behave like archived-forever\"), the GroupHistory status ARCHIVED_FOREVER, or the operation archive forever.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SubstatusForever",
+     "note": "SEN-010 \"would behave like archived-forever\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:HistoryArchivedForever",
+     "note": "SEN-008 \"GroupHistory ARCHIVED_FOREVER\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:ArchiveForever",
+     "note": "SEN-008 \"(archive forever)\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-008",
+    "SEN-010"
+   ],
+   "notes": "Disambiguation entry (R4.3). Found by the linter: \"archived-forever\" and ARCHIVED_FOREVER are one surface after normalization.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:ResolutionTypeInNextRelease",
+   "name": "in_next_release",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Resolution record type in_next_release: resolved in whatever release comes after the anchor release.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionTypeInRelease",
+     "note": "A resolve-in-next-release request is stored as in_release when the answer is already known (SEN-023)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInNextRelease",
+     "note": "Record type vs the operation; the operation does not always produce this type."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionTypeInRelease",
+   "name": "in_release",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Resolution record type in_release: resolved in a specific release.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionTypeInNextRelease",
+     "note": "See ResolutionTypeInNextRelease."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionStatusPending",
+   "name": "pending",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Resolution record status pending: the resolving release is not yet known.",
+   "aliases": [
+    "GroupResolution.Status.pending",
+    "status pending"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionStatusResolved",
+     "note": "The two values of the record status."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:CommitPendingRelease",
+     "note": "A different \"pending\": a commit resolution not yet in any release (SEN-026)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolutionStatusResolved",
+   "name": "resolution record resolved",
+   "context": "issues",
+   "kind": "state",
+   "definition": "Resolution record status resolved: the resolving release is known.",
+   "aliases": [
+    "in_release / resolved"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:ResolutionRecord",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:StatusResolved",
+     "note": "See StatusResolved."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionStatusPending",
+     "note": "See ResolutionStatusPending."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-023",
+    "SEN-024"
+   ],
+   "notes": "Alias is the pair as the observations write it (type / status).",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:CommitPendingRelease",
+   "name": "commit resolution pending release",
+   "context": "issues",
+   "kind": "state",
+   "definition": "An issue resolved in a commit that no release contains yet; a new event does not regress it.",
+   "aliases": [
+    "pending release"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionStatusPending",
+     "note": "See ResolutionStatusPending."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "SEN-026 refers to SEN-028 for the rule, which is not in the sample; SEN-024 only says no release resolution record is created in this case.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:SnoozeStillValid",
+   "name": "snooze still valid",
+   "context": "issues",
+   "kind": "state",
+   "definition": "The snooze's condition has not been met, so the issue stays archived. For a count-within-window snooze this may be declared from the cache counter without querying the event store.",
+   "aliases": [
+    "still valid",
+    "snooze still holds"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Snooze",
+     "note": ""
+    },
+    {
+     "type": "related",
+     "to": "sentry:issues:SnoozeCheck",
+     "note": "Result of the check."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012",
+    "SEN-014"
+   ],
+   "notes": "Its negation appears as \"condition no longer holds\", \"expired\", \"lifted\" (SEN-012, SEN-014, SEN-031); not minted separately (section 12 gap).",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:FollowsSemver",
+   "name": "follows semver",
+   "context": "issues",
+   "kind": "state",
+   "definition": "A project whose releases are judged to follow semantic versioning; changes how resolve-in-next-release is anchored and compared.",
+   "aliases": [
+    "semver"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Project",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-023"
+   ],
+   "notes": "SEN-023: decided by a helper that was not read; the answer may change over time.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:ReprocessedEvent",
+   "name": "reprocessed event",
+   "context": "issues",
+   "kind": "state",
+   "definition": "An event that is being reprocessed (is_reprocessed); the un-archive step is skipped for it.",
+   "aliases": [
+    "is_reprocessed",
+    "reprocessed events"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "sentry:issues:Event",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolveAge",
+   "name": "resolve age",
+   "context": "issues",
+   "kind": "setting",
+   "definition": "Per-project option: automatically resolve an issue that has not been seen for this many hours. 0 or empty disables auto-resolve.",
+   "aliases": [
+    "resolveAge",
+    "sentry:resolve_age",
+    "resolve_age"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:AutoResolveCutoff",
+     "note": "Setting vs the effective cutoff derived from it; a reopening activity newer than the cutoff also blocks resolution."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "No default is evidenced. \"min 0\" restates \"0 disables\".",
+   "rev": 1,
+   "value": {
+    "unit": "hours",
+    "key": "sentry:resolve_age",
+    "scope": "project",
+    "min": 0
+   }
+  },
+  {
+   "id": "sentry:issues:ReleaseResolutionOrderFlag",
+   "name": "release-resolution-finalized-order flag",
+   "context": "issues",
+   "kind": "setting",
+   "definition": "Feature flag organizations:release-resolution-finalized-order, which changes which release ordering is used when looking for a release newer than the last one the issue was seen in.",
+   "aliases": [
+    "organizations:release-resolution-finalized-order"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-023"
+   ],
+   "notes": "Mentioned only in the uncertainty field; what each value selects is not stated.",
+   "rev": 1,
+   "ambiguity": "undetermined",
+   "value": {
+    "unit": "none",
+    "key": "organizations:release-resolution-finalized-order",
+    "scope": "organization"
+   }
+  },
+  {
+   "id": "sentry:issues:TransitionAfterDays",
+   "name": "transition-after days",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "The age limit below which an un-ignored single issue gets substatus NEW instead of ONGOING.",
+   "aliases": [
+    "TRANSITION_AFTER_DAYS"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:MaxNewEscalationAge",
+     "note": "Two age limits relative to first_seen with different units and purposes."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 7,
+    "unit": "days"
+   }
+  },
+  {
+   "id": "sentry:issues:MaxNewEscalationAge",
+   "name": "maximum new-escalation age",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "The age since first_seen from which an archived-until-escalating issue is subject to the forecast comparison; younger issues skip the check.",
+   "aliases": [
+    "MAX_NEW_ESCALATION_AGE_HOURS"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:TransitionAfterDays",
+     "note": "See TransitionAfterDays."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 24,
+    "unit": "hours"
+   }
+  },
+  {
+   "id": "sentry:issues:HourlyCountCacheTtl",
+   "name": "hourly count cache TTL",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "How long the count of events in the current clock hour is cached.",
+   "aliases": [
+    "GROUP_HOURLY_COUNT_TTL"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCounterTtl",
+     "note": "A fixed TTL vs a TTL computed from the snooze window."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 60,
+    "unit": "s"
+   }
+  },
+  {
+   "id": "sentry:issues:DefaultForecast",
+   "name": "default forecast",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "The forecast used when none is stored for the issue: 10 per day.",
+   "aliases": [
+    "ONE_EVENT_FORECAST"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:EscalatingForecast",
+     "note": "Fallback constant vs the stored per-issue forecast."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "Detail field gives \"[10]*14\", i.e. the same value for 14 days. The code name says \"ONE_EVENT\" while the value is 10; not explained in the sample.",
+   "rev": 1,
+   "value": {
+    "value": 10,
+    "unit": "events per day"
+   }
+  },
+  {
+   "id": "sentry:issues:RegressionRaceAllowance",
+   "name": "regression race allowance",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "The guard of the regression write: it applies only if active_at is more than 5 seconds older than the event/last-seen time.",
+   "aliases": [
+    "regression window"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Regression",
+     "note": "Guards it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 5,
+    "unit": "s"
+   }
+  },
+  {
+   "id": "sentry:issues:AutoResolveScheduleInterval",
+   "name": "auto-resolve schedule interval",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "How often the auto-resolve scheduler runs.",
+   "aliases": [
+    "*/10 * * * *"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:AutoResolveProjectMinInterval",
+     "note": "Two numbers that happen to be equal (section 8): the schedule period and the per-project skip window."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "R5.2: set in server configuration (src/sentry/conf/server.py per SEN-030 evidence); whether operators change it is not evidenced, so constant.",
+   "rev": 1,
+   "value": {
+    "value": 10,
+    "unit": "minutes"
+   }
+  },
+  {
+   "id": "sentry:issues:AutoResolveProjectMinInterval",
+   "name": "auto-resolve per-project minimum interval",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "A project is not enqueued for auto-resolve if it ran within this time.",
+   "aliases": [
+    "TEN_MINUTES",
+    "min_interval_s"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:AutoResolveScheduleInterval",
+     "note": "See AutoResolveScheduleInterval."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 600,
+    "unit": "s"
+   }
+  },
+  {
+   "id": "sentry:issues:AutoResolveChunkSize",
+   "name": "auto-resolve chunk size",
+   "context": "issues",
+   "kind": "constant",
+   "definition": "The number of issues processed per auto-resolve run; a full chunk reschedules the work with the same cutoff.",
+   "aliases": [
+    "chunk"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:AutoResolve",
+     "note": "Batches it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 1000,
+    "unit": "issues per run"
+   }
+  },
+  {
+   "id": "sentry:issues:EscalatingForecast",
+   "name": "forecast",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "A: a stored per-issue forecast whose value for today is compared with the number of events in the current clock hour; the issue escalates when the count is greater (code). / B: a \"weekly forecast\" that events must exceed (UI text).",
+   "aliases": [
+    "stored per-issue forecast",
+    "weekly forecast"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:DefaultForecast",
+     "note": "See DefaultForecast."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ForecastToday",
+     "note": "The whole forecast vs the one daily value used."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "Sources per SEN-015: src/sentry/issues/escalating/escalating.py:450-477 (daily value vs hourly count) vs static/app/components/actions/archive.tsx:150-153 (\"weekly forecast\"). How the forecast is computed was not analysed.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ForecastToday",
+   "name": "today's forecast value",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "The single value of the stored forecast that applies to the current day; the hourly event count is compared with it.",
+   "aliases": [
+    "forecast_today"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:EscalatingForecast",
+     "note": "See EscalatingForecast."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HourlyEventCount",
+   "name": "hourly event count",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "A: the number of events of the issue from the start of the current clock hour until now (query window in code). / B: \"events a group has had today in the last hour\" (helper docstring), i.e. a rolling hour.",
+   "aliases": [
+    "group_hourly_count"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:WindowEventCount",
+     "note": "Clock-hour count for escalation vs count over the snooze window."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "Sources per SEN-015: src/sentry/issues/escalating/escalating.py:395-406 (code) vs the docstring of the same helper. Cached for 60 s.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeCacheCounter",
+   "name": "snooze cache counter",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "A per-snooze counter in the cache, incremented on every snooze check; while it is below the snooze count the snooze is declared still valid without querying the event store.",
+   "aliases": [
+    "per-snooze cache counter",
+    "cached_event_count"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:WindowEventCount",
+     "note": "Number of checks vs number of events; equal only under the assumption of one check per event."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCount",
+     "note": "See SnoozeCount."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:WindowEventCount",
+   "name": "event count over the snooze window",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "The real number of events of the issue over the last window minutes, fetched from the time-series store only once the cache counter has reached the threshold.",
+   "aliases": [
+    "real event count"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCacheCounter",
+     "note": "See SnoozeCacheCounter."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HourlyEventCount",
+     "note": "See HourlyEventCount."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012"
+   ],
+   "notes": "SEN-012 also calls it \"that rate\".",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeCounterTtl",
+   "name": "snooze counter TTL",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "The lifetime of the snooze cache counter: window * 60 seconds, deliberately over-long.",
+   "aliases": [
+    "counter TTL"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeWindow",
+     "note": "See SnoozeWindow."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HourlyCountCacheTtl",
+     "note": "See HourlyCountCacheTtl."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:AutoResolveCutoff",
+   "name": "auto-resolve cutoff",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "now minus the resolve age in hours; an issue qualifies when its last_seen is at or before it and it has no \"set unresolved\" activity newer than it.",
+   "aliases": [
+    "cutoff"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveAge",
+     "note": "See ResolveAge."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "SEN-030 also uses \"cutoff\" in a quote for the 10-minute project check (cutoff = time() - TEN_MINUTES); that use is not this term.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Count",
+   "name": "count",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "Bare word. Means the snooze threshold, the cache counter, a measured number of events, or the request key ignoreCount.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SnoozeCount",
+     "note": "SEN-012 \"that rate >= count\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SnoozeCacheCounter",
+     "note": "SEN-012 \"that counter\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:WindowEventCount",
+     "note": "SEN-012 \"the real event count\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:HourlyEventCount",
+     "note": "SEN-015 \"if the count is greater\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:api:IgnoreCount",
+     "note": "SEN-010 \"ignoreCount=0\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-010",
+    "SEN-012",
+    "SEN-014",
+    "SEN-015"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:Window",
+   "name": "window",
+   "context": "issues",
+   "kind": "quantity",
+   "definition": "Bare word. Means the snooze window in minutes, the 7-day window after first_seen, the 5-second regression window, or the clock-hour query window.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:SnoozeWindow",
+     "note": "SEN-012 \"the last 'window' minutes\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:TransitionAfterDays",
+     "note": "SEN-005 hard_to_model \"a 7-day window\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:RegressionRaceAllowance",
+     "note": "SEN-026 quote \"regression window\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:HourlyEventCount",
+     "note": "SEN-015 \"the query window is start-of-current-hour..now\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-005",
+    "SEN-012",
+    "SEN-015",
+    "SEN-026"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "sentry:issues:EventIngestion",
+   "name": "event ingestion",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Processing of an incoming event into an issue; the place where a regression is decided.",
+   "aliases": [
+    "ingested",
+    "ingest",
+    "ingestion"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:EventPostProcessing",
+     "note": "Two pipeline stages: regression is decided at ingestion, un-archiving and escalation in post-processing."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:EventPostProcessing",
+   "name": "event post-processing",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The stage after ingestion in which, once per event, snoozes and escalation are checked and flags for alert evaluation are set.",
+   "aliases": [
+    "post-processing"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:EventIngestion",
+     "note": "See EventIngestion."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010",
+    "SEN-012",
+    "SEN-014",
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SubstatusInference",
+   "name": "substatus inference",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Deriving the substatus when a status is set without one: from the previous status and issue age for unresolved (single-issue updates only), from the presence of condition keys for ignored.",
+   "aliases": [
+    "inferred from the PREVIOUS status",
+    "inference code"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Substatus",
+     "note": "Produces it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-006",
+    "SEN-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ArchiveForever",
+   "name": "archive forever",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Archiving without any condition: deletes any existing snooze of the targeted issues, returns empty status details; the issue ends IGNORED/FOREVER.",
+   "aliases": [
+    "Archiving without any condition"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ArchiveUntilEscalating",
+     "note": "Sibling archive operations."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ArchiveWithCondition",
+     "note": "Sibling archive operations."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008",
+    "SEN-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ArchiveUntilEscalating",
+   "name": "archive until escalating",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Archiving an issue until it escalates; the issue ends IGNORED/UNTIL_ESCALATING. The web UI requests it with substatus=archived_until_escalating and empty statusDetails.",
+   "aliases": [
+    "archive-until-escalating"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ArchiveForever",
+     "note": "See ArchiveForever."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusUntilEscalating",
+     "note": "Operation vs resulting state."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-006",
+    "SEN-015"
+   ],
+   "notes": "SEN-006 (unknown/unclear): which request encodings reach it is an open question.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ArchiveWithCondition",
+   "name": "archive with a condition",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Archiving with a time limit, an event count (optionally within a window) or a user count; a snooze row holds the condition. Includes archive-for-duration.",
+   "aliases": [
+    "archive-for-duration",
+    "condition"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ArchiveForever",
+     "note": "A zero-valued condition is counted as present by substatus inference and as absent by the snooze builder (SEN-010)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010",
+    "SEN-014",
+    "SEN-031"
+   ],
+   "notes": "Not named as one operation by the observations; composed by the glossary author from \"archive-for-duration\" (SEN-031) and \"condition\" (SEN-008, SEN-010, SEN-014). Alias \"archive-for-duration\" is strictly the time-limit subtype.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SnoozeCheck",
+   "name": "snooze check",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The per-event check, in post-processing, whether a snooze is still valid.",
+   "aliases": [
+    "per-event check"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:EscalationCheck",
+     "note": "Applies to issues with a snooze row; the escalation check applies to UNTIL_ESCALATING issues. An UNTIL_ESCALATING issue younger than 24 h falls through to the snooze check, which finds no snooze (SEN-015)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-012",
+    "SEN-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:EscalationCheck",
+   "name": "escalation check",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "On each event for an IGNORED/UNTIL_ESCALATING issue at least 24 hours old: compare the hourly event count with today's forecast value and, if greater, make the issue UNRESOLVED/ESCALATING.",
+   "aliases": [
+    "is_escalating"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCheck",
+     "note": "See SnoozeCheck."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-015"
+   ],
+   "notes": "The separate \"new -> escalating\" detector for substatus NEW is mentioned (SEN-016, not in the sample) and not minted.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:UnarchiveOnEvent",
+   "name": "un-archive on event",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Post-processing step that, when an event arrives for an archived issue whose snooze no longer holds, sets the issue UNRESOLVED (ONGOING if the snooze had a time limit, otherwise ESCALATING), deletes the snooze and sends issue_unignored with transition_type automatic.",
+   "aliases": [
+    "un-archives",
+    "un-archiving on events",
+    "un-archive by escalation"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:Reopening",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ClearExpiredSnoozes",
+     "note": "Event-driven vs periodic expiry of a snooze."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010",
+    "SEN-014",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ClearExpiredSnoozes",
+   "name": "periodic snooze task",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The periodic task (clear_expired_snoozes) through which an archive-for-duration expires without an event; it counts as a reopening for auto-resolve.",
+   "aliases": [
+    "clear_expired_snoozes()",
+    "clear_expired_snoozes"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:UnarchiveOnEvent",
+     "note": "See UnarchiveOnEvent."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ManualResolution",
+   "name": "manual resolution",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Resolving issues on request, in one of four variants: plain resolve, in next release, in a named release, in a commit. Already-resolved issues are skipped. Result: RESOLVED, substatus cleared, resolved_at set.",
+   "aliases": [
+    "Manual resolution"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:AutoResolve",
+     "note": "Auto-resolve creates no resolution record and writes different activity and history."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:PlainResolve",
+   "name": "plain resolve",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The variant of manual resolution without release or commit (\"now\"); allowed across projects; creates no resolution record.",
+   "aliases": [
+    "'now'"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:ManualResolution",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInRelease",
+     "note": "Sibling variants with different scope restriction."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolveInNextRelease",
+   "name": "resolve in next release",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The variant of manual resolution that resolves an issue in the release after an anchor. Requires that the project has at least one release. Stores a resolution record of type in_next_release / pending, or immediately in_release / resolved in two short-circuit cases.",
+   "aliases": [
+    "ResolvedInNextRelease"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:ManualResolution",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInRelease",
+     "note": "Sibling variants; the code treats the first as the second when a qualifying release exists (SEN-023)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:RequestStatusResolvedInNextRelease",
+     "note": "Operation vs one of the two request encodings that select it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolveInRelease",
+   "name": "resolve in release",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The variant of manual resolution that resolves an issue in a named release (\"latest\" allowed).",
+   "aliases": [
+    "resolve in a named release",
+    "ResolvedInRelease"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:ManualResolution",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInNextRelease",
+     "note": "See ResolveInNextRelease."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:PlainResolve",
+     "note": "See PlainResolve."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-023",
+    "SEN-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ResolveInCommit",
+   "name": "resolve in commit",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "The variant of manual resolution that resolves an issue in a commit: ensures a \"resolves\" link to the commit and records SET_RESOLVED_IN_COMMIT; if a release already contains the commit, also records an in_release / resolved resolution for the most recent such release.",
+   "aliases": [
+    "resolve in a commit",
+    "commit resolution"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:ManualResolution",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInRelease",
+     "note": "Sibling variants; the commit variant only sometimes writes a release resolution."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022",
+    "SEN-024",
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:AutoResolve",
+   "name": "auto-resolve",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Per-project work that resolves issues that are UNRESOLVED, of a type with auto-resolve enabled, with last_seen at or before the cutoff and without a newer \"set unresolved\" activity; each resolve is a guarded write.",
+   "aliases": [
+    "Auto-resolve by age",
+    "autoresolve",
+    "auto-resolution"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ManualResolution",
+     "note": "See ManualResolution."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Regression",
+   "name": "regression (reopening on a new event)",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "When a new event is ingested into a RESOLVED issue, the issue is reopened as UNRESOLVED/REGRESSED by a guarded write, unless a resolution record says the event's release is not newer than the fix or a commit resolution is still pending release.",
+   "aliases": [
+    "reopened as UNRESOLVED/REGRESSED"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:Reopening",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusRegressed",
+     "note": "See SubstatusRegressed."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ManualUnresolve",
+     "note": "Automatic vs manual; different activity type, so only the manual one grants a fresh auto-resolve interval by itself."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:Reopening",
+   "name": "reopening",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "Any transition of an issue to UNRESOLVED from RESOLVED or IGNORED: manual unresolve, regression, un-archive on event, periodic snooze expiry.",
+   "aliases": [
+    "reopened",
+    "reopen"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetUnresolved",
+     "note": "Only reopenings that write this activity count for the auto-resolve exception."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "A class of transitions, not an entry point (rule gap). SEN-031 claim uses \"reopening\" narrowly for those with a \"set unresolved\" activity and its uncertainty field broadly; the broad reading is taken.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ManualUnresolve",
+   "name": "manual unresolve",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "A user sets an issue to unresolved through the update API; writes a \"set unresolved\" activity and deletes the release-resolution record and commit links.",
+   "aliases": [
+    "reopened via the API"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:issues:Reopening",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:Regression",
+     "note": "See Regression."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:GuardedWrite",
+   "name": "guarded write",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "An update that applies only if the row still satisfies stated conditions; side effects are produced only by the caller whose write applied.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:IntegrationStatusSync",
+   "name": "integration status sync",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "A side effect of a successful auto-resolve. Not described further.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "The observation names it without saying what it does.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:OutboundStatusSync",
+   "name": "outbound status sync",
+   "context": "issues",
+   "kind": "operation",
+   "definition": "A side effect of a regression that wins its guarded write. Not described further.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "sentry:issues:IntegrationStatusSync",
+     "note": "Both are status syncs listed among side effects; no observation links the two spellings."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "Rule 2.1(5): not merged.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:ActivitySetUnresolved",
+   "name": "SET_UNRESOLVED activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity type \"set unresolved\": written by a manual unresolve and by expiry of a time-limited snooze. An activity of this type newer than the auto-resolve cutoff blocks auto-resolve.",
+   "aliases": [
+    "SET_UNRESOLVED",
+    "'set unresolved' activity",
+    "set unresolved"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:StatusUnresolved",
+     "note": "See StatusUnresolved."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SignalIssueUnresolved",
+     "note": "Activity vs signal."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014",
+    "SEN-030",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActivitySetEscalating",
+   "name": "SET_ESCALATING activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity recorded when an issue becomes ESCALATING, with the forecast or the expired snooze details.",
+   "aliases": [
+    "SET_ESCALATING"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusEscalating",
+     "note": "See SubstatusEscalating."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014",
+    "SEN-015",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActivitySetRegression",
+   "name": "SET_REGRESSION activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity recorded by the event that reopens a resolved issue, with event id, release version and resolved-in version when known.",
+   "aliases": [
+    "SET_REGRESSION"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusRegressed",
+     "note": "See SubstatusRegressed."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HistoryRegressed",
+     "note": "Activity vs history entry for the same transition."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026",
+    "SEN-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActivitySetResolvedInCommit",
+   "name": "SET_RESOLVED_IN_COMMIT activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity (and history) recorded when an issue is resolved in a commit.",
+   "aliases": [
+    "SET_RESOLVED_IN_COMMIT"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActivitySetResolvedByAge",
+   "name": "SET_RESOLVED_BY_AGE activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity recorded when auto-resolve resolves an issue.",
+   "aliases": [
+    "SET_RESOLVED_BY_AGE"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:HistoryAutoResolved",
+     "note": "Activity vs history entry for the same transition."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:ActivityAutoSetOngoing",
+   "name": "AUTO_SET_ONGOING activity",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Activity type of the auto-ongoing transition; it does not count as \"set unresolved\" for auto-resolve.",
+   "aliases": [
+    "AUTO_SET_ONGOING",
+    "auto-ongoing"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:Activity",
+     "note": "An activity type."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-031"
+   ],
+   "notes": "Mentioned only in the uncertainty field of SEN-031; the transition itself is not described in the sample.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:issues:HistoryArchivedForever",
+   "name": "ARCHIVED_FOREVER history",
+   "context": "issues",
+   "kind": "event",
+   "definition": "GroupHistory status recorded when an issue is archived forever.",
+   "aliases": [
+    "GroupHistoryStatus.ARCHIVED_FOREVER",
+    "GroupHistory ARCHIVED_FOREVER"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:GroupHistory",
+     "note": "A history status."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusForever",
+     "note": "See SubstatusForever."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HistoryRegressed",
+   "name": "REGRESSED history",
+   "context": "issues",
+   "kind": "event",
+   "definition": "GroupHistory status recorded by the event that reopens a resolved issue.",
+   "aliases": [
+    "GroupHistory REGRESSED"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:GroupHistory",
+     "note": "A history status."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SubstatusRegressed",
+     "note": "See SubstatusRegressed."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetRegression",
+     "note": "See ActivitySetRegression."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:HistoryAutoResolved",
+   "name": "AUTO_RESOLVED history",
+   "context": "issues",
+   "kind": "event",
+   "definition": "GroupHistory status recorded when auto-resolve resolves an issue.",
+   "aliases": [
+    "AUTO_RESOLVED"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:issues:GroupHistory",
+     "note": "A history status."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetResolvedByAge",
+     "note": "See ActivitySetResolvedByAge."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SignalIssueUnignored",
+   "name": "issue_unignored signal",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Signal sent when post-processing un-archives an issue, with transition_type automatic.",
+   "aliases": [
+    "issue_unignored"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SignalIssueUnresolved",
+     "note": "Different signals for leaving IGNORED and leaving RESOLVED."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SignalIssueUnresolved",
+   "name": "issue_unresolved signal",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Signal sent (automatic) by the event that wins the regression write.",
+   "aliases": [
+    "issue_unresolved"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SignalIssueUnignored",
+     "note": "See SignalIssueUnignored."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ActivitySetUnresolved",
+     "note": "See ActivitySetUnresolved."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-026"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:issues:SignalIssueResolved",
+   "name": "issue_resolved signal",
+   "context": "issues",
+   "kind": "event",
+   "definition": "Generic signal sent when an issue is resolved, including by auto-resolve (resolution_type autoresolve). A receiver deletes the issue's snooze.",
+   "aliases": [
+    "issue_resolved"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:StatusResolved",
+     "note": "Signal vs state; already-resolved issues are skipped and send no signal (SEN-022)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-030",
+    "SEN-032"
+   ],
+   "notes": "SEN-032 uncertainty: the receiver is invoked with send_robust outside the transaction, so the snooze removal is best-effort (inferred).",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:HttpCaller",
+   "name": "HTTP caller",
+   "context": "api",
+   "kind": "actor",
+   "definition": "Whoever sends a request to the public issue-update API.",
+   "aliases": [
+    "HTTP callers"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:User",
+     "note": "See User."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:InternalCaller",
+     "note": "See InternalCaller."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:WebUi",
+     "note": "The web UI is one HTTP caller with its own encoding of archive-until-escalating."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-006"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:WebUi",
+   "name": "web UI",
+   "context": "api",
+   "kind": "actor",
+   "definition": "Sentry's own front end as a caller of the issue-update API; it requests archive-until-escalating with substatus=archived_until_escalating and empty statusDetails.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:HttpCaller",
+     "note": "See HttpCaller."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-006",
+    "SEN-015"
+   ],
+   "notes": "SEN-015 cites UI text (\"weekly forecast\"); there the UI is a source, not an actor.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:IssueUpdate",
+   "name": "issue update",
+   "context": "api",
+   "kind": "operation",
+   "definition": "The public issue-update API: one request names one or more issues and a status, optionally a substatus and statusDetails.",
+   "aliases": [
+    "issue-update API",
+    "public issue-update API"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ManualResolution",
+     "note": "The entry point vs one of the operations it dispatches to."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-006",
+    "SEN-022",
+    "SEN-031",
+    "SEN-032"
+   ],
+   "notes": "SEN-006 also mentions an internal \"update helper\" with other callers; whether its admissible inputs differ from the endpoint's is the open question of SEN-006. Not minted separately.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:SingleIssueUpdate",
+   "name": "single-issue update",
+   "context": "api",
+   "kind": "operation",
+   "definition": "An issue update whose request names exactly one issue; only then is the unresolved substatus inferred from the previous status.",
+   "aliases": [
+    "single-issue updates"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:api:IssueUpdate",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:BulkUpdate",
+     "note": "Request cardinality changes the inferred substatus."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:BulkUpdate",
+   "name": "bulk update",
+   "context": "api",
+   "kind": "operation",
+   "definition": "An issue update whose request names more than one issue; every issue set unresolved gets ONGOING regardless of previous status or age.",
+   "aliases": [
+    "bulk"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "sentry:api:IssueUpdate",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:SingleIssueUpdate",
+     "note": "See SingleIssueUpdate."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005"
+   ],
+   "notes": "SEN-005: the bulk fallback is code-only and its intent is unclear.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:StatusDetails",
+   "name": "status details",
+   "context": "api",
+   "kind": "entity",
+   "definition": "The statusDetails object of an issue-update request (conditions and resolution parameters) and of its response.",
+   "aliases": [
+    "statusDetails",
+    "status_details"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "SEN-006",
+    "SEN-008",
+    "SEN-010",
+    "SEN-022"
+   ],
+   "notes": "Request and response objects share the name; SEN-008 \"returns empty status details\" is the response side. Not split (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:RequestStatus",
+   "name": "request status",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "The status value a caller sends in an issue update: unresolved, ignored, resolved, resolvedInNextRelease in the sampled observations.",
+   "aliases": [
+    "status="
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:IssueStatus",
+     "note": "See IssueStatus."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:ResponseStatus",
+     "note": "Sent vs reported: resolvedInNextRelease is answered with \"resolved\"."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005",
+    "SEN-008",
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:ResponseStatus",
+   "name": "response status",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "The status value the issue-update response reports, for example \"resolved\" or \"ignored\".",
+   "aliases": [
+    "status 'resolved'"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:RequestStatus",
+     "note": "See RequestStatus."
+    },
+    {
+     "type": "homonym",
+     "to": "sentry:issues:StatusResolved",
+     "note": "One of its values is spelled like the stored status."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008",
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:RequestStatusUnresolved",
+   "name": "status=unresolved",
+   "context": "api",
+   "kind": "state",
+   "definition": "Request status value asking to set the named issues unresolved.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "sentry:issues:StatusUnresolved",
+     "note": "Request value vs stored status."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-005"
+   ],
+   "notes": "Kind judgment: a value of a request field has no kind in the rules; \"state\" of the request is used.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:RequestStatusIgnored",
+   "name": "status=ignored",
+   "context": "api",
+   "kind": "state",
+   "definition": "Request status value asking to archive the named issues; also the value the response reports.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "sentry:issues:StatusIgnored",
+     "note": "Request/response value vs stored status."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-008"
+   ],
+   "notes": "Spelling composed from the detail field of SEN-008 (input {\"status\": \"ignored\"}, response status \"ignored\"); the literal \"status=ignored\" is not in the sample. Same kind judgment as RequestStatusUnresolved.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:RequestStatusResolvedInNextRelease",
+   "name": "status=resolvedInNextRelease",
+   "context": "api",
+   "kind": "state",
+   "definition": "A: a request status value that the status choice table (STATUS_UPDATE_CHOICES) maps to UNRESOLVED. / B: a request status value handled by the resolve branch, after which the issue is RESOLVED and the response reports \"resolved\".",
+   "aliases": [
+    "resolvedInNextRelease"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolveInNextRelease",
+     "note": "See ResolveInNextRelease."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:InNextRelease",
+     "note": "Two request encodings of the same intent."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "Sources: SEN-022 conflicts field (STATUS_UPDATE_CHOICES) vs src/sentry/api/helpers/group_index/update.py:433-482 (resolve branch).",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:RequestSubstatusArchivedUntilEscalating",
+   "name": "substatus=archived_until_escalating",
+   "context": "api",
+   "kind": "state",
+   "definition": "Request substatus value with which the web UI asks for archive-until-escalating.",
+   "aliases": [
+    "archived_until_escalating",
+    "GroupSubstatus.ARCHIVED_UNTIL_ESCALATING"
+   ],
+   "relations": [
+    {
+     "type": "homonym",
+     "to": "sentry:issues:SubstatusUntilEscalating",
+     "note": "Request value vs stored substatus."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:UntilEscalatingDetail",
+     "note": "Two encodings of one intent; only this one is shown to be used (SEN-006)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-006"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:UntilEscalatingDetail",
+   "name": "untilEscalating",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "A statusDetails key read by substatus inference to select UNTIL_ESCALATING. The request validator does not declare it.",
+   "aliases": [
+    "statusDetails['untilEscalating']"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:IgnoreUntilEscalatingField",
+     "note": "See IgnoreUntilEscalatingField."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:RequestSubstatusArchivedUntilEscalating",
+     "note": "See RequestSubstatusArchivedUntilEscalating."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "SEN-006"
+   ],
+   "notes": "SEN-006 is an open question (unknown/unclear): it is not established that the key is reachable through the public API. A further spelling \"archiveDuration: until_escalating\" occurs in a docstring.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "sentry:api:IgnoreCount",
+   "name": "ignoreCount",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "A statusDetails key: the event count after which an archived issue should be un-archived. 0 passes validation.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:SnoozeCount",
+     "note": "See SnoozeCount."
+    },
+    {
+     "type": "related",
+     "to": "sentry:api:IgnoreCountMinimum",
+     "note": "Its lower bound."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:IgnoreCountMinimum",
+   "name": "ignoreCount minimum",
+   "context": "api",
+   "kind": "constant",
+   "definition": "The smallest ignoreCount the request validator accepts.",
+   "aliases": [
+    "min_value=0",
+    "min 0"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "sentry:api:IgnoreCount",
+     "note": "Bound of this key."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-010"
+   ],
+   "notes": "SEN-010 (inferred): whether 0 is meant as \"no limit\" is unknown.",
+   "rev": 1,
+   "value": {
+    "min": 0,
+    "unit": "events"
+   }
+  },
+  {
+   "id": "sentry:api:InNextRelease",
+   "name": "inNextRelease",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "A statusDetails key that selects resolve in next release.",
+   "aliases": [
+    "statusDetails.inNextRelease"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:RequestStatusResolvedInNextRelease",
+     "note": "See RequestStatusResolvedInNextRelease."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:InRelease",
+     "note": "Sibling keys selecting sibling operations."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:InRelease",
+   "name": "inRelease",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "A statusDetails key naming the release to resolve in; the value \"latest\" selects the latest release.",
+   "aliases": [
+    "statusDetails.inRelease"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:InNextRelease",
+     "note": "See InNextRelease."
+    },
+    {
+     "type": "distinct_from",
+     "to": "sentry:issues:ResolutionTypeInRelease",
+     "note": "Request key inRelease vs record type in_release; a request with inNextRelease can also produce the record type. Not a homonym under R4.2 normalization (inrelease vs in release)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:InCommit",
+   "name": "inCommit",
+   "context": "api",
+   "kind": "attribute",
+   "definition": "A statusDetails key naming the commit to resolve in.",
+   "aliases": [
+    "statusDetails.inCommit"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:InRelease",
+     "note": "Sibling keys selecting sibling operations."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:MultiProjectResolveRejection",
+   "name": "multi-project resolve rejection",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "HTTP 400 with detail \"Cannot set resolved for multiple projects.\", returned for the release and commit variants of resolve when the selected issues span more than one project.",
+   "aliases": [
+    "Cannot set resolved for multiple projects."
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:NoReleasesError",
+     "note": "Two HTTP 400 outcomes with different causes."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-022"
+   ],
+   "notes": "SEN-022 uncertainty: text from code, no test located.",
+   "rev": 1
+  },
+  {
+   "id": "sentry:api:NoReleasesError",
+   "name": "no_releases error",
+   "context": "api",
+   "kind": "outcome",
+   "definition": "HTTP 400 with code no_releases, returned for resolve in next release when the project has no release; the issue stays unresolved.",
+   "aliases": [
+    "no_releases"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "sentry:api:MultiProjectResolveRejection",
+     "note": "See MultiProjectResolveRejection."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "SEN-023"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

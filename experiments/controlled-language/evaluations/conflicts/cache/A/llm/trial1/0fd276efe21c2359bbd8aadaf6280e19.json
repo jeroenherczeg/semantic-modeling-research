@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says an expired Authorization token on auth-with-otp causes no error of its own and is handled like no header; this agrees with PB-031. CHG-2 only changes the expired-OTP message to a distinct 'The OTP has expired.' while other failures remain generic. It touches PB-009 (attempts failing earlier on unknown/expired/foreign OTP are not counted), which only concerns counting and is unaffected by the message. PB-008 defines expiry, not the message. PB-010 concerns correct OTPs. The two branches address different things (token expiry versus OTP expiry), so they combine without conflict.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2889,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 229,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2889,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 229,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2889,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2889
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 229,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2889,
+   "webSearchRequests": 0,
+   "costUSD": 0.0140312,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2889,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0140312,
+ "duration_ms": 2413,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X16:\n  [CHG-1] An expired Authorization token on a request to auth-with-otp causes no error of its own: the request is handled exactly like one sent without an Authorization header.\n\n- Branch b MODIFIES observation PB-007:\n  [CHG-2] auth-with-otp answers every OTP-specific failure with a 400: unknown otpId, OTP belonging to a different collection than the one in the path, OTP whose auth record no longer exists, and wrong password all get the same generic 'Invalid or expired OTP', while an expired OTP gets the distinct message 'The OTP has expired.'. No hook/event fires for these failures.\n  replaces (old text, no longer part of the specification, not quotable):\n    - auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password. No hook/event fires for these failures.\n\nCANDIDATE UNITS (unchanged)\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-008] An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP). Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n[PB-001] POST /api/collections/{collection}/request-otp returns 404 when the path collection is missing or is not an auth collection, and 403 when the auth collection has OTP disabled; both checks happen before the request body is read or validated.\n[PB-024] MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method. On success the MFA record is deleted (single use).\n[PB-020] Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-019] AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.\n[PB-025] MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context. An empty MFA rule means MFA for everyone. The rule may reference the request context so that, e.g., OAuth2 logins are exempt. If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\n[PB-015] Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path. If the collection has no records at all, no dummy check runs.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

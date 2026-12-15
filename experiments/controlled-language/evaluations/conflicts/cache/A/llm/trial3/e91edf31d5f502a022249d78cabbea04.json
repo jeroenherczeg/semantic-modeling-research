@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) says moving to trash decreases storage usage immediately, restore adds back, permanent delete does not change usage again. CHG-2 (branch b) says a trashed photo keeps counting toward quota and the space is credited only at permanent deletion. For a non-library uploaded photo, trashing gives incompatible outcomes: usage decreases at trash time vs unchanged until permanent deletion. Candidates do not otherwise conflict.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"Moving an asset to the trash decreases the owner's storage usage by the asset's recorded file size\", \"CHG-2\": \"As long as an uploaded photo is only in the trash it keeps counting toward its owner's storage quota\"}, \"explanation\": \"When an uploaded (non-library) photo is trashed, CHG-1 reduces the owner's usage immediately and does not change it on permanent deletion, while CHG-2 keeps it counted until permanent deletion, when it is credited back.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4738,
+  "output_tokens": 384,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 384,
+    "cache_read_input_tokens": 4738,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 384,
+   "cacheReadInputTokens": 4738,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0043178,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0043178,
+ "duration_ms": 3002,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-024:\n  [CHG-1] Moving an asset to the trash decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown), and restoring it adds the size back; permanently deleting a trashed asset does not change usage again. This applies only to assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n\n- Branch b ADDS observation IMM-X04:\n  [CHG-2] As long as an uploaded photo is only in the trash it keeps counting toward its owner's storage quota; the space is credited back at the moment the photo is permanently deleted.\n\nCANDIDATE UNITS (unchanged)\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-030] Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id. The trashed asset is not restored by the re-upload.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-029] Trashing also removes an asset from what shared-link and shared-album access grant: the album-based and shared-link-based asset access checks require asset.deletedAt to be null, and album statistics (assetCount, per-contributor counts) do not count trashed assets. The album membership row itself is not shown to be removed by trashing.\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-004] Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 removes the server's rejection of unprocessed Sent Updates. Such an Update stays Sent and is redelivered on the next Workflow Task, and Updates are aborted when the Workflow has just completed. CHG-2 says a heartbeat task completed without touching a Sent Update leaves it pending, which agrees with CHG-1. TMP-008 (a Sent Update never returns to Admitted) holds because the Update stays Sent. TMP-014 (abort on workflow close) and TMP-017 (redelivery after an explicit task failure) are consistent with CHG-1. No contradiction found.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3520,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 475,
+  "output_tokens_details": {
+   "thinking_tokens": 246
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3520,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 475,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3520,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3520
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 475,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3520,
+   "webSearchRequests": 0,
+   "costUSD": 0.0190152,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 246,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3520,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0190152,
+ "duration_ms": 3674,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation TMP-021:\n  [CHG-1] An Update delivered to the worker (state Sent) is expected to be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server does not reject the Update: it stays in state Sent and is delivered again on the next Workflow Task, for as long as the worker keeps ignoring it. When the Workflow has just completed, such Updates are aborted. Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n  replaces (old text, no longer part of the specification, not quotable):\n    - An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n\n- Branch b ADDS observation TMP-X14:\n  [CHG-2] A heartbeat Workflow Task that the worker completes without touching a Sent Update does not end that Update; the Update is still pending afterwards.\n\nCANDIDATE UNITS (unchanged)\n[TMP-008] The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\n[TMP-028] After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it. The task is speculative (not written to history/mutable state persistence) unless a Workflow Task is already pending: if one is scheduled but not started, the Update is attached to it when it starts; if one is already started, a new (speculative if possible) Workflow Task is created when the started one completes. For a duplicate Update ID no Workflow Task is created. If a normal task results although a speculative one was requested, the request fails with an inconsistent-state error.\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-019] In-flight Updates never block a Workflow from completing: a workflow completion command succeeds even while Updates are admitted or accepted, and those Updates are aborted afterwards.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-029] If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.\n[TMP-010] When an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the outcome future is resolved before the accepted future, via the intermediate state ProvisionallyCompletedAfterAccepted and skipping state Accepted. Consequently a caller waiting only for stage ACCEPTED receives stage COMPLETED together with the outcome.\n[TMP-038] If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error. Likewise, an Update request admitted when no event can be added is sealed by abort and the caller gets the WorkflowCompleted error.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-036] Concurrency invariant: all Update and Registry methods and fields must be accessed while holding the Workflow lock, with the single exception of WaitLifecycleStage, which only touches thread-safe futures; it cannot hold the lock while waiting because RespondWorkflowTaskCompleted needs the lock to process the worker's response. Admission of all Updates to an execution happens under the workflow lock on the single history host that owns the execution.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

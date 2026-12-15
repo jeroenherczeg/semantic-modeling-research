@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 states that uploading an identical file whose copy is in the trash is answered as a duplicate pointing at the trashed copy, and the copy stays in the trash. IMM-030 says the same: a matching trashed asset is reported as duplicate with the existing asset id, and the re-upload does not restore it. The other candidates concern trash emptying, restore, offline assets, partner visibility and lifecycle status. None of them asserts anything incompatible with CHG-1.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3715,
+  "output_tokens": 180,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 180,
+    "cache_read_input_tokens": 3715,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 180,
+   "cacheReadInputTokens": 3715,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021755000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021755000000000004,
+ "duration_ms": 1821,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X10:\n  [CHG-1] Uploading a file whose identical copy is in the user's trash is answered as a duplicate that points at the trashed copy; the copy stays in the trash.\n\nCANDIDATE UNITS (unchanged)\n[IMM-030] Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id. The trashed asset is not restored by the re-upload.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-028] A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

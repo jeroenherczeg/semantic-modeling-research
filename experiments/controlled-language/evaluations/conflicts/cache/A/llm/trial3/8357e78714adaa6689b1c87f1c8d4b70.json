@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that with default settings the suggestion starts at 90 percent of the Update allowance, i.e. from 1800 Updates on. TMP-025 gives a default maxTotalUpdates of 2000, and TMP-026 gives a default threshold of 0.9. ceil(2000*0.9) = 1800, so CHG-1 agrees with TMP-026. CHG-1 says 'used' without specifying in-flight plus completed, but this is consistent with TMP-026. No contradiction.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4410,
+  "output_tokens": 193,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 193,
+    "cache_read_input_tokens": 4410,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 193,
+   "cacheReadInputTokens": 4410,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023750000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023750000000000004,
+ "duration_ms": 1916,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X09:\n  [CHG-1] With default settings the server starts advising a Workflow run to continue-as-new once it has used 90 percent of its Update allowance, that is from 1800 Updates on.\n\nCANDIDATE UNITS (unchanged)\n[TMP-028] After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it. The task is speculative (not written to history/mutable state persistence) unless a Workflow Task is already pending: if one is scheduled but not started, the Update is attached to it when it starts; if one is already started, a new (speculative if possible) Workflow Task is created when the started one completes. For a duplicate Update ID no Workflow Task is created. If a normal task results although a speculative one was requested, the request fails with an inconsistent-state error.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\n[TMP-015] When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\n[TMP-026] Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-005] Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

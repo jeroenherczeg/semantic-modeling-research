@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 raises the dissolve threshold: a stack is dissolved if fewer than 3 assets would remain. In a three-photo stack, permanently deleting one non-primary leaves 2 assets, so under CHG-1 the stack is dissolved. CHG-2 says the other two stay stacked with the same primary. Both cannot hold for the same deletion. The candidate units do not change this.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"if fewer than 3 assets would remain, the stack is dissolved\",\"CHG-2\":\"the other two stay stacked with the same primary\"},\"explanation\":\"Deleting one non-primary from a three-photo stack leaves 2 assets. CHG-1 dissolves the stack, while CHG-2 says the remaining two stay stacked.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4551,
+  "output_tokens": 432,
+  "output_tokens_details": {
+   "thinking_tokens": 121
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 432,
+    "cache_read_input_tokens": 4551,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 432,
+   "cacheReadInputTokens": 4551,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0047791,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 121,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0047791,
+ "duration_ms": 3038,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-026:\n  [CHG-1] Deleting a stacked asset repairs the stack: if fewer than 3 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 3 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least two others remain, the stack is untouched.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.\n\n- Branch b ADDS observation IMM-X05:\n  [CHG-2] When one non-primary photo of a three-photo stack is permanently deleted, the other two stay stacked with the same primary.\n\nCANDIDATE UNITS (unchanged)\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[IMM-002] DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n[IMM-004] Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.\n[IMM-024] Permanently deleting an asset decreases the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) - but only for assets that do not belong to a library (libraryId is null); external-library assets do not change usage.\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-037] OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-008] The API field isTrashed is derived from deletedAt being set, not from status. The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

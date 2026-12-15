@@ -1,0 +1,29 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-007 [immich]: 8 statement(s); normalizable: full
+
+1. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The asset lifecycle status IS OBSERVED TO have EXACTLY three values: active, status "trashed", status "deleted". [#IMM-007.n1]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n1]
+2. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN an asset is soft deleted, the System IS OBSERVED TO move the asset status FROM active TO status "trashed". [#IMM-007.n2]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n2]
+   - relation: part-of IMM-007.n1 [#IMM-007.n2]
+3. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN an asset is force deleted, the System IS OBSERVED TO move the asset status FROM active TO status "deleted". [#IMM-007.n3]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n3]
+   - relation: part-of IMM-007.n1 [#IMM-007.n3]
+4. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM status "trashed" TO status "deleted". [#IMM-007.n4]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n4]
+   - relation: part-of IMM-007.n1 [#IMM-007.n4]
+5. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN an asset is restored from trash, the System IS OBSERVED TO move the asset status FROM status "trashed" TO active. [#IMM-007.n5]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n5]
+   - relation: part-of IMM-007.n1 [#IMM-007.n5]
+6. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN the AssetDelete job runs, the System IS OBSERVED TO move the asset FROM status "deleted" TO (row removed). [#IMM-007.n6]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n6]
+   - ambiguity (unresolved): SYNONYM: '(row removed)' is not one of the three status values; written as a target of the transition as the observation does [#IMM-007.n6]
+   - relation: part-of IMM-007.n1 [#IMM-007.n6]
+7. Verify [OBSERVED NOT; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IN the API, the System IS OBSERVED NOT TO move the asset status FROM status "deleted" TO active. [#IMM-007.n7]
+   - uncertainty (source): The state machine is assembled from several code sites; no document or test states it as a whole. [#IMM-007.n7]
+   - uncertainty (source): See IMM-031 for a possible deleted->trashed regression. [#IMM-007.n7]
+   - relation: part-of IMM-007.n1 [#IMM-007.n7]
+   - relation: consequence-of IMM-007.n8 [#IMM-007.n7]
+8. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Both restore queries ARE OBSERVED TO match ONLY status "trashed". [#IMM-007.n8]

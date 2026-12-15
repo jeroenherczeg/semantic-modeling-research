@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the ASGI scope in request.scope is built by the server and is not altered by the Depends scope argument. The candidates use 'scope' for the dependency lifetime scope (function/request/lifespan), a different concept from the ASGI scope dict. None of them says Depends scope modifies request.scope. No contradiction.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3624,
+  "output_tokens": 135,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 135,
+    "cache_read_input_tokens": 3624,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 135,
+   "cacheReadInputTokens": 3624,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0017164000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0017164000000000003,
+ "duration_ms": 1507,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X05:\n  [CHG-1] The ASGI scope dictionary exposed as request.scope is built by the server for each connection and is not altered by the scope argument given to Depends.\n\nCANDIDATE UNITS (unchanged)\n[FA-007] For a dependency that is NOT a generator (plain return), the computed scope is the explicit scope or nothing. So Depends(f) (key component '') and Depends(f, scope=\"function\") or Depends(f, scope=\"request\") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.\n[FA-008] If scope is not specified and the dependency uses yield, its scope is \"request\". For a dependency without yield and no explicit scope there is no computed scope.\n[FA-012] A dependency declared with scope=\"lifespan\" may only have parameters that are themselves dependencies with scope=\"lifespan\". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.\n[FA-009] Exit code (after yield) timing by scope for HTTP: scope=\"function\" runs it after the path operation function returns but before the response is sent; scope=\"request\" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.\n[FA-027] If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope=\"request\" leaves the client with the 200 result. This holds for dependencies declared on include_router and on the FastAPI app.\n[FA-002] Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.\n[FA-014] A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup. Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values.\n[FA-041] Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance.\n[FA-037] Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError.\n[FA-001] When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request. The cache does not span requests: a second request calls the dependency again.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

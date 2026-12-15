@@ -1,0 +1,25 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-032 [immich]: 8 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: External-library scan and the trash MUST share the deletedAt column. [#IMM-032.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a library file disappears (or becomes excluded), the scan MUST set isOffline = true. [#IMM-032.n2]
+   - uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a library file disappears (or becomes excluded), deletedAt MUST EQUAL COALESCE(existing deletedAt, scan start). [#IMM-032.n3]
+   - uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n3]
+4. Statement [MUST NOT; explicit, intended; normalizer confidence high]: WHEN a library file disappears (or becomes excluded), the scan MUST NOT change status. [#IMM-032.n4]
+   - uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n4]
+5. Statement [MUST NOT; explicit, intended; normalizer confidence high]: WHEN a library file disappears (or becomes excluded), the scan MUST NOT emit jobs/events. [#IMM-032.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN the file comes back, the scan MUST set isOffline = false [[- unless the asset's status is 'trashed']]. [#IMM-032.n6]
+   - ambiguity (unresolved): QUANTIFIER: does 'unless the asset's status is trashed' cover both effects (isOffline = false and clearing deletedAt) or only the clearing of deletedAt? 'the user's trashed state and timestamp are preserved' suggests only deletedAt [#IMM-032.n6]
+7. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is "trashed". [#IMM-032.n7]
+8. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN the file comes back, IF the asset's status is "trashed", the scan MUST preserve the user's trashed state and timestamp. [#IMM-032.n8]
+   - ambiguity (unresolved): SYNONYM: 'timestamp' = deletedAt? 'trashed state' = status 'trashed'? Likely, not stated [#IMM-032.n8]
+   - relation: exception-of IMM-032.n7: status 'trashed' [#IMM-032.n8]
+   - relation: exception-of IMM-032.n6: if the 'unless' also covers isOffline [#IMM-032.n8]
+
+- Evidence [code] server/src/repositories/asset.repository.ts:1133-1137 [#IMM-032.*]
+- Evidence [code] server/src/repositories/asset.repository.ts:1145-1149 [#IMM-032.*]
+- Evidence [test] server/test/medium/specs/services/library.service.spec.ts:1105-1107 [#IMM-032.*]
+- Evidence [test] server/test/medium/specs/services/library.service.spec.ts:1121-1125 (should keep a trashed asset in the trash while it goes offline and comes back) [#IMM-032.*]
+- Evidence [doc] docs/docs/features/libraries.md:11-11 [#IMM-032.*]

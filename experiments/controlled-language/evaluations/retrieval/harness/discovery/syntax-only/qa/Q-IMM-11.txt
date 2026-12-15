@@ -1,0 +1,48 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-011 [immich]: 7 statement(s); normalizable: full
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): The System MUST NOT restore offline external-library assets through either trash restore endpoint. [#IMM-011.n1]
+     ambiguity (unresolved): MODALITY: 'cannot be restored': prohibition (the System should refuse) or inability (a limitation of the mechanism)? The uncertainty text describes a mechanism, which suggests inability [#IMM-011.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST still return 200. [#IMM-011.n2]
+     relation: refines IMM-011.n1 [#IMM-011.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline. [#IMM-011.n3]
+     ambiguity (unresolved): SYNONYM: 'trashed' here is probably the isTrashed sense (deletedAt set): the uncertainty text says offline assets keep status 'active'. The statement does not say which sense [#IMM-011.n3]
+     relation: refines IMM-011.n1 [#IMM-011.n3]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error. [#IMM-011.n4]
+     relation: refines IMM-011.n1 [#IMM-011.n4]
+>> STATEMENT (CAN; explicit, intended; voice of: documentation; normalizer confidence medium): An offline external-library asset CAN be restored ONLY by restoring the original file. [#IMM-011.n5]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'such an asset' = an offline external-library asset [#IMM-011.n5]
+     ambiguity (unresolved): MODALITY: 'the only way to restore ... is' written as CAN ... ONLY (a possibility with an exclusive means); it could also be read as an instruction to the user [#IMM-011.n5]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Offline assets ARE OBSERVED TO keep status "active". [#IMM-011.n6]
+     uncertainty (source): the tests assert only the outcome [#IMM-011.n6]
+     relation: refines IMM-011.n1: mechanism [#IMM-011.n6]
+     relation: refines IMM-008: the observation cites IMM-008 [#IMM-011.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Restore IS OBSERVED TO match ONLY status "trashed". [#IMM-011.n7]
+     uncertainty (source): the tests assert only the outcome [#IMM-011.n7]
+     relation: refines IMM-011.n1: mechanism [#IMM-011.n7]
+     relation: refines IMM-008: the observation cites IMM-008 [#IMM-011.n7]
+
+## IMM-033 [immich]: 2 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE an offline asset is already pending permanent deletion (status "deleted"), WHEN a library scan runs, the library scan MUST leave the offline asset alone. [#IMM-033.n1]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): WHILE an offline asset is already pending permanent deletion (status "deleted"), WHEN a library scan runs, the library scan MUST NOT bring the offline asset back online, EVEN IF the file of the offline asset is present on disk. [#IMM-033.n2]
+     uncertainty (source): The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [#IMM-033.n2]
+     ambiguity (unresolved): STATUS: the 'EVEN IF the file is present on disk' part rests on the code only (not exercised by the test); the rest is explicit/intended [#IMM-033.n2]
+     relation: refines IMM-033.n1: what leaving alone means [#IMM-033.n2]
+
+## IMM-032 [immich]: 8 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): External-library scan and the trash MUST share the deletedAt column. [#IMM-032.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN a library file disappears (or becomes excluded), the scan MUST set isOffline = true. [#IMM-032.n2]
+     uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN a library file disappears (or becomes excluded), deletedAt MUST EQUAL COALESCE(existing deletedAt, scan start). [#IMM-032.n3]
+     uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n3]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN a library file disappears (or becomes excluded), the scan MUST NOT change status. [#IMM-032.n4]
+     uncertainty (source): Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008). [#IMM-032.n4]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN a library file disappears (or becomes excluded), the scan MUST NOT emit jobs/events. [#IMM-032.n5]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the file comes back, the scan MUST set isOffline = false [[- unless the asset's status is 'trashed']]. [#IMM-032.n6]
+     ambiguity (unresolved): QUANTIFIER: does 'unless the asset's status is trashed' cover both effects (isOffline = false and clearing deletedAt) or only the clearing of deletedAt? 'the user's trashed state and timestamp are preserved' suggests only deletedAt [#IMM-032.n6]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is "trashed". [#IMM-032.n7]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the file comes back, IF the asset's status is "trashed", the scan MUST preserve the user's trashed state and timestamp. [#IMM-032.n8]
+     ambiguity (unresolved): SYNONYM: 'timestamp' = deletedAt? 'trashed state' = status 'trashed'? Likely, not stated [#IMM-032.n8]
+     relation: exception-of IMM-032.n7: status 'trashed' [#IMM-032.n8]
+     relation: exception-of IMM-032.n6: if the 'unless' also covers isOffline [#IMM-032.n8]

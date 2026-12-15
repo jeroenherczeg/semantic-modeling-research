@@ -1,0 +1,54 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-022 [immich]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for file removal. [#IMM-022.n1]
+     ambiguity (unresolved): REFERENT: 'their edited variants': variants of thumbnail, preview and full-size, or of every generated file in the list? [#IMM-022.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for file removal ONLY IF deleteOnDisk was requested AND the asset is not offline. [#IMM-022.n2]
+     uncertainty (source): The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [#IMM-022.n2]
+     ambiguity (unresolved): MODALITY: 'only when' written as ONLY IF (necessary); the observation probably also means the files are queued when both conditions hold [#IMM-022.n2]
+     ambiguity (unresolved): SYNONYM: what 'offline' covers differs between the code comment (excluded library assets) and the observation (also files missing from disk) [#IMM-022.n2]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline' -> immich:library:Offline: the glossary term has two incompatible definitions; added-by-mapper; 'the asset is not offline' [#IMM-022.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk. [#IMM-022.n3]
+     uncertainty (source): The code comment says 'isOffline is an alias for excluded library assets'; offline also covers files missing from disk (IMM-032). [#IMM-022.n3]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-022.n3]
+     relation: refines IMM-022.n2: the offline branch [#IMM-022.n3]
+
+## IMM-033 [immich]: 2 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE an offline asset is already pending permanent deletion (status "deleted"), WHEN a library scan runs, the library scan MUST leave the offline asset alone. [#IMM-033.n1]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-033.n1]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): WHILE an offline asset is already pending permanent deletion (status "deleted"), WHEN a library scan runs, the library scan MUST NOT bring the offline asset back online, EVEN IF the file of the offline asset is present on disk. [#IMM-033.n2]
+     uncertainty (source): The medium test places the file outside the import path, so it does not strictly exercise the 'file present on disk' branch; that part rests on the code. [#IMM-033.n2]
+     ambiguity (unresolved): STATUS: the 'EVEN IF the file is present on disk' part rests on the code only (not exercised by the test); the rest is explicit/intended [#IMM-033.n2]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-033.n2]
+     relation: refines IMM-033.n1: what leaving alone means [#IMM-033.n2]
+
+## IMM-034 [immich]: 4 statement(s); normalizable: partial
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk. [#IMM-034.n1]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'emptying the trash / expiry' written as two alternative triggers joined with OR [#IMM-034.n1]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-034.n1]
+   STATEMENT (NONE; explicit, intended; normalizer confidence high): SOURCE NOTE: the requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. [#IMM-034.n2]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-034.n2]
+   STATEMENT (NONE; explicit, intended; normalizer confidence high): SOURCE NOTE: the requirement is covered only at service level (medium/unit tests of the AssetDelete job). [#IMM-034.n3]
+   STATEMENT (MUST; explicit, intended; voice of: skipped e2e test body; normalizer confidence medium): The offline asset MUST be gone from trash AFTER emptying. [#IMM-034.n4]
+     uncertainty (source): which contradicts the active test in IMM-014; being skipped it is not authoritative [#IMM-034.n4]
+     sources disagree (source): IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0). [#IMM-034.n4]
+     ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-034.n4]
+     relation: conflicts-with IMM-014: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0). [#IMM-034.n4]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+- immich:asset:Asset = Asset (entity): A photo or video record with an owner, a status, deletedAt and files. Written above as: 'asset'. [#IMM-022.n1] [#IMM-022.n2] [#IMM-022.n3]
+- immich:asset:AssetDeleteJob = AssetDelete job (operation): Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists. Aliases: job AssetDelete. Written above as: 'AssetDelete job'. [#IMM-034.n3]
+- immich:asset:DeleteOnDisk = deleteOnDisk (attribute): Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too. Written above as: 'deleteOnDisk'. [#IMM-022.n2]
+- immich:asset:FileRemoval = File removal (operation): Deleting an asset's files from disk; best-effort and after record removal. Aliases: deleted from disk, unlink. Written above as: 'file removal', 'delete an offline asset's original file from disk'. [#IMM-022.n1] [#IMM-022.n2] [#IMM-034.n1]
+- immich:asset:GeneratedFiles = Generated files (entity): Thumbnail, preview, full-size, their edited variants, encoded video; always queued for deletion on permanent deletion. Written above as: 'generated files'. [#IMM-022.n1]
+- immich:asset:OriginalFile = Original file (entity): The asset's original file on disk. Aliases: original, original files. Written above as: 'original file', 'original'. [#IMM-022.n2] [#IMM-022.n3] [#IMM-034.n1] [#IMM-034.n2]
+- immich:asset:PermanentDeletion = Permanent deletion (operation): The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair. Aliases: permanently deleted, permanently delete, physical deletion. Written above as: 'permanently deleted'. [#IMM-022.n1] [#IMM-022.n2] [#IMM-022.n3]
+- immich:asset:Sidecar = Sidecar (entity): The asset's sidecar file; treated like the original file on deletion. Written above as: 'sidecar'. [#IMM-022.n2] [#IMM-022.n3]
+- immich:asset:StatusDeleted = Status deleted (state): Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active. Aliases: status 'deleted', pending deletion, pending permanent deletion, pending physical deletion, pending background removal. Written above as: 'pending permanent deletion', 'status "deleted"'. [#IMM-033.n1] [#IMM-033.n2]
+- immich:library:FileRestoration = Restore the original file (operation): Putting an offline asset's original file back so that a scan brings the asset online; the documented only way to restore an offline asset. Aliases: file comes back, brought back online. Written above as: 'bring the offline asset back online'. [#IMM-033.n2]
+- immich:library:LibraryScan = Library scan (operation): Scan of an external library: marks vanished or excluded files' assets offline (deletedAt = existing or scan start), brings returned files online unless status is 'trashed', ignores status 'deleted'. Aliases: scan, rescan. Written above as: 'library scan'. [#IMM-033.n1] [#IMM-033.n2]
+- immich:library:Offline = Offline (state; glossary status: conflicting): A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests). Aliases: isOffline, offline asset, went offline, offline external-library asset. Written above as: 'offline', 'offline asset'. [#IMM-022.n2] [#IMM-022.n3] [#IMM-033.n1] [#IMM-033.n2] [#IMM-034.n1] [#IMM-034.n2] [#IMM-034.n4]
+- immich:trash:EmptyTrash = Empty trash (operation): POST /trash/empty: sets all of the caller's status-'trashed' assets to 'deleted', returns { count }, and if count > 0 queues the AssetEmptyTrash job. Aliases: POST /trash/empty, emptying the trash, emptied. Written above as: 'trash is emptied', 'emptying the trash', 'emptying'. [#IMM-034.n1] [#IMM-034.n2] [#IMM-034.n4]
+- immich:trash:Expiry = Trash expiry (event): An asset being picked by the retention sweep. Aliases: expired, expire, expiry. Written above as: 'expiry'. [#IMM-034.n1] [#IMM-034.n2]
+- immich:trash:Trash = Trash (entity): The feature and the place where soft-deleted assets stay until restored, emptied or expired. Aliases: the trash. Written above as: 'trash'. [#IMM-034.n4]

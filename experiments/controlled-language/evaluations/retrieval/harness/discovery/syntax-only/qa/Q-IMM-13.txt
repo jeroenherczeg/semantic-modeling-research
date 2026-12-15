@@ -1,0 +1,57 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-008 [immich]: 4 statement(s); normalizable: full
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The API field isTrashed IS OBSERVED TO EQUAL (deletedAt is set). [#IMM-008.n1]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'derived from deletedAt being set' written as a boolean formula [#IMM-008.n1]
+   STATEMENT (OBSERVED NOT; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The API field isTrashed IS OBSERVED NOT TO be derived from status. [#IMM-008.n2]
+     relation: refines IMM-008.n1 [#IMM-008.n2]
+   STATEMENT (CAN; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The API field isTrashed and status "trashed" CAN disagree. [#IMM-008.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the two notions' = isTrashed (deletedAt set) and status 'trashed' [#IMM-008.n3]
+     ambiguity (unresolved): SYNONYM: 'trashed' names two predicates (deletedAt set; status = trashed); statements elsewhere that say 'trashed' do not say which [#IMM-008.n3]
+     relation: consequence-of IMM-008.n1 [#IMM-008.n3]
+>> STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active". [#IMM-008.n4]
+     relation: refines IMM-008.n3: the case in which the two disagree [#IMM-008.n4]
+
+## IMM-024 [immich]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an asset is permanently deleted, the System MUST decrease the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) ONLY IF the asset does not belong to a library (libraryId is null). [#IMM-024.n1]
+     uncertainty (source): The library exclusion is code-only (no test found). [#IMM-024.n1]
+     ambiguity (unresolved): STATUS: the decrease is explicit/intended, the library exclusion is code-only (no test found); the condition cannot be split off [#IMM-024.n1]
+     ambiguity (unresolved): MODALITY: 'but only for' written as ONLY IF (necessary); the first half of the sentence also asserts the decrease itself [#IMM-024.n1]
+   STATEMENT (OBSERVED NOT; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage. [#IMM-024.n2]
+     ambiguity (unresolved): SYNONYM: are 'external-library assets' exactly the 'assets that belong to a library' (libraryId not null)? The observation uses both [#IMM-024.n2]
+     relation: alternative-of IMM-024.n1: library / no library [#IMM-024.n2]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): Trashed-but-not-yet-deleted assets ARE OBSERVED TO still count against usage/quota. [#IMM-024.n3]
+     rationale (source): since usage changes only in this job [#IMM-024.n3]
+     ambiguity (unresolved): REFERENT: 'this job' is not named in the observation (presumably the job that performs the permanent deletion) [#IMM-024.n3]
+     relation: consequence-of IMM-024.n1: Inferred consequence [#IMM-024.n3]
+
+## IMM-011 [immich]: 7 statement(s); normalizable: full
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): The System MUST NOT restore offline external-library assets through either trash restore endpoint. [#IMM-011.n1]
+     ambiguity (unresolved): MODALITY: 'cannot be restored': prohibition (the System should refuse) or inability (a limitation of the mechanism)? The uncertainty text describes a mechanism, which suggests inability [#IMM-011.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST still return 200. [#IMM-011.n2]
+     relation: refines IMM-011.n1 [#IMM-011.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline. [#IMM-011.n3]
+     ambiguity (unresolved): SYNONYM: 'trashed' here is probably the isTrashed sense (deletedAt set): the uncertainty text says offline assets keep status 'active'. The statement does not say which sense [#IMM-011.n3]
+     relation: refines IMM-011.n1 [#IMM-011.n3]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error. [#IMM-011.n4]
+     relation: refines IMM-011.n1 [#IMM-011.n4]
+>> STATEMENT (CAN; explicit, intended; voice of: documentation; normalizer confidence medium): An offline external-library asset CAN be restored ONLY by restoring the original file. [#IMM-011.n5]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'such an asset' = an offline external-library asset [#IMM-011.n5]
+     ambiguity (unresolved): MODALITY: 'the only way to restore ... is' written as CAN ... ONLY (a possibility with an exclusive means); it could also be read as an instruction to the user [#IMM-011.n5]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Offline assets ARE OBSERVED TO keep status "active". [#IMM-011.n6]
+     uncertainty (source): the tests assert only the outcome [#IMM-011.n6]
+     relation: refines IMM-011.n1: mechanism [#IMM-011.n6]
+     relation: refines IMM-008: the observation cites IMM-008 [#IMM-011.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Restore IS OBSERVED TO match ONLY status "trashed". [#IMM-011.n7]
+     uncertainty (source): the tests assert only the outcome [#IMM-011.n7]
+     relation: refines IMM-011.n1: mechanism [#IMM-011.n7]
+     relation: refines IMM-008: the observation cites IMM-008 [#IMM-011.n7]
+
+## IMM-025 [immich]: 2 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset. [#IMM-025.n1]
+     assumption (added by the normalizer, not stated by the source): SYNONYM: 'that motion asset' = the motion-video asset of the live photo (same sentence) [#IMM-025.n1]
+     ambiguity (unresolved): MODALITY: 'but only if' written as ONLY IF (necessary); the first half of the sentence also asserts the queuing itself [#IMM-025.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a live photo is permanently deleted, a shared motion asset MUST survive. [#IMM-025.n2]
+     ambiguity (unresolved): SYNONYM: is 'a shared motion asset' exactly a motion asset that another asset still references? Implied by the semicolon, not stated [#IMM-025.n2]
+     relation: alternative-of IMM-025.n1: referenced by another asset / not referenced [#IMM-025.n2]

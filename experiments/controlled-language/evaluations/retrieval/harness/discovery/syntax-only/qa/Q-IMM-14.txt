@@ -1,0 +1,26 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-036 [immich]: 6 statement(s); normalizable: partial
+>> OPEN QUESTION, not established, do not assume an answer (UNKNOWN; unknown, unclear; normalizer confidence high): UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? [#IMM-036.n1]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): The config schema IS OBSERVED TO allow trash.days = 0. [#IMM-036.n2]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run. [#IMM-036.n3]
+     ambiguity (unresolved): MODALITY: source says 'would then expire' (a derived prediction, not an observation) [#IMM-036.n3]
+     ambiguity (unresolved): QUANTIFIER: 'everything' = every asset in the trash? Not stated [#IMM-036.n3]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO still soft-delete (feature flag trash = true). [#IMM-036.n4]
+     ambiguity (unresolved): MODALITY: source says 'would still' (a derived prediction) [#IMM-036.n4]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash. [#IMM-036.n5]
+     ambiguity (unresolved): MODALITY: source says 'would still' (a derived prediction) [#IMM-036.n5]
+>> OPEN QUESTION, not established, do not assume an answer (NONE; unknown, unclear; normalizer confidence high): SOURCE NOTE: no doc or test addresses the combination trash.days = 0 with trash.enabled = true. [#IMM-036.n6]
+     uncertainty (source): Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.n6]
+
+## IMM-016 [immich]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE trash is disabled (trash.enabled = false), the System MUST treat the retention window as 0 days. [#IMM-016.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value. [#IMM-016.n2]
+     uncertainty (source): 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. [#IMM-016.n2]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: the trigger 'WHEN the deletion check runs' is added to make the sentence standalone [#IMM-016.n2]
+     ambiguity (unresolved): SYNONYM: is 'the deletion check' the AssetDeleteCheck job of IMM-015? Not stated here [#IMM-016.n2]
+     relation: refines IMM-016.n1: concrete means [#IMM-016.n2]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled. [#IMM-016.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'while it was enabled' = while trash was enabled [#IMM-016.n3]
+     relation: consequence-of IMM-016.n2: Consequence (inferred) [#IMM-016.n3]

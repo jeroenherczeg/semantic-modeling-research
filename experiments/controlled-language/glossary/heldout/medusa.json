@@ -1,0 +1,2099 @@
+{
+ "repo": "medusa",
+ "contexts": [
+  {
+   "id": "checkout",
+   "name": "Cart completion",
+   "description": "Completing a cart into an order: the complete-cart workflow and its store route, validations (items, payment, shipping, inventory), order creation, inventory reservation, promotion usage registration, payment authorization, and the payment webhook path that may also complete the cart. Cart editing, fulfilment, returns and provider internals are outside."
+  }
+ ],
+ "terms": [
+  {
+   "id": "medusa:checkout:Cart",
+   "name": "cart",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The shopper's basket with line items, shipping methods, credit lines, promotions, optionally a region, a sales channel and a payment collection; completed into an order.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:Order",
+     "note": "The order is created from a snapshot of the cart; later cart changes are not reflected, and amounts may be stale (MED-011)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-008",
+    "MED-010",
+    "MED-011",
+    "MED-013",
+    "MED-015",
+    "MED-016",
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:LineItem",
+   "name": "line item",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "An item of a cart (copied to the order as an order line item): a quantity of a product variant with unit price, tax lines and adjustments.",
+   "aliases": [
+    "cart item"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-013",
+    "MED-015",
+    "MED-017",
+    "MED-022"
+   ],
+   "notes": "Cart line item and ORDER line item are distinguished in MED-017 (reservations are tied to the order line item id); kept as one term, the distinction lives in the definition (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Order",
+   "name": "order",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The record created from the cart snapshot at completion, with status 'pending', copied items, shipping methods, credit lines and addresses.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-016",
+    "MED-017",
+    "MED-027",
+    "MED-028",
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PaymentCollection",
+   "name": "payment collection",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The collection of payment sessions and payments for a cart, later linked to the order; created or refreshed with the cart total.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PaymentSession",
+     "note": "Collection vs one attempt inside it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-008",
+    "MED-011",
+    "MED-016",
+    "MED-027",
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PaymentSession",
+   "name": "payment session",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "One attempt to pay through a payment provider, with its own amount and a status; authorized at the end of cart completion.",
+   "aliases": [
+    "session"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:Payment",
+     "note": "A session in status pending_authorization exists with zero payments (MED-027)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-008",
+    "MED-010",
+    "MED-011",
+    "MED-027",
+    "MED-029",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Payment",
+   "name": "payment",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The record created when a payment session is authorized, with the session's amount; recorded in the order's transactions.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-011",
+    "MED-027",
+    "MED-029",
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PaymentProvider",
+   "name": "payment provider",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The external payment service behind a payment session; must be enabled in the cart's region at completion time.",
+   "aliases": [
+    "provider"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PaymentWebhook",
+     "note": "The provider is the party; the webhook is its asynchronous message path."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-010",
+    "MED-027",
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Region",
+   "name": "region",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The region of a cart, in which payment providers are enabled or disabled.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-010",
+    "MED-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ShippingMethod",
+   "name": "shipping method",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A shipping choice attached to a cart, based on a shipping option.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ShippingOption",
+     "note": "The profile is read from the option of the method."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-013",
+    "MED-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ShippingOption",
+   "name": "shipping option",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The option from which a cart shipping method was created; carries a shipping profile.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ShippingProfile",
+   "name": "shipping profile",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A grouping of products by how they ship; every profile of the items requiring shipping must be matched by the profile of at least one cart shipping method's option.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ProductVariant",
+   "name": "product variant",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The sellable variant referenced by a line item; may manage inventory, allow backorder and be linked to one or more inventory items.",
+   "aliases": [
+    "variant"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:InventoryItem",
+     "note": "A kit variant links several inventory items; reservations are per inventory item, not per variant (MED-017)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-017",
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:InventoryItem",
+   "name": "inventory item",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The stock-keeping record linked to a variant with a required quantity; reservations are made against it.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-017",
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:InventoryKit",
+   "name": "inventory kit",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A variant linked to several inventory items.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-017"
+   ],
+   "notes": "MED-017 uses the phrase for both multi-item variants ('a kit variant yields several reservations') and the link itself ('inventory kit link'); its example is two variants sharing ONE inventory item.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:Reservation",
+   "name": "inventory reservation",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A: one reservation is created for each product variant (documentation). B: one reservation is created per (line item, inventory item) pair with quantity = required_quantity x line-item quantity, tied to the order line item id (code and test).",
+   "aliases": [
+    "reservation"
+   ],
+   "relations": [],
+   "status": "conflicting",
+   "evidence": [
+    "MED-016",
+    "MED-017"
+   ],
+   "notes": "Sources: doc vs code/test (MED-017 conflicts). Created only for variants with manage_inventory = true.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:SalesChannel",
+   "name": "sales channel",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The channel of a cart; a managed-inventory variant must be stocked at a stock location linked to it.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:StockLocation",
+   "name": "stock location",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A location holding inventory, linked to sales channels.",
+   "aliases": [
+    "location"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Promotion",
+   "name": "promotion",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A discount applied to a cart; linked to the order and subject to a usage limit and campaign budget.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PromotionCode",
+     "note": "Promo codes on the order are derived from adjustment codes, not from cart.promotions (MED-015); budgets count per code (MED-025)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-016",
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PromotionCode",
+   "name": "promotion code",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The code carried by item and shipping adjustments, identifying a promotion.",
+   "aliases": [
+    "promo code"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CampaignBudget",
+   "name": "campaign budget",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A budget of a promotion campaign; a usage-type budget counts +1 per promotion code per registration, a spend budget adds the adjustment amount.",
+   "aliases": [
+    "usage budget",
+    "spend budget"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PromotionUsageLimit",
+     "note": "Per-promotion limit counts per registration; usage budget counts per code per registration."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-025"
+   ],
+   "notes": "Usage-type and spend-type budgets kept in one term (granularity; judgment call), both listed as aliases though each is strictly a subtype.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CreditLine",
+   "name": "credit line",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A credit applied to a cart and copied to the order; its sum is credit_line_total.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-008",
+    "MED-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Adjustment",
+   "name": "adjustment",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A price adjustment on an item or shipping method carrying a promotion code.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OrderTransaction",
+   "name": "order transaction",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A record on the order of an authorized/captured amount, written as-is from the payment.",
+   "aliases": [
+    "order's transactions"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-011",
+    "MED-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Link",
+   "name": "link",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "A cross-module association created after the order: order-cart, order-promotion, order-payment_collection.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-016"
+   ],
+   "notes": "Occurs once; MED-022 uses 'linked' for sales-channel/stock-location associations of the same mechanism.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CartLock",
+   "name": "cart lock",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The lock on the cart id taken by cart completion and by the webhook workflow around its payment steps.",
+   "aliases": [
+    "cart-id lock"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PromotionRowLock",
+     "note": "Application lock on a cart id vs database row locks on promotion and budget rows."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-016",
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PromotionRowLock",
+   "name": "promotion row lock",
+   "context": "checkout",
+   "kind": "entity",
+   "definition": "The SELECT ... FOR UPDATE row locks taken, in stable id order, on promotions with a numeric usage limit and on campaign-budget rows during usage registration.",
+   "aliases": [
+    "row locks"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Storefront",
+   "name": "storefront",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The party that triggers cart completion explicitly, as opposed to the payment webhook.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:PaymentWebhook",
+     "note": "Two actors with different triggers that must converge on one order."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Client",
+   "name": "client",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The caller of POST /store/carts/:id/complete, who must discriminate on the response body's type field.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-028"
+   ],
+   "notes": "Not merged with Storefront: no source links the spellings (2.1(5)).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Shopper",
+   "name": "shopper",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The person for whom payment failures of the two special error types are 'recoverable'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:Client",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:Storefront",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-028"
+   ],
+   "notes": "Used once, in hard_to_model.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:Admin",
+   "name": "admin",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The operator who can disable a payment provider in a region and trigger a payment re-check.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-010",
+    "MED-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PaymentWebhook",
+   "name": "payment webhook",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The asynchronous message from the payment provider carrying an action, a session id and an amount; processed by a subscriber and the processPaymentWorkflow.",
+   "aliases": [
+    "provider webhook",
+    "webhook"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-027",
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "Kind: listed as an actor by MED-035 detail; could equally be an event (R5.4 has no actor/event preference; judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:WebhookSubscriber",
+   "name": "webhook subscriber",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The event subscriber that filters webhooks before the workflow runs: drops those without a session id and those with an intermediate action.",
+   "aliases": [
+    "subscriber"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OpProcessPayment",
+     "note": "The effective rule is the composition of the two; the workflow alone does not look at the action."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:DirectCaller",
+   "name": "direct workflow caller",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "A caller that invokes processPaymentWorkflow directly, bypassing the subscriber.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Whether direct invocation is supported is not stated.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:PaymentModule",
+   "name": "Payment Module",
+   "context": "checkout",
+   "kind": "actor",
+   "definition": "The module that authorizes a session with the provider; throws a MedusaError of type not_allowed when the provider returns a status other than authorized/captured/pending_authorization.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OpAuthorize",
+     "note": "The step wraps the module and translates its errors."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpCompleteCart",
+   "name": "cart completion",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The complete-cart workflow: validates the cart, creates the order, runs links / completed_at / inventory reservation / promotion usage registration / order.placed in parallel, then authorizes payment as the last major operation.",
+   "aliases": [
+    "completeCartWorkflow",
+    "complete-cart",
+    "completion"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OpCompleteRoute",
+     "note": "Workflow throws typed errors; the route maps two of them to HTTP 200 with type 'cart'."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-008",
+    "MED-010",
+    "MED-011",
+    "MED-013",
+    "MED-016",
+    "MED-017",
+    "MED-022",
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpCompleteRoute",
+   "name": "store complete route",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The store API endpoint that runs cart completion and translates its result into an HTTP response.",
+   "aliases": [
+    "POST /store/carts/:id/complete",
+    "store route"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-027",
+    "MED-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpProcessPayment",
+   "name": "processPaymentWorkflow",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The workflow that processes a payment webhook: takes the cart lock around its payment steps, releases it, then triggers cart completion if there is a session id, a cart and no order; a failure of that completion does not fail the webhook processing.",
+   "aliases": [
+    "webhook workflow"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OpCompleteCart",
+     "note": "Another entry point that ends in cart completion."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpValidatePayment",
+   "name": "payment validation",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The step validating the cart's payment sessions before completion; compares no amounts; skipped entirely when no payment is required.",
+   "aliases": [
+    "validate-cart-payments",
+    "validation step"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OpAuthorize",
+     "note": "Validation before order creation vs authorization after it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-008",
+    "MED-010",
+    "MED-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpValidateShipping",
+   "name": "shipping validation",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The check at first-time completion that items requiring shipping have a shipping method and that their shipping profiles are covered by the cart's shipping methods.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpAuthorize",
+   "name": "payment authorization",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The step that authorizes the payment session after the order exists; returns no payment when the session ends in pending_authorization; translates non-Medusa errors by session status.",
+   "aliases": [
+    "authorize step",
+    "authorize payment"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-008",
+    "MED-016",
+    "MED-027",
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpReserveInventory",
+   "name": "reserving inventory",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The step creating inventory reservations for the order's line items whose variant manages inventory.",
+   "aliases": [
+    "reserve inventory"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:Reservation",
+     "note": "Operation vs the records it creates."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-016",
+    "MED-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpRegisterUsage",
+   "name": "promotion usage registration",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "The step counting an order against promotion usage limits and campaign budgets; must run inside a database transaction and is serialized by row locks.",
+   "aliases": [
+    "registering promotion usage",
+    "register promotion usage"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-016",
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OpRefreshPaymentCollection",
+   "name": "payment collection refresh",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "Resetting the payment session amount to the current cart total; done by cart-mutating workflows, not by completion.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Compensation",
+   "name": "compensation",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "Undoing the already executed steps of the workflow when a later step fails.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-016",
+    "MED-022"
+   ],
+   "notes": "Mentioned as relied upon; what is undone is not described.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:OpAdminRecheck",
+   "name": "admin-triggered re-check",
+   "context": "checkout",
+   "kind": "operation",
+   "definition": "An admin action that re-checks a deferred payment and may create the payment later.",
+   "aliases": [
+    "admin re-check"
+   ],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-027"
+   ],
+   "notes": "Named only; no entry point given. Occurs once; kept because it is one of the two ways the deferred payment obligation is discharged.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:EventOrderPlaced",
+   "name": "order.placed",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "The event emitted after the order is created, with CRITICAL priority.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:EventReservationItemCreated",
+   "name": "reservation-item.created",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "The event emitted after the parallel group, when inventory reservations exist.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-016"
+   ],
+   "notes": "Only in detail.sequence.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:WebhookAction",
+   "name": "webhook action",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The field of a payment webhook saying what happened at the provider.",
+   "aliases": [
+    "action"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentWebhook",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:IntermediateAction",
+   "name": "intermediate event",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "A webhook whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending; dropped by the subscriber so it cannot trigger cart completion.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionCaptured",
+   "name": "action 'captured'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action captured: the provider captured the amount; processed and may complete the cart.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionNotSupported",
+   "name": "action 'not_supported'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action not_supported: dropped by the subscriber.",
+   "aliases": [
+    "not_supported"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionCanceled",
+   "name": "action 'canceled'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action canceled: dropped by the subscriber.",
+   "aliases": [
+    "canceled"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionFailed",
+   "name": "action 'failed'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action failed: dropped by the subscriber.",
+   "aliases": [
+    "failed"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionRequiresMore",
+   "name": "action 'requires_more'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action requires_more: dropped by the subscriber.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionPendingAuthorization",
+   "name": "action 'pending_authorization'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action pending_authorization: dropped by the subscriber.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ActionPending",
+   "name": "action 'pending'",
+   "context": "checkout",
+   "kind": "event",
+   "definition": "Payment webhook with action pending: dropped by the subscriber.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "medusa:checkout:IntermediateAction",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-037"
+   ],
+   "notes": "Enum value of the webhook action modeled as an event (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OrderStatusPending",
+   "name": "order status pending",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The status with which an order is created by cart completion, also when payment authorization is deferred.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Order",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ActionPending",
+     "note": "Same word: order status vs webhook action."
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:SessionStatusPendingAuthorization",
+     "note": "An order is pending regardless of whether its session is pending_authorization."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-015",
+    "MED-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Pending",
+   "name": "pending",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "Bare word; the order status 'pending' or the webhook action 'pending'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:OrderStatusPending",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:ActionPending",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-015",
+    "MED-027",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:PaymentStatusAwaiting",
+   "name": "payment status awaiting",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The order's payment_status when no payment has been obtained yet (deferred authorization).",
+   "aliases": [
+    "awaiting"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Order",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PaymentStatusCaptured",
+   "name": "payment status captured",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The order's payment_status when the payment has been captured (authorized_amount = captured_amount).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Order",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ActionCaptured",
+     "note": "State of the order vs the webhook action that leads to it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Captured",
+   "name": "captured",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "Bare word; the webhook action 'captured', the order payment_status 'captured', or a provider status returned on authorization.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:ActionCaptured",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:PaymentStatusCaptured",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-029",
+    "MED-035"
+   ],
+   "notes": "The provider-status reading (MED-029: 'authorized/captured/pending_authorization') has no term of its own.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:SessionStatusPendingAuthorization",
+   "name": "session status pending_authorization",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The payment session status after an authorization that the provider will confirm later; the authorize step returns no payment and the workflow completes.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentSession",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ActionPendingAuthorization",
+     "note": "Session status vs webhook action of the same name."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-027",
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PendingAuthorization",
+   "name": "pending_authorization",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "Bare identifier; a payment session status or a webhook action.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:SessionStatusPendingAuthorization",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:ActionPendingAuthorization",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-027",
+    "MED-029",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:SessionStatusRequiresMore",
+   "name": "session status requires_more",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The payment session status meaning the provider needs further shopper action; the authorize step maps it to payment_requires_more_error when a non-Medusa error was swallowed.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentSession",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ActionRequiresMore",
+     "note": "Session status vs webhook action."
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OutcomeRequiresMore",
+     "note": "State of the session vs the error class the caller sees."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:RequiresMore",
+   "name": "requires_more",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "Bare identifier; a payment session status or a webhook action.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:SessionStatusRequiresMore",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:ActionRequiresMore",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-029",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:SessionStatusAuthorized",
+   "name": "authorized",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The payment session status after a successful authorization.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentSession",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-029"
+   ],
+   "notes": "MED-027 detail also has a webhook outcome 'authorized/successful'; no term minted for that single mention.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:StateProcessable",
+   "name": "processable payment session",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "A payment session that completion will try to process; each one's provider must be enabled in the cart's region.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentSession",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-010"
+   ],
+   "notes": "'processable' is not defined by the observation.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:PaymentCollectionStatusCompleted",
+   "name": "payment collection status completed",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "The payment collection's status once the payment is fully captured.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentCollection",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:CompletedAt",
+     "note": "Completed payment collection vs completed cart."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CompletedAt",
+   "name": "completed_at",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The cart's timestamp of completion; set in the parallel group after the order is created; null while only intermediate webhooks have arrived.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Cart",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-016",
+    "MED-037"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:Completed",
+   "name": "completed",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "Bare word; a completed cart (completed_at set, order exists), the payment collection status 'completed', or a workflow run that finished.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:CompletedAt",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:PaymentCollectionStatusCompleted",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-016",
+    "MED-027",
+    "MED-028",
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:StatePaymentNotRequired",
+   "name": "payment not required",
+   "context": "checkout",
+   "kind": "state",
+   "definition": "A: the cart total is zero and covered by credit lines (documentation). B: credit_line_total >= 0 and total <= 0, which also admits a zero-total cart with no credit lines and negative totals (code). In this state payment validation is skipped and the cart completes without a payment collection.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Cart",
+     "note": ""
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "MED-008"
+   ],
+   "notes": "Sources: doc wording vs code predicate (MED-008 conflicts). Name is the author's; the sources give only the predicate.",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CartTotal",
+   "name": "cart total",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "The derived total of the cart.",
+   "aliases": [
+    "total"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:SessionAmount",
+     "note": "Completion does not require them to be equal (MED-011)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-008",
+    "MED-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CreditLineTotal",
+   "name": "credit_line_total",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "The derived sum of the credit lines of a cart or order.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:CartTotal",
+     "note": "Two derived totals compared by the payment-skip predicate."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-008"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:SessionAmount",
+   "name": "payment session amount",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The amount stored on the payment session, set to the cart total when the payment collection was created or refreshed; it is what gets authorized/captured.",
+   "aliases": [
+    "session.amount"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:PaymentSession",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-011"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:AuthorizedAmount",
+   "name": "authorized_amount",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "The amount authorized for the order's payment collection.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:CapturedAmount",
+     "note": "Authorized vs captured; equal (3000) in the tested race, not in general."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:CapturedAmount",
+   "name": "captured_amount",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "The amount captured for the order's payment collection.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:RequiresShipping",
+   "name": "requires_shipping",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "Flag on a cart item saying that it must be shipped.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:LineItem",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ManageInventory",
+   "name": "manage_inventory",
+   "context": "checkout",
+   "kind": "setting",
+   "definition": "Per-variant flag; only variants with manage_inventory = true get reservations and the stock-location precondition.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-017",
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "product variant"
+   }
+  },
+  {
+   "id": "medusa:checkout:AllowBackorder",
+   "name": "allow backorder",
+   "context": "checkout",
+   "kind": "setting",
+   "definition": "Per-variant (or per-item) flag exempting a managed-inventory variant from the stock-location precondition.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-022"
+   ],
+   "notes": "The observation says 'allows backorder'; no field name is given.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "product variant or item"
+   }
+  },
+  {
+   "id": "medusa:checkout:RequiredQuantity",
+   "name": "required_quantity",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The number of units of an inventory item needed for one unit of a variant.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ReservationQuantity",
+     "note": "Factor vs product."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ReservationQuantity",
+   "name": "reservation quantity",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "required_quantity of the variant-inventory-item link multiplied by the line-item quantity.",
+   "aliases": [
+    "reservation.quantity"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:ReservedQuantity",
+     "note": "One reservation vs the sum on the inventory level."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:ReservedQuantity",
+   "name": "reserved_quantity",
+   "context": "checkout",
+   "kind": "quantity",
+   "definition": "The total reserved on an inventory item (5 for reservations of 2 and 3).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-017"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:RegionId",
+   "name": "region_id",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The cart's reference to its region; the provider-enabled check is performed only when it is set.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Cart",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:PromotionUsageLimit",
+   "name": "promotion usage limit",
+   "context": "checkout",
+   "kind": "setting",
+   "definition": "A per-promotion numeric limit on usage; counts +1 per registration (per order).",
+   "aliases": [
+    "usage limit",
+    "promotion.limit"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "registrations",
+    "scope": "promotion"
+   }
+  },
+  {
+   "id": "medusa:checkout:ResponseType",
+   "name": "response type",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "The 'type' field of the complete route's response body: 'order' on success, 'cart' (with an error object) on a payment failure of the two special types.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-027",
+    "MED-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:NoNotification",
+   "name": "no_notification",
+   "context": "checkout",
+   "kind": "attribute",
+   "definition": "Order field set to false at creation.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "medusa:checkout:Order",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-015"
+   ],
+   "notes": "Meaning not stated.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:PromotionLockTimeout",
+   "name": "promotion lock timeout",
+   "context": "checkout",
+   "kind": "constant",
+   "definition": "The maximum wait for the promotion and campaign-budget row locks during usage registration.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:CartLockTimeout",
+     "note": "Different lock, different number; both called lock timeout."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-025"
+   ],
+   "notes": "What the caller sees when it fires was not established. Literal from repo: packages/modules/promotion/src/services/promotion-module.ts:375.",
+   "rev": 1,
+   "value": {
+    "value": 3,
+    "unit": "seconds",
+    "key": "lock_timeout"
+   }
+  },
+  {
+   "id": "medusa:checkout:CartLockTimeout",
+   "name": "cart lock timeout",
+   "context": "checkout",
+   "kind": "constant",
+   "definition": "The maximum wait to acquire the cart lock in the webhook workflow.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:CartLockTtl",
+     "note": "Wait to acquire vs lifetime once held."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 30,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "medusa:checkout:CartLockTtl",
+   "name": "cart lock TTL",
+   "context": "checkout",
+   "kind": "constant",
+   "definition": "The lifetime of the cart lock once acquired.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 120,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "medusa:checkout:LockTimeout",
+   "name": "lock timeout",
+   "context": "checkout",
+   "kind": "constant",
+   "definition": "Bare phrase (and the database setting lock_timeout); the promotion row-lock wait (3 s) or the cart lock wait (30 s).",
+   "aliases": [
+    "lock_timeout"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:PromotionLockTimeout",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "medusa:checkout:CartLockTimeout",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-025",
+    "MED-035"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "medusa:checkout:OrderPlacedPriority",
+   "name": "order.placed priority",
+   "context": "checkout",
+   "kind": "constant",
+   "definition": "The priority with which the order.placed event is emitted.",
+   "aliases": [
+    "CRITICAL priority"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "medusa:checkout:EventOrderPlaced",
+     "note": "Its priority."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-016"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": "CRITICAL",
+    "unit": "none"
+   }
+  },
+  {
+   "id": "medusa:checkout:OutcomeInvalidData",
+   "name": "INVALID_DATA",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "The error type thrown by the workflow for failed preconditions (no items, provider disabled in region, shipping not satisfied, variant not stocked for the sales channel); the store route answers HTTP 400.",
+   "aliases": [
+    "invalid_data"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OutcomePaymentAuthorizationError",
+     "note": "Rethrown as an HTTP error vs mapped to HTTP 200."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-007",
+    "MED-010",
+    "MED-013",
+    "MED-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OutcomeUnexpectedState",
+   "name": "UNEXPECTED_STATE",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "The error thrown when promotion usage registration is run outside a database transaction.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OutcomePaymentAuthorizationError",
+   "name": "payment_authorization_error",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "The error type for a payment that was not authorized (session not authorized or no payment returned after a swallowed non-Medusa error); the store route answers HTTP 200 with type 'cart'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OutcomeNotAllowed",
+     "note": "A provider refusal may surface as not_allowed instead, which the route does not map to 200 (MED-029)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-028",
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OutcomeRequiresMore",
+   "name": "payment_requires_more_error",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "The error type intended for a session whose status is requires_more; the store route answers HTTP 200 with type 'cart'.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OutcomePaymentAuthorizationError",
+     "note": "Two special types, selected by session status."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "MED-028",
+    "MED-029"
+   ],
+   "notes": "MED-029: read literally, a provider answer of requires_more makes the Payment Module throw not_allowed, which is rethrown unchanged; whether this error is ever produced on that path is unresolved and untested.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "medusa:checkout:OutcomeNotAllowed",
+   "name": "not_allowed",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "The MedusaError type thrown by the Payment Module ('Session: <id> was not authorized with the provider.') when the provider returns a status other than authorized/captured/pending_authorization.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OutcomeCartResponse",
+   "name": "cart response with error",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "HTTP 200 with { type: 'cart', cart, error: { message, name, type } }: the result of the complete route on a payment failure of the two special error types.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "medusa:checkout:OutcomeOrderResponse",
+     "note": "Both are HTTP 200; only the type field tells them apart."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "MED-028"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "medusa:checkout:OutcomeOrderResponse",
+   "name": "order response",
+   "context": "checkout",
+   "kind": "outcome",
+   "definition": "HTTP 200 with { type: 'order', order }: the result of the complete route on success, also when payment authorization is deferred.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "MED-027",
+    "MED-028"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

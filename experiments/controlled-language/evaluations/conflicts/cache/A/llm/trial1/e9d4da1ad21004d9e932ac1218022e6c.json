@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) changes the default status for RequestValidationError from 422 to 400 for dependency parameter validation failures. CHG-2 (branch b) adds that, with default error handling, a request whose dependency receives an invalid query parameter gets status 422. Both describe the same situation (invalid query parameter in a dependency, default handling) with incompatible status codes, 400 vs 422. No candidate unit is contradicted.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"one RequestValidationError (HTTP 400 by default) reports them\", \"CHG-2\": \"is answered with status 422 and a JSON body listing the errors under 'detail'\"}, \"explanation\": \"A request with an invalid query parameter in a dependency under default handling gets 400 per CHG-1 but 422 per CHG-2, so both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2386,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 333,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2386,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 333,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2386,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2386
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 333,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2386,
+   "webSearchRequests": 0,
+   "costUSD": 0.0130592,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2386,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0130592,
+ "duration_ms": 2591,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation FA-035:\n  [CHG-1] When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 400 by default) reports them. Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected. For WebSockets the analogous error is WebSocketRequestValidationError.\n  replaces (old text, no longer part of the specification, not quotable):\n    - When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them. Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected. For WebSockets the analogous error is WebSocketRequestValidationError.\n\n- Branch b ADDS observation FA-X02:\n  [CHG-2] With default error handling, a request whose dependency receives an invalid query parameter is answered with status 422 and a JSON body listing the errors under 'detail'.\n\nCANDIDATE UNITS (unchanged)\n[FA-012] A dependency declared with scope=\"lifespan\" may only have parameters that are themselves dependencies with scope=\"lifespan\". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.\n[FA-037] Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError.\n[FA-027] If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope=\"request\" leaves the client with the 200 result. This holds for dependencies declared on include_router and on the FastAPI app.\n[FA-001] When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request. The cache does not span requests: a second request calls the dependency again.\n[FA-008] If scope is not specified and the dependency uses yield, its scope is \"request\". For a dependency without yield and no explicit scope there is no computed scope.\n[FA-024] An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException).\n[FA-023] Yield dependencies are torn down in reverse order of their setup (LIFO), so a sub-dependency's value is still available while the dependent's exit code runs. This also holds for two uncached executions of the same dependency in one request.\n[FA-041] Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance.\n[FA-009] Exit code (after yield) timing by scope for HTTP: scope=\"function\" runs it after the path operation function returns but before the response is sent; scope=\"request\" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.\n[FA-014] A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup. Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values.\n[FA-002] Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.\n[FA-016] Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden. At request time a lifespan value is read from the startup cache without consulting dependency_overrides.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

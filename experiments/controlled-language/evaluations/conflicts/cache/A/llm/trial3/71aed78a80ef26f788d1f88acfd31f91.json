@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says a single ignored issue set to unresolved without a substatus becomes NEW only if first seen within 72 hours, otherwise ONGOING. SEN-005 says the same case becomes NEW if first seen less than 7 days ago. An issue first seen 4 days ago gets ONGOING under CHG-1 and NEW under SEN-005. The other candidates do not touch this threshold.\",\"findings\":[{\"units\":[\"CHG-1\",\"SEN-005\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"it becomes NEW only if it was first seen within the last 72 hours; older issues become ONGOING\",\"SEN-005\":\"previously IGNORED -> NEW if the issue was first seen less than 7 days ago, else ONGOING\"},\"explanation\":\"A single previously-ignored issue first seen 4 days ago and set to unresolved without a substatus becomes ONGOING under CHG-1 (72-hour cutoff) but NEW under SEN-005 (7-day cutoff).\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4534,
+  "output_tokens": 363,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 363,
+    "cache_read_input_tokens": 4534,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 363,
+   "cacheReadInputTokens": 4534,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0040874,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0040874,
+ "duration_ms": 2921,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X02:\n  [CHG-1] When a single ignored issue is set back to unresolved without a substatus, it becomes NEW only if it was first seen within the last 72 hours; older issues become ONGOING.\n\nCANDIDATE UNITS (unchanged)\n[SEN-005] When a user sets status=unresolved without a substatus, the substatus is inferred from the PREVIOUS status, but only for single-issue updates: previously IGNORED -> NEW if the issue was first seen less than 7 days ago, else ONGOING; previously RESOLVED -> REGRESSED; otherwise ONGOING. For a bulk update (more than one issue in the request) every issue gets ONGOING regardless of its previous status or age.\n[SEN-014] When an event arrives for an existing archived issue that has a snooze whose condition no longer holds, post-processing un-archives it: if the snooze had a time limit ('until' set) the issue becomes UNRESOLVED/ONGOING, otherwise (count / user-count conditions) it becomes UNRESOLVED/ESCALATING; the snooze row is deleted, an 'issue_unignored' signal with transition_type 'automatic' is sent, and the event is flagged has_reappeared (and has_escalated for the escalating case) for downstream alert evaluation. The step is skipped entirely for reprocessed events and for events that created the issue. If the issue has no snooze, or the snooze still holds, has_reappeared is set to False and nothing changes.\n[SEN-015] Archived-until-escalating: on each event for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), the system compares the number of events in the current clock hour (count cached for 60 s) with today's value of a stored per-issue forecast; if the count is greater the issue becomes UNRESOLVED/ESCALATING, with the forecast recorded in the SET_ESCALATING activity. If no forecast is stored, a default forecast of 10 per day is used and regeneration is scheduled asynchronously. Issues younger than 24 hours skip this check. Issue types with escalation detection disabled skip the whole step.\n[SEN-026] Regression: when a new event is ingested into a RESOLVED issue, the issue is reopened as UNRESOLVED/REGRESSED unless (a) a resolution record says the event's release is not newer than the fix (SEN-027) or (b) a commit resolution is still pending release (SEN-028). The reopening is a guarded write: it applies only if the row is still RESOLVED and its active_at is more than 5 seconds older than the event/last-seen time; only the first event to win that write produces the side effects - 'issue_unresolved' signal (automatic), deletion of the resolution record, SET_REGRESSION activity (with event id, release version, and resolved-in version when known), GroupHistory REGRESSED, outbound status sync, and a NEW open period starting at the regression.\n[SEN-031] Reopening an issue grants it a fresh auto-resolve interval even though its last_seen is unchanged: an issue reopened via the API is not auto-resolved at 59 minutes with a 1-hour resolve age but is at 60 minutes; likewise an archive-for-duration that expires via the periodic snooze task counts as a reopening. Only activities of type 'set unresolved' count. Archived issues are never candidates (the filter requires stored status UNRESOLVED).\n[SEN-030] Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes. The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff. Processing is chunked (1000 per run, self-rescheduling with a fixed cutoff while a full chunk is found). Each resolve is a guarded write that re-checks all conditions; on success: RESOLVED with substatus cleared, SET_RESOLVED_BY_AGE activity, AUTO_RESOLVED history, open period closed, integration status sync, analytics, and the generic 'issue_resolved' signal with resolution_type 'autoresolve'. Projects with the bookkeeping option but no resolve age get the options deleted.\n[SEN-032] Changing status cleans up the bookkeeping of the opposite state: resolving an issue (any 'issue_resolved' signal, including auto-resolve) deletes its snooze; setting an issue to unresolved or archived deletes its release-resolution record and its 'resolves' commit links - for every issue named in the request, including ones whose status did not change.\n[SEN-010] EMERGENT (code-only): a zero-valued condition such as ignoreCount=0 passes validation (min 0), is counted as 'a condition is present' by substatus inference (not None), but is treated as absent by the snooze builder (falsy). The combined effect is an issue stored as IGNORED/UNTIL_CONDITION_MET with no snooze row; since un-archiving on events requires a snooze row, such an issue would behave like archived-forever while being labelled 'until condition met'.\n[SEN-008] Archiving without any condition (archive forever) deletes any existing snooze for the targeted issues and returns empty status details; the issue ends in IGNORED/FOREVER with GroupHistory ARCHIVED_FOREVER.\n[SEN-023] Resolve in next release: requires that the project has at least one release, otherwise HTTP 400 with code 'no_releases' and the issue stays unresolved. Otherwise the issue is RESOLVED and a resolution record is stored. In the base case the record is type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version. Two short-circuits convert it immediately to in_release / resolved: (a) the project follows semver and the issue has a current release - anchored at that release and compared later as '> current version'; (b) non-semver and a release newer than the last release the issue was seen in already exists - that newer release becomes the resolved-in release and the activity shows its version.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

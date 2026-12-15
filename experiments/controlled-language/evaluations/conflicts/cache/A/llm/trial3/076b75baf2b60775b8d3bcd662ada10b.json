@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a request-scoped yield dependency's exit code raising HTTPException(503) leaves the client with the 200 already sent; this matches FA-027 and FA-009 (request scope runs after the response). CHG-2 covers a function-scoped dependency raising a non-HTTP exception with no handler and gives a 500. Function-scope exit code runs before the response is sent, so a 500 is consistent with FA-027 and FA-009. The two changes concern different scopes and do not interact. No unit is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3749,
+  "output_tokens": 199,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 199,
+    "cache_read_input_tokens": 3749,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 199,
+   "cacheReadInputTokens": 3749,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023689,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023689,
+ "duration_ms": 2321,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X08:\n  [CHG-1] When the exit code of a request-scoped yield dependency raises HTTPException(503), the client keeps the 200 response that was already sent and the exception appears only in the server log.\n\n- Branch b ADDS observation FA-X09:\n  [CHG-2] When the exit code of a function-scoped yield dependency raises an exception that is not an HTTPException and has no registered handler, the client receives a 500 response.\n\nCANDIDATE UNITS (unchanged)\n[FA-027] If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope=\"request\" leaves the client with the 200 result. This holds for dependencies declared on include_router and on the FastAPI app.\n[FA-024] An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException).\n[FA-029] The moment the exit code of yield dependencies runs relative to sending the response changed three times: before 0.106.0 after the response (and after background tasks); 0.106.0-0.117.x after the path operation returns but before the response is sent; 0.118.0 reverted to after the response; 0.121.0 added Depends(scope=\"function\") to opt in to early exit per dependency.\n[FA-023] Yield dependencies are torn down in reverse order of their setup (LIFO), so a sub-dependency's value is still available while the dependent's exit code runs. This also holds for two uncached executions of the same dependency in one request.\n[FA-012] A dependency declared with scope=\"lifespan\" may only have parameters that are themselves dependencies with scope=\"lifespan\". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.\n[FA-008] If scope is not specified and the dependency uses yield, its scope is \"request\". For a dependency without yield and no explicit scope there is no computed scope.\n[FA-007] For a dependency that is NOT a generator (plain return), the computed scope is the explicit scope or nothing. So Depends(f) (key component '') and Depends(f, scope=\"function\") or Depends(f, scope=\"request\") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.\n[FA-009] Exit code (after yield) timing by scope for HTTP: scope=\"function\" runs it after the path operation function returns but before the response is sent; scope=\"request\" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.\n[FA-014] A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup. Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values.\n[FA-035] When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them. Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected. For WebSockets the analogous error is WebSocketRequestValidationError.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

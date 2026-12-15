@@ -1,0 +1,13 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## ACT-003 [actual]: 3 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence medium]: WHILE 'Rollover overspending' is enabled for an expense category, a negative balance MUST stay in the expense category in following months. [#ACT-003.n1]
+   - sources disagree (source): ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded). [#ACT-003.n1]
+   - ambiguity (unresolved): CONFLICT: the conflicts field quotes 'all future months', words that are not in this claim ('following months'); how far 'following months' reaches is bounded according to ACT-015 [#ACT-003.n1]
+   - relation: conflicts-with ACT-015: the flag is only written up to the latest created month, so 'all future months' is bounded [#ACT-003.n1]
+2. Verify [MUST NOT; explicit, intended; normalizer confidence high]: WHILE 'Rollover overspending' is enabled for an expense category, the System MUST NOT deduct a negative balance of the expense category from the next month's To Budget. [#ACT-003.n2]
+3. Verify [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The System IS OBSERVED TO apply the 'Rollover overspending' flag stored on month M (the previous month) to the transition from month M to M+1, for both the category balance and the last-month-overspent aggregate. [#ACT-003.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'The flag' is read as the flag of 'Rollover overspending' named in the previous sentence [#ACT-003.n3]
+   - ambiguity (unresolved): STATUS: 'read from the dependency lists; no test or doc states' is taken as inferred / observed for this clause; the observation as a whole is explicit / intended [#ACT-003.n3]

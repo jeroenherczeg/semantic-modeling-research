@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 states 5 attempts per account and client address per five-minute period (300 s), with the count resetting afterwards. PB-009 states at most 5 attempts per 180-second fixed window per (auth record, client IP). Same quantity (window length of the OTP attempt guard) with incompatible values: 300 s vs 180 s. Both cannot hold for the same system. Other candidates concern different topics.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-009\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"counts attempts in five-minute periods: at most 5 attempts per account and client address are accepted in each period\", \"PB-009\": \"at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP)\"}, \"explanation\": \"The OTP attempt guard window is five minutes (300 s) in CHG-1 but 180 seconds in PB-009, so after e.g. 200 s the count has reset under one unit but not under the other.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3941,
+  "output_tokens": 359,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 359,
+    "cache_read_input_tokens": 3941,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 359,
+   "cacheReadInputTokens": 3941,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039881,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039881,
+ "duration_ms": 2842,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X01:\n  [CHG-1] The guard against guessing emailed sign-in codes counts attempts in five-minute periods: at most 5 attempts per account and client address are accepted in each period, and the count starts again when the five minutes are over.\n\nCANDIDATE UNITS (unchanged)\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n[PB-037] Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests. I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\n[PB-030] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n[PB-021] When the authenticating record is a superuser and the SuperuserIPs setting is non-empty, the auth response is refused with 403 unless the client IP is in the list (individual IPs or subnets). The check precedes the AuthRule and MFA checks.\n[PB-015] Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path. If the collection has no records at all, no dummy check runs.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

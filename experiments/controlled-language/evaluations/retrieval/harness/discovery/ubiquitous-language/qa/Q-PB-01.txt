@@ -1,0 +1,42 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## PB-009 [pocketbase]: 11 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP). [#PB-009.n1]
+     uncertainty (source): Per-IP keying is inferred from checkRateLimit using RealIP as the client key [#PB-009.n1]
+     ambiguity (unresolved): STATUS: the 'per client IP' part of this explicit claim is called inferred in the uncertainty text [#PB-009.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 "Too many attempts, please try again later with a new OTP." EVEN IF the submitted code is correct. [#PB-009.n2]
+     sources disagree (source): Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget). [#PB-009.n2]
+     relation: depends-on PB-009.n1 [#PB-009.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The counter of auth-with-otp attempts MUST be keyed by the auth record. [#PB-009.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): Auth-with-otp attempts against different OTPs of the same auth record MUST share the counter. [#PB-009.n4]
+     relation: consequence-of PB-009.n3: so [#PB-009.n4]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP). [#PB-009.n5]
+     ambiguity (unresolved): REFERENT: 'earlier' than what? Read as: before reaching the attempt-limit check [#PB-009.n5]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The System MUST count EACH auth-with-otp attempt reaching the check, including successful attempts. [#PB-009.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): Auth-with-otp attempts from different IPs ARE OBSERVED TO get separate budgets. [#PB-009.n7]
+     ambiguity (unresolved): SYNONYM: is 'budget' the same thing as 'the counter'? [#PB-009.n7]
+     relation: consequence-of PB-009.n1: consequently [#PB-009.n7]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHILE the configurable rate-limit settings are disabled, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts. [#PB-009.n8]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts. [#PB-009.n9]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): IF RealIP is empty, the System IS OBSERVED TO skip the check with a warning. [#PB-009.n10]
+     ambiguity (unresolved): STATUS: the uncertainty text does not say whether this sentence is read from code or inferred [#PB-009.n10]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): IF the counter for an auth record is exhausted, the System MUST reject an attempt with a new OTP for the same auth record UNTIL the 180 s window resets. [#PB-009.n11]
+     relation: consequence-of PB-009.n3 [#PB-009.n11]
+     relation: conflicts-with PB-009.n2: the 429 message advises a new OTP, which does not help [#PB-009.n11]
+  not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule; no behavior of its own) [#PB-009.n1] [#PB-009.n2] [#PB-009.n3] [#PB-009.n4] [#PB-009.n5] [#PB-009.n6] [#PB-009.n7] [#PB-009.n8] [#PB-009.n9] [#PB-009.n10] [#PB-009.n11]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- pocketbase:auth:AuthRecord = Auth record (entity): A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey. Written above as: 'auth record'. [#PB-009.n1] [#PB-009.n2] [#PB-009.n3] [#PB-009.n4] [#PB-009.n11]
+- pocketbase:auth:Caller = Caller (actor): The principal a request is authenticated as (the ORIGINAL request's auth context), independent of which record the request tries to authenticate. Aliases: caller identity, client. Written above as: 'caller'. [#PB-009.n9]
+- pocketbase:auth:ClientIP = Client IP (attribute): The request's IP as the server resolves it. Aliases: RealIP, IP. Written above as: 'client IP', 'IPs', 'RealIP'. [#PB-009.n1] [#PB-009.n2] [#PB-009.n7] [#PB-009.n10]
+- pocketbase:auth:Superuser = Superuser (actor): A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate. Aliases: superuser record, superuser token, superuser-authenticated. Written above as: 'superuser-authenticated'. [#PB-009.n9]
+- pocketbase:otp:OTP = OTP (entity): A one-time password record linked to an auth record and its collection, holding a code, creation time and sentTo. Aliases: OTP record. Written above as: 'OTPs', 'OTP', 'new OTP'. [#PB-009.n4] [#PB-009.n5] [#PB-009.n11]
+- pocketbase:otp:OTPAttempt = OTP attempt (event): An auth-with-otp request that reaches the attempt limiter (after OTP-exists, collection, expiry and record checks); counted whether or not the code is right. Aliases: attempt. Written above as: 'auth-with-otp attempts', 'auth-with-otp attempt', 'Auth-with-otp attempts'. Mapping: alias, related. Mapping note: R7.1: the term defines an attempt as a request that REACHES the limiter and is counted; this statement is about 'attempts that fail earlier' and are not counted, i.e. requests outside the definition (see glossary_problems) [#PB-009.n1] [#PB-009.n2] [#PB-009.n3] [#PB-009.n4] [#PB-009.n5] [#PB-009.n6] [#PB-009.n7] [#PB-009.n8] [#PB-009.n9]
+- pocketbase:otp:OTPAttemptLimiter = OTP attempt limiter (permission): Hard-coded brute-force guard on auth-with-otp, keyed by (auth record, client IP), fixed window; over the limit even a correct code gets 429. Aliases: brute-force guard, OTP attempt limit, hard-coded OTP attempt limiter. Written above as: 'the check', 'hard-coded check'. Mapping: related. Mapping note: unlisted-surface: by the statement and the definition the mention denotes this term, but the surface is neither the name nor a listed alias, and rule 7(2) forbids a normalizer to declare an alias; alias proposal. 'hard-coded check' / 'the check' = the hard-coded OTP attempt limiter [#PB-009.n6] [#PB-009.n8] [#PB-009.n9] [#PB-009.n10]
+- pocketbase:otp:OTPExpired = OTP expired (state): More than the collection's current OTP duration has elapsed since the OTP's creation (strictly greater). Aliases: expired OTP, non-expired OTP. Written above as: 'expired'. [#PB-009.n5]
+- pocketbase:ratelimit:FixedWindow = Fixed window (attribute): Counting strategy of both limiters: in-memory counter per key per fixed time window. Aliases: fixed-window. Written above as: 'fixed window'. [#PB-009.n1] [#PB-009.n2]
+- pocketbase:ratelimit:RateLimitsEnabled = Rate limits enabled (setting): Application setting switching the configurable rate limits on. Aliases: RateLimits.Enabled, configurable rate-limit settings. Written above as: 'configurable rate-limit settings'. [#PB-009.n8]
+- pocketbase:ratelimit:TooManyRequests = 429 (outcome): Response when a limiter's budget is exhausted. For the OTP attempt limiter the message is 'Too many attempts, please try again later with a new OTP.' Aliases: Too many attempts. Written above as: 'Too many attempts'. [#PB-009.n2]
+- Not in the glossary (no definition): 'budgets'; 'counter' [#PB-009.n7] [#PB-009.n3] [#PB-009.n4] [#PB-009.n11]

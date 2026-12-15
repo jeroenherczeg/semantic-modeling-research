@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a plain Depends(dep) value is kept and handed to later requests, so the dependency is not re-run. FA-001 states the cache does not span requests and a second request calls the dependency again. For a plain Depends(dep) used in two successive requests, the two units demand opposite outcomes: re-called vs not re-called.\", \"findings\": [{\"units\": [\"CHG-1\", \"FA-001\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"is kept and handed to the following requests, so the dependency function is not run again for them\", \"FA-001\": \"The cache does not span requests: a second request calls the dependency again.\"}, \"explanation\": \"On a second request using the same plain dependency, CHG-1 says it is not called again, while FA-001 says it is called again.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3669,
+  "output_tokens": 280,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 280,
+    "cache_read_input_tokens": 3669,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 280,
+   "cacheReadInputTokens": 3669,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0031708999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0031708999999999995,
+ "duration_ms": 2596,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X01:\n  [CHG-1] The value that a dependency declared with a plain Depends(dep) returned while handling one HTTP request is kept and handed to the following requests, so the dependency function is not run again for them.\n\nCANDIDATE UNITS (unchanged)\n[FA-002] Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.\n[FA-007] For a dependency that is NOT a generator (plain return), the computed scope is the explicit scope or nothing. So Depends(f) (key component '') and Depends(f, scope=\"function\") or Depends(f, scope=\"request\") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.\n[FA-001] When the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework calls it only once for that request and passes the saved value to every dependant in that request. The cache does not span requests: a second request calls the dependency again.\n[FA-023] Yield dependencies are torn down in reverse order of their setup (LIFO), so a sub-dependency's value is still available while the dependent's exit code runs. This also holds for two uncached executions of the same dependency in one request.\n[FA-012] A dependency declared with scope=\"lifespan\" may only have parameters that are themselves dependencies with scope=\"lifespan\". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.\n[FA-024] An exception raised by the path operation function (including HTTPException) is thrown into each entered yield dependency at its yield point: `except` blocks matching it run, non-matching ones do not, `finally` always runs; if the dependency re-raises, the client still gets the normal handling of the original exception (e.g. the 400 of the HTTPException).\n[FA-014] A lifespan-scoped dependency is called once at application startup, its value is shared by all requests (HTTP and WebSocket) during that lifespan, and its exit code runs at shutdown in reverse order of startup. Each run of the application lifespan creates its own instances; two concurrently active lifespans of the same app do not share values.\n[FA-009] Exit code (after yield) timing by scope for HTTP: scope=\"function\" runs it after the path operation function returns but before the response is sent; scope=\"request\" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.\n[FA-041] Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance.\n[FA-035] When request-derived parameters of a dependency (or of its sub-dependencies) fail validation, that dependency callable is not invoked; errors from all dependencies and from the path operation's own parameters are accumulated, the path operation is not called, and one RequestValidationError (HTTP 422 by default) reports them. Sibling dependencies whose own inputs are valid are still executed (and yield ones entered and later torn down) even though the request will be rejected. For WebSockets the analogous error is WebSocketRequestValidationError.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

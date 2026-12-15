@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) says setBudgetCarryover accepts income categories and sets the same per-month flag that is auto hold (ACT-007). CHG-2 (branch b) says auto hold can only be switched on in the app's UI and the public API has no call that turns it on. Both can be accepted together only if setBudgetCarryover on an income category does not turn on auto hold, but CHG-1 says it sets the same flag, which is auto hold per ACT-007. So an API call to setBudgetCarryover on an income category enables auto hold, contradicting CHG-2.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"For an income category the call sets the same per-month, per-category flag that it sets for an expense category.\", \"CHG-2\": \"an integration that uses the public API has no call that turns it on.\"}, \"explanation\": \"Calling setBudgetCarryover on an income category through the public API sets the flag that means auto hold (ACT-007), so the API can turn auto hold on. CHG-2 says no API call can do that.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2610,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 391,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2610,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 391,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2610,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2610
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 391,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2610,
+   "webSearchRequests": 0,
+   "costUSD": 0.0145352,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2610,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0145352,
+ "duration_ms": 3036,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-013:\n  [CHG-1] The public API's setBudgetCarryover accepts any existing category, expense or income: a missing id or an unknown category each raise an APIError. For an income category the call sets the same per-month, per-category flag that it sets for an expense category.\n  replaces (old text, no longer part of the specification, not quotable):\n    - The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method.\n\n- Branch b ADDS observation ACT-X08:\n  [CHG-2] Automatically keeping a month's income back for the following month can only be switched on in the app's own interface; an integration that uses the public API has no call that turns it on.\n\nCANDIDATE UNITS (unchanged)\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-014] The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula. With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\n[ACT-007] The automatic hold for a month is the sum of that month's received amounts of every income category whose flag for that same month is set. The flag is the same per-month, per-category `carryover` field that means 'rollover overspending' on expense categories; on income categories it means 'auto hold'.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-009] Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\n[ACT-010] Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month.\n[ACT-012] Choosing 'Hold for next month' in the To Budget menu also clears the auto-hold flag of every income category for that single month. The menu item is offered only when To Budget > 0 and the automatic hold is 0. 'Disable current auto hold' clears the same flags for that month only, leaving later months' auto hold in place.\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\n[ACT-031] Deleting a category requires choosing a transfer target if any live transaction uses the category or if the category has a non-zero budgeted value in any existing month.\n[ACT-015] Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again.\n[ACT-034] In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

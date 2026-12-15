@@ -1,0 +1,1853 @@
+{
+ "repo": "calcom",
+ "contexts": [
+  {
+   "id": "slots",
+   "name": "Slot availability",
+   "description": "Computation and listing of bookable slots for an event type: hosts' availability ranges, busy time, buffers, booking limits, future booking limits, seated event types, slot reservations and rescheduling. Includes the booking-time bounds check isOutOfBounds only as far as the observations contrast it with slot listing. Booking creation itself, payments and workflows are outside."
+  }
+ ],
+ "terms": [
+  {
+   "id": "calcom:slots:Host",
+   "name": "host",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "A user whose availability is evaluated for the event type being queried; slots are offered from hosts' availability ranges after their busy time is removed.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Organizer",
+     "note": "A host is busy for bookings they own OR attend (CAL-012); organizer is the owner role of one booking only."
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Attendee",
+     "note": "A host can be an attendee of a booking (matched by email) without being its owner."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-009",
+    "CAL-012",
+    "CAL-021",
+    "CAL-022",
+    "CAL-034",
+    "CAL-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:FixedHost",
+   "name": "fixed host",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "A host of a ROUND_ROBIN event type whose availability is intersected with that of all other fixed hosts; if fixed hosts exist and their common availability is empty, nothing is offered.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:Host",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:RoundRobinHost",
+     "note": "Fixed hosts are intersected (all must be free); round-robin hosts are unioned within a host group (one must be free)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RoundRobinHost",
+   "name": "round-robin host",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "A host of a ROUND_ROBIN event type that is not fixed; at least one round-robin host of each host group must be free for the whole slot.",
+   "aliases": [
+    "RR host"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:Host",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021",
+    "CAL-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Booker",
+   "name": "booker",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "The person requesting slots; the booker's time zone defines the days of the requested window and the end of day of the ROLLING future booking limit.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Host",
+     "note": "Booker asks for slots; host provides them. Their time zones play different roles."
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Attendee",
+     "note": "No observation says the booker is the attendee of a booking; the roles are used in different rules."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-028",
+    "CAL-029",
+    "CAL-040"
+   ],
+   "notes": "CAL-029 also calls the booker 'the viewer'; not listed as alias because 'viewer' occurs once in a hard_to_model remark and is not linked beyond that sentence.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Organizer",
+   "name": "organizer",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "The user who owns a booking (booking.userId).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Attendee",
+     "note": "When the organizer is also an attendee of their own booking the attendee-side match is dropped so the booking counts once (CAL-012)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-012"
+   ],
+   "notes": "Occurs in one observation; minted because it is an actor/role (2.2). Sameness of 'own it' and 'organizer' is asserted by CAL-012 itself.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Attendee",
+   "name": "attendee",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "A person listed on a booking, identified by email; a host listed as attendee (email equality with the host's account email) is busy during that booking.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:ApiCaller",
+   "name": "API caller",
+   "context": "slots",
+   "kind": "actor",
+   "definition": "A party making bookings through the API rather than through the frontend; the code comment in isOutOfBounds says the ROLLING_WINDOW limit 'absolutely' needs to be checked for such bookings.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Booker",
+     "note": "CAL-033 separates the frontend (which will not offer out-of-bounds slots) from bookings made through the API; whether an API caller is a booker in the sense of CAL-029 is not stated."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-033"
+   ],
+   "notes": "The observation says 'bookings made through the API' and names no actor; the name is the author's. Actor, occurs once.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:EventType",
+   "name": "event type",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "The bookable configuration for which slots are computed; carries buffers, seats per time slot, scheduling type, period type, booking limits, a schedule and optionally a restriction schedule.",
+   "aliases": [
+    "eventType"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-012",
+    "CAL-013",
+    "CAL-015",
+    "CAL-034",
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RequestedEventType",
+   "name": "requested event type",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "The event type for which slots are currently being queried, as opposed to the event type of an existing booking.",
+   "aliases": [
+    "requestedEventType",
+    "event type being queried"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:EventType",
+     "note": "A role an event type takes in one query (judgment call: role modeled as subtype)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:BookedEventType",
+     "note": "Buffers are summed crosswise between the two (CAL-013); a seated booking blocks or not depending on which one asks (CAL-015)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013",
+    "CAL-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:BookedEventType",
+   "name": "booked event type",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "The event type of an existing booking that is considered as busy time for a query.",
+   "aliases": [
+    "bookedEventType"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:EventType",
+     "note": "Role in one query."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SeatedEventType",
+   "name": "seated event type",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "An event type on which several bookings may share one time slot, up to seatsPerTimeSlot.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:EventType",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-015"
+   ],
+   "notes": "Occurs in one observation; minted because the setting SeatsPerTimeSlot and the states of CAL-015 need it.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Booking",
+   "name": "booking",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "An existing Cal booking with an owner, attendees, a start and end and an event type; it makes its host busy.",
+   "aliases": [
+    "Cal booking"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-009",
+    "CAL-012",
+    "CAL-013",
+    "CAL-015",
+    "CAL-034",
+    "CAL-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SeatedBooking",
+   "name": "seated booking",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A booking that has seat references. On the same event type it does not block its slot while the number of such bookings at that exact start/end is below seatsPerTimeSlot; for any other event type of the host it blocks normally.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:Booking",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-015"
+   ],
+   "notes": "Counted per booking row with seat references, not per attendee/seat (CAL-015 uncertainty).",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:StatusAccepted",
+   "name": "accepted booking",
+   "context": "slots",
+   "kind": "state",
+   "definition": "A booking that is 'accepted'; the observations use accepted bookings as the bookings that produce busy time and count toward booking limits, without saying which other statuses do.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:Booking",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-009",
+    "CAL-013",
+    "CAL-034"
+   ],
+   "notes": "Evidence never states the status set; 'counted bookings' in CAL-034 is equally undefined.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:Slot",
+   "name": "slot",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A candidate start time (with the event's duration) offered to a booker; generated from availability ranges after busy time is removed, then filtered.",
+   "aliases": [
+    "time slot"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:AvailabilityRange",
+     "note": "A slot must fit entirely inside one range (CAL-022); ranges are not offered."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-003",
+    "CAL-009",
+    "CAL-015",
+    "CAL-022",
+    "CAL-028",
+    "CAL-029",
+    "CAL-034",
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Reservation",
+   "name": "slot reservation",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A temporary hold on a slot created by the reserve operation, with a releaseAt instant after which it expires.",
+   "aliases": [
+    "reservation"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:StateReserved",
+     "note": "A reservation is what makes a slot reserved; the two observations do not link the spellings explicitly."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:StateReserved",
+   "name": "reserved slot",
+   "context": "slots",
+   "kind": "state",
+   "definition": "A slot that is currently reserved; reserved slots are filtered out after slot generation and do not re-anchor the slot grid.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:Slot",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-009"
+   ],
+   "notes": "Known only from the conflicts field of CAL-009, which refers to an observation (CAL-016) that is not in the sample.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:AvailabilityRange",
+   "name": "availability range",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A continuous interval in which one host (or, after aggregation, the required set of hosts) is free; slots are generated inside ranges.",
+   "aliases": [
+    "range",
+    "free range"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:RestrictionSchedule",
+     "note": "CAL-040 speaks of 'restriction range' in its detail; that is a range of a restriction schedule, not an availability range."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-003",
+    "CAL-009",
+    "CAL-021",
+    "CAL-022",
+    "CAL-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:BusyTime",
+   "name": "busy time",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "An interval during which a host cannot be booked; it is subtracted from the host's availability ranges before slots are generated.",
+   "aliases": [
+    "busy block"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-009",
+    "CAL-013",
+    "CAL-015",
+    "CAL-034",
+    "CAL-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:ExternalCalendarBusyTime",
+   "name": "external calendar busy time",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "Busy time read from a host's external calendar rather than from a Cal booking; only the requested event type's buffers are applied to it.",
+   "aliases": [
+    "calendar busy",
+    "external-calendar busy time"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:BusyTime",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Booking",
+     "note": "The same meeting can exist as a Cal booking and as a calendar copy; buffers differ (CAL-013) and the copy is subtracted for open seated bookings and for the rescheduled booking (CAL-015, CAL-036)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013",
+    "CAL-015",
+    "CAL-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:BlockedWindow",
+   "name": "blocked window",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "The interval actually removed from availability for one busy block after widening by buffers. Cal booking: [start - (booked.beforeEventBuffer + requested.afterEventBuffer), end + (booked.afterEventBuffer + requested.beforeEventBuffer)]. External calendar busy time: [start - requested.afterEventBuffer, end + requested.beforeEventBuffer].",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:BusyTime",
+     "note": "Busy time is the unwidened interval; the blocked window adds buffers of two event types."
+    },
+    {
+     "type": "related",
+     "to": "calcom:slots:EventBuffer",
+     "note": "Computed from the buffers."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013"
+   ],
+   "notes": "Quantity over attribute because a formula is given (R5.4). Summation across two different event types is code-only.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:DateOverride",
+   "name": "date override",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A per-date replacement of a host's working hours; included if its date falls within the requested window widened by one day on each side.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-028"
+   ],
+   "notes": "CAL-009 detail lists 'working hours/overrides -> ranges'. Occurs in effect once; minted because the constant DateOverrideWidening depends on it.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:EventSchedule",
+   "name": "event schedule",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "The schedule attached to an event type; its time zone is the first choice for computing booking-limit period boundaries.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:RestrictionSchedule",
+     "note": "Both are schedules of an event type; the restriction schedule only filters slots and is gated off in this snapshot."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RestrictionSchedule",
+   "name": "restriction schedule",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A schedule of an event type such that only slots lying fully inside one of its ranges are kept (slot.start >= range.start and slot.end <= range.end).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:RestrictionScheduleGate",
+     "note": "The filtering only runs if the gate is on."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-040"
+   ],
+   "notes": "The entity is defined consistently; whether its rule is in force is the conflict recorded on RestrictionScheduleGate.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:HostGroup",
+   "name": "host group",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "A group of round-robin hosts of an event type; within a group ranges are unioned, across groups intersected. Hosts without a group share a default group.",
+   "aliases": [
+    "group"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-021",
+    "CAL-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Frequency",
+   "name": "frequency",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "A per-event number of minutes that spaces successive slots inside a range and selects the alignment interval.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:AlignmentInterval",
+     "note": "Selects it by divisibility."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-003"
+   ],
+   "notes": "CAL-003 calls it 'a per-event number' and its example equates frequency 8 with 'an 8-minute event'; whether frequency is the event length or a separately configurable slot interval is not stated.",
+   "rev": 1,
+   "value": {
+    "unit": "minutes",
+    "scope": "event type"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:AlignmentInterval",
+   "name": "alignment interval",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "The number of minutes to whose multiples (counted from the start of the hour) a range's first possible slot start is rounded up: the first of [60, 30, 20, 15, 10, 5] that divides frequency, else the availability schedule interval setting, else 1 (no rounding).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:AvailabilityScheduleInterval",
+     "note": "Setting vs effective value: the env setting is only the fallback."
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:Frequency",
+     "note": "Frequency spaces slots; the alignment interval only rounds the first start."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-003",
+    "CAL-009"
+   ],
+   "notes": "Not applied when showOptimizedSlots is on.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Interval",
+   "name": "interval",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "Bare word. In CAL-003 'the interval' is the alignment interval or the env fallback; in CAL-036 'its interval' is the time span of a booking.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:AlignmentInterval",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:AvailabilityScheduleInterval",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-003",
+    "CAL-036"
+   ],
+   "notes": "Third reading (time span of a booking, CAL-036) has no term of its own.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "calcom:slots:AlignmentIntervalTable",
+   "name": "alignment interval table",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "The ordered list of candidate alignment intervals tried against frequency.",
+   "aliases": [
+    "intervalsWithDefinedStartTimes"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:AlignmentInterval",
+     "note": "The table from which the alignment interval is picked."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-003"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": [
+     60,
+     30,
+     20,
+     15,
+     10,
+     5
+    ],
+    "unit": "minutes"
+   }
+  },
+  {
+   "id": "calcom:slots:AvailabilityScheduleInterval",
+   "name": "availability schedule interval",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Deployment environment variable used as the alignment interval when no table entry divides frequency.",
+   "aliases": [
+    "NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-003"
+   ],
+   "notes": "Fallback branch is code-only and not exercised by a test.",
+   "rev": 1,
+   "value": {
+    "default": 1,
+    "unit": "minutes",
+    "key": "NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL",
+    "scope": "deployment"
+   }
+  },
+  {
+   "id": "calcom:slots:ShowOptimizedSlots",
+   "name": "showOptimizedSlots",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "A flag; when it is on, the rounding of a range's first start to the alignment interval is not applied.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-003"
+   ],
+   "notes": "CAL-003 only says '(and showOptimizedSlots is off)'; what the flag does when on, and who sets it, is not stated.",
+   "rev": 1,
+   "value": {
+    "unit": "none"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:EventBuffer",
+   "name": "buffer",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Either of the two per-event-type buffer durations (before-event, after-event). Buffers are applied by widening busy blocks, never by padding candidate slots.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-013",
+    "CAL-015",
+    "CAL-036"
+   ],
+   "notes": "Collective term for BeforeEventBuffer and AfterEventBuffer (rule gap: collective words). detail.allowed_buffer_values_min lists 5,10,15,20,30,45,60,90,120.",
+   "rev": 1,
+   "value": {
+    "unit": "minutes",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:BeforeEventBuffer",
+   "name": "before-event buffer",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Minutes kept free before an event of this event type.",
+   "aliases": [
+    "beforeEventBuffer"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:EventBuffer",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:AfterEventBuffer",
+     "note": "Applied crosswise: the gap before a booked meeting uses the booked type's before buffer plus the requested type's AFTER buffer."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "minutes",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:AfterEventBuffer",
+   "name": "after-event buffer",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Minutes kept free after an event of this event type.",
+   "aliases": [
+    "afterEventBuffer"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "calcom:slots:EventBuffer",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-013"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "minutes",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:SeatsPerTimeSlot",
+   "name": "seats per time slot",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "The number of seated bookings at one exact start/end below which a seated booking does not block its slot on the same event type.",
+   "aliases": [
+    "seatsPerTimeSlot"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:StateFull",
+     "note": "The setting is the threshold; where a full slot is removed is not established."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-015"
+   ],
+   "notes": "Unit is as counted by the code (one per booking row), not seats/attendees.",
+   "rev": 1,
+   "value": {
+    "unit": "bookings with seat references",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:StateFull",
+   "name": "full",
+   "context": "slots",
+   "kind": "state",
+   "definition": "A seated slot whose seats are all taken.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:Slot",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-015"
+   ],
+   "notes": "CAL-015: 'full is decided elsewhere'; a code comment says seated bookings are shown 'even if they are full'.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:MinutesToBook",
+   "name": "minutes to book",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Deployment setting giving the lifetime of a reservation made through the tRPC reserve handler: releaseAt = now + MINUTES_TO_BOOK minutes.",
+   "aliases": [
+    "MINUTES_TO_BOOK",
+    "NEXT_PUBLIC_MINUTES_TO_BOOK"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:ApiV2ReservationDuration",
+     "note": "Two numbers that happen to be equal (5), at two entry points; changing the env var is not said to change the API v2 default."
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:ReservationLifetime",
+     "note": "Setting vs effective value."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "default": 5,
+    "unit": "minutes",
+    "key": "NEXT_PUBLIC_MINUTES_TO_BOOK",
+    "scope": "deployment"
+   }
+  },
+  {
+   "id": "calcom:slots:ApiV2ReservationDuration",
+   "name": "default reservation duration",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "The default duration of a reservation made through API v2 (2024-09-04).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "Whether it is configurable is not stated, hence constant (R5.2).",
+   "rev": 1,
+   "value": {
+    "value": 5,
+    "unit": "minutes",
+    "scope": "API v2 (2024-09-04)"
+   }
+  },
+  {
+   "id": "calcom:slots:ReservationLifetime",
+   "name": "reservation lifetime",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "A: a reservation is released MINUTES_TO_BOOK minutes after it was made, default 5 (code, tRPC handler and API v2 default). B: reservations 'typically' expire after 10 minutes (API reference text shipped in the repo).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:Reservation",
+     "note": "The time between making a reservation and its release."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "Sources: code default 5 vs doc 10 (CAL-018 conflicts). The doc is an agent-skill reference file and hedged; a deployment may set the env var to 10.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:ReleaseAt",
+   "name": "releaseAt",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "The stored instant at which a reservation is released.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:Reservation",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SchedulingType",
+   "name": "scheduling type",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Per-event-type choice of how several hosts' availability is aggregated: none, COLLECTIVE or ROUND_ROBIN.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-021"
+   ],
+   "notes": "from repo: packages/prisma/schema.prisma:42-46 (enum also has MANAGED, not in the observations).",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:SchedulingCollective",
+   "name": "COLLECTIVE",
+   "context": "slots",
+   "kind": "state",
+   "definition": "Scheduling type under which (as with no scheduling type) the offered ranges are the intersection of all hosts' ranges.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:EventType",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:SchedulingRoundRobin",
+     "note": "Both are scheduling types; collective needs all hosts, round robin needs fixed hosts plus one per group."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SchedulingRoundRobin",
+   "name": "ROUND_ROBIN",
+   "context": "slots",
+   "kind": "state",
+   "definition": "Scheduling type under which fixed hosts are intersected and at least one round-robin host from each host group must be available.",
+   "aliases": [
+    "round-robin"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:EventType",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021",
+    "CAL-022"
+   ],
+   "notes": "Enum values modeled as states of the event type (rule gap: enum value of a setting).",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:DefaultGroup",
+   "name": "default host group",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "The group shared by hosts that have no host group.",
+   "aliases": [
+    "DEFAULT_GROUP_ID",
+    "default group"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:HostGroup",
+     "note": "The group used when a host has none."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021"
+   ],
+   "notes": "Literal from repo: packages/lib/constants.ts:240.",
+   "rev": 1,
+   "value": {
+    "value": "default_group_id",
+    "unit": "none"
+   }
+  },
+  {
+   "id": "calcom:slots:DateOverrideWidening",
+   "name": "date override window widening",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "The number of days by which the requested window is widened on each side when selecting date overrides (a workaround flagged TODO).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:DateOverride",
+     "note": "Widens the window used to select date overrides."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-028"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 1,
+    "unit": "days"
+   }
+  },
+  {
+   "id": "calcom:slots:PeriodType",
+   "name": "period type",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Per-event-type choice of how far into the future slots are bookable.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-029",
+    "CAL-033"
+   ],
+   "notes": "from repo: packages/prisma/schema.prisma:48-53: values UNLIMITED, ROLLING, ROLLING_WINDOW, RANGE.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:PeriodTypeRolling",
+   "name": "period type ROLLING",
+   "context": "slots",
+   "kind": "state",
+   "definition": "Period type under which slots are bookable only up to the end of day, in the booker's time zone, of now + periodDays (calendar or business days).",
+   "aliases": [
+    "ROLLING"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:EventType",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:PeriodTypeRollingWindow",
+     "note": "Two different enum values (from repo: packages/prisma/schema.prisma:48-53). CAL-029 describes ROLLING; CAL-033 says the bounds check skips ROLLING_WINDOW. Neither observation says how the two differ."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:PeriodTypeRollingWindow",
+   "name": "period type ROLLING_WINDOW",
+   "context": "slots",
+   "kind": "state",
+   "definition": "Period type whose future limit is enforced in slot listing but for which the booking-time bounds check isOutOfBounds returns no limit.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:EventType",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-033"
+   ],
+   "notes": "CAL-033 does not say what the ROLLING_WINDOW limit is, only where it is (not) enforced.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:RollingWindow",
+   "name": "rolling window",
+   "context": "slots",
+   "kind": "state",
+   "definition": "Bare phrase. CAL-029 uses 'the rolling window' for the window of period type ROLLING; CAL-033 uses ROLLING_WINDOW for a different enum value. Under surface normalization the two spellings are identical.",
+   "aliases": [
+    "ROLLING_WINDOW"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:PeriodTypeRolling",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:PeriodTypeRollingWindow",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-029",
+    "CAL-033"
+   ],
+   "notes": "Rule gap: R4.2 normalization collapses the code identifier ROLLING_WINDOW onto the prose phrase, so the candidate cannot carry its own identifier as an alias.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "calcom:slots:PeriodDays",
+   "name": "periodDays",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "The number of days from now up to which slots are bookable under period type ROLLING.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:FutureBookingLimit",
+     "note": "Setting vs effective value: the limit is the END OF DAY in the booker's zone of now + periodDays, so the last bookable instant differs per booker."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-029"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "days (calendar or business, per periodCountCalendarDays)",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:PeriodCountCalendarDays",
+   "name": "periodCountCalendarDays",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Flag: if set, periodDays counts calendar days, otherwise business days.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:PeriodDays",
+     "note": "Decides how periodDays is counted."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-029"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "scope": "event type"
+   }
+  },
+  {
+   "id": "calcom:slots:FutureBookingLimit",
+   "name": "future booking limit",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "The last instant up to which slots are bookable, derived from the period type and its parameters.",
+   "aliases": [
+    "future limit"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:BookingLimit",
+     "note": "Both are 'limits'; this one bounds how far ahead, the other how many per period."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-029",
+    "CAL-033"
+   ],
+   "notes": "Enforced on slot listing; knowingly not enforced for ROLLING_WINDOW in isOutOfBounds (CAL-033).",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:BookingLimit",
+   "name": "booking-count limit",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "A maximum number of counted bookings per period (day, week, month, year) for an event type; when reached, the entire period is marked busy and yields no slots.",
+   "aliases": [
+    "booking limit"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:DurationLimit",
+     "note": "Counts bookings; the duration limit bounds booked time. Their combination is untested (skipped tests)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "The booking being rescheduled is excluded from the count (CAL-034 hard_to_model). Yearly limits take a different code path, not followed.",
+   "rev": 1,
+   "value": {
+    "unit": "bookings per period",
+    "scope": "event type; period one of PER_DAY, PER_WEEK, PER_MONTH, PER_YEAR"
+   }
+  },
+  {
+   "id": "calcom:slots:DurationLimit",
+   "name": "duration limit",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "A limit on booked duration per period, per event type or team-wide.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "CAL-034: not analysed in depth; the related tests are skipped.",
+   "rev": 1,
+   "value": {
+    "unit": "unknown"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "calcom:slots:Limit",
+   "name": "limit",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "Bare word; denotes the future booking limit (CAL-029, CAL-033), a booking-count limit (CAL-034) or a duration limit (CAL-034).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:FutureBookingLimit",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:BookingLimit",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:DurationLimit",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-029",
+    "CAL-033",
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "calcom:slots:LimitPeriod",
+   "name": "limit period",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "The calendar day, week, month or year over which a booking-count or duration limit is counted; its boundaries are computed in the limit period time zone.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:BookingLimit",
+     "note": "The period over which the limit is counted."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Period",
+   "name": "period",
+   "context": "slots",
+   "kind": "entity",
+   "definition": "Bare word; the calendar period of a booking limit (CAL-034) or the future-booking period configured by period type / periodDays (CAL-029).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:LimitPeriod",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:PeriodType",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:PeriodDays",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-029",
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "calcom:slots:SkipRollingWindowCheck",
+   "name": "skip rolling window check",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "The argument with which isOutOfBounds always calls calculatePeriodLimits, making it return no limit for ROLLING_WINDOW; labelled a temporary workaround.",
+   "aliases": [
+    "_skipRollingWindowCheck"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:IsOutOfBounds",
+     "note": "Hard-coded argument of this check."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-033"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": true,
+    "unit": "none"
+   }
+  },
+  {
+   "id": "calcom:slots:RestrictionScheduleGate",
+   "name": "restriction schedule gate",
+   "context": "slots",
+   "kind": "constant",
+   "definition": "A: the restriction-schedule feature can be enabled (a test enables it by mocking a features repository and asserts that slots outside the restriction schedule are dropped). B: the gate checkRestrictionScheduleEnabled returns false unconditionally in this snapshot, so the restriction branch cannot execute.",
+   "aliases": [
+    "checkRestrictionScheduleEnabled"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:RestrictionSchedule",
+     "note": "Gate of the restriction schedule rule."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "CAL-040"
+   ],
+   "notes": "Sources: test file vs implementation as read (CAL-040 conflicts); tests were not run. Kind: feature gate has no kind; constant chosen because the value is hard-wired (rule gap).",
+   "rev": 1,
+   "value": {
+    "value": false,
+    "unit": "none"
+   }
+  },
+  {
+   "id": "calcom:slots:UseBookerTimezone",
+   "name": "useBookerTimezone",
+   "context": "slots",
+   "kind": "setting",
+   "definition": "Flag: if set, the restriction schedule is evaluated in the booker's time zone, otherwise in the restriction schedule's own zone.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:RestrictionSchedule",
+     "note": "Selects the zone in which the restriction schedule is evaluated."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "unit": "none"
+   }
+  },
+  {
+   "id": "calcom:slots:TimeZone",
+   "name": "time zone",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "Bare word; which party's zone is meant differs per rule.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:BookerTimeZone",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:EventScheduleTimeZone",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:HostTimeZone",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "calcom:slots:RestrictionScheduleTimeZone",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "CAL-028",
+    "CAL-029",
+    "CAL-034",
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "calcom:slots:BookerTimeZone",
+   "name": "booker time zone",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "The time zone supplied with the slot request for the booker; used to filter date keys to the requested dates (only when supplied), for the ROLLING end-of-day limit (as a fixed UTC offset derived once per request), and for restriction schedules when useBookerTimezone.",
+   "aliases": [
+    "timeZone",
+    "booker tz"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:EventScheduleTimeZone",
+     "note": "Booking-limit periods use the schedule's zone, not the booker's."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-028",
+    "CAL-029",
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:EventScheduleTimeZone",
+   "name": "event schedule time zone",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "The time zone of the event type's schedule; first choice for booking-limit period boundaries.",
+   "aliases": [
+    "eventType.schedule.timeZone"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:EventSchedule",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:HostTimeZone",
+   "name": "host time zone",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "The time zone of a host; the first host's zone is the second choice for booking-limit period boundaries.",
+   "aliases": [
+    "first host timeZone"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:Host",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RestrictionScheduleTimeZone",
+   "name": "restriction schedule time zone",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "The time zone of the restriction schedule, used unless useBookerTimezone; an error is raised if it is missing.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "calcom:slots:RestrictionSchedule",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-040"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:LimitPeriodTimeZone",
+   "name": "limit period time zone",
+   "context": "slots",
+   "kind": "quantity",
+   "definition": "The zone in which booking-limit period boundaries are computed: the event schedule's time zone, else the first host's time zone, else UTC.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:BookerTimeZone",
+     "note": "The ROLLING limit's day belongs to the booker; the booking-limit period's day does not."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-034"
+   ],
+   "notes": "Quantity: derived by a precedence rule.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SlotListing",
+   "name": "slot listing",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The read path that returns bookable slots for an event type and window: ranges from working hours/overrides, minus busy times, aggregated across hosts, slots generated, reserved slots filtered, bounds filtered.",
+   "aliases": [
+    "slots service"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:IsOutOfBounds",
+     "note": "Read path vs write-path check: the ROLLING_WINDOW limit is enforced only here."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-009",
+    "CAL-028",
+    "CAL-033",
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:SlotGeneration",
+   "name": "slot generation",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The step that produces slots inside the aggregated availability ranges; because busy time was already subtracted, the slot grid re-anchors after each busy block.",
+   "aliases": [
+    "generate slots"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:SlotListing",
+     "note": "A step of it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-009"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:MultiHostAggregation",
+   "name": "multi-host aggregation",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The step combining several hosts' ranges according to the scheduling type (intersection; or fixed-host intersection plus per-group union for round robin). Round-robin ranges of different hosts are not merged into one continuous range.",
+   "aliases": [
+    "aggregate across hosts"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:RangeIntersection",
+     "note": "Uses it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-021",
+    "CAL-022",
+    "CAL-009"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RangeIntersection",
+   "name": "range intersection",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "Intersection of two ranges, non-empty only if max(starts) < min(ends); ranges that only touch at an endpoint do not intersect.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:ConflictCheck",
+     "note": "CAL-023 says its boundary semantics must match those of the conflict check; they are separate procedures."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-023",
+    "CAL-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:ConflictCheck",
+   "name": "conflict check",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The check whether a slot conflicts with existing busy time; treats a slot whose start equals an existing seated booking's start as non-conflicting.",
+   "aliases": [
+    "conflict checker"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-015",
+    "CAL-023"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:IsOutOfBounds",
+   "name": "booking-time bounds check",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The check applied at booking time that a requested time is within the event type's period limits; it does not enforce the ROLLING_WINDOW future limit.",
+   "aliases": [
+    "isOutOfBounds"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-033"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:CalculatePeriodLimits",
+   "name": "calculatePeriodLimits",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The function computing the future booking limits from the period type; used by slot listing (with a bookability map) and by isOutOfBounds (with the rolling-window check skipped).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:FutureBookingLimit",
+     "note": "Computes it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-033"
+   ],
+   "notes": "Occurs once; minted because it is the shared entry point whose two call sites differ.",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:ReserveSlot",
+   "name": "reserve handler",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "The tRPC operation that reserves a slot and sets releaseAt.",
+   "aliases": [
+    "tRPC reserve handler"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "calcom:slots:ApiV2ReservationDuration",
+     "note": "API v2 reserves through another entry point with its own default."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:Rescheduling",
+   "name": "rescheduling",
+   "context": "slots",
+   "kind": "operation",
+   "definition": "A slot query made with a rescheduleUid: the named booking is not counted as busy, calendar busy time covering its interval is removed, and the booking lookup window is widened by the requested duration on both sides.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "calcom:slots:RescheduleUid",
+     "note": "Selected by it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "CAL-036",
+    "CAL-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "calcom:slots:RescheduleUid",
+   "name": "rescheduleUid",
+   "context": "slots",
+   "kind": "attribute",
+   "definition": "Input parameter of a slot query naming the booking being rescheduled.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "CAL-036"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

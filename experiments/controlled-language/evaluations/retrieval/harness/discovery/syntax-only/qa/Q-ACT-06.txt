@@ -1,0 +1,46 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## ACT-010 [actual]: 6 statement(s); normalizable: partial
+>> STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN the hold is reset, the System IS OBSERVED TO write a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). [#ACT-010.n1]
+     ambiguity (unresolved): IMPLIED: 'safe to repeat' is kept inside the parenthesis; what exactly is promised for a REPEATED reset (same stored value, no error) is not stated [#ACT-010.n1]
+   STATEMENT (DEFINITION; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A manual hold of 0 MEANS 'use the automatic hold'. [#ACT-010.n2]
+     relation: refines ACT-006: the observation cites ACT-006 for this meaning [#ACT-010.n2]
+>> STATEMENT (OBSERVED NOT; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN the hold is reset, the System IS OBSERVED NOT TO release money held by auto hold. [#ACT-010.n3]
+     uncertainty (source): The interaction 'reset does not free auto-held money' is derived from combining resetHold with the buffered-selected rule; it is not asserted by a test or doc. [#ACT-010.n3]
+     relation: consequence-of ACT-010.n2: Because [#ACT-010.n3]
+     relation: consequence-of ACT-010.n1: Because [#ACT-010.n3]
+>> STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IN the UI, the System IS OBSERVED TO offer 'Reset next month's buffer' ONLY IF a manual hold exists. [#ACT-010.n4]
+     ambiguity (unresolved): SYNONYM: is 'Reset next month's buffer' the same action as 'resetting the hold'? The observation implies it and does not say it [#ACT-010.n4]
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IN the UI, IF the hold is automatic, the System IS OBSERVED TO offer 'Disable current auto hold'. [#ACT-010.n5]
+     ambiguity (unresolved): QUANTIFIER: does 'only' ('only when a manual hold exists') also govern the second item, i.e. is 'Disable current auto hold' offered ONLY IF the hold is automatic? [#ACT-010.n5]
+   STATEMENT (NONE; inferred, observed; normalizer confidence low) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): UNPATTERNED: Holds across several months must be reset month by month. [#ACT-010.n6]
+     ambiguity (unresolved): MODALITY: 'must' is a necessity for the user that follows from the per-month reset; intent is observed, so MUST is not allowed, and IS OBSERVED TO would turn a user obligation into system behavior [#ACT-010.n6]
+
+## ACT-011 [actual]: 4 statement(s); normalizable: partial
+   STATEMENT (MUST; inferred, intended; normalizer confidence high) (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month. [#ACT-011.n1]
+   STATEMENT (MUST; inferred, intended; normalizer confidence high) (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget. [#ACT-011.n2]
+     sources disagree (source): Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [#ACT-011.n2]
+     ambiguity (unresolved): SYNONYM: 'the flag' is not named in this claim (other observations call it the carryover / auto-hold flag) [#ACT-011.n2]
+>> STATEMENT (MUST; inferred, intended; normalizer confidence high) (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the flag for the income category. [#ACT-011.n3]
+     relation: depends-on ACT-011.n1 [#ACT-011.n3]
+     relation: depends-on ACT-011.n2 [#ACT-011.n3]
+   STATEMENT (MUST; explicit, intended; voice of: docs; normalizer confidence medium): WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months. [#ACT-011.n4]
+     ambiguity (unresolved): CONFLICT: docs versus code; the observation does not say which is authoritative [#ACT-011.n4]
+     relation: conflicts-with ACT-011.n2: fixed 12 months versus until the latest created month [#ACT-011.n4]
+  NOT NORMALIZED (verbatim from the observation, no status of its own): '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [#ACT-011.n1] [#ACT-011.n2] [#ACT-011.n3] [#ACT-011.n4]
+
+## ACT-012 [actual]: 5 statement(s); normalizable: full
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu. [#ACT-012.n1]
+     rationale (source): which is presumably why the manual-hold path still clears the flags; this rationale is my interpretation. [#ACT-012.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that single month' resolved to the month whose To Budget menu is used [#ACT-012.n1]
+     ambiguity (unresolved): IMPLIED: 'also clears' says the action does something else as well (the hold itself); that part is not stated in this claim [#ACT-012.n1]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): IN the To Budget menu, the System IS OBSERVED TO offer the 'Hold for next month' menu item ONLY IF To Budget > 0 AND the automatic hold is 0. [#ACT-012.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'The menu item' resolved to 'Hold for next month' [#ACT-012.n2]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): WHEN 'Disable current auto hold' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for ONLY the single month. [#ACT-012.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the same flags' resolved to the auto-hold flag of every income category; 'that month' to the single month of the action [#ACT-012.n3]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): WHEN 'Disable current auto hold' is chosen, the System IS OBSERVED TO leave later months' auto hold in place. [#ACT-012.n4]
+   STATEMENT (CAN; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHILE auto-hold flags are set, auto hold CAN be 0. [#ACT-012.n5]
+     example (source): (flagged income category with no income yet) [#ACT-012.n5]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'flags' resolved to auto-hold flags [#ACT-012.n5]
+     ambiguity (unresolved): SYNONYM: 'Auto hold' here is a quantity; is it the same as 'the automatic hold' of the claim? [#ACT-012.n5]

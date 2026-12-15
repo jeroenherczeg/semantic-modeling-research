@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) makes restore require asset.restore, not asset.delete, so restoring does not require the delete permission. CHG-2 (branch b) says a key limited to asset.delete is enough to both trash and restore. With only asset.delete, restore is rejected under CHG-1, so the two branches cannot both hold. IMM-004 and IMM-005 mention an ownership check under Permission.AssetDelete and an error message, but this is compatible with a separate restore permission at the API level, so they are not reported.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"POST /trash/restore and POST /trash/restore/assets require the API permission asset.restore\", \"CHG-2\": \"An API key limited to the asset.delete permission is enough to move an asset to the trash and to bring it back out again.\"}, \"explanation\": \"An API key with only asset.delete calling POST /trash/restore is rejected under CHG-1, since it needs asset.restore, but CHG-2 says that key is enough to restore.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4371,
+  "output_tokens": 385,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 385,
+    "cache_read_input_tokens": 4371,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 385,
+   "cacheReadInputTokens": 4371,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0042911,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0042911,
+ "duration_ms": 2995,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-006:\n  [CHG-1] There is a separate restore permission: POST /trash/restore and POST /trash/restore/assets require the API permission asset.restore, while POST /trash/empty and DELETE /assets require asset.delete. Restoring therefore does not require the delete permission.\n  replaces (old text, no longer part of the specification, not quotable):\n    - There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete. Restoring therefore requires the delete permission.\n\n- Branch b ADDS observation IMM-X08:\n  [CHG-2] An API key limited to the asset.delete permission is enough to move an asset to the trash and to bring it back out again.\n\nCANDIDATE UNITS (unchanged)\n[IMM-004] Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.\n[IMM-005] An asset whose visibility is 'locked' can only be trashed/deleted/restored by its owner when the session has elevated permission; without it the ownership check does not return the id and the whole request fails as 'Not found or no asset.delete access'.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-003] Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable. There is no partial success for the bulk delete.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-010] POST /trash/restore/assets with explicit ids: an empty id list returns { count: 0 } without any access check; otherwise all ids must be owned (else 400). The returned count is the number of ids submitted, not the number actually restored, and the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) is emitted even when zero rows changed; only the resource-change notification is conditional on count > 0.\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n[IMM-034] The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job).\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

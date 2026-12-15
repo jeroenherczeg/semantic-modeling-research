@@ -1,0 +1,152 @@
+{"concept": "sentry/issue", "repo": "sentry", "kind": "entity", "definition": "The thing whose status and substatus the observations describe (SEN-005 and others).", "surfaces": ["issue", "issues"]}
+{"concept": "sentry/group", "repo": "sentry", "kind": "entity", "definition": "Model that is saved with status and substatus (SEN-002). Possibly the same as issue.", "surfaces": ["Group"]}
+{"concept": "sentry/status", "repo": "sentry", "kind": "state", "definition": "Status of an issue / Group (SEN-002, SEN-005).", "surfaces": ["status"]}
+{"concept": "sentry/substatus", "repo": "sentry", "kind": "state", "definition": "Sub-state that must be legal for the status (SEN-002, SEN-005).", "surfaces": ["substatus"]}
+{"concept": "sentry/previous-status", "repo": "sentry", "kind": "state", "definition": "Status before the user sets status=unresolved (SEN-005).", "surfaces": ["PREVIOUS status", "previous status"]}
+{"concept": "sentry/status-substatus-consistency-rule", "repo": "sentry", "kind": "entity", "definition": "Rule that a substatus must be legal for its status; not enforced (SEN-002).", "surfaces": ["status/substatus consistency rule"]}
+{"concept": "sentry/pre-save-hook", "repo": "sentry", "kind": "actor", "definition": "Hook that logs an error on an illegal status/substatus pair; a Django pre_save receiver (SEN-002).", "surfaces": ["pre-save hook"]}
+{"concept": "sentry/save", "repo": "sentry", "kind": "event", "definition": "Saving of a Group (SEN-002).", "surfaces": ["save"]}
+{"concept": "sentry/pre_save", "repo": "sentry", "kind": "event", "definition": "Django signal that queryset .update()/bulk_update do not fire (SEN-002).", "surfaces": ["Django pre_save receiver", "pre_save"]}
+{"concept": "sentry/lifecycle-transition", "repo": "sentry", "kind": "event", "definition": "Transition that writes with queryset .update()/bulk_update (SEN-002).", "surfaces": ["lifecycle transition"]}
+{"concept": "sentry/queryset-update", "repo": "sentry", "kind": "entity", "definition": "queryset .update()/bulk_update writes (SEN-002).", "surfaces": ["queryset .update()/bulk_update"]}
+{"concept": "sentry/status=unresolved", "repo": "sentry", "kind": "state", "definition": "Status value unresolved; request value status=unresolved and stored UNRESOLVED (SEN-005, SEN-014). The observations do not say that request value and stored value are the same thing.", "surfaces": ["UNRESOLVED", "status=unresolved", "unresolved"]}
+{"concept": "sentry/status=ignored", "repo": "sentry", "kind": "state", "definition": "Stored status IGNORED (SEN-005, SEN-008).", "surfaces": ["IGNORED"]}
+{"concept": "sentry/status=resolved", "repo": "sentry", "kind": "state", "definition": "Stored status RESOLVED (SEN-005, SEN-022).", "surfaces": ["RESOLVED"]}
+{"concept": "sentry/substatus=new", "repo": "sentry", "kind": "state", "definition": "Substatus NEW (SEN-005, SEN-015).", "surfaces": ["NEW", "substatus NEW"]}
+{"concept": "sentry/substatus=ongoing", "repo": "sentry", "kind": "state", "definition": "Substatus ONGOING (SEN-005, SEN-014).", "surfaces": ["ONGOING"]}
+{"concept": "sentry/substatus=regressed", "repo": "sentry", "kind": "state", "definition": "Substatus REGRESSED (SEN-005, SEN-026).", "surfaces": ["REGRESSED"]}
+{"concept": "sentry/substatus=escalating", "repo": "sentry", "kind": "state", "definition": "Substatus ESCALATING (SEN-014, SEN-015).", "surfaces": ["ESCALATING"]}
+{"concept": "sentry/substatus=forever", "repo": "sentry", "kind": "state", "definition": "Substatus FOREVER of IGNORED (SEN-008).", "surfaces": ["FOREVER"]}
+{"concept": "sentry/substatus=until_condition_met", "repo": "sentry", "kind": "state", "definition": "Substatus UNTIL_CONDITION_MET of IGNORED (SEN-010).", "surfaces": ["UNTIL_CONDITION_MET"]}
+{"concept": "sentry/substatus=until_escalating", "repo": "sentry", "kind": "state", "definition": "Substatus UNTIL_ESCALATING of IGNORED (SEN-015).", "surfaces": ["UNTIL_ESCALATING"]}
+{"concept": "sentry/substatus=archived_until_escalating", "repo": "sentry", "kind": "state", "definition": "Request value sent by the web UI (SEN-006). Relation to UNTIL_ESCALATING not stated.", "surfaces": ["substatus=archived_until_escalating"]}
+{"concept": "sentry/user", "repo": "sentry", "kind": "actor", "definition": "Who sets a status (SEN-005).", "surfaces": ["user"]}
+{"concept": "sentry/single-issue-update", "repo": "sentry", "kind": "event", "definition": "Update with one issue in the request (SEN-005).", "surfaces": ["single-issue update"]}
+{"concept": "sentry/bulk-update", "repo": "sentry", "kind": "event", "definition": "Update with more than one issue in the request (SEN-005).", "surfaces": ["bulk update"]}
+{"concept": "sentry/inference-code", "repo": "sentry", "kind": "entity", "definition": "Code that reads statusDetails['untilEscalating'] (SEN-006).", "surfaces": ["inference code"]}
+{"concept": "sentry/activity-payload", "repo": "sentry", "kind": "entity", "definition": "Payload that reads 'ignoreUntilEscalating' (SEN-006).", "surfaces": ["activity payload"]}
+{"concept": "sentry/request-validator", "repo": "sentry", "kind": "entity", "definition": "Validator for statusDetails (SEN-006).", "surfaces": ["request validator"]}
+{"concept": "sentry/statusdetails", "repo": "sentry", "kind": "entity", "definition": "Request field statusDetails (SEN-006, SEN-022).", "surfaces": ["statusDetails"]}
+{"concept": "sentry/status-details", "repo": "sentry", "kind": "entity", "definition": "Status details returned by archiving (SEN-008). Possibly the same as statusDetails.", "surfaces": ["status details"]}
+{"concept": "sentry/web-ui", "repo": "sentry", "kind": "actor", "definition": "UI that requests archive-until-escalating (SEN-006).", "surfaces": ["web UI"]}
+{"concept": "sentry/archive-until-escalating", "repo": "sentry", "kind": "event", "definition": "User intent to archive until escalating (SEN-006).", "surfaces": ["archive-until-escalating"]}
+{"concept": "sentry/snooze", "repo": "sentry", "kind": "entity", "definition": "Record of an archive condition on an issue (SEN-008, SEN-014).", "surfaces": ["snooze"]}
+{"concept": "sentry/snooze-row", "repo": "sentry", "kind": "entity", "definition": "Stored row of a snooze (SEN-010, SEN-014). Possibly the same as snooze.", "surfaces": ["snooze row"]}
+{"concept": "sentry/grouphistory=archived_forever", "repo": "sentry", "kind": "entity", "definition": "GroupHistory entry ARCHIVED_FOREVER (SEN-008).", "surfaces": ["GroupHistory ARCHIVED_FOREVER"]}
+{"concept": "sentry/grouphistory=regressed", "repo": "sentry", "kind": "entity", "definition": "GroupHistory entry REGRESSED (SEN-026).", "surfaces": ["GroupHistory REGRESSED"]}
+{"concept": "sentry/targeted-issue", "repo": "sentry", "kind": "entity", "definition": "Issues targeted by an archive request (SEN-008).", "surfaces": ["targeted issues"]}
+{"concept": "sentry/zero-valued-condition", "repo": "sentry", "kind": "entity", "definition": "Archive condition with value zero, such as ignoreCount=0 (SEN-010).", "surfaces": ["zero-valued condition"]}
+{"concept": "sentry/ignorecount", "repo": "sentry", "kind": "setting", "definition": "Archive condition ignoreCount (SEN-010).", "surfaces": ["ignoreCount"]}
+{"concept": "sentry/validation", "repo": "sentry", "kind": "event", "definition": "Validation of archive conditions (min 0) (SEN-010).", "surfaces": ["validation"]}
+{"concept": "sentry/substatus-inference", "repo": "sentry", "kind": "entity", "definition": "Code that counts a condition as present when not None (SEN-010).", "surfaces": ["substatus inference"]}
+{"concept": "sentry/snooze-builder", "repo": "sentry", "kind": "entity", "definition": "Code that treats falsy conditions as absent (SEN-010).", "surfaces": ["snooze builder"]}
+{"concept": "sentry/un-archiving-on-events", "repo": "sentry", "kind": "event", "definition": "Un-archiving triggered by events; requires a snooze row (SEN-010).", "surfaces": ["un-archiving on events"]}
+{"concept": "sentry/archived-forever", "repo": "sentry", "kind": "state", "definition": "Behavior label used for comparison (SEN-010).", "surfaces": ["archived-forever"]}
+{"concept": "sentry/count-within-window-snooze", "repo": "sentry", "kind": "entity", "definition": "Snooze with a count within a window (SEN-012).", "surfaces": ["count-within-window snooze"]}
+{"concept": "sentry/per-event-check", "repo": "sentry", "kind": "event", "definition": "Check of a snooze on each event (SEN-012).", "surfaces": ["check", "per-event check"]}
+{"concept": "sentry/per-snooze-cache-counter", "repo": "sentry", "kind": "quantity", "definition": "Cache counter per snooze incremented on every check (SEN-012).", "surfaces": ["per-snooze cache counter"]}
+{"concept": "sentry/threshold", "repo": "sentry", "kind": "quantity", "definition": "Value the cache counter is compared with (SEN-012).", "surfaces": ["threshold"]}
+{"concept": "sentry/time-series-store", "repo": "sentry", "kind": "entity", "definition": "Store queried for the real event count (SEN-012).", "surfaces": ["time-series store"]}
+{"concept": "sentry/real-event-count", "repo": "sentry", "kind": "quantity", "definition": "Event count over the last 'window' minutes; also called rate (SEN-012).", "surfaces": ["rate", "real event count"]}
+{"concept": "sentry/count", "repo": "sentry", "kind": "quantity", "definition": "A count. The word names different quantities: the configured count of a count-within-window snooze (SEN-012, possibly the same as threshold), a count condition of a snooze (SEN-014), and the number of events in the current clock hour (SEN-015). One id only because one surface must map to one concept.", "surfaces": ["count"]}
+{"concept": "sentry/count-user-count-condition", "repo": "sentry", "kind": "entity", "definition": "Kinds of snooze condition other than a time limit (SEN-014).", "surfaces": ["count / user-count conditions"]}
+{"concept": "sentry/public-issue-update-api", "repo": "sentry", "kind": "entity", "definition": "The public API for updating issues (SEN-006).", "surfaces": ["public issue-update API"]}
+{"concept": "sentry/untilescalating", "repo": "sentry", "kind": "entity", "definition": "Status detail key 'untilEscalating' (SEN-006).", "surfaces": ["'untilEscalating'"]}
+{"concept": "sentry/ignoreuntilescalating", "repo": "sentry", "kind": "entity", "definition": "Key 'ignoreUntilEscalating' read by the activity payload (SEN-006).", "surfaces": ["'ignoreUntilEscalating'"]}
+{"concept": "sentry/counter-ttl", "repo": "sentry", "kind": "setting", "definition": "TTL of the cache counter: window*60 seconds (SEN-012).", "surfaces": ["counter TTL"]}
+{"concept": "sentry/window", "repo": "sentry", "kind": "setting", "definition": "Window of the snooze in minutes (SEN-012).", "surfaces": ["'window' minutes", "window"]}
+{"concept": "sentry/cache-key", "repo": "sentry", "kind": "entity", "definition": "Key of the cache counter (SEN-012).", "surfaces": ["cache key"]}
+{"concept": "sentry/event", "repo": "sentry", "kind": "entity", "definition": "An event arriving for / ingested into an issue (SEN-014, SEN-015, SEN-026).", "surfaces": ["event", "events", "new event", "next event"]}
+{"concept": "sentry/archived-issue", "repo": "sentry", "kind": "entity", "definition": "Issue that is archived (SEN-014, SEN-031).", "surfaces": ["archived issue", "archived issues"]}
+{"concept": "sentry/post-processing", "repo": "sentry", "kind": "actor", "definition": "Processing step that un-archives issues (SEN-014).", "surfaces": ["post-processing"]}
+{"concept": "sentry/until", "repo": "sentry", "kind": "setting", "definition": "Time limit of a snooze (SEN-014).", "surfaces": ["'until'"]}
+{"concept": "sentry/issue_unignored", "repo": "sentry", "kind": "event", "definition": "Signal sent on un-archiving (SEN-014).", "surfaces": ["'issue_unignored' signal"]}
+{"concept": "sentry/transition_type", "repo": "sentry", "kind": "entity", "definition": "Attribute of the issue_unignored signal (SEN-014).", "surfaces": ["transition_type"]}
+{"concept": "sentry/has_reappeared", "repo": "sentry", "kind": "entity", "definition": "Event flag for alert evaluation (SEN-014).", "surfaces": ["has_reappeared"]}
+{"concept": "sentry/has_escalated", "repo": "sentry", "kind": "entity", "definition": "Event flag for alert evaluation (SEN-014).", "surfaces": ["has_escalated"]}
+{"concept": "sentry/reprocessed-event", "repo": "sentry", "kind": "entity", "definition": "Event for which the un-archive step is skipped (SEN-014).", "surfaces": ["reprocessed event"]}
+{"concept": "sentry/downstream-alert-evaluation", "repo": "sentry", "kind": "event", "definition": "Consumer of has_reappeared / has_escalated (SEN-014).", "surfaces": ["downstream alert evaluation"]}
+{"concept": "sentry/system", "repo": "sentry", "kind": "actor", "definition": "The actor named \"the system\" in SEN-015.", "surfaces": ["system"]}
+{"concept": "sentry/first_seen", "repo": "sentry", "kind": "quantity", "definition": "Time from which issue age is counted (SEN-015).", "surfaces": ["first_seen"]}
+{"concept": "sentry/current-clock-hour", "repo": "sentry", "kind": "quantity", "definition": "Window in which events are counted (SEN-015).", "surfaces": ["current clock hour"]}
+{"concept": "sentry/per-issue-forecast", "repo": "sentry", "kind": "quantity", "definition": "Stored forecast per issue; today's value is compared (SEN-015).", "surfaces": ["stored per-issue forecast"]}
+{"concept": "sentry/forecast", "repo": "sentry", "kind": "quantity", "definition": "Forecast against which the event count is compared (SEN-015).", "surfaces": ["forecast"]}
+{"concept": "sentry/default-forecast", "repo": "sentry", "kind": "quantity", "definition": "Forecast used when none is stored: 10 per day (SEN-015).", "surfaces": ["default forecast"]}
+{"concept": "sentry/weekly-forecast", "repo": "sentry", "kind": "quantity", "definition": "Term of the UI text (SEN-015).", "surfaces": ["'weekly forecast'"]}
+{"concept": "sentry/set_escalating", "repo": "sentry", "kind": "entity", "definition": "Activity recording the escalation (SEN-015, SEN-031).", "surfaces": ["SET_ESCALATING", "SET_ESCALATING activity"]}
+{"concept": "sentry/issue-type", "repo": "sentry", "kind": "entity", "definition": "Type of an issue; carries capabilities (SEN-015, SEN-030).", "surfaces": ["issue type"]}
+{"concept": "sentry/escalation-detection", "repo": "sentry", "kind": "setting", "definition": "Capability of an issue type (SEN-015).", "surfaces": ["escalation detection"]}
+{"concept": "sentry/regeneration", "repo": "sentry", "kind": "event", "definition": "Regeneration of the forecast (SEN-015).", "surfaces": ["regeneration"]}
+{"concept": "sentry/snooze-check", "repo": "sentry", "kind": "event", "definition": "Check that the code falls through to (SEN-015).", "surfaces": ["snooze check"]}
+{"concept": "sentry/new-escalating-detector", "repo": "sentry", "kind": "entity", "definition": "Detector that acts only on substatus NEW (SEN-015).", "surfaces": ["'new -> escalating' detector"]}
+{"concept": "sentry/manual-resolution", "repo": "sentry", "kind": "event", "definition": "Resolution by a user request, four variants (SEN-022).", "surfaces": ["manual resolution"]}
+{"concept": "sentry/plain-resolve", "repo": "sentry", "kind": "event", "definition": "Variant 'now' (SEN-022).", "surfaces": ["plain resolve"]}
+{"concept": "sentry/resolve-in-next-release", "repo": "sentry", "kind": "event", "definition": "Variant of manual resolution (SEN-022, SEN-023).", "surfaces": ["resolve in next release"]}
+{"concept": "sentry/resolve-in-named-release", "repo": "sentry", "kind": "event", "definition": "Variant of manual resolution (SEN-022).", "surfaces": ["resolve in a named release"]}
+{"concept": "sentry/resolve-in-commit", "repo": "sentry", "kind": "event", "definition": "Variant of manual resolution (SEN-022, SEN-024).", "surfaces": ["resolve in a commit", "resolve in commit"]}
+{"concept": "sentry/project", "repo": "sentry", "kind": "entity", "definition": "Project that owns issues and releases (SEN-022, SEN-023, SEN-030).", "surfaces": ["project", "projects"]}
+{"concept": "sentry/selected-issue", "repo": "sentry", "kind": "entity", "definition": "Issues selected by a request (SEN-022).", "surfaces": ["selected issues"]}
+{"concept": "sentry/stored-state", "repo": "sentry", "kind": "state", "definition": "State stored after resolution (SEN-022).", "surfaces": ["stored state"]}
+{"concept": "sentry/resolved_at", "repo": "sentry", "kind": "entity", "definition": "Timestamp set on resolution (SEN-022).", "surfaces": ["resolved_at"]}
+{"concept": "sentry/resolution-record", "repo": "sentry", "kind": "entity", "definition": "Record of how an issue was resolved (SEN-022, SEN-023, SEN-026).", "surfaces": ["resolution record"]}
+{"concept": "sentry/status_update_choices", "repo": "sentry", "kind": "entity", "definition": "Mapping of request values to statuses (SEN-022).", "surfaces": ["STATUS_UPDATE_CHOICES"]}
+{"concept": "sentry/request-value", "repo": "sentry", "kind": "entity", "definition": "Value of status in the request (SEN-022).", "surfaces": ["request value"]}
+{"concept": "sentry/resolve-branch", "repo": "sentry", "kind": "entity", "definition": "Code branch that handles resolution (SEN-022).", "surfaces": ["resolve branch"]}
+{"concept": "sentry/release", "repo": "sentry", "kind": "entity", "definition": "Release of a project (SEN-023, SEN-024).", "surfaces": ["release"]}
+{"concept": "sentry/semver", "repo": "sentry", "kind": "entity", "definition": "Versioning scheme a project may follow (SEN-023).", "surfaces": ["semver"]}
+{"concept": "sentry/release-ordering", "repo": "sentry", "kind": "entity", "definition": "Ordering of releases used in case (b) (SEN-023).", "surfaces": ["release ordering"]}
+{"concept": "sentry/organizations:release-resolution-finalized-order", "repo": "sentry", "kind": "setting", "definition": "Feature flag that decides the release ordering (SEN-023).", "surfaces": ["feature flag organizations:release-resolution-finalized-order"]}
+{"concept": "sentry/commit", "repo": "sentry", "kind": "entity", "definition": "Commit an issue is resolved in (SEN-024).", "surfaces": ["commit"]}
+{"concept": "sentry/resolves-link", "repo": "sentry", "kind": "entity", "definition": "'resolves' link from issue to commit (SEN-024).", "surfaces": ["'resolves' link"]}
+{"concept": "sentry/resolves-commit-link", "repo": "sentry", "kind": "entity", "definition": "'resolves' commit links deleted on unresolve/archive (SEN-032). Possibly the same as 'resolves' link.", "surfaces": ["'resolves' commit links"]}
+{"concept": "sentry/set_resolved_in_commit", "repo": "sentry", "kind": "entity", "definition": "Activity/history recorded on resolve in commit (SEN-024).", "surfaces": ["SET_RESOLVED_IN_COMMIT activity/history"]}
+{"concept": "sentry/in_release-resolved-resolution", "repo": "sentry", "kind": "entity", "definition": "Resolution of type in_release / resolved (SEN-024).", "surfaces": ["in_release / resolved resolution"]}
+{"concept": "sentry/release-resolution-record", "repo": "sentry", "kind": "entity", "definition": "Release resolution record (SEN-024, SEN-032). Possibly the same as resolution record.", "surfaces": ["release resolution record", "release-resolution record"]}
+{"concept": "sentry/commit-resolution", "repo": "sentry", "kind": "entity", "definition": "Resolution in a commit that may be pending release (SEN-026).", "surfaces": ["commit resolution"]}
+{"concept": "sentry/fix", "repo": "sentry", "kind": "entity", "definition": "The fix whose release the event release is compared with (SEN-026).", "surfaces": ["fix"]}
+{"concept": "sentry/reopening", "repo": "sentry", "kind": "event", "definition": "Reopening of an issue (SEN-026, SEN-031).", "surfaces": ["reopening"]}
+{"concept": "sentry/guarded-write", "repo": "sentry", "kind": "event", "definition": "Write that applies only if conditions still hold (SEN-026, SEN-030).", "surfaces": ["guarded write"]}
+{"concept": "sentry/row", "repo": "sentry", "kind": "entity", "definition": "Stored row of the issue (SEN-026).", "surfaces": ["row"]}
+{"concept": "sentry/active_at", "repo": "sentry", "kind": "quantity", "definition": "Timestamp compared with the event time in the guard (SEN-026).", "surfaces": ["active_at"]}
+{"concept": "sentry/side-effect", "repo": "sentry", "kind": "event", "definition": "Effects produced by the event that wins the guarded write (SEN-026).", "surfaces": ["side effects"]}
+{"concept": "sentry/issue_unresolved", "repo": "sentry", "kind": "event", "definition": "Signal produced on regression (SEN-026).", "surfaces": ["'issue_unresolved' signal"]}
+{"concept": "sentry/set_regression", "repo": "sentry", "kind": "entity", "definition": "Activity recorded on regression (SEN-026, SEN-031).", "surfaces": ["SET_REGRESSION", "SET_REGRESSION activity"]}
+{"concept": "sentry/outbound-status-sync", "repo": "sentry", "kind": "event", "definition": "Sync of status to outside systems (SEN-026).", "surfaces": ["outbound status sync"]}
+{"concept": "sentry/open-period", "repo": "sentry", "kind": "entity", "definition": "Open period of an issue (SEN-026, SEN-030).", "surfaces": ["NEW open period", "open period"]}
+{"concept": "sentry/regression", "repo": "sentry", "kind": "event", "definition": "An issue regressing (SEN-026, SEN-031).", "surfaces": ["regression", "regressions"]}
+{"concept": "sentry/in-memory-group-object", "repo": "sentry", "kind": "entity", "definition": "Group object in memory during ingestion (SEN-026).", "surfaces": ["in-memory group object"]}
+{"concept": "sentry/ingestion", "repo": "sentry", "kind": "event", "definition": "Ingestion of an event (SEN-026).", "surfaces": ["ingestion"]}
+{"concept": "sentry/is_regression", "repo": "sentry", "kind": "entity", "definition": "Flag that says whether the guarded write was won (SEN-026).", "surfaces": ["is_regression"]}
+{"concept": "sentry/auto-resolve-by-age", "repo": "sentry", "kind": "event", "definition": "Feature that resolves idle issues after resolveAge hours (SEN-030).", "surfaces": ["auto-resolve by age"]}
+{"concept": "sentry/auto-resolve", "repo": "sentry", "kind": "event", "definition": "Automatic resolution (SEN-030, SEN-031, SEN-032). Possibly the same as auto-resolve by age.", "surfaces": ["auto-resolve"]}
+{"concept": "sentry/scheduler", "repo": "sentry", "kind": "actor", "definition": "Scheduler running every 10 minutes (SEN-030).", "surfaces": ["scheduler"]}
+{"concept": "sentry/resolveage", "repo": "sentry", "kind": "setting", "definition": "Project setting in hours; 0/empty disables (SEN-030).", "surfaces": ["resolveAge"]}
+{"concept": "sentry/resolve-age", "repo": "sentry", "kind": "setting", "definition": "Resolve age of a project (SEN-030). Possibly the same as resolveAge.", "surfaces": ["resolve age"]}
+{"concept": "sentry/per-project-work", "repo": "sentry", "kind": "event", "definition": "Work enqueued per project (SEN-030).", "surfaces": ["per-project work"]}
+{"concept": "sentry/last_seen", "repo": "sentry", "kind": "quantity", "definition": "Time an issue was last seen (SEN-030, SEN-031).", "surfaces": ["last_seen"]}
+{"concept": "sentry/set-unresolved-activity", "repo": "sentry", "kind": "entity", "definition": "Activity of type 'set unresolved' (SEN-030, SEN-031).", "surfaces": ["'set unresolved' activity", "activities of type 'set unresolved'"]}
+{"concept": "sentry/cutoff", "repo": "sentry", "kind": "quantity", "definition": "now - age hours (SEN-030).", "surfaces": ["cutoff"]}
+{"concept": "sentry/processing", "repo": "sentry", "kind": "event", "definition": "Processing of the per-project work (SEN-030).", "surfaces": ["processing"]}
+{"concept": "sentry/set_resolved_by_age", "repo": "sentry", "kind": "entity", "definition": "Activity on auto-resolve (SEN-030).", "surfaces": ["SET_RESOLVED_BY_AGE activity"]}
+{"concept": "sentry/auto_resolved-history", "repo": "sentry", "kind": "entity", "definition": "History entry on auto-resolve (SEN-030).", "surfaces": ["AUTO_RESOLVED history"]}
+{"concept": "sentry/integration-status-sync", "repo": "sentry", "kind": "event", "definition": "Status sync to integrations (SEN-030).", "surfaces": ["integration status sync"]}
+{"concept": "sentry/analytics", "repo": "sentry", "kind": "event", "definition": "Analytics emitted on auto-resolve (SEN-030).", "surfaces": ["analytics"]}
+{"concept": "sentry/issue_resolved", "repo": "sentry", "kind": "event", "definition": "Generic signal on resolution (SEN-030, SEN-032).", "surfaces": ["'issue_resolved' signal"]}
+{"concept": "sentry/resolution_type", "repo": "sentry", "kind": "entity", "definition": "Attribute of the issue_resolved signal (SEN-030).", "surfaces": ["resolution_type"]}
+{"concept": "sentry/bookkeeping-option", "repo": "sentry", "kind": "setting", "definition": "Option kept for the scheduler bookkeeping (SEN-030).", "surfaces": ["bookkeeping option"]}
+{"concept": "sentry/option", "repo": "sentry", "kind": "setting", "definition": "Options of a project deleted when no resolve age is set (SEN-030).", "surfaces": ["options"]}
+{"concept": "sentry/activity", "repo": "sentry", "kind": "entity", "definition": "Activity record of an issue (SEN-022, SEN-023, SEN-030).", "surfaces": ["Activity", "activity"]}
+{"concept": "sentry/auto-resolve-interval", "repo": "sentry", "kind": "quantity", "definition": "Interval after which an issue is auto-resolved (SEN-031).", "surfaces": ["auto-resolve interval"]}
+{"concept": "sentry/archive-for-duration", "repo": "sentry", "kind": "event", "definition": "Archive with a time limit (SEN-031).", "surfaces": ["archive-for-duration"]}
+{"concept": "sentry/periodic-snooze-task", "repo": "sentry", "kind": "actor", "definition": "Task that expires time snoozes (SEN-031).", "surfaces": ["periodic snooze task"]}
+{"concept": "sentry/candidate", "repo": "sentry", "kind": "entity", "definition": "Issue eligible for auto-resolve (SEN-031).", "surfaces": ["candidates"]}
+{"concept": "sentry/activity-type", "repo": "sentry", "kind": "entity", "definition": "Type of an activity (SEN-031).", "surfaces": ["activity types"]}
+{"concept": "sentry/escalation", "repo": "sentry", "kind": "event", "definition": "An issue escalating (SEN-031).", "surfaces": ["escalations"]}
+{"concept": "sentry/bookkeeping", "repo": "sentry", "kind": "entity", "definition": "Side records of a state (snooze, resolution record, commit links) (SEN-032).", "surfaces": ["bookkeeping"]}
+{"concept": "sentry/opposite-state", "repo": "sentry", "kind": "state", "definition": "The state other than the one being set (SEN-032).", "surfaces": ["opposite state"]}
+{"concept": "sentry/state=archived", "repo": "sentry", "kind": "state", "definition": "Being archived, as a target of a status change (SEN-032). Relation to IGNORED not stated.", "surfaces": ["archived"]}
+{"concept": "sentry/snooze-removal", "repo": "sentry", "kind": "event", "definition": "Deletion of the snooze on resolve (SEN-032).", "surfaces": ["snooze removal on resolve"]}
+{"concept": "sentry/signal-receiver", "repo": "sentry", "kind": "entity", "definition": "Receiver invoked with send_robust (SEN-032).", "surfaces": ["signal receiver"]}
+{"concept": "sentry/send_robust", "repo": "sentry", "kind": "entity", "definition": "Way of invoking the receiver; failures swallowed (SEN-032).", "surfaces": ["send_robust"]}
+{"concept": "sentry/resolve-transaction", "repo": "sentry", "kind": "entity", "definition": "Transaction of the resolve (SEN-032).", "surfaces": ["resolve transaction"]}
+{"concept": "sentry/transition", "repo": "sentry", "kind": "event", "definition": "Transition that reopens an issue (SEN-031).", "surfaces": ["transitions"]}

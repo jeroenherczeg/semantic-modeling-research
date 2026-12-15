@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 lowers the maximum token duration from 94670856 s (~3 years) to 31536000 s (365 days), and that limit applies to each token type, including the auth token. CHG-2, on the other branch, states that auth tokens can be configured to stay valid for two years. Two years is about 63072000 s, which is over the new 365-day cap and under the old ~3-year cap. So the branches cannot both be accepted: CHG-2's configuration would fail validation under CHG-1. None of the candidate units conflicts with either change.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"each duration must be between 10 seconds and 31536000 seconds (365 days)\", \"CHG-2\": \"An auth collection can be configured so that its auth tokens stay valid for two years.\"}, \"explanation\": \"Setting an auth token duration of two years (about 63072000 s) exceeds the new 365-day maximum, so validation rejects it and the configuration CHG-2 describes becomes impossible.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4574,
+  "output_tokens": 378,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 378,
+    "cache_read_input_tokens": 4574,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 378,
+   "cacheReadInputTokens": 4574,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0042414,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0042414,
+ "duration_ms": 3237,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation PB-030:\n  [CHG-1] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 31536000 seconds (365 days) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n\n- Branch b ADDS observation PB-X05:\n  [CHG-2] An auth collection can be configured so that its auth tokens stay valid for two years.\n\nCANDIDATE UNITS (unchanged)\n[PB-006] OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\n[PB-033] Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes. A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\n[PB-029] Record tokens are stateless JWTs signed with (record.tokenKey + the per-collection, per-token-type secret). Verification recomputes that key from the current record, so rotating the record's tokenKey invalidates every outstanding token of every type for that record, and rotating a collection's token secret invalidates that type for all records. The tokenKey is automatically regenerated whenever the record's password or email changes (unless it was already changed in the same save).\n[PB-020] Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.\n[PB-018] Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'. Example: unverified record on a collection whose rule requires verified -> 403 even with correct password, and also on refresh of a still-valid token.\n[PB-027] MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections. I found no cap on how many pending MFA records one record may accumulate: each first-step success without mfaId creates a new one.\n[PB-034] Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\n[PB-013] Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept.\n[PB-014] auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

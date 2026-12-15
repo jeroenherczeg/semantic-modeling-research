@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says auto-resolve work is not enqueued again if the project's previous run was less than 600 seconds ago. SEN-030 says the scheduler enqueues per-project work unless that project ran within the last 10 minutes. 10 minutes equals 600 seconds, so the two are equivalent. The boundary is ambiguous in both (\\\"within the last 10 minutes\\\" vs \\\"less than 600 seconds\\\"), but they are consistent. No other candidate touches this scheduling behaviour.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4572,
+  "output_tokens": 192,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 192,
+    "cache_read_input_tokens": 4572,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 192,
+   "cacheReadInputTokens": 4572,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023812,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023812,
+ "duration_ms": 1940,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X06:\n  [CHG-1] Auto-resolve work for a project is not enqueued again when that project's previous run was less than 600 seconds ago.\n\nCANDIDATE UNITS (unchanged)\n[SEN-030] Auto-resolve by age: if a project sets resolveAge (hours; 0/empty disables), a scheduler running every 10 minutes enqueues per-project work unless that project ran within the last 10 minutes. The work resolves issues that are UNRESOLVED, of an issue type with auto-resolve enabled, and whose last_seen is at or before now - age hours - except issues that have a 'set unresolved' activity newer than that cutoff. Processing is chunked (1000 per run, self-rescheduling with a fixed cutoff while a full chunk is found). Each resolve is a guarded write that re-checks all conditions; on success: RESOLVED with substatus cleared, SET_RESOLVED_BY_AGE activity, AUTO_RESOLVED history, open period closed, integration status sync, analytics, and the generic 'issue_resolved' signal with resolution_type 'autoresolve'. Projects with the bookkeeping option but no resolve age get the options deleted.\n[SEN-031] Reopening an issue grants it a fresh auto-resolve interval even though its last_seen is unchanged: an issue reopened via the API is not auto-resolved at 59 minutes with a 1-hour resolve age but is at 60 minutes; likewise an archive-for-duration that expires via the periodic snooze task counts as a reopening. Only activities of type 'set unresolved' count. Archived issues are never candidates (the filter requires stored status UNRESOLVED).\n[SEN-005] When a user sets status=unresolved without a substatus, the substatus is inferred from the PREVIOUS status, but only for single-issue updates: previously IGNORED -> NEW if the issue was first seen less than 7 days ago, else ONGOING; previously RESOLVED -> REGRESSED; otherwise ONGOING. For a bulk update (more than one issue in the request) every issue gets ONGOING regardless of its previous status or age.\n[SEN-022] Manual resolution has four variants selected by the request: plain resolve ('now'), resolve in next release (status=resolvedInNextRelease or statusDetails.inNextRelease), resolve in a named release (statusDetails.inRelease, 'latest' allowed), and resolve in a commit (statusDetails.inCommit). The three release/commit variants are rejected with HTTP 400 'Cannot set resolved for multiple projects.' when the selected issues span more than one project; plain resolve is allowed across projects. Issues that are already resolved are skipped (no new activity, signal or resolution record). On success the stored state is RESOLVED with substatus cleared and resolved_at set, and the response reports status 'resolved'.\n[SEN-023] Resolve in next release: requires that the project has at least one release, otherwise HTTP 400 with code 'no_releases' and the issue stays unresolved. Otherwise the issue is RESOLVED and a resolution record is stored. In the base case the record is type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version. Two short-circuits convert it immediately to in_release / resolved: (a) the project follows semver and the issue has a current release - anchored at that release and compared later as '> current version'; (b) non-semver and a release newer than the last release the issue was seen in already exists - that newer release becomes the resolved-in release and the activity shows its version.\n[SEN-026] Regression: when a new event is ingested into a RESOLVED issue, the issue is reopened as UNRESOLVED/REGRESSED unless (a) a resolution record says the event's release is not newer than the fix (SEN-027) or (b) a commit resolution is still pending release (SEN-028). The reopening is a guarded write: it applies only if the row is still RESOLVED and its active_at is more than 5 seconds older than the event/last-seen time; only the first event to win that write produces the side effects - 'issue_unresolved' signal (automatic), deletion of the resolution record, SET_REGRESSION activity (with event id, release version, and resolved-in version when known), GroupHistory REGRESSED, outbound status sync, and a NEW open period starting at the regression.\n[SEN-032] Changing status cleans up the bookkeeping of the opposite state: resolving an issue (any 'issue_resolved' signal, including auto-resolve) deletes its snooze; setting an issue to unresolved or archived deletes its release-resolution record and its 'resolves' commit links - for every issue named in the request, including ones whose status did not change.\n[SEN-014] When an event arrives for an existing archived issue that has a snooze whose condition no longer holds, post-processing un-archives it: if the snooze had a time limit ('until' set) the issue becomes UNRESOLVED/ONGOING, otherwise (count / user-count conditions) it becomes UNRESOLVED/ESCALATING; the snooze row is deleted, an 'issue_unignored' signal with transition_type 'automatic' is sent, and the event is flagged has_reappeared (and has_escalated for the escalating case) for downstream alert evaluation. The step is skipped entirely for reprocessed events and for events that created the issue. If the issue has no snooze, or the snooze still holds, has_reappeared is set to False and nothing changes.\n[SEN-024] Resolve in commit: the issue is RESOLVED, a 'resolves' link from the issue to the commit is ensured, and a SET_RESOLVED_IN_COMMIT activity/history is recorded. If some release already contains the commit, the most recent such release is additionally recorded as an in_release / resolved resolution (as if the user had chosen 'in release'); if no release contains it, no release resolution record is created.\n[SEN-006] OPEN QUESTION: could not establish that the 'untilEscalating' status detail is reachable through the public issue-update API. The inference code reads statusDetails['untilEscalating'], the activity payload reads 'ignoreUntilEscalating', but the request validator for statusDetails declares neither key; the web UI instead requests archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

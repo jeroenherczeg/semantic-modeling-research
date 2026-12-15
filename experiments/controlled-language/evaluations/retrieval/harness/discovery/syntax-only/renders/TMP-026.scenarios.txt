@@ -1,0 +1,14 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## TMP-026 [temporal]: 4 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: IF (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold), the System MUST annotate the next WorkflowTaskStarted event with SuggestContinueAsNew=true and reason TOO_MANY_UPDATES. [#TMP-026.n1]
+   - relation: depends-on TMP-026.n2 [#TMP-026.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: The default of history.maxTotalUpdates.suggestContinueAsNewThreshold MUST EQUAL 0.9. [#TMP-026.n2]
+3. Verify [MUST NOT; explicit, intended; normalizer confidence high]: IF the threshold is 0 OR the total limit is 0, the System MUST NOT make the continue-as-new suggestion. [#TMP-026.n3]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'the threshold' = history.maxTotalUpdates.suggestContinueAsNewThreshold and 'the total limit' = maxTotalUpdates (the observation uses the short forms) [#TMP-026.n3]
+4. Verify [MUST NOT; explicit, intended; normalizer confidence high]: The continue-as-new suggestion MUST NOT consider the in-flight limits. [#TMP-026.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' = the continue-as-new suggestion [#TMP-026.n4]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading; its words are used as the subject of n3 and n4) [#TMP-026.n1] [#TMP-026.n2] [#TMP-026.n3] [#TMP-026.n4]

@@ -1,0 +1,10 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## TMP-016 [temporal]: 1 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence medium]: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/state Admitted) => get the retryable registry-cleared error; CASE Updates already sent to the worker (Sent) => get a non-retryable WorkflowNotReady error "Unable to perform workflow execution update due to unexpected workflow task failure."; CASE Updates at or past ProvisionallyAccepted => are not aborted. [#TMP-016.n1]
+   - sources disagree (source): See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path. [#TMP-016.n1]
+   - rationale (source): The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable. [#TMP-016.n1]
+   - ambiguity (unresolved): QUANTIFIER: 'all Updates are aborted' versus the third case 'Updates at or past ProvisionallyAccepted are not aborted': 'all' cannot mean every Update [#TMP-016.n1]
+   - ambiguity (unresolved): BOUNDARY: 'at or past ProvisionallyAccepted' presupposes an order of states that the claim does not give [#TMP-016.n1]

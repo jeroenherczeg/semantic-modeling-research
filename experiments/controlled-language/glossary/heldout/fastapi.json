@@ -1,0 +1,1509 @@
+{
+ "repo": "fastapi",
+ "contexts": [
+  {
+   "id": "dependencies",
+   "name": "Dependency injection",
+   "description": "FastAPI's dependency system as the sampled observations describe it: declaring dependencies with Depends, per-request caching, scopes (function, request, lifespan), setup and exit code of yield dependencies, ordering relative to the response, lifespan dependencies and overrides, validation errors during resolution, and concurrency limits. Outside: routing, OpenAPI generation, security schemes, request body parsing."
+  }
+ ],
+ "terms": [
+  {
+   "id": "fastapi:dependencies:Framework",
+   "name": "framework",
+   "context": "dependencies",
+   "kind": "actor",
+   "definition": "FastAPI itself, as the party that resolves declared dependencies, calls them, caches their values and runs their exit code.",
+   "aliases": [
+    "FastAPI"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ApplicationDeveloper",
+     "note": "The framework resolves what the developer declares; FA-041 assigns deadlock avoidance to the developer, not the framework."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-014",
+    "FA-016",
+    "FA-024",
+    "FA-041"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:ApplicationDeveloper",
+   "name": "application developer",
+   "context": "dependencies",
+   "kind": "actor",
+   "definition": "The person who writes the application: declares dependencies and their parameters, and is responsible for hazards the framework does not prevent.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Framework",
+     "note": "See Framework."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Client",
+     "note": "Declares vs triggers a request."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-041"
+   ],
+   "notes": "Named only in the detail fields of FA-001 and FA-041.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Client",
+   "name": "client",
+   "context": "dependencies",
+   "kind": "actor",
+   "definition": "The party that sends an HTTP request (or opens a WebSocket) and receives the response.",
+   "aliases": [
+    "HTTP client"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ApplicationDeveloper",
+     "note": "See ApplicationDeveloper."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-009",
+    "FA-024",
+    "FA-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:DependencyCallable",
+   "name": "dependency callable",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The function (or other callable) that the framework calls to produce a dependency value.",
+   "aliases": [
+    "dependency function"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": "One callable can be declared several times with different parameters; caching and scope are properties of the declaration (FA-002, FA-007)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-007",
+    "FA-035"
+   ],
+   "notes": "Alias \"dependency function\" is not in the sampled observations; from repo: `docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:206-207` (\"the dependency function will be executed around the path operation function\").",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:DependencyDeclaration",
+   "name": "dependency declaration",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "One use of Depends(...) naming a dependency callable, on a parameter of a path operation function or of another dependency, or in a dependencies= list. It carries use_cache, scope and max_concurrency.",
+   "aliases": [
+    "Depends",
+    "Depends()",
+    "Depends marker",
+    "declaration"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyCallable",
+     "note": "See DependencyCallable."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-007",
+    "FA-012",
+    "FA-029",
+    "FA-037",
+    "FA-041"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Dependency",
+   "name": "dependency",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "Bare word. Means the callable (\"the same dependency is declared more than once\", \"the dependency callable is not invoked\"), one declaration of it (\"a dependency declared with scope=...\"), or the value it produced.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:DependencyCallable",
+     "note": "FA-001 \"the same dependency is declared more than once\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": "FA-012 \"a dependency declared with scope=\\\"lifespan\\\"\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-007",
+    "FA-008",
+    "FA-012",
+    "FA-014",
+    "FA-023",
+    "FA-035",
+    "FA-041"
+   ],
+   "notes": "Disambiguation entry (R4.3). FA-001 hard_to_model notes that what counts as \"the same dependency\" is defined elsewhere and is richer than the doc sentence.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "fastapi:dependencies:SubDependency",
+   "name": "sub-dependency",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A dependency that is declared by another dependency (a parameter of that dependency's callable).",
+   "aliases": [
+    "sub-dependencies",
+    "shared sub-dependency"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": "A declaration whose dependant is a dependency."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-012",
+    "FA-016",
+    "FA-023",
+    "FA-035",
+    "FA-041"
+   ],
+   "notes": "A role defined by position in the dependency graph; inherits the callable/declaration ambiguity of \"dependency\".",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:YieldDependency",
+   "name": "yield dependency",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A dependency whose callable is a generator or async generator: the code before yield is its setup, the yielded value is the dependency value, the code after yield is its exit code.",
+   "aliases": [
+    "dependencies with yield",
+    "generator"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "fastapi:dependencies:DependencyCallable",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:NonYieldDependency",
+     "note": "Scope has a lifetime effect only on yield dependencies; default computed scope differs (FA-007, FA-008)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-008",
+    "FA-009",
+    "FA-023",
+    "FA-024",
+    "FA-027",
+    "FA-029",
+    "FA-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:NonYieldDependency",
+   "name": "non-yield dependency",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A dependency whose callable is not a generator (plain return). It has no exit code; without an explicit scope it has no computed scope.",
+   "aliases": [
+    "dependency without yield",
+    "plain return"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "fastapi:dependencies:DependencyCallable",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:YieldDependency",
+     "note": "See YieldDependency."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-008"
+   ],
+   "notes": "Negated class (section 12 gap); minted because two observations state rules about it.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:LifespanDependency",
+   "name": "lifespan dependency",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A dependency declared with scope=\"lifespan\": called once at application startup, value shared by all requests during that lifespan, exit code run at shutdown.",
+   "aliases": [
+    "lifespan-scoped dependency",
+    "lifespan dependencies"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": "A declaration whose scope is lifespan."
+    },
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ScopeLifespan",
+     "note": "Defined by this scope value."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-012",
+    "FA-014",
+    "FA-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:PathOperation",
+   "name": "path operation",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A route of the application (path plus HTTP method) together with its declared dependencies.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:PathOperationFunction",
+     "note": "The route vs the function that handles it; FA-035 \"the path operation is not called\" means the function."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:PathOperationFunction",
+   "name": "path operation function",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The application function that handles a request for a path operation; its return is the reference point for function-scoped exit code.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:PathOperation",
+     "note": "See PathOperation."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ScopeFunction",
+     "note": "Shares the word \"function\"; the scope value is named after this function's return."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-024",
+    "FA-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:HttpRequest",
+   "name": "HTTP request",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "One incoming request handled by the application; the lifetime of the dependency cache and the unit of \"once per request\". FA-001 detail extends this to one WebSocket connection handler invocation.",
+   "aliases": [
+    "requests (HTTP and WebSocket)"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ScopeRequest",
+     "note": "Shares the word \"request\" with the scope value."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-014",
+    "FA-023",
+    "FA-035",
+    "FA-041"
+   ],
+   "notes": "Whether a WebSocket connection counts as a \"request\" for every rule is stated only for caching (FA-001 detail) and lifespan sharing (FA-014).",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Request",
+   "name": "request",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "Bare word. Means an incoming HTTP request, the scope value \"request\", or the Request parameter class that FA-012 lists as a request-derived parameter.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:HttpRequest",
+     "note": "FA-001 \"only once for that request\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:ScopeRequest",
+     "note": "FA-008 \"its scope is \\\"request\\\"\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:RequestDerivedParameter",
+     "note": "FA-012 \"a request-derived one such as Request\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-001",
+    "FA-008",
+    "FA-009",
+    "FA-012",
+    "FA-027"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "fastapi:dependencies:RequestDerivedParameter",
+   "name": "request-derived parameter",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A parameter of a dependency or path operation function whose value comes from the request: the Request object, query, header or body parameters; i.e. every parameter that is not itself a Depends.",
+   "aliases": [
+    "request-derived parameters",
+    "request-derived"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": "A parameter is either request-derived or a Depends declaration (FA-012)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-012",
+    "FA-035"
+   ],
+   "notes": "FA-012 uncertainty: \"every parameter for which no Depends is found\" is from code; only Request and a non-lifespan Depends are tested.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:BackgroundTask",
+   "name": "background task",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "A task the application schedules to run after the response has been sent.",
+   "aliases": [
+    "background tasks"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:DependencyCache",
+   "name": "dependency cache",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The per-request store of values of dependencies already called in that request, looked up by cache key; it does not span requests.",
+   "aliases": [
+    "dependency_cache",
+    "saved value"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:LifespanCache",
+     "note": "Different lifetime and different binding time for overrides (FA-016)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-007"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:LifespanCache",
+   "name": "lifespan cache",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The store of lifespan dependency values created at startup for one run of the application lifespan and read at request time without consulting dependency_overrides.",
+   "aliases": [
+    "startup cache",
+    "lifespan state"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyCache",
+     "note": "See DependencyCache."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014",
+    "FA-016"
+   ],
+   "notes": "\"startup cache\" (FA-016) and \"lifespan state\" (FA-014 hard_to_model, quote fastapi_state) are merged on the strength of the FA-014 quote that puts the cache inside the lifespan state; strictly the state contains the cache (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Cache",
+   "name": "cache",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "Bare word for a store of dependency values.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:DependencyCache",
+     "note": "FA-001 \"The cache does not span requests\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:LifespanCache",
+     "note": "FA-016 \"read from the startup cache\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-016"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "fastapi:dependencies:ApplicationLifespan",
+   "name": "application lifespan",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "One run of the application's lifespan, from startup to shutdown. Each run creates its own instances of lifespan dependencies; two concurrently active lifespans of one app do not share values.",
+   "aliases": [
+    "lifespan run",
+    "application startup"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ScopeLifespan",
+     "note": "Shares the word \"lifespan\" with the scope value."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014",
+    "FA-016"
+   ],
+   "notes": "FA-014 uncertainty: per-run isolation is asserted by a test, not stated in docs. Alias \"application startup\" is the start of the run, kept here because Startup is a separate operation term only under its bare name.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Lifespan",
+   "name": "lifespan",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "Bare word. Means a run of the application lifespan or the scope value \"lifespan\".",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": "FA-016 \"before the lifespan starts\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:ScopeLifespan",
+     "note": "FA-012 \"scope=\\\"lifespan\\\"\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-012",
+    "FA-014",
+    "FA-016"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "fastapi:dependencies:ScopeStack",
+   "name": "scope stack",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The exit stack (AsyncExitStack) into which yield dependencies of one scope are entered; closing it runs their exit code in LIFO order. There is one for function scope and one for request scope, and the function stack closes before the request stack.",
+   "aliases": [
+    "AsyncExitStack",
+    "function stack",
+    "request stack"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ExitCode",
+     "note": "Closing the stack runs the exit code."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-023"
+   ],
+   "notes": "\"function stack\" and \"request stack\" are two instances; not split (granularity judgment).",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:AsgiScope",
+   "name": "ASGI scope",
+   "context": "dependencies",
+   "kind": "entity",
+   "definition": "The per-request \"scope\" into which the lifespan state is propagated. The observations do not define it.",
+   "aliases": [
+    "request scope"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:ScopeRequest",
+     "note": "FA-014 hard_to_model says \"propagated into each request scope\"; FA-009 uses \"request scope\" for the dependency scope value."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-014"
+   ],
+   "notes": "Mentioned once (FA-014 hard_to_model; FA-009 quote \"await response(scope, receive, send)\"). Minted because \"scope\" is overloaded. The name \"ASGI scope\" is the glossary author's reading of FA-014 \"ASGI lifespan\"; no observation uses it.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "fastapi:dependencies:UseCache",
+   "name": "use_cache",
+   "context": "dependencies",
+   "kind": "setting",
+   "definition": "Parameter of Depends. When false, the framework calls the dependency again for that declaration instead of using the value cached earlier in the same request.",
+   "aliases": [
+    "use_cache=False"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:DependencyCache",
+     "note": "Controls whether a declaration reads it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-041"
+   ],
+   "notes": "Kind is a judgment call: a declaration parameter set in application code, not an operator setting (rule gap, see NOTES).",
+   "rev": 1,
+   "value": {
+    "default": true,
+    "unit": "none",
+    "key": "use_cache",
+    "scope": "one Depends declaration"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:DependencyScope",
+   "name": "scope parameter",
+   "context": "dependencies",
+   "kind": "setting",
+   "definition": "Parameter of Depends that selects when a yield dependency's exit code runs: \"function\", \"request\" or \"lifespan\". May be left unspecified.",
+   "aliases": [
+    "explicit scope",
+    "Depends(scope=\"function\")"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ComputedScope",
+     "note": "Setting vs effective value: an unspecified scope computes to \"request\" for a yield dependency and to nothing otherwise (FA-008)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-008",
+    "FA-009",
+    "FA-012",
+    "FA-027",
+    "FA-029"
+   ],
+   "notes": "No default value is evidenced other than \"not specified\". Same kind judgment as UseCache.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "key": "scope",
+    "scope": "one Depends declaration"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:ComputedScope",
+   "name": "computed scope",
+   "context": "dependencies",
+   "kind": "quantity",
+   "definition": "The effective scope of a declaration: the explicit scope if given; otherwise \"request\" if the callable is a generator or async generator; otherwise nothing. It is a component of the cache key.",
+   "aliases": [
+    "_get_computed_scope"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyScope",
+     "note": "See DependencyScope."
+    },
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:CacheKey",
+     "note": "Component of the key."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-008"
+   ],
+   "notes": "R5.4: quantity over attribute, a derivation rule is given.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Scope",
+   "name": "scope",
+   "context": "dependencies",
+   "kind": "setting",
+   "definition": "Bare word. Means the scope parameter of Depends, the computed scope, or the ASGI per-request scope.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:DependencyScope",
+     "note": "FA-008 \"If scope is not specified\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:ComputedScope",
+     "note": "FA-008 \"its scope is \\\"request\\\"\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:AsgiScope",
+     "note": "FA-014 hard_to_model \"each request scope\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-007",
+    "FA-008",
+    "FA-009",
+    "FA-014",
+    "FA-023"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "fastapi:dependencies:MaxConcurrency",
+   "name": "max_concurrency",
+   "context": "dependencies",
+   "kind": "setting",
+   "definition": "Parameter of Depends that limits how many calls of the dependency may be active at once. The limit is applied after the dependency's sub-dependencies are resolved, and each limit is applied separately.",
+   "aliases": [
+    "limit",
+    "limited dependency"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:SelfDeadlock",
+     "note": "Hazard it creates."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-041"
+   ],
+   "notes": "What exactly is counted and when a slot is released is given only by example (released \"at the end of the request\"). Alias \"limited dependency\" names the declaration carrying the setting; kept as alias to avoid a one-observation entity (judgment call).",
+   "rev": 1,
+   "value": {
+    "unit": "concurrent uses of the dependency",
+    "key": "max_concurrency",
+    "scope": "one Depends declaration"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:DependencyOverrides",
+   "name": "dependency overrides",
+   "context": "dependencies",
+   "kind": "setting",
+   "definition": "The mapping app.dependency_overrides from an original dependency to a replacement. For lifespan dependencies it is looked up at startup only; an overridden original is not called.",
+   "aliases": [
+    "dependency_overrides",
+    "app.dependency_overrides",
+    "override",
+    "overrides"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:LifespanCache",
+     "note": "Not consulted when a lifespan value is read at request time."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-016"
+   ],
+   "notes": "FA-016 conflicts field: for request/function-scoped dependencies overrides are read at each resolution (FA-020, not in the sample). Kind judgment: a runtime-mutable mapping; setting chosen over entity.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "key": "app.dependency_overrides",
+    "scope": "application"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:ScopeFunction",
+   "name": "function scope",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "Scope value \"function\": the exit code runs after the path operation function returns but before the response is sent.",
+   "aliases": [
+    "scope=\"function\"",
+    "function-scoped",
+    "scope='function'"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ScopeRequest",
+     "note": "Client-visible outcome flips between the two (FA-027)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:PathOperationFunction",
+     "note": "See PathOperationFunction."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-009",
+    "FA-023",
+    "FA-027",
+    "FA-029"
+   ],
+   "notes": "Kind judgment: an enumeration value of a declaration parameter treated as a state of the declaration.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:ScopeRequest",
+   "name": "request scope (dependency)",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "Scope value \"request\": the exit code runs after the response is sent (and after background tasks). It is the computed scope of a yield dependency with no explicit scope.",
+   "aliases": [
+    "scope=\"request\"",
+    "request-scoped"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ScopeFunction",
+     "note": "See ScopeFunction."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:HttpRequest",
+     "note": "See HttpRequest."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-007",
+    "FA-008",
+    "FA-009",
+    "FA-023",
+    "FA-027"
+   ],
+   "notes": "The bare surface \"request scope\" is given to the ambiguous AsgiScope entry, because FA-014 uses it for something else; normalizers must select this term by the qualifier.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:ScopeLifespan",
+   "name": "lifespan scope",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "Scope value \"lifespan\": the dependency is called once at application startup and its exit code runs at shutdown. Such a dependency may only have parameters that are themselves lifespan-scoped dependencies.",
+   "aliases": [
+    "scope=\"lifespan\""
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:DependencyDeclaration",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": "See ApplicationLifespan."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-012",
+    "FA-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:LifespanNotStarted",
+   "name": "not started",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "State of the application lifespan before startup; lifespan dependencies have not been called.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014"
+   ],
+   "notes": "State name appears only in the detail field of FA-014.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:LifespanStarted",
+   "name": "started",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "State of the application lifespan after startup and before shutdown; lifespan dependency values are in the lifespan state.",
+   "aliases": [
+    "started (value in lifespan state)"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014"
+   ],
+   "notes": "State name appears only in the detail field of FA-014.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:LifespanShutDown",
+   "name": "shut down",
+   "context": "dependencies",
+   "kind": "state",
+   "definition": "State of the application lifespan after shutdown; the exit code of lifespan dependencies has run.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Shutdown",
+     "note": "State vs the operation that leads to it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014"
+   ],
+   "notes": "State name appears only in the detail field of FA-014.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:CacheKey",
+   "name": "cache key",
+   "context": "dependencies",
+   "kind": "quantity",
+   "definition": "The key under which a dependency value is stored in and read from the dependency cache. Declarations with the same key are called once per request. One component is the computed scope (or an empty string).",
+   "aliases": [
+    "sub_dependant_cache_key"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:DependencyCache",
+     "note": "Indexes it."
+    },
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ComputedScope",
+     "note": "Component."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-001",
+    "FA-007"
+   ],
+   "notes": "The sampled observations give only one component; FA-001 refers to FA-004, FA-006 for the rest, which are not in the sample. A reviewer cannot decide from the cited evidence whether two declarations share a key.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "fastapi:dependencies:ExitBeforeResponseVersion",
+   "name": "version that moved exit code before the response",
+   "context": "dependencies",
+   "kind": "constant",
+   "definition": "The FastAPI version from which exit code of yield dependencies ran after the path operation returns but before the response is sent.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ExitAfterResponseVersion",
+     "note": "Successive boundaries of the same behavior."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-029"
+   ],
+   "notes": "A version boundary, not a behavioral number in the running system (rule gap, see NOTES).",
+   "rev": 1,
+   "value": {
+    "value": "0.106.0",
+    "unit": "FastAPI version"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:ExitAfterResponseVersion",
+   "name": "version that reverted exit code to after the response",
+   "context": "dependencies",
+   "kind": "constant",
+   "definition": "The FastAPI version from which exit code of yield dependencies again runs after the response is sent.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ExitBeforeResponseVersion",
+     "note": "See ExitBeforeResponseVersion."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-029"
+   ],
+   "notes": "FA-029 uncertainty: docs call the post-0.118 behavior \"very similar\" to pre-0.106 without listing differences.",
+   "rev": 1,
+   "value": {
+    "value": "0.118.0",
+    "unit": "FastAPI version"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:FunctionScopeVersion",
+   "name": "version that added function scope",
+   "context": "dependencies",
+   "kind": "constant",
+   "definition": "The FastAPI version that added Depends(scope=\"function\") to opt in to early exit per dependency.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ScopeFunction",
+     "note": "Introduces it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-029"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": "0.121.0",
+    "unit": "FastAPI version"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:ValidationErrorStatus",
+   "name": "validation error status code",
+   "context": "dependencies",
+   "kind": "constant",
+   "definition": "The HTTP status with which a RequestValidationError is reported by default.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:RequestValidationError",
+     "note": "Its default status."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-035"
+   ],
+   "notes": "R5.2: \"by default\" suggests it can be changed (by an exception handler); the evidence does not say how, so constant.",
+   "rev": 1,
+   "value": {
+    "default": 422,
+    "unit": "HTTP status code"
+   }
+  },
+  {
+   "id": "fastapi:dependencies:DependencyResolution",
+   "name": "dependency resolution",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "What the framework does for a request before calling the path operation function: for each declaration, validate request-derived parameters, resolve sub-dependencies, then call the dependency or take its value from the cache (solve_dependencies).",
+   "aliases": [
+    "solve_dependencies",
+    "resolved",
+    "resolution",
+    "resolves"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyRegistration",
+     "note": "Request time vs declaration time."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-001",
+    "FA-002",
+    "FA-016",
+    "FA-035",
+    "FA-041"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:DependencyRegistration",
+   "name": "dependency registration",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "The moment a dependency is registered with the application, at which scope rules are checked and DependencyScopeError is raised.",
+   "aliases": [
+    "registered",
+    "definition time"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:DependencyResolution",
+     "note": "See DependencyResolution."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:RouteDeclaration",
+   "name": "route declaration",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "The time at which the validity rules for Depends markers are checked and AssertionError or TypeError is raised.",
+   "aliases": [
+    "declaration-time",
+    "declaration time"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "fastapi:dependencies:DependencyRegistration",
+     "note": "Both are \"before any request\"; no observation says they are the same moment."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "FA-037"
+   ],
+   "notes": "Rule 2.1(5): FA-012 says \"when the dependency is registered\", FA-037 says \"Declaration-time\" / \"route declaration\"; no source links the spellings, so not merged.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "fastapi:dependencies:Setup",
+   "name": "setup",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "Running a yield dependency up to its yield (entering it), which produces the dependency value.",
+   "aliases": [
+    "entered",
+    "dep setup"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:ExitCode",
+     "note": "The two halves of a yield dependency; teardown order is the reverse of setup order."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-023",
+    "FA-024",
+    "FA-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:ExitCode",
+   "name": "exit code",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "The code of a yield dependency after its yield; the framework runs it when the dependency's scope ends, in reverse order of setup within one scope stack.",
+   "aliases": [
+    "cleanup",
+    "teardown",
+    "torn down",
+    "dep cleanup"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Setup",
+     "note": "See Setup."
+    },
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ScopeStack",
+     "note": "Run by closing the stack."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-014",
+    "FA-023",
+    "FA-024",
+    "FA-027",
+    "FA-029"
+   ],
+   "notes": "R5.4-like judgment: could be an entity (a piece of code); taken as operation because the observations speak of when it runs. \"Exit code\" here is never a process exit status.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:SendResponse",
+   "name": "sending the response",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "Transmission of the response to the client; the reference point that separates function-scope exit (before) from request-scope exit (after).",
+   "aliases": [
+    "response is sent",
+    "send response/stream",
+    "response transmission"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ExitCode",
+     "note": "Ordering anchor for it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-009",
+    "FA-027",
+    "FA-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Startup",
+   "name": "startup",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "The start of an application lifespan run: lifespan dependencies are called (overrides are looked up here) and their values stored.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": "Begins it."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Shutdown",
+     "note": "Exit code runs at shutdown in reverse order of startup."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014",
+    "FA-016"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:Shutdown",
+   "name": "shutdown",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "The end of an application lifespan run: exit code of lifespan dependencies runs in reverse order of startup.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ApplicationLifespan",
+     "note": "Ends it."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:Startup",
+     "note": "See Startup."
+    },
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:LifespanShutDown",
+     "note": "See LifespanShutDown."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:ParameterValidation",
+   "name": "parameter validation",
+   "context": "dependencies",
+   "kind": "operation",
+   "definition": "Checking the request-derived parameters of a dependency or path operation; on failure the callable is not invoked and the errors are accumulated across all dependencies.",
+   "aliases": [
+    "fail validation",
+    "validation"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:RequestValidationError",
+     "note": "Outcome on failure."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-035"
+   ],
+   "notes": "FA-035 is inferred from code for the non-short-circuit and sibling-execution parts.",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:RequestValidationError",
+   "name": "RequestValidationError",
+   "context": "dependencies",
+   "kind": "outcome",
+   "definition": "The single error that reports all accumulated validation errors of a request; HTTP 422 by default. The path operation function is not called.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:WebSocketRequestValidationError",
+     "note": "Analogous error on a different channel."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:WebSocketRequestValidationError",
+   "name": "WebSocketRequestValidationError",
+   "context": "dependencies",
+   "kind": "outcome",
+   "definition": "The analogue of RequestValidationError for WebSockets.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:RequestValidationError",
+     "note": "See RequestValidationError."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:DependencyScopeError",
+   "name": "DependencyScopeError",
+   "context": "dependencies",
+   "kind": "outcome",
+   "definition": "The error raised at registration when a lifespan-scoped dependency has a parameter that is not itself a lifespan-scoped dependency.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:ScopeLifespan",
+     "note": "Violated rule concerns this scope."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:HttpException",
+   "name": "HTTPException",
+   "context": "dependencies",
+   "kind": "outcome",
+   "definition": "An exception that the framework turns into an HTTP error response for the client. Raised by a path operation function it is thrown into each entered yield dependency; raised by function-scoped exit code it replaces the path operation's result.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "fastapi:dependencies:RequestValidationError",
+     "note": "Raised by application code vs produced by the framework's validation."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-024",
+    "FA-027"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "fastapi:dependencies:SelfDeadlock",
+   "name": "self-deadlock",
+   "context": "dependencies",
+   "kind": "outcome",
+   "definition": "A request never completes because it waits for a second slot of a limited dependency while holding one that is released only at the end of the request. Documented, not detected or prevented by the framework.",
+   "aliases": [
+    "deadlock itself",
+    "deadlock"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "fastapi:dependencies:MaxConcurrency",
+     "note": "Caused by the limit."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "FA-041"
+   ],
+   "notes": "An outcome that no response carries (FA-041 hard_to_model). Name composed by the glossary author from \"deadlock itself\".",
+   "rev": 1
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## TMP-015 [temporal]: 7 statement(s); normalizable: partial
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, "workflow operation can not be applied because workflow is closing"). [#TMP-015.n1]
+   - rationale (source): so that a retry lands on the new run [#TMP-015.n1]
+2. Statement [MUST NOT; explicit, intended; normalizer confidence high]: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST NOT carry over Updates already accepted. [#TMP-015.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the "Workflow completed before the Update completed" failure outcome. [#TMP-015.n3]
+   - relation: refines TMP-014: same failure outcome as for a final close [#TMP-015.n3]
+4. Statement [MUST NOT; explicit, intended; voice of: doc; normalizer confidence medium]: The System MUST NOT return `ErrWorkflowClosing` to the API caller. [#TMP-015.n4]
+   - sources disagree (source): Who retries, and whether the error is visible, is inconsistent across sources. [#TMP-015.n4]
+   - ambiguity (unresolved): SYNONYM: is `ErrWorkflowClosing` (doc) the same error as the retryable ResourceExhausted error of n1? The observation treats them as the same without saying so [#TMP-015.n4]
+   - ambiguity (unresolved): CONFLICT: doc versus functional test; not resolved by the observation [#TMP-015.n4]
+   - relation: conflicts-with TMP-015.n6: doc: not returned; test: caller receives the error [#TMP-015.n4]
+5. Statement [MUST; explicit, intended; voice of: doc; test description; normalizer confidence medium]: The System MUST retry `ErrWorkflowClosing` internally. [#TMP-015.n5]
+   - sources disagree (source): Who retries, and whether the error is visible, is inconsistent across sources. [#TMP-015.n5]
+   - ambiguity (unresolved): CONFLICT: who retries (server or SDK) is inconsistent across sources [#TMP-015.n5]
+6. Statement [MUST; explicit, intended; voice of: test; normalizer confidence medium]: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error. [#TMP-015.n6]
+   - sources disagree (source): Who retries, and whether the error is visible, is inconsistent across sources. [#TMP-015.n6]
+   - ambiguity (unresolved): CONFLICT: doc versus functional test; not resolved by the observation [#TMP-015.n6]
+7. Statement [NONE; explicit, intended; voice of: code comment; normalizer confidence low]: UNPATTERNED: code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. [#TMP-015.n7]
+   - sources disagree (source): Who retries, and whether the error is visible, is inconsistent across sources. [#TMP-015.n7]
+   - ambiguity (unresolved): MODALITY: 'will retry' about another actor (the SDK): expectation, obligation or description? No modal keyword fits without deciding [#TMP-015.n7]
+   - relation: conflicts-with TMP-015.n5: SDK retries versus server retries internally [#TMP-015.n7]
+
+- Evidence [comment] service/history/workflow/update/abort_reason.go:70-80 [#TMP-015.*]
+- Evidence [code] service/history/api/respondworkflowtaskcompleted/api.go:796-806 [#TMP-015.*]
+- Evidence [code] service/history/consts/const.go:62-67 [#TMP-015.*]
+- Evidence [test] tests/update_workflow_test.go:5030-5038 (WorkflowUpdateSuite/TestContinueAsNew_UpdateIsNotCarriedOver) [#TMP-015.*]
+- Evidence [doc] docs/architecture/workflow-update.md:196-202 [#TMP-015.*]

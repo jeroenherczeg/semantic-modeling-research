@@ -1,0 +1,43 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## PB-017 [pocketbase]: 7 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): Case sensitivity of the identity match MUST follow the collation of the identity field's single-column unique index. [#PB-017.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): IF the collation of the identity field's single-column unique index is a NOCASE collation, the identity MUST match case-insensitively. [#PB-017.n2]
+     relation: refines PB-017.n1: case [#PB-017.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): IF the collation of the identity field's single-column unique index is not a NOCASE collation, the identity match MUST be exact. [#PB-017.n3]
+     relation: refines PB-017.n1: case [#PB-017.n3]
+     relation: alternative-of PB-017.n2: NOCASE / otherwise [#PB-017.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): The identity field MUST have a single-column unique index. [#PB-017.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): IF the identity field has no single-column unique index, the lookup MUST error. [#PB-017.n5]
+     relation: refines PB-017.n4: what happens otherwise [#PB-017.n5]
+   STATEMENT (OBSERVED NOT; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): A missing-index error IS OBSERVED NOT TO be sql.ErrNoRows. [#PB-017.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400. [#PB-017.n7]
+     uncertainty (source): untested here (collection validation may make the state unreachable). [#PB-017.n7]
+     ambiguity (unresolved): MODALITY: source says 'would surface' (derived by reading the handler, untested); written IS OBSERVED TO as the rules prescribe [#PB-017.n7]
+     relation: consequence-of PB-017.n6: so [#PB-017.n7]
+     relation: refines PB-017.n5: how the error surfaces [#PB-017.n7]
+
+## PB-015 [pocketbase]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN auth-with-password is called, IF no auth record matches the identity, auth-with-password MUST perform a dummy password hash comparison against an arbitrary existing auth record of the collection, UNLESS the collection has no auth records at all. [#PB-015.n1]
+     uncertainty (source): No test asserts timing. [#PB-015.n1]
+     sources disagree (source): Changelog wording ('when registrations are disabled') is narrower than the implementation (always on the not-found path). [#PB-015.n1]
+     rationale (source): so that the not-found path costs about the same as a wrong-password path [#PB-015.n1]
+     assumption (added by the normalizer, not stated by the source): SYNONYM: 'dummy check' (second sentence) is the same thing as the 'dummy password hash comparison' (shortened form in the same observation) [#PB-015.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN auth-with-password is called, IF no auth record matches the identity, auth-with-password MUST perform the dummy password hash comparison BEFORE auth-with-password returns the generic failure, UNLESS the collection has no auth records at all. [#PB-015.n2]
+     ambiguity (unresolved): SYNONYM: 'the generic failure' is not defined in this observation (presumably the 400 of PB-014, which the observation does not name) [#PB-015.n2]
+     relation: depends-on PB-015.n1: the dummy comparison [#PB-015.n2]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN auth-with-password is called, IF no auth record matches the identity, the code IS OBSERVED TO apply the dummy password hash comparison unconditionally. [#PB-015.n3]
+     sources disagree (source): Changelog wording ('when registrations are disabled') is narrower than the implementation (always on the not-found path). [#PB-015.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'it' resolved to the dummy password hash comparison [#PB-015.n3]
+     ambiguity (unresolved): QUANTIFIER: 'unconditionally' / 'always on the not-found path' is said relative to the changelog's 'when registrations are disabled'; the empty-collection exception of n1 still applies [#PB-015.n3]
+  not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#PB-015.n1] [#PB-015.n2] [#PB-015.n3]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+- pocketbase:auth:AuthRecord = Auth record (entity): A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey. Written above as: 'auth record'. [#PB-015.n1] [#PB-015.n2] [#PB-015.n3]
+- pocketbase:auth:AuthWithPassword = auth-with-password (operation): POST /api/collections/{collection}/auth-with-password. Aliases: password login, password auth. Written above as: 'auth-with-password'. [#PB-015.n1] [#PB-015.n2] [#PB-015.n3]
+- pocketbase:auth:Collection = Collection (entity): A named collection of records; the {collection} path segment of the auth endpoints. Written above as: 'collection'. [#PB-015.n1] [#PB-015.n2]
+- pocketbase:auth:GenericAuthFailure = Generic auth failure (outcome): 400 'Failed to authenticate.' with empty data; same for unknown identity, wrong password, and MFA rule evaluation error. Aliases: Failed to authenticate., generic 400, generic failure. Written above as: 'generic 400', 'generic failure'. [#PB-017.n7] [#PB-015.n2]
+- pocketbase:auth:Identity = Identity (attribute): The value a client submits to password login to identify the record. Written above as: 'identity'. [#PB-017.n2] [#PB-015.n1] [#PB-015.n2] [#PB-015.n3]
+- pocketbase:auth:IdentityField = Identity field (setting): A field of the collection configured as usable to look up a record by identity (PasswordAuth.IdentityFields); also the optional request parameter selecting one of them. Aliases: identityField, IdentityFields, configured identity fields. Written above as: 'identity field'. [#PB-017.n1] [#PB-017.n2] [#PB-017.n3] [#PB-017.n4] [#PB-017.n5]
+- Not in the glossary (no definition): 'dummy password hash comparison'; 'collation'; 'lookup'; 'identity match'; 'single-column unique index'; 'missing-index error'; 'NOCASE collation'; 'sql.ErrNoRows' [#PB-015.n1] [#PB-015.n2] [#PB-015.n3] [#PB-017.n1] [#PB-017.n2] [#PB-017.n3] [#PB-017.n5] [#PB-017.n7] [#PB-017.n4] [#PB-017.n6]

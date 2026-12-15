@@ -1,0 +1,22 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-020 [immich]: 8 statement(s); normalizable: full
+
+1. Verify [OBSERVED NOT; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent. [#IMM-020.n1]
+2. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN DELETE /assets is called, the server IS OBSERVED TO obey the client-supplied force flag. [#IMM-020.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The web client's force flag IS OBSERVED TO EQUAL (requested || !features.trash). [#IMM-020.n3]
+   - uncertainty (source): I checked the web client only at the cited sites; mobile behaviour was not examined. [#IMM-020.n3]
+4. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IN the duplicate-resolution path, WHILE trash is disabled, the server IS OBSERVED TO set status "deleted". [#IMM-020.n4]
+5. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IN integrity-report deletion, the System IS OBSERVED TO ALWAYS trash regardless of the setting. [#IMM-020.n5]
+   - ambiguity (unresolved): REFERENT: 'the setting' = trash.enabled (assumed from the preceding sentence) [#IMM-020.n5]
+6. Verify [MUST; explicit, intended; voice of: admin doc; normalizer confidence medium]: WHILE trash is disabled, the System MUST permanently delete deleted files. [#IMM-020.n6]
+   - sources disagree (source): on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016) [#IMM-020.n6]
+   - ambiguity (unresolved): CONFLICT: admin doc versus server behavior [#IMM-020.n6]
+   - ambiguity (unresolved): MODALITY: doc says 'will be'; written as MUST because a doc states intended behavior [#IMM-020.n6]
+   - relation: conflicts-with IMM-020.n2: holds on the server only via cooperating clients or, with a delay, via the nightly sweep [#IMM-020.n6]
+7. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHILE trash is disabled, WHEN an API client calls DELETE /assets with force=false, the System IS OBSERVED TO soft delete the asset. [#IMM-020.n7]
+   - relation: conflicts-with IMM-020.n6 [#IMM-020.n7]
+8. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHILE trash is disabled, the System IS OBSERVED TO purge a soft-deleted asset at the next nightly run. [#IMM-020.n8]
+   - relation: refines IMM-016 [#IMM-020.n8]
+   - relation: depends-on IMM-020.n7 [#IMM-020.n8]

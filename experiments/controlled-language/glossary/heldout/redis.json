@@ -1,0 +1,2023 @@
+{
+ "repo": "redis",
+ "contexts": [
+  {
+   "id": "expiry",
+   "name": "Key expiry",
+   "description": "Everything the sampled observations say about key expiry in Redis: expire times and TTLs, the logical expiry check, lazy and active reclamation, the commands that set or remove an expire, propagation of expiry effects to replicas and the AOF, keyspace events, and the interaction with client pause, MULTI/EXEC/WATCH and replication roles. Outside: eviction, data types, cluster slot import, persistence formats."
+  }
+ ],
+ "terms": [
+  {
+   "id": "redis:expiry:Client",
+   "name": "client",
+   "context": "expiry",
+   "kind": "actor",
+   "definition": "An ordinary client connection that sends commands to a server (as opposed to the replication link from the master).",
+   "aliases": [
+    "ordinary client"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:MasterClient",
+     "note": "Both are clients in the code; for a command from the master client keys are never considered expired (RED-017)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-009",
+    "RED-014",
+    "RED-017",
+    "RED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Master",
+   "name": "master",
+   "context": "expiry",
+   "kind": "actor",
+   "definition": "The server role that decides key expiry: it deletes expired keys itself and sends synthesized DEL or UNLINK commands to its replicas.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Replica",
+     "note": "Roles of the same server software; a replica does not delete expired keys on its own (RED-015)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:MasterClient",
+     "note": "The master is a server; the master client is the connection object on the replica through which the master's commands arrive."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-015",
+    "RED-017"
+   ],
+   "notes": "Role defined by a relationship (R5 actor). A server is a master when server.masterhost is not set (RED-002 quote, RED-015 quote).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Primary",
+   "name": "primary",
+   "context": "expiry",
+   "kind": "actor",
+   "definition": "The word RED-014 uses for the node whose PEXPIRETIME is compared with the replica's. The observations never say that it is the master.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:Master",
+     "note": "RED-014 speaks of \"primary and replica\" where RED-015 speaks of master and replica."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-014"
+   ],
+   "notes": "Rule 2.1(5): no sampled observation uses \"primary\" and \"master\" for one thing, and redis.conf at the pinned SHA does not contain the word \"primary\" (grep). Not merged; merge candidate for a human.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "redis:expiry:Replica",
+   "name": "replica",
+   "context": "expiry",
+   "kind": "actor",
+   "definition": "A server that receives the master's commands over the replication link. It does not delete expired keys on its own, but its read commands treat a logically expired key as absent.",
+   "aliases": [
+    "slave"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Master",
+     "note": "See Master."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-014",
+    "RED-015",
+    "RED-017"
+   ],
+   "notes": "Alias \"slave\": RED-015 claim says replica, its quote from src/server.c says \"Not required for slaves\" for the same role.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:MasterClient",
+   "name": "master client",
+   "context": "expiry",
+   "kind": "actor",
+   "definition": "The client on a replica that is flagged CLIENT_MASTER: the source of commands executed from the master over the replication link. While such a command executes, keys are never considered expired.",
+   "aliases": [
+    "CLIENT_MASTER",
+    "master client on replica"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Client",
+     "note": "See Client."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Master",
+     "note": "See Master."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-017"
+   ],
+   "notes": "RED-017 uncertainty: the exemption applies when server.masterhost is set or cluster mode is enabled; a \"fake master client used for slot import\" is mentioned but was not read. Boundary for cluster mode is therefore not evidenced.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Key",
+   "name": "key",
+   "context": "expiry",
+   "kind": "entity",
+   "definition": "A named entry of a database (keyspace) that may carry an expire time.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-002",
+    "RED-003",
+    "RED-009",
+    "RED-015",
+    "RED-017",
+    "RED-025",
+    "RED-031",
+    "RED-034",
+    "RED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:WatchedKey",
+   "name": "watched key",
+   "context": "expiry",
+   "kind": "entity",
+   "definition": "A key registered by WATCH for a client; the registration remembers whether the key was already logically expired when WATCH was issued.",
+   "aliases": [
+    "WATCHed key"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ReplicationStream",
+   "name": "replication stream",
+   "context": "expiry",
+   "kind": "entity",
+   "definition": "The sequence of commands a master sends to its replicas; expiry effects appear in it in rewritten form (DEL, UNLINK, PEXPIREAT, SET ... PXAT, PERSIST).",
+   "aliases": [
+    "replication link"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Aof",
+     "note": "Two output channels that receive the same propagated commands (RED-014); a replica consumes one, a restart the other."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-014",
+    "RED-017",
+    "RED-024",
+    "RED-029",
+    "RED-034"
+   ],
+   "notes": "Alias \"replication link\" is used in RED-017 for the channel the stream travels over; treated as the same thing (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Aof",
+   "name": "AOF",
+   "context": "expiry",
+   "kind": "entity",
+   "definition": "The append-only file: the second channel, besides the replication stream, to which commands are propagated; it is replayed on reload.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ReplicationStream",
+     "note": "See ReplicationStream."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-014",
+    "RED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpireTime",
+   "name": "expire time",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "The absolute time, in milliseconds, stored on a key at which it expires (\"when\"). A stored value below 0 means the key has no expire.",
+   "aliases": [
+    "expiry time",
+    "absolute expiry",
+    "absolute millisecond timestamp",
+    "when"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:RelativeTtl",
+     "note": "Setting vs derived value: after an AOF reload 2 s later the expire time is unchanged while the relative TTL has decreased (RED-014)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-003",
+    "RED-009",
+    "RED-014"
+   ],
+   "notes": "Reported by PEXPIRETIME (RED-014).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:RelativeTtl",
+   "name": "relative TTL",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "The time remaining until a key's expire time, or the relative duration a client supplies to a command (EX/PX, EXPIRE/PEXPIRE, RESTORE ttl).",
+   "aliases": [
+    "relative values"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpireTime",
+     "note": "See ExpireTime."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-009",
+    "RED-012",
+    "RED-014"
+   ],
+   "notes": "R5.4: quantity over attribute, the stored cell is the absolute expire time. The observations use one phrase for the remaining time and for the client-supplied duration; kept as one term (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Ttl",
+   "name": "TTL",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "Bare word. In the observations it stands for the relative remaining time (\"500 ms TTL\"), for the fact that a key has an expire at all (\"had no TTL\", \"removes the TTL\", \"past its TTL\") and for the TTL command (\"a subsequent TTL returns -2\").",
+   "aliases": [
+    "time to live"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:RelativeTtl",
+     "note": "RED-001 \"500 ms TTL\", RED-014 \"relative TTL\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpireTime",
+     "note": "RED-017 \"already past its TTL\", RED-029 \"removes the TTL\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:TtlCommand",
+     "note": "RED-009 \"a subsequent TTL returns -2\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-001",
+    "RED-009",
+    "RED-012",
+    "RED-014",
+    "RED-017",
+    "RED-025",
+    "RED-029",
+    "RED-035"
+   ],
+   "notes": "Disambiguation entry (R4.3). The linter lower-cases surfaces, so the command TTL and the noun TTL cannot be told apart by case.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:WatchExpiredFlag",
+   "name": "watch expired flag",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "Per watched key: whether the key was already logically expired when WATCH was called. A watched key with the flag set is ignored by the expiry check that EXEC performs.",
+   "aliases": [
+    "wk->expired"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:WatchedKey",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "The flag is a remembered fact about WATCH time; the state is evaluated at EXEC time."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-031"
+   ],
+   "notes": "RED-031 uncertainty: how the flag is maintained on later keyspace changes was not traced.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:AllowAccessExpired",
+   "name": "allow_access_expired flag",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "A server flag (server.allow_access_expired); while it is set the logical expiry check reports \"not expired\" for every key.",
+   "aliases": [
+    "server.allow_access_expired",
+    "allow_access_expired"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "Suppresses the check that decides the state."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-003"
+   ],
+   "notes": "R5.2: the evidence does not say who sets it or whether it is configurable (RED-003 uncertainty), so it is not a setting.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ForceDeleteExpired",
+   "name": "forced-delete lookup",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "The lookup flag EXPIRE_FORCE_DELETE_EXPIRED: the lookup deletes a logically expired key even where deletion would otherwise be skipped (on a replica, or when lazyexpire-nested-arbitrary-keys is no). The observations associate it with write commands.",
+   "aliases": [
+    "EXPIRE_FORCE_DELETE_EXPIRED",
+    "forced-delete",
+    "lookups that force deletion"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:LazyExpire",
+     "note": "Changes whether a lazy expiry deletes."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-015",
+    "RED-024",
+    "RED-025"
+   ],
+   "notes": "RED-025 uncertainty: whether a forced-delete lookup can occur during a pause was not verified.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:TouchesArbitraryKeys",
+   "name": "touches arbitrary keys",
+   "context": "expiry",
+   "kind": "attribute",
+   "definition": "Command flag (CMD_TOUCHES_ARBITRARY_KEYS) of commands such as SCAN that may encounter keys the caller did not name.",
+   "aliases": [
+    "CMD_TOUCHES_ARBITRARY_KEYS",
+    "touching arbitrary keys"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:LazyexpireNestedArbitraryKeys",
+     "note": "The setting only affects commands with this flag."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StateLogicallyExpired",
+   "name": "logically expired",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "A: a key is expired only if now > expire time, with now = the per-command time snapshot (keyIsExpired, used by lookups). / B: a key is expired when now >= expire time, with now = real mstime() read inside the active cycle (activeExpireCycleTryExpire); the command-time check for a past expire argument likewise uses when <= command time snapshot (checkAlreadyExpired). Under both readings a key with no expire is never expired, and the lookup check reports \"not expired\" while the server is loading or allow_access_expired is set.",
+   "aliases": [
+    "logical expiry",
+    "logically expired key"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "Logical vs physical end of life: a logically expired key may stay stored and counted by DBSIZE (RED-001, RED-015, RED-025)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StatePhysicallyPresent",
+     "note": "A key can be logically expired and physically present at once (RED-015, RED-017)."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:CommandTimeSnapshot",
+     "note": "Clock of reading A."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:RealTime",
+     "note": "Clock of reading B."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "RED-002",
+    "RED-003",
+    "RED-015",
+    "RED-017",
+    "RED-025",
+    "RED-031"
+   ],
+   "notes": "Sources: src/db.c:3077-3086 (strict), src/expire.c:40-42 and 668-677 (non-strict), all cited by RED-002. The instance that separates the readings is a key at exactly now == expire time. RED-002 is inferred/observed; whether the difference is deliberate is not established. Additionally the truth value depends on the evaluator: for commands from the master client keys are never considered expired (RED-017).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StateValid",
+   "name": "valid key",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "The result of an expiry lookup that treats an existing key as present (KEY_VALID): the key is stored and the lookup does not consider it expired.",
+   "aliases": [
+    "KEY_VALID",
+    "valid"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StatePhysicallyPresent",
+     "note": "A physically present key is not valid for an ordinary client once logically expired; it is valid for the master client (RED-017)."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "Complement of the expired result of the same lookup; inherits its boundary conflict."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-017",
+    "RED-031"
+   ],
+   "notes": "Negated/complement state (rules section 12 gap). Minted because it occurs in three observations and is a state name.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StatePhysicallyPresent",
+   "name": "physically present",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "The key is still stored in the database and counted by DBSIZE, whether or not it is logically expired.",
+   "aliases": [
+    "remains stored",
+    "still stored",
+    "present in the replica",
+    "key still present"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "See StateLogicallyExpired."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateValid",
+     "note": "See StateValid."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-015",
+    "RED-017",
+    "RED-031"
+   ],
+   "notes": "Name composed from RED-031 \"physically deleted\" and RED-017 \"present\"; the observations have no single noun for it.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Exists",
+   "name": "exists",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "Bare word. RED-001 states that \"exists\" has two meanings: logically visible to reads, or still stored and counted by DBSIZE.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:StateValid",
+     "note": "EXISTS = 0 on a replica for a logically expired key (RED-015)."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:StatePhysicallyPresent",
+     "note": "DEBUG OBJECT succeeds, DBSIZE = 1 for the same key (RED-015, RED-017)."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-001",
+    "RED-015",
+    "RED-017"
+   ],
+   "notes": "Disambiguation entry (R4.3). The EXISTS command shares the surface after lower-casing; it is not minted separately (one probe use per observation).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:StateNonVolatile",
+   "name": "non-volatile key",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "A key that has no expire time (stored value below 0); such a key is never expired.",
+   "aliases": [
+    "no expire",
+    "key with no expire",
+    "key without TTL",
+    "non-volatile"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "redis:expiry:Key",
+     "note": ""
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpireTime",
+     "note": "Defined by the absence of the attribute."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-003",
+    "RED-009",
+    "RED-029"
+   ],
+   "notes": "Negated state (section 12 gap). Three spellings in three observations; merged because RED-003 defines \"no expire\" by the stored value and RED-009 uses \"non-volatile key\" for \"a key that had no TTL\".",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StateLoading",
+   "name": "loading",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "The server is loading data (server.loading); nothing is logically expired by lookups in this state, and the command-time \"already expired\" check is off.",
+   "aliases": [
+    "server.loading",
+    "loading data"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "Suppresses the check."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-003"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StateClientsPaused",
+   "name": "clients paused",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "The server state entered by CLIENT PAUSE (WRITE, and by the action sets also ALL) and left by CLIENT UNPAUSE, in which active and lazy expiration are suspended: logically expired keys are reported absent to reads but are not deleted.",
+   "aliases": [
+    "clients are paused",
+    "pause"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:PauseActionExpire",
+     "note": "The pause action that carries the expiry suspension."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ClientPause",
+     "note": "Operation that enters the state."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-025"
+   ],
+   "notes": "RED-025: only WRITE pause is tested; ALL is read from the action sets.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:PauseActionExpire",
+   "name": "PAUSE_ACTION_EXPIRE",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "The pause action whose presence in the current pause makes the expiry lookup return \"expired\" without deleting and makes the active cycle return immediately.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateClientsPaused",
+     "note": "An action inside a pause, not the pause; the observation only shows that the WRITE and ALL action sets include it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-025"
+   ],
+   "notes": "Kind is a judgment call: a member of a flag set, treated as a state of the server.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StateNestedExecution",
+   "name": "nested execution",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "A command runs inside MULTI/EXEC or a Lua script (server.execution_nesting > 1) rather than directly.",
+   "aliases": [
+    "execution nesting",
+    "server.execution_nesting"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:LazyexpireNestedArbitraryKeys",
+     "note": "The setting acts only in this state."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-024"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ActiveExpireEnabled",
+   "name": "active expiry switch",
+   "context": "expiry",
+   "kind": "setting",
+   "definition": "Debug switch that turns the active expire cycle on or off at run time.",
+   "aliases": [
+    "DEBUG SET-ACTIVE-EXPIRE",
+    "active expiry disabled",
+    "active expiry on"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ActiveExpireCycle",
+     "note": "Switch vs the operation it enables."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-031"
+   ],
+   "notes": "The observations do not state the default as a value; RED-001 only contrasts \"on\" and \"disabled\". R5.2: it is changeable without a code change, hence setting.",
+   "rev": 1,
+   "value": {
+    "unit": "none",
+    "key": "DEBUG SET-ACTIVE-EXPIRE 0|1",
+    "scope": "server, debug command"
+   }
+  },
+  {
+   "id": "redis:expiry:LazyfreeLazyExpire",
+   "name": "lazyfree-lazy-expire",
+   "context": "expiry",
+   "kind": "setting",
+   "definition": "Decides how a key deleted because of expiry is freed and how the deletion is propagated: no = synchronously, propagated as DEL; yes = memory released in a non-blocking way, propagated as UNLINK.",
+   "aliases": [
+    "server.lazyfree_lazy_expire"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "Selects the form of the deletion."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-029",
+    "RED-034"
+   ],
+   "notes": "RED-034 uncertainty: version-dependent defaults were not checked.",
+   "rev": 1,
+   "value": {
+    "default": "no",
+    "unit": "none",
+    "key": "lazyfree-lazy-expire",
+    "scope": "server"
+   }
+  },
+  {
+   "id": "redis:expiry:LazyexpireNestedArbitraryKeys",
+   "name": "lazyexpire-nested-arbitrary-keys",
+   "context": "expiry",
+   "kind": "setting",
+   "definition": "Hidden, runtime-modifiable config. When no, a command flagged as touching arbitrary keys that runs in nested execution does not delete or propagate the expired keys it encounters; when yes it does. Forced-delete lookups are not affected.",
+   "aliases": [
+    "server.lazyexpire_nested_arbitrary_keys"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:LazyExpire",
+     "note": "Gates lazy-expire deletion."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-024"
+   ],
+   "notes": "RED-024 uncertainty: not mentioned in redis.conf; intended audience unclear.",
+   "rev": 1,
+   "value": {
+    "default": "yes",
+    "unit": "none",
+    "key": "lazyexpire-nested-arbitrary-keys",
+    "scope": "server, hidden config"
+   }
+  },
+  {
+   "id": "redis:expiry:ActiveExpireEffort",
+   "name": "active expire effort",
+   "context": "expiry",
+   "kind": "setting",
+   "definition": "The effort level of the active expire cycle, from which the fast-cycle duration is derived.",
+   "aliases": [
+    "default effort",
+    "active-expire-effort"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:FastCycleDuration",
+     "note": "Setting vs the effective value derived from it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "RED-021 only says \"at default effort\". Key, default and range from repo: `redis.conf:1356`, `src/config.c:4346`.",
+   "rev": 1,
+   "value": {
+    "default": 1,
+    "min": 1,
+    "max": 10,
+    "unit": "none",
+    "key": "active-expire-effort"
+   }
+  },
+  {
+   "id": "redis:expiry:FastCycleDuration",
+   "name": "fast-cycle duration",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "The nominal time limit of one fast expire cycle (config_cycle_fast_duration).",
+   "aliases": [
+    "config_cycle_fast_duration"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ActiveExpireEffort",
+     "note": "See ActiveExpireEffort."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:FastCycleMinInterval",
+     "note": "Duration of a cycle vs minimum spacing between cycle starts; the header comment equates them."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "Judgment call: it is derived from the effort setting (from repo: `src/expire.c:311-312`), so \"quantity\" would also fit; kept as constant because the observation gives it as a number. RED-021 uncertainty: the limit is checked every 16 iterations, so the cycle can overrun it.",
+   "rev": 1,
+   "value": {
+    "value": 1000,
+    "unit": "us",
+    "scope": "at default effort"
+   }
+  },
+  {
+   "id": "redis:expiry:FastCycleMinInterval",
+   "name": "fast-cycle minimum interval",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "A: a fast cycle is never started within 2x the fast-cycle duration of the previous fast cycle's start (code). / B: a fast cycle \"is not repeated again before the same amount of time\", i.e. 1x the duration (header comment).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:FastCycleDuration",
+     "note": "See FastCycleDuration."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "Sources: src/expire.c:339-341 (code, 2x) vs src/expire.c:78-82 (comment, 1x), both cited by RED-021. `value` records the code reading.",
+   "rev": 1,
+   "value": {
+    "value": 2,
+    "unit": "multiples of the fast-cycle duration"
+   }
+  },
+  {
+   "id": "redis:expiry:AcceptableStaleThreshold",
+   "name": "acceptable-stale threshold",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "The stale-key fraction at or above which a fast expire cycle may run even if the previous cycle did not exit on its time limit (config_cycle_acceptable_stale).",
+   "aliases": [
+    "config_cycle_acceptable_stale",
+    "acceptable stale"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:StaleKeyEstimate",
+     "note": "The estimate is compared with it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "RED-021 gives no number; value and unit from repo: `src/expire.c:99`. Whether the effort setting changes it was not read; R5.2 constant.",
+   "rev": 1,
+   "value": {
+    "value": 10,
+    "unit": "percent",
+    "scope": "base value before effort adjustment"
+   }
+  },
+  {
+   "id": "redis:expiry:StaleEstimateWeight",
+   "name": "stale-estimate weight",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "The weight of the newest sample in the exponentially weighted running average of the stale-key fraction: new = 0.05 * (expired/sampled in this call) + 0.95 * old.",
+   "aliases": [
+    "ewma_weight_new_sample"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:StaleKeyEstimate",
+     "note": "Parameter of its formula."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 0.05,
+    "unit": "none"
+   }
+  },
+  {
+   "id": "redis:expiry:TimeLimitCheckInterval",
+   "name": "time-limit check interval",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "The active cycle checks its time limit only every 16 iterations.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:FastCycleDuration",
+     "note": "Why the duration can be overrun."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "Stated only in the uncertainty field of RED-021; from repo: `src/expire.c:498`.",
+   "rev": 1,
+   "value": {
+    "value": 16,
+    "unit": "iterations"
+   }
+  },
+  {
+   "id": "redis:expiry:MaxExpireSeconds",
+   "name": "maximum second-unit expire value",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "Upper bound for an expire value given in seconds to SET/SETEX/GETEX: values above LLONG_MAX/1000 are rejected.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:InvalidExpireError",
+     "note": "Exceeding it yields the error."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-012"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "max": "LLONG_MAX/1000",
+    "unit": "s"
+   }
+  },
+  {
+   "id": "redis:expiry:MinExpireValue",
+   "name": "minimum expire value",
+   "context": "expiry",
+   "kind": "constant",
+   "definition": "Lower bound for an expire value given to SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX: a value <= 0 is rejected. The EXPIRE family has no such bound.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:InvalidExpireError",
+     "note": "Violating it yields the error."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-012"
+   ],
+   "notes": "RED-012 uncertainty: rejection of exactly zero is code-only. \"min 1\" restates \"<= 0 is rejected\" for integers.",
+   "rev": 1,
+   "value": {
+    "min": 1,
+    "unit": "unit of the option (s or ms)"
+   }
+  },
+  {
+   "id": "redis:expiry:CommandTimeSnapshot",
+   "name": "command time snapshot",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "The time taken once per command and used as \"now\" by the lookup expiry check and by the command-time check for a past expire argument.",
+   "aliases": [
+    "commandTimeSnapshot()",
+    "per-command time snapshot"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:RealTime",
+     "note": "Both are called \"now\"; they are read at different moments (RED-002)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-009"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:RealTime",
+   "name": "real time",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "The real mstime() value read inside the active expire cycle and used there as \"now\".",
+   "aliases": [
+    "mstime()"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:CommandTimeSnapshot",
+     "note": "See CommandTimeSnapshot."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Now",
+   "name": "now",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "Bare word in the expiry comparisons; which clock it is depends on the code path.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:CommandTimeSnapshot",
+     "note": "keyIsExpired and checkAlreadyExpired."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:RealTime",
+     "note": "activeExpireCycleTryExpire."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-002"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:DbSize",
+   "name": "DBSIZE",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "The number of keys stored in the database as reported by the DBSIZE command; it counts logically expired keys that have not been reclaimed.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:StatePhysicallyPresent",
+     "note": "Counts exactly the physically present keys, as far as the observations show."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-015"
+   ],
+   "notes": "R5.4: the command and the count it returns are one mention in the observations; taken as quantity because both speak of keys \"counted in DBSIZE\".",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpiredKeysStat",
+   "name": "expired_keys statistic",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "Server statistic that increases by one for each key deleted by lazy or active expiration.",
+   "aliases": [
+    "expired_keys",
+    "expired-keys statistic",
+    "stat_expired_keys"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "Counts these deletions."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-025"
+   ],
+   "notes": "RED-009 uncertainty: whether a delete by a past expire argument increments it was not traced; boundary for that path is open.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:StaleKeyEstimate",
+   "name": "stale-key estimate",
+   "context": "expiry",
+   "kind": "quantity",
+   "definition": "The running estimate of the fraction of sampled keys found expired (server.stat_expired_stale_perc), an exponentially weighted average updated per active-cycle call.",
+   "aliases": [
+    "server.stat_expired_stale_perc",
+    "stale-key fraction",
+    "stale estimate"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:AcceptableStaleThreshold",
+     "note": "Compared with it."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:StaleEstimateWeight",
+     "note": "Weight in its formula."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpiredKeyDeletion",
+   "name": "expired-key deletion",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The actual removal of a key from the database because it is expired, performed by lazy expiry or by the active expire cycle on a master; it is propagated as DEL or UNLINK and generates the expired keyspace event.",
+   "aliases": [
+    "reclaimed",
+    "reclamation",
+    "deletion of a key due to expiry",
+    "physically deleted"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "See StateLogicallyExpired."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:PastExpireDelete",
+     "note": "Both delete a key and propagate DEL/UNLINK; the latter emits \"del\", not \"expired\" (RED-009, RED-035)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-015",
+    "RED-025",
+    "RED-031",
+    "RED-034",
+    "RED-035"
+   ],
+   "notes": "Not a single entry point: it is the common effect of two triggers. Name is the glossary author's; observations say \"reclaimed\", \"physically deleted\", \"deletion of a key due to expiry\".",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:LazyExpire",
+   "name": "lazy expiry",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Reclamation on access: when a key is accessed by a command and found logically expired, it is deleted (subject to role, pause, nesting setting and force-delete flag).",
+   "aliases": [
+    "lazy expiration",
+    "lazy-expire deletion",
+    "lazy deletion",
+    "lazily",
+    "expireIfNeeded"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ActiveExpireCycle",
+     "note": "Two independent mechanisms with different triggers and different boundary comparisons (RED-001, RED-002)."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "One of its two triggers."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-002",
+    "RED-024",
+    "RED-025",
+    "RED-031",
+    "RED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ActiveExpireCycle",
+   "name": "active expire cycle",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Background scan that deletes expired keys without any client access. It does not run on replicas and returns immediately while expire actions are paused.",
+   "aliases": [
+    "active expire",
+    "active expiry",
+    "active cycle"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:LazyExpire",
+     "note": "See LazyExpire."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "One of its two triggers."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ActiveExpireEnabled",
+     "note": "See ActiveExpireEnabled."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-001",
+    "RED-002",
+    "RED-021",
+    "RED-025",
+    "RED-031",
+    "RED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:FastExpireCycle",
+   "name": "fast expire cycle",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The variant of the active expire cycle that is limited to the fast-cycle duration and is skipped unless the previous cycle exited on its time limit or the stale-key estimate is at or above the acceptable-stale threshold.",
+   "aliases": [
+    "fast cycle"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "redis:expiry:ActiveExpireCycle",
+     "note": ""
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:FastCycleDuration",
+     "note": "Its time limit."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:FastCycleMinInterval",
+     "note": "Its minimum spacing."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-021"
+   ],
+   "notes": "RED-021 (inferred) records that a header comment states a narrower start condition (only the time-limit reason); the definition follows the code. The \"slow cycle\" is mentioned once and not minted.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:PastExpireDelete",
+   "name": "delete on past expire time",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "On a master, a command that would set an expire time that is not in the future (when <= command time snapshot) deletes the key immediately instead of storing the expire; the deletion emits the del event and is propagated as DEL or UNLINK. Applies to the EXPIRE family, and to GETEX with an elapsed EXAT/PXAT.",
+   "aliases": [
+    "delete now",
+    "checkAlreadyExpired",
+    "already expired"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "See ExpiredKeyDeletion."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:CommandTimeSnapshot",
+     "note": "Clock used."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-009",
+    "RED-012",
+    "RED-029",
+    "RED-035"
+   ],
+   "notes": "RED-002 and RED-035 also list SET with a past time; RED-012 says SET rejects <= 0 values, so for SET only a past EXAT/PXAT can reach this path. Not resolved by the observations.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpireFamily",
+   "name": "EXPIRE family",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The commands EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT taken together. They accept zero and negative values and past timestamps and then delete the key.",
+   "aliases": [
+    "EXPIRE-family command",
+    "EXPIRE-family"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:SetWithExpire",
+     "note": "Both write the expire time; input domains differ on non-positive values (RED-012)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Getex",
+     "note": "Same reason (RED-012)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-012",
+    "RED-014"
+   ],
+   "notes": "A group of entry points, not one entry point (rule gap, see NOTES).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpireCommand",
+   "name": "EXPIRE command",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The EXPIRE command: sets a key's expire from a relative number of seconds; propagated as PEXPIREAT.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "redis:expiry:ExpireFamily",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-009",
+    "RED-012",
+    "RED-014",
+    "RED-031",
+    "RED-035"
+   ],
+   "notes": "The bare surface belongs to the disambiguation entry Expire.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Pexpireat",
+   "name": "PEXPIREAT",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command that sets a key's expire time to an absolute millisecond timestamp. It is the form in which EXPIRE, PEXPIRE, EXPIREAT and GETEX with an expire option are propagated; a client-supplied PEXPIREAT is propagated without rewriting.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "redis:expiry:ExpireFamily",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-014",
+    "RED-029"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Expire",
+   "name": "expire",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Bare word. Used as a noun for the stored expire time (\"a key with no expire\", \"storing an expiry\"), for a command argument (\"an expire value <= 0\"), as the EXPIRE command, and as a verb for deleting (\"accessing the keys expires them\").",
+   "aliases": [
+    "expiry"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpireCommand",
+     "note": "RED-031 \"calling EXPIRE on a watched key\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpireTime",
+     "note": "RED-003 \"a key with no expire\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "RED-025 \"accessing the keys expires them\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpireFamily",
+     "note": "RED-012 \"the EXPIRE family accepts zero\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-002",
+    "RED-003",
+    "RED-009",
+    "RED-012",
+    "RED-025",
+    "RED-031"
+   ],
+   "notes": "Disambiguation entry (R4.3). Kind is arbitrary for a disambiguation entry whose candidates have different kinds (rule gap).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:SetWithExpire",
+   "name": "SET with expire option",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The SET command with EX, PX, EXAT or PXAT. Rejects an expire value <= 0; propagated as SET key value PXAT <ms>.",
+   "aliases": [
+    "SET with EX/PX/EXAT/PXAT",
+    "SET ... EX/PX/EXAT"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpireFamily",
+     "note": "See ExpireFamily."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:Setex",
+     "note": "Different entry points with the same propagated form."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-012",
+    "RED-014",
+    "RED-035"
+   ],
+   "notes": "RED-014 uncertainty: extra flags (NX, XX, GET) are stripped on rewrite; code-only.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Setex",
+   "name": "SETEX/PSETEX",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The commands SETEX and PSETEX. Reject an expire value <= 0; propagated as SET key value PXAT <ms>.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:SetWithExpire",
+     "note": "See SetWithExpire."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-012",
+    "RED-014"
+   ],
+   "notes": "Two entry points always mentioned as a pair; one term (granularity judgment).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Getex",
+   "name": "GETEX",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command that returns a key's value and optionally sets (EX/PX/EXAT/PXAT) or removes (PERSIST) its expire. Never propagated verbatim: as PERSIST, DEL or UNLINK, PEXPIREAT, or not at all. Rejects an expire value <= 0.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpireFamily",
+     "note": "See ExpireFamily."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-002",
+    "RED-012",
+    "RED-014",
+    "RED-029",
+    "RED-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Persist",
+   "name": "PERSIST",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Removal of a key's expire. In the observations: the GETEX option, and the command as which GETEX PERSIST is propagated, only if a TTL was actually removed.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:Getex",
+     "note": "Option of GETEX and one of its propagated forms."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-029"
+   ],
+   "notes": "Option and propagated command share one spelling; one term because RED-029 does not separate them (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:DelCommand",
+   "name": "DEL command",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command as which a synchronous deletion caused by expiry (or by a past expire argument) is propagated to replicas and the AOF; a master synthesizes it for its replicas.",
+   "aliases": [
+    "synthesized DEL",
+    "propagated as DEL"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:UnlinkCommand",
+     "note": "Which of the two appears in the replication stream depends on lazyfree-lazy-expire (RED-034)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:DelEvent",
+     "note": "A job and an event with one name (section 8): the propagated command vs the keyspace event."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-015",
+    "RED-024",
+    "RED-029",
+    "RED-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:UnlinkCommand",
+   "name": "UNLINK",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command as which a non-blocking deletion caused by expiry is propagated when lazyfree-lazy-expire is yes.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:DelCommand",
+     "note": "See DelCommand."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-015",
+    "RED-029",
+    "RED-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Del",
+   "name": "DEL",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Bare word. Either the DEL command in the replication stream or the \"del\" keyspace event.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:DelCommand",
+     "note": "RED-009 \"propagated ... as DEL\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:DelEvent",
+     "note": "RED-009 \"the keyspace event emitted is 'del'\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-009",
+    "RED-035"
+   ],
+   "notes": "Disambiguation entry (R4.3); the two spellings differ only by case, which the surface normalization removes.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:TtlCommand",
+   "name": "TTL command",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command that reports a key's remaining time to live; returns -2 for a key that does not exist and -1 for a key without expire.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:TtlReplyNoKey",
+     "note": "One of its replies."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:TtlReplyNoExpire",
+     "note": "One of its replies."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-029"
+   ],
+   "notes": "The meaning of the two replies is implied by RED-009 (deleted key, -2) and RED-029 (TTL removed, -1).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Propagation",
+   "name": "propagation",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Sending the effect of a command to replicas and to the AOF, possibly as a different command than the client sent.",
+   "aliases": [
+    "propagated",
+    "propagate"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:ReplicationStream",
+     "note": "Target channel."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:Aof",
+     "note": "Target channel."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-014",
+    "RED-024",
+    "RED-029",
+    "RED-034"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:MultiExec",
+   "name": "MULTI/EXEC",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "A transaction: commands queued after MULTI and run by EXEC. EXEC is aborted when a watched key was touched or has become logically expired since WATCH.",
+   "aliases": [
+    "EXEC"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:Watch",
+     "note": "WATCH decides whether EXEC aborts."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ExecAborted",
+     "note": "Its negative outcome."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-024",
+    "RED-031"
+   ],
+   "notes": "MULTI/EXEC as an execution mode (RED-024) and EXEC as the step that can abort (RED-031) are kept in one term (judgment call).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Watch",
+   "name": "WATCH",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "Registers keys for a client so that EXEC aborts if one of them is modified, touched by EXPIRE, removed by active expiry, or becomes logically expired after not being expired at WATCH time.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:WatchedKey",
+     "note": "Creates watched keys."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:MultiExec",
+     "note": "Guards the following EXEC."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ClientPause",
+   "name": "CLIENT PAUSE",
+   "context": "expiry",
+   "kind": "operation",
+   "definition": "The command that pauses clients (WRITE or ALL); CLIENT UNPAUSE ends the pause.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateClientsPaused",
+     "note": "Operation vs the state it enters."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-025"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExpiredEvent",
+   "name": "expired keyspace event",
+   "context": "expiry",
+   "kind": "event",
+   "definition": "The keyspace event named \"expired\" (class x), generated when a key is actually deleted because of expiry, by lazy access or by the active cycle; not at the instant the expire time passes.",
+   "aliases": [
+    "expired event",
+    "__keyevent@<db>__:expired"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:DelEvent",
+     "note": "A key removed by a past expire argument produces \"del\" instead of \"expired\" (RED-009, RED-035)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "State vs event of the same name: the event can lag the state by an unbounded time."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "Emitted by it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-035"
+   ],
+   "notes": "RED-035 is inferred. redis.conf says \"generated every time a key expires\" without saying whether \"expires\" means the time elapsed or the key was reclaimed; the observation calls this a possible doc/code tension, not a contradiction, so the status is approved with the code reading (judgment call; a second author could choose conflicting). Behavior on replicas not established.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:DelEvent",
+   "name": "del keyspace event",
+   "context": "expiry",
+   "kind": "event",
+   "definition": "The keyspace event named \"del\" (generic class), emitted when an EXPIRE-family, GETEX or SET command with an already-past time removes a key.",
+   "aliases": [
+    "'del' event"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:ExpiredEvent",
+     "note": "See ExpiredEvent."
+    },
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:DelCommand",
+     "note": "See DelCommand."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009",
+    "RED-035"
+   ],
+   "notes": "RED-009 uncertainty: code-only.",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:Expired",
+   "name": "expired",
+   "context": "expiry",
+   "kind": "state",
+   "definition": "Bare word. Means: the expire time has passed (logical), the key has been deleted because of expiry (\"no keys should actually have been expired\"), the keyspace event, or the per-watch flag.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:StateLogicallyExpired",
+     "note": "RED-002 \"expired only if now > when\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpiredKeyDeletion",
+     "note": "RED-025 quote \"No keys should actually have been expired\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpiredEvent",
+     "note": "RED-035 \"'expired' keyspace event\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:WatchExpiredFlag",
+     "note": "RED-031 \"wk->expired\"."
+    },
+    {
+     "type": "may_mean",
+     "to": "redis:expiry:ExpiredKeysStat",
+     "note": "RED-025 \"expired_keys increases\"."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "RED-001",
+    "RED-002",
+    "RED-025",
+    "RED-031",
+    "RED-035"
+   ],
+   "notes": "Disambiguation entry (R4.3).",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "redis:expiry:InvalidExpireError",
+   "name": "invalid expire time error",
+   "context": "expiry",
+   "kind": "outcome",
+   "definition": "The error reply \"ERR invalid expire time in '<cmd>' command\", returned by SET with an expire option, SETEX/PSETEX and GETEX for an expire value <= 0, a second-unit value above LLONG_MAX/1000, or a relative value that overflows when added to the current time.",
+   "aliases": [
+    "invalid expire time"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:MinExpireValue",
+     "note": "Bound whose violation causes it."
+    },
+    {
+     "type": "related",
+     "to": "redis:expiry:MaxExpireSeconds",
+     "note": "Bound whose violation causes it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-012"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:ExecAborted",
+   "name": "EXEC aborted",
+   "context": "expiry",
+   "kind": "outcome",
+   "definition": "EXEC returns nil and runs none of the queued commands.",
+   "aliases": [
+    "aborted EXEC",
+    "aborts EXEC"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "redis:expiry:MultiExec",
+     "note": "Outcome of its EXEC step."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:TtlReplyNoKey",
+   "name": "TTL reply for a missing key",
+   "context": "expiry",
+   "kind": "outcome",
+   "definition": "The TTL command returns -2: the key does not exist (for example after it was deleted by a past expire argument).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:TtlReplyNoExpire",
+     "note": "Two negative sentinel replies with different meanings."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-009"
+   ],
+   "notes": "A literal with a meaning that is an outcome, not a setting or constant; the value field does not apply (rule gap).",
+   "rev": 1
+  },
+  {
+   "id": "redis:expiry:TtlReplyNoExpire",
+   "name": "TTL reply for a key without expire",
+   "context": "expiry",
+   "kind": "outcome",
+   "definition": "The TTL command returns -1: the key exists and has no expire (for example after GETEX PERSIST).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "redis:expiry:TtlReplyNoKey",
+     "note": "See TtlReplyNoKey."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "RED-029"
+   ],
+   "notes": "Same rule gap as TtlReplyNoKey.",
+   "rev": 1
+  }
+ ]
+}

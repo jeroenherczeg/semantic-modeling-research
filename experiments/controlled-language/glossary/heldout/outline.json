@@ -1,0 +1,2107 @@
+{
+ "repo": "outline",
+ "contexts": [
+  {
+   "id": "documents",
+   "name": "Document lifecycle",
+   "description": "Lifecycle of documents in a team: draft/published, archived, deleted (trash), permanent deletion, restore and unarchive, with the policies (abilities), cascades to shares, pins, attachments and descendants, and the background trash cleanup. Authentication, editing/collaboration, search and collection lifecycle beyond its effect on documents are outside."
+  }
+ ],
+ "terms": [
+  {
+   "id": "outline:documents:Document",
+   "name": "document",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A piece of content in a team, optionally inside a collection and under a parent document; it has no stored lifecycle status, its state is derived from publishedAt, archivedAt and deletedAt.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-006",
+    "OUT-007",
+    "OUT-013",
+    "OUT-018",
+    "OUT-022",
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Collection",
+   "name": "collection",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A container of documents with a structure (tree of published documents); abilities such as updateDocument are granted on it.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-006",
+    "OUT-007",
+    "OUT-018",
+    "OUT-020",
+    "OUT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:PersonalCollection",
+   "name": "personal collection",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A collection belonging to one user; documents in it cannot be unpublished, and trashed documents in another user's personal collection are not purged by an admin's empty-trash even when shared with the admin.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "outline:documents:Collection",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:CollectionStructure",
+   "name": "collection structure",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "The ordered tree of a collection's documents; a document is inserted on publish (at an index, default 0) and removed on delete.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:Collection",
+     "note": "Part of a collection."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-006",
+    "OUT-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:ParentDocument",
+   "name": "parent document",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "The document under which another document is nested (parentDocumentId).",
+   "aliases": [
+    "parent"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "outline:documents:Document",
+     "note": "Role relative to a child (judgment call: role as subtype)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-006",
+    "OUT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Descendant",
+   "name": "descendant",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A document nested, at any depth, under another document.",
+   "aliases": [
+    "child document",
+    "children"
+   ],
+   "relations": [
+    {
+     "type": "subtype_of",
+     "to": "outline:documents:Document",
+     "note": "Role relative to an ancestor."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-013",
+    "OUT-018",
+    "OUT-036"
+   ],
+   "notes": "'child' (direct) and 'descendant' (any depth) are used interchangeably by OUT-018 ('descendants ... each cascade-deleted child') and OUT-036; merged on that evidence. OUT-013 'child documents' is the direct sense.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Share",
+   "name": "share",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A share of a document; a share that is published and not revoked is a public share link.",
+   "aliases": [
+    "public share link"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-010"
+   ],
+   "notes": "'public share link' is strictly the published, non-revoked subset; OUT-010 uses both words for what gets disabled. Judgment call: alias rather than subtype.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Revision",
+   "name": "revision",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A stored earlier version of a document's content, identified by revisionId, from which an active document's content can be restored.",
+   "aliases": [
+    "revisionId"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-022"
+   ],
+   "notes": "Occurs once; minted because OpRestoreFromRevision needs it.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Attachment",
+   "name": "attachment",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A file uploaded to a document or referenced in its content, belonging to a team.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-030"
+   ],
+   "notes": "Occurs in one observation; minted because OpDeleteAttachmentTask and StatePermanentlyDeleted refer to it.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Pin",
+   "name": "pin",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A pin of a document; removed (with one event per pin) before the document is soft-deleted.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Team",
+   "name": "team",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "The tenant to which documents, collections, attachments and users belong; most abilities require actor and document to be in the same team.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-020",
+    "OUT-030",
+    "OUT-032"
+   ],
+   "notes": "OUT-032 says 'workspace admins' and 'team trash' in one claim; 'workspace' is not listed as alias because no source equates the words.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Trash",
+   "name": "trash",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "The set of soft-deleted documents of a team that have not been permanently deleted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:StateDeleted",
+     "note": "A document is in the trash while it is in this state."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031",
+    "OUT-032",
+    "OUT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:DocumentMembership",
+   "name": "document membership",
+   "context": "documents",
+   "kind": "entity",
+   "definition": "A direct grant on one document to a user or group, with a level such as read_write or admin; copied from the parent on publish when the parent is kept.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:PermUpdateDocument",
+     "note": "A direct document membership (read_write/admin) does not suffice for unpublish; only collection-level updateDocument is consulted (OUT-007)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-006",
+    "OUT-007",
+    "OUT-020"
+   ],
+   "notes": "OUT-006 names UserMembership and GroupMembership; kept as one term.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:PublishedAt",
+   "name": "publishedAt",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "Nullable timestamp of a document; empty means draft.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:ArchivedAt",
+   "name": "archivedAt",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "Nullable timestamp of a document; set means archived.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:DeletedAt",
+   "name": "deletedAt",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "Nullable timestamp of a document; set means deleted (soft delete). The trash cleanup compares it with now - 30 days.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StateDeleted",
+     "note": "State vs the attribute that stores it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-018",
+    "OUT-031",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:LastModifiedById",
+   "name": "lastModifiedById",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "The user recorded as last modifier; set to the actor on the document being deleted, left unchanged on cascade-deleted descendants.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:DeletedById",
+     "note": "Attribution is split: descendants get deletedById = actor but keep lastModifiedById."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:DeletedById",
+   "name": "deletedById",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "The user recorded as having deleted the document; set to the actor on the root and on every cascade-deleted descendant.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:DeprecatedReason",
+   "name": "reason",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "Optional text stored with an archived or deleted document saying why; trimmed; null, empty or whitespace-only store null; undefined leaves it untouched.",
+   "aliases": [
+    "deprecatedReason"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-014",
+    "OUT-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:ShareFlagPublished",
+   "name": "share published flag",
+   "context": "documents",
+   "kind": "attribute",
+   "definition": "The stored boolean 'published' of a share; set to false on every published, non-revoked share when its document is unpublished, and not set back when the document is published again.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Share",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StatePublished",
+     "note": "The share's flag and the document's published state change together on unpublish but not on publish."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StateShareRevoked",
+   "name": "revoked",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A share whose revokedAt is set.",
+   "aliases": [
+    "revokedAt"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Share",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-010"
+   ],
+   "notes": "State name occurring once.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StateDraft",
+   "name": "draft",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document whose publishedAt is empty.",
+   "aliases": [
+    "isDraft"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StateActive",
+     "note": "Orthogonal: a draft is active unless archived or deleted; 'deleted draft' is reachable."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-006",
+    "OUT-007",
+    "OUT-020",
+    "OUT-031",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StatePublished",
+   "name": "published document",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document whose publishedAt is set (not a draft).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-018",
+    "OUT-020",
+    "OUT-031",
+    "OUT-035"
+   ],
+   "notes": "Defined as the negation of draft; OUT-001 gives only the draft predicate (negated state, rules section 12).",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Published",
+   "name": "published",
+   "context": "documents",
+   "kind": "state",
+   "definition": "Bare word; a document being published (publishedAt set) or a share's stored published flag.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:StatePublished",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:ShareFlagPublished",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-010",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:StateActive",
+   "name": "active",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document with neither archivedAt nor deletedAt set.",
+   "aliases": [
+    "isActive"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-007",
+    "OUT-015",
+    "OUT-022",
+    "OUT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StateArchived",
+   "name": "archived",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document whose archivedAt is set. Read-only: cannot be updated, given child documents, archived again, shared, moved or commented on.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StateDeleted",
+     "note": "Orthogonal flags; a document can be archived and deleted, and then the restore ability, not unarchive, is checked (OUT-022)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-007",
+    "OUT-013",
+    "OUT-015",
+    "OUT-018",
+    "OUT-020",
+    "OUT-022"
+   ],
+   "notes": "Whether 'archived' includes archived+deleted documents is left open by OUT-001; OUT-020/022 use 'archived (not deleted)' when it matters.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StateCollectionArchived",
+   "name": "archived collection",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A collection that is archived.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Collection",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StateArchived",
+     "note": "Document archived vs its collection archived: the delete cascade depends on the combination (OUT-018)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StateDeleted",
+   "name": "soft-deleted",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document whose deletedAt is set; the row is kept and the document is in the trash.",
+   "aliases": [
+    "isDeleted",
+    "trashed"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:StatePermanentlyDeleted",
+     "note": "Logical vs physical end of life: at least 30 days apart, with no guaranteed upper bound (OUT-031)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-018",
+    "OUT-020",
+    "OUT-022",
+    "OUT-031",
+    "OUT-032",
+    "OUT-035"
+   ],
+   "notes": "'trashed' and 'deleted' are linked by OUT-035 (invariant 'deleted document => no pins' stated as 'a trashed document has no pins').",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:StatePermanentlyDeleted",
+   "name": "permanently deleted",
+   "context": "documents",
+   "kind": "state",
+   "definition": "A document that has been destroyed for good by the trash cleanup task, empty trash or the permanent-delete API path; it can no longer be restored.",
+   "aliases": [
+    "permanently destroys"
+   ],
+   "relations": [
+    {
+     "type": "state_of",
+     "to": "outline:documents:Document",
+     "note": ""
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-030",
+    "OUT-031",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Deleted",
+   "name": "deleted",
+   "context": "documents",
+   "kind": "state",
+   "definition": "Bare word; soft-deleted (deletedAt set, restorable) or permanently deleted.",
+   "aliases": [
+    "delete"
+   ],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:StateDeleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:StatePermanentlyDeleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpDelete",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:AbilityDelete",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:EventDelete",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-001",
+    "OUT-030",
+    "OUT-031"
+   ],
+   "notes": "Also covers the verb: operation, ability and event share the word 'delete'.",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:Actor",
+   "name": "actor",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "The authenticated user on whose behalf a request is evaluated against the policies.",
+   "aliases": [
+    "caller"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:Creator",
+     "note": "A draft in the trash can be restored by its creator only if the creator is the actor; another collection member cannot (OUT-020)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-015",
+    "OUT-018",
+    "OUT-020",
+    "OUT-022",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Guest",
+   "name": "guest",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "A user role that may not unpublish, restore or unarchive, even with a read_write document membership.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:Viewer",
+     "note": "Two separate roles, always vetoed together in these rules."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Viewer",
+   "name": "viewer",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "A user role that may not unpublish, restore or unarchive, even with a read_write document membership.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:RoleMember",
+   "name": "Member role",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "The user role that is the minimum required to call documents.restore.",
+   "aliases": [
+    "UserRole.Member"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:CollectionMember",
+     "note": "A role of the user in the team vs having access to one collection."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:CollectionMember",
+   "name": "collection member",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "A user with access to a collection (OUT-013: 'a member with collection write access').",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-013",
+    "OUT-020",
+    "OUT-032"
+   ],
+   "notes": "The observations do not say what makes someone a member of a collection or which access level is meant.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "outline:documents:Member",
+   "name": "member",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "Bare word; the Member user role, or a user who has access to a collection or document.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:RoleMember",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:CollectionMember",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-013",
+    "OUT-020",
+    "OUT-022",
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:Admin",
+   "name": "workspace admin",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "The user role to which documents.empty_trash is restricted.",
+   "aliases": [
+    "admin"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:PermMembershipWrite",
+     "note": "'admin' is also a document membership level (read_write/admin); a document-level admin membership is not the workspace admin role."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Creator",
+   "name": "creator",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "The user who created a document; may restore their own trashed draft.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:System",
+   "name": "system",
+   "context": "documents",
+   "kind": "actor",
+   "definition": "The actor of time-triggered transitions: the hourly cleanup task destroys documents without any user action and without a policy check.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:Actor",
+     "note": "The system is not evaluated against policies."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:PermUpdateDocument",
+   "name": "updateDocument",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The collection-level grant allowing an actor to change documents of that collection; required for unpublish and one of the alternatives for restore and unarchive.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityUpdate",
+     "note": "Collection-level grant vs the document-level update ability checked by documents.update / content restore."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:PermMembershipWrite",
+   "name": "read_write/admin document membership",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "A direct document membership of level read_write or admin; suffices for restore and unarchive unless the actor is a guest or viewer, and does not suffice for unpublish.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:DocumentMembership",
+     "note": "The grant carried by a document membership of these levels."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityRead",
+   "name": "read ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to read a document; a precondition of documents.restore and unarchive.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013",
+    "OUT-020",
+    "OUT-022"
+   ],
+   "notes": "Bare word 'read' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityUpdate",
+   "name": "update ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to update a document's title/text; denied on an archived document; required for restoring content from a revision.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013",
+    "OUT-022"
+   ],
+   "notes": "Bare word 'update' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityDelete",
+   "name": "delete ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to soft-delete a document; still allowed on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'delete' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityRestore",
+   "name": "restore ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to un-delete a deleted document: not guest, not viewer, document deleted and in the actor's team, and (read_write/admin document membership, OR not a draft and updateDocument on its collection, OR a draft the actor created).",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-020",
+    "OUT-022",
+    "OUT-015"
+   ],
+   "notes": "Bare word 'restore' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityUnarchive",
+   "name": "unarchive ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to unarchive a document: not guest, not viewer, published, not deleted, archived, can read, and read_write/admin document membership or collection updateDocument.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013",
+    "OUT-020",
+    "OUT-022",
+    "OUT-015"
+   ],
+   "notes": "Bare word 'unarchive' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityUpdateDeprecatedReason",
+   "name": "updateDeprecatedReason ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to edit the reason of an archived or deleted document; holds when the actor could unarchive or restore it.",
+   "aliases": [
+    "updateDeprecatedReason"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityPermanentDelete",
+   "name": "permanentDelete ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to permanently delete a trashed document; evaluated per document for the calling admin by empty trash.",
+   "aliases": [
+    "permanentDelete"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityManageUsers",
+   "name": "manageUsers ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to manage the users of a document; kept on an archived document.",
+   "aliases": [
+    "manageUsers"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityCreateChildDocument",
+   "name": "createChildDocument ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to create a child document under a document; denied on an archived document.",
+   "aliases": [
+    "createChildDocument"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityDownload",
+   "name": "download ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to download a document; kept on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'download' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityUnsubscribe",
+   "name": "unsubscribe ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to unsubscribe from a document; kept on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'unsubscribe' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityArchive",
+   "name": "archive ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to archive a document; denied on an already archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'archive' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityShareDoc",
+   "name": "share ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to share a document; denied on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'share' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityMove",
+   "name": "move ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to move a document; denied on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'move' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:AbilityComment",
+   "name": "comment ability",
+   "context": "documents",
+   "kind": "permission",
+   "definition": "The policy ability to comment on a document; denied on an archived document.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-013"
+   ],
+   "notes": "Bare word 'comment' is not an alias: it is also a verb/operation name.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpPublish",
+   "name": "publish",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Publishing a draft into a destination collection: inserts it into the collection structure; if its parent is not in the destination collection the parent link is dropped and it lands at the root; if the parent is kept, the parent's user and group memberships are copied. Does not re-enable shares disabled by unpublish.",
+   "aliases": [
+    "Document.publish"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-006",
+    "OUT-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpUnpublishApi",
+   "name": "documents.unpublish",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The API operation turning a published document back into a draft. Allowed only if the actor is not guest/viewer, the document is active and not a draft, its collection is not personal, the actor has updateDocument on the collection and both are in the same team; otherwise 403. Disables the document's published, non-revoked shares.",
+   "aliases": [
+    "unpublishing"
+   ],
+   "relations": [
+    {
+     "type": "conflicts_with",
+     "to": "outline:documents:OpUnpublishModel",
+     "note": "Policy rejects unpublish of a draft with 403; the model method treats it as an idempotent save (OUT-007 conflicts)."
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpUnpublishModel",
+     "note": "Same operation through two entry points."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-010"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpUnpublishModel",
+   "name": "Document.unpublishWithCtx",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The model method behind unpublish; if the document is already a draft it 'should act like save' (idempotent). That branch cannot be reached through the API.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-007"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpArchive",
+   "name": "archive operation",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The request that archives a document; accepts an optional reason.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityArchive",
+     "note": "Operation vs the ability checked for it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-014"
+   ],
+   "notes": "No endpoint name is given in the observations.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpDelete",
+   "name": "delete operation",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Deleting a document: a soft delete that sets deletedAt, records the actor, records a 'delete' event, removes pins, and under conditions removes the document from the collection structure and soft-deletes all descendants deepest first. Accepts an optional reason.",
+   "aliases": [
+    "soft delete"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpPermanentDelete",
+     "note": "Soft vs permanent."
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityDelete",
+     "note": "Operation vs the ability checked for it."
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpCollectionDelete",
+     "note": "Collection deletion trashes documents by a bulk update that skips the document delete hook (OUT-035)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-014",
+    "OUT-018",
+    "OUT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpCollectionDelete",
+   "name": "collection deletion",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Deleting a collection: trashes its documents (including archived ones) with a bulk update and removes the pins of its published documents itself.",
+   "aliases": [
+    "collection-delete path"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-001",
+    "OUT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpPermanentDelete",
+   "name": "permanent delete",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Irreversibly destroying trashed documents, whether by the cleanup task, by empty trash or by the API path; schedules deletion of attachments not referenced by other team documents outside the batch.",
+   "aliases": [
+    "purge"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-030",
+    "OUT-031",
+    "OUT-032"
+   ],
+   "notes": "'purge' is linked by OUT-032 ('may permanently delete' / 'permitted to purge'). The API path (OUT-028) is not in the sample.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpDocumentsUpdate",
+   "name": "documents.update",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The API operation updating a document. With title/text on an archived document: 403. With a body containing only id and deprecatedReason: edits the reason of an archived or deleted document silently (updatedAt and updatedBy unchanged) under the updateDeprecatedReason ability.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityUpdate",
+     "note": "Operation vs ability; in reason-only mode a different ability is checked."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-013",
+    "OUT-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Update",
+   "name": "update",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Bare word; the documents.update operation, the update ability, or the collection-level updateDocument grant.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpDocumentsUpdate",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:AbilityUpdate",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:PermUpdateDocument",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-013",
+    "OUT-015",
+    "OUT-022"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:OpDocumentsRestore",
+   "name": "documents.restore",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "One endpoint with three behaviours chosen by the document's state: active -> restore content from a revision; deleted -> un-delete; archived and not deleted -> unarchive. Requires read access and at least the Member role.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-022",
+    "OUT-036"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpRestoreFromRevision",
+   "name": "content restore",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Mode of documents.restore on an active document: replaces its content from a revision; requires the update ability and a revisionId belonging to this document; the collection is not changed.",
+   "aliases": [
+    "content rollback"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpRestoreDeleted",
+     "note": "Same endpoint and word, unrelated semantics: content rollback vs lifecycle transition."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpRestoreDeleted",
+   "name": "restore from trash",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Mode of documents.restore on a deleted document: un-deletes it; requires the restore ability. Only the requested document is un-deleted; its descendants stay in the trash and pins are not restored.",
+   "aliases": [
+    "un-deletes",
+    "restoreTo"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityRestore",
+     "note": "Operation mode vs the ability checked for it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-020",
+    "OUT-022",
+    "OUT-036",
+    "OUT-035"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpUnarchive",
+   "name": "unarchive operation",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Mode of documents.restore on an archived, not deleted document: clears the archived state; requires the unarchive ability.",
+   "aliases": [
+    "unarchiving"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:AbilityUnarchive",
+     "note": "Operation mode vs the ability checked for it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-022",
+    "OUT-020"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Restore",
+   "name": "restore",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Bare word; the documents.restore endpoint, one of its three modes, or the restore ability.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpDocumentsRestore",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpRestoreFromRevision",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpRestoreDeleted",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpUnarchive",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:AbilityRestore",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-015",
+    "OUT-020",
+    "OUT-022",
+    "OUT-031",
+    "OUT-036"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:Unarchive",
+   "name": "unarchive",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Bare word; the unarchive mode of documents.restore or the unarchive ability.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpUnarchive",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:AbilityUnarchive",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-013",
+    "OUT-015",
+    "OUT-020",
+    "OUT-022"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:OpEmptyTrash",
+   "name": "empty trash operation",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "A: permanently and immediately deletes all the documents in Trash (UI confirmation text). B: admin-only API operation that asynchronously permanently deletes only those soft-deleted documents the calling admin can access and may permanently delete; returns success and records an event even when nothing qualifies (server).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:EventEmptyTrash",
+     "note": "An operation and an event with one name."
+    },
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpTrashCleanup",
+     "note": "User-triggered and policy-filtered vs time-triggered without policy check."
+    }
+   ],
+   "status": "conflicting",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "Conflict (OUT-032): A: UI text 'permanently delete all the documents in Trash', 'This action is immediate' (translation.json 1699). B: server deletes only the subset the admin may purge, asynchronously. Definition gives B; see conflicts.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:EventEmptyTrash",
+   "name": "empty trash event",
+   "context": "documents",
+   "kind": "event",
+   "definition": "The event recorded by the empty trash operation on every call, even when nothing qualifies; it does not say what was deleted.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:DocumentsEmptyTrash",
+   "name": "documents.empty_trash",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "Shared name of the empty trash endpoint and of the event it records.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "may_mean",
+     "to": "outline:documents:OpEmptyTrash",
+     "note": ""
+    },
+    {
+     "type": "may_mean",
+     "to": "outline:documents:EventEmptyTrash",
+     "note": ""
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "",
+   "rev": 1,
+   "ambiguity": "overloaded"
+  },
+  {
+   "id": "outline:documents:OpTrashCleanup",
+   "name": "trash cleanup task",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The hourly background task that permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, with no actor and no policy check.",
+   "aliases": [
+    "CleanupDeletedDocumentsTask",
+    "cleanup"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "Task name from repo: server/queues/tasks/CleanupDeletedDocumentsTask.ts.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OpDeleteAttachmentTask",
+   "name": "DeleteAttachmentTask",
+   "context": "documents",
+   "kind": "operation",
+   "definition": "The asynchronous task scheduled to delete one attachment when the documents referencing it are permanently deleted.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:Attachment",
+     "note": "Deletes it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-030"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:EventDelete",
+   "name": "delete event",
+   "context": "documents",
+   "kind": "event",
+   "definition": "The event recorded when a document is soft-deleted, carrying its title.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-018"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:EventPermanentDelete",
+   "name": "documents.permanent_delete",
+   "context": "documents",
+   "kind": "event",
+   "definition": "The event created by the API permanent-delete path; the cleanup task does not create it (inferred).",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:OpPermanentDelete",
+     "note": "Event vs operation."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:EventPinRemoved",
+   "name": "pin removal event",
+   "context": "documents",
+   "kind": "event",
+   "definition": "The event published for each pin removed when a document is deleted.",
+   "aliases": [],
+   "relations": [],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-035"
+   ],
+   "notes": "OUT-035 says 'publishing an event per pin' without naming the event.",
+   "rev": 1,
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "outline:documents:TrashRetentionDays",
+   "name": "trash retention",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "The age of deletedAt beyond which the cleanup task permanently destroys a document (strictly: deletedAt < now - 30 days). A lower bound only.",
+   "aliases": [
+    "retention_days"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:ClientPurgeDays",
+     "note": "Two equal numbers hard-coded independently in server and client; they can drift."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "No configuration found, hence constant.",
+   "rev": 1,
+   "value": {
+    "value": 30,
+    "unit": "days",
+    "scope": "server"
+   }
+  },
+  {
+   "id": "outline:documents:ClientPurgeDays",
+   "name": "displayed purge delay",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "The number of days the web client adds to deletedAt to display when the document 'will be permanently deleted ... unless restored'.",
+   "aliases": [],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 30,
+    "unit": "days",
+    "scope": "web client"
+   }
+  },
+  {
+   "id": "outline:documents:DisplayedPurgeDate",
+   "name": "displayed purge date",
+   "context": "documents",
+   "kind": "quantity",
+   "definition": "deletedAt + 30 days as computed by the web client; when already past, the current date is shown.",
+   "aliases": [
+    "purge date"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:TrashRetentionDays",
+     "note": "The user-facing promise is computed separately from the enforcing code; actual purge is 30 days plus up to the next run, stagger and per-run limit."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:CleanupInterval",
+   "name": "cleanup schedule",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "How often the trash cleanup task runs.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:OpTrashCleanup",
+     "note": "Its schedule."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 1,
+    "unit": "hours"
+   }
+  },
+  {
+   "id": "outline:documents:CleanupPerRunLimit",
+   "name": "per-run limit",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "The maximum number of documents one run of the trash cleanup task destroys.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:OpTrashCleanup",
+     "note": "Bounds one run."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "Value not given by the observation; whether configurable not stated (R5.2).",
+   "rev": 1,
+   "value": {
+    "unit": "documents per run"
+   }
+  },
+  {
+   "id": "outline:documents:CleanupPartitionWindow",
+   "name": "partition window",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "Scheduling stagger window of the cleanup task.",
+   "aliases": [
+    "partitionWindow"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:OpTrashCleanup",
+     "note": "Delays a run."
+    }
+   ],
+   "status": "ambiguous",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "Only in detail; its effect is not described.",
+   "rev": 1,
+   "value": {
+    "value": 15,
+    "unit": "minutes"
+   },
+   "ambiguity": "undetermined"
+  },
+  {
+   "id": "outline:documents:CleanupRetryAttempts",
+   "name": "cleanup retry attempts",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "Number of attempts of the cleanup task.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:CleanupRetryBackoff",
+     "note": "Count vs delay of the same retry policy."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 3,
+    "unit": "attempts"
+   }
+  },
+  {
+   "id": "outline:documents:CleanupRetryBackoff",
+   "name": "cleanup retry backoff",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "Base delay of the exponential backoff between cleanup task attempts.",
+   "aliases": [],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:CleanupPartitionWindow",
+     "note": "Two numbers that happen to be equal (15 min)."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-031"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 15,
+    "unit": "minutes"
+   }
+  },
+  {
+   "id": "outline:documents:ReasonMaxLength",
+   "name": "reason length limit",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "Maximum length of the reason accepted by archive and delete requests, after trimming; a longer reason is rejected with 400 before any state change.",
+   "aliases": [
+    "max_length"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:DeprecatedReason",
+     "note": "Bounds it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-014"
+   ],
+   "notes": "",
+   "rev": 1,
+   "value": {
+    "value": 2000,
+    "unit": "characters"
+   }
+  },
+  {
+   "id": "outline:documents:EmptyTrashRateLimit",
+   "name": "empty trash rate limit",
+   "context": "documents",
+   "kind": "constant",
+   "definition": "Maximum request rate of documents.empty_trash.",
+   "aliases": [
+    "rate_limit"
+   ],
+   "relations": [
+    {
+     "type": "related",
+     "to": "outline:documents:OpEmptyTrash",
+     "note": "Limits it."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-032"
+   ],
+   "notes": "Per what key (user, team, IP) is not stated.",
+   "rev": 1,
+   "value": {
+    "value": 10,
+    "unit": "requests per hour"
+   }
+  },
+  {
+   "id": "outline:documents:Outcome403",
+   "name": "403 rejection",
+   "context": "documents",
+   "kind": "outcome",
+   "definition": "The request is refused with HTTP 403 because a policy ability is not granted (unpublish of a draft/deleted/archived document; update of an archived document; reason edit combined with other fields).",
+   "aliases": [
+    "403"
+   ],
+   "relations": [
+    {
+     "type": "distinct_from",
+     "to": "outline:documents:Outcome404",
+     "note": "OUT-015 gives 403 or 404 for the same class of request without saying which applies when."
+    }
+   ],
+   "status": "approved",
+   "evidence": [
+    "OUT-007",
+    "OUT-013",
+    "OUT-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Outcome404",
+   "name": "404 response",
+   "context": "documents",
+   "kind": "outcome",
+   "definition": "The request is answered with HTTP 404: shares.info for a share disabled by unpublish; or a reason edit combined with other fields on a deleted document.",
+   "aliases": [
+    "404"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-010",
+    "OUT-015"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:Outcome400",
+   "name": "400 rejection",
+   "context": "documents",
+   "kind": "outcome",
+   "definition": "The request is rejected with HTTP 400 before any state change because the reason exceeds the length limit.",
+   "aliases": [
+    "400"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-014"
+   ],
+   "notes": "",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OutcomeMustBeArchivedOrDeleted",
+   "name": "must be archived or deleted error",
+   "context": "documents",
+   "kind": "outcome",
+   "definition": "ValidationError 'The document must be archived or deleted', raised when a reason-only update targets an active document.",
+   "aliases": [
+    "The document must be archived or deleted"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-015"
+   ],
+   "notes": "Code only.",
+   "rev": 1
+  },
+  {
+   "id": "outline:documents:OutcomeRevisionIdRequired",
+   "name": "revisionId is required error",
+   "context": "documents",
+   "kind": "outcome",
+   "definition": "Parameter error returned by documents.restore on an active document when no revisionId is given.",
+   "aliases": [
+    "revisionId is required"
+   ],
+   "relations": [],
+   "status": "approved",
+   "evidence": [
+    "OUT-022"
+   ],
+   "notes": "",
+   "rev": 1
+  }
+ ]
+}

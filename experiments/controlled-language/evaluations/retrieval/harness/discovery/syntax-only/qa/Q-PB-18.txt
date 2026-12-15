@@ -1,0 +1,30 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## PB-004 [pocketbase]: 6 statement(s); normalizable: full
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode. [#PB-004.n1]
+     uncertainty (source): Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). [#PB-004.n1]
+     sources disagree (source): Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule. [#PB-004.n1]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode. [#PB-004.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode. [#PB-004.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST log a warning, UNLESS the app runs in dev mode. [#PB-004.n4]
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-otp is called, IF the record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP. [#PB-004.n5]
+     relation: refines PB-004.n1: boundary case [#PB-004.n5]
+   STATEMENT (DEFINITION; explicit, intended; normalizer confidence medium): Per-record OTP issuance cap MEANS the rule that request-otp issues no new OTP for a record that already has 10 or more non-expired OTPs. [#PB-004.n6]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: the label 'Per-record OTP issuance cap' is given a definition assembled from the claim so that 'the cap' in the exception is meaningful [#PB-004.n6]
+
+## PB-003 [pocketbase]: 5 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length. [#PB-003.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'its collection' resolved to the record's collection [#PB-003.n1]
+     ambiguity (unresolved): SCOPE: 'fewer than 10 non-expired OTPs exist' does not say per what (per record? the claim does not state the scope here) [#PB-003.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}. [#PB-003.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email. [#PB-003.n3]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'in the background (not awaited by the response)' written as EVENTUALLY [#PB-003.n3]
+     ambiguity (unresolved): SYNONYM: is 'the code' the same thing as the 'random numeric password' of the OTP record? [#PB-003.n3]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN request-otp is called, the System IS OBSERVED TO generate the password BEFORE the hook runs. [#PB-003.n4]
+     ambiguity (unresolved): REFERENT: 'the hook' is not named in this observation [#PB-003.n4]
+   STATEMENT (CAN; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN request-otp is called, a hook CAN replace event.Password. [#PB-003.n5]
+     uncertainty (source): not examined further. [#PB-003.n5]
+     ambiguity (unresolved): MODALITY: 'may replace' read as a possible outcome (CAN); it could also be a permission given to hook authors (MAY) [#PB-003.n5]
+     ambiguity (unresolved): SYNONYM: is event.Password the 'random numeric password' of the OTP record? [#PB-003.n5]
+     relation: consequence-of PB-003.n4: so [#PB-003.n5]

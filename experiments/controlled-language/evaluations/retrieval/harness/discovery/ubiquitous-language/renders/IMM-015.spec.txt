@@ -1,0 +1,18 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-015 [immich]: 4 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: The System MUST permanently delete trashed assets automatically after a retention period. [#IMM-015.n1]
+   - ambiguity (unresolved): SYNONYM: 'trashed assets': n2 selects by deletedAt, not by status 'trashed' (see IMM-008, IMM-019) [#IMM-015.n1]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'trashed assets' -> immich:trash:Trashed: bare 'trashed': status 'trashed' (asset:StatusTrashed), API isTrashed i.e. deletedAt set (trash:IsTrashed), or an offline library asset shown as trashed (library:Offline); the observation does not select [#IMM-015.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue an AssetDelete job (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days. [#IMM-015.n2]
+   - ambiguity (unresolved): TIME: 'recurring': the period is not stated in this observation [#IMM-015.n2]
+   - relation: refines IMM-015.n1: concrete means [#IMM-015.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: BY DEFAULT, trash MUST be enabled. [#IMM-015.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence high]: The default of trash.days MUST EQUAL 30 days. [#IMM-015.n4]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'with 30 days' is read as the default of trash.days (supported by detail.window: 'trash.days (int >= 0, default 30)') [#IMM-015.n4]
+
+- Evidence [code] server/src/services/asset.service.ts:315-327 [#IMM-015.*]
+- Evidence [test] server/src/services/asset.service.spec.ts:683-687 (handleAssetDeletionCheck > should queue assets for deletion after trash duration) [#IMM-015.*]
+- Evidence [config] server/src/dtos/config.dto.ts:889-895 [#IMM-015.*]
+- Evidence [doc] docs/docs/administration/system-settings.md:197-197 [#IMM-015.*]

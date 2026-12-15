@@ -1,0 +1,40 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## TMP-006 [temporal]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST return the same stored outcome, EVEN IF the Workflow has closed. [#TMP-006.n1]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'including after the Workflow has closed' written as EVEN IF [#TMP-006.n1]
+     ambiguity (unresolved): SCOPE: the scope within which 'the same Update ID' is compared is not stated in this observation [#TMP-006.n1]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task. [#TMP-006.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST load the stored outcome from the UpdateCompleted history event via mutable state. [#TMP-006.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'The outcome' = the stored outcome returned for the repeated request; the trigger of n1 is repeated [#TMP-006.n3]
+     relation: depends-on TMP-006.n1: the stored outcome [#TMP-006.n3]
+
+## TMP-005 [temporal]: 8 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): The System MUST deduplicate Update requests by Update ID PER workflow run. [#TMP-005.n1]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Update. [#TMP-005.n2]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'a second UpdateWorkflowExecution with the same Update ID while the first is in flight' written with the controlled word REPEATED and an IF clause [#TMP-005.n2]
+     relation: refines TMP-005.n1 [#TMP-005.n2]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Workflow Task. [#TMP-005.n3]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'a second UpdateWorkflowExecution with the same Update ID while the first is in flight' written with the controlled word REPEATED and an IF clause [#TMP-005.n3]
+     relation: refines TMP-005.n1 [#TMP-005.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update. [#TMP-005.n4]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'a second UpdateWorkflowExecution with the same Update ID while the first is in flight' written with the controlled word REPEATED and an IF clause [#TMP-005.n4]
+     relation: refines TMP-005.n1 [#TMP-005.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST receive the same outcome. [#TMP-005.n5]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'a second UpdateWorkflowExecution with the same Update ID while the first is in flight' written with the controlled word REPEATED and an IF clause [#TMP-005.n5]
+     relation: refines TMP-005.n1 [#TMP-005.n5]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, history MUST contain EXACTLY one UpdateAccepted/UpdateCompleted pair. [#TMP-005.n6]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'a second UpdateWorkflowExecution with the same Update ID while the first is in flight' written with the controlled word REPEATED and an IF clause [#TMP-005.n6]
+     relation: refines TMP-005.n1 [#TMP-005.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System IS OBSERVED TO ignore the payload of the second request without comparison to the first request. [#TMP-005.n7]
+     uncertainty (source): whether differing payloads under the same ID should be an error is not stated. [#TMP-005.n7]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: the uncertainty sentence is placed under the same trigger as the claim (second request with the same Update ID while the first is in flight); the parenthesis says 'any non-Created state', which may be wider [#TMP-005.n7]
+   OPEN QUESTION, not established, do not assume an answer (UNKNOWN; unknown, unclear; normalizer confidence high): UNKNOWN: should differing payloads under the same ID be an error? [#TMP-005.n8]
+     relation: depends-on TMP-005.n7 [#TMP-005.n8]
+
+## TMP-007 [temporal]: 2 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound "workflow execution already completed". [#TMP-007.n1]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound "workflow execution not found". [#TMP-007.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'it fails' = UpdateWorkflowExecution fails [#TMP-007.n2]
+     ambiguity (unresolved): STATUS: 'code-only' is read as intent=observed; it could also be intent=unclear [#TMP-007.n2]

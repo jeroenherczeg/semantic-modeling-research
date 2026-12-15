@@ -1,0 +1,34 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## ACT-017 [actual]: 4 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE a budget file is open, the budget month range MUST ONLY grow. [#ACT-017.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHILE a budget file is open, WHEN the allocation that extended the budget month range is cleared, the extra months MUST remain reachable for the rest of the session. [#ACT-017.n2]
+     ambiguity (unresolved): SYNONYM: is 'the rest of the session' the same span as 'while a budget file is open'? [#ACT-017.n2]
+     relation: refines ACT-017.n1: concrete case [#ACT-017.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the next load happens, the budget month range MUST shrink back. [#ACT-017.n3]
+     ambiguity (unresolved): IMPLIED: the condition 'the allocation that extended the range was cleared' is implied by the preceding clause and not repeated; without it the statement is too general [#ACT-017.n3]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN the budget month range is extended, the System MUST NOT rebuild months that already exist. [#ACT-017.n4]
+
+## ACT-016 [actual]: 4 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]]. [#ACT-016.n1]
+     ambiguity (unresolved): REFERENT: with no transactions, is the first month 'the current month' or '3 months before the current month'? [#ACT-016.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The last budget month MUST be AT LEAST 12 months after the current month. [#ACT-016.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month). [#ACT-016.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'beyond that' read as 'beyond 12 months after the current month' [#ACT-016.n3]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'extends to it, capped at' written as min(...) [#ACT-016.n3]
+     relation: refines ACT-016.n2 [#ACT-016.n3]
+     relation: depends-on ACT-016.n4: non-zero budget amount [#ACT-016.n3]
+   STATEMENT (DEFINITION; explicit, intended; normalizer confidence high): IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted. [#ACT-016.n4]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- actual:budget:BudgetFile = Budget file (entity): The unit that is opened in a session and holds the budget data and the budget type preference. Aliases: file. Written above as: 'budget file'. [#ACT-017.n1] [#ACT-017.n2]
+- actual:budget:BudgetMonth = Budget month (entity): A calendar month for which the budget has computed cells. Only months inside the budget month range exist. Aliases: existing month, created month, existing budget month, month that exists in the budget. Written above as: 'extra months', 'first budget month', 'last budget month'. Mapping: subtype, exact. Mapping note: narrowing: budget months added to the range by an allocation that extended it [#ACT-017.n2] [#ACT-016.n1] [#ACT-016.n2] [#ACT-016.n3]
+- actual:budget:BudgetMonthRange = Budget month range (quantity): The span of budget months that exist: from 3 months before the earliest transaction's month (or the current month) to at least 12 months after the current month, extended to the latest non-zero budgeted month plus 3, capped at 60 months after the current month. Grows during a session and shrinks only on the next load. Aliases: month range, budget horizon, horizon, range. Written above as: 'budget month range'. [#ACT-017.n1] [#ACT-017.n2] [#ACT-017.n3] [#ACT-017.n4] [#ACT-016.n4]
+- actual:budget:BudgetType = Budget type (setting): File-level preference selecting which budgeting rules apply: envelope or tracking. Amounts, goals and carryover flags are stored separately per type; only the active type's values are applied. Aliases: active budget type. Written above as: 'active budget type'. [#ACT-016.n4]
+- actual:budget:BudgetedAmount = Budgeted amount (quantity): The amount budgeted for one category in one month (stored per budget type). Aliases: budgeted, budget amount, budgeted value, category's budget, allocation. Written above as: 'allocation', 'non-zero budget amount'. Mapping: alias, subtype. Mapping note: narrowing: non-zero (alias 'budget amount' + 'non-zero'); ACT-016 further restricts it to the active budget type and non-deleted categories [#ACT-017.n2] [#ACT-016.n3] [#ACT-016.n4]
+- actual:budget:CurrentMonth = Current month (quantity): The calendar month of the wall-clock date. Aliases: current calendar month. Written above as: 'current month'. [#ACT-016.n1] [#ACT-016.n2] [#ACT-016.n3]
+- actual:budget:DeletedCategory = Deleted category (state): A category that has been deleted. Non-deleted categories are the ones considered by the range rule and by set-to-zero. Aliases: non-deleted category. Written above as: 'non-deleted category'. [#ACT-016.n4]
+- actual:budget:Transaction = Transaction (entity): A dated, signed amount in an account, optionally assigned to a category. Spending is negative. Written above as: 'transaction', 'transactions'. [#ACT-016.n1]
+- Not in the glossary (no definition): 'next load'; 'session' [#ACT-017.n3] [#ACT-017.n2]

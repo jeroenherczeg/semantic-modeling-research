@@ -1,0 +1,17 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## TMP-011 [temporal]: 4 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: IF the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call MUST fail with the context error of the caller. [#TMP-011.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'that context error' = the error of the caller's own context (deadline expired or cancelled) [#TMP-011.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: IF the server-side soft timeout expires first, the call MUST succeed with an empty outcome and the most advanced stage reached (stage ADMITTED, or stage ACCEPTED if already accepted). [#TMP-011.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'first' = before the caller's own context deadline expires [#TMP-011.n2]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'already accepted' -> temporal:update:AlreadyAccepted: added-by-mapper; term is ambiguous (undetermined): boundary of 'already accepted' not fixed [#TMP-011.n2]
+   - relation: alternative-of TMP-011.n1: which timer expires first [#TMP-011.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence medium]: The server-side soft timeout MUST be set by history.longPollExpirationInterval PER namespace. [#TMP-011.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the parenthesis only names the setting next to the timeout; 'is set by' is the normalizer's reading [#TMP-011.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: The default of history.longPollExpirationInterval MUST EQUAL 20s. [#TMP-011.n4]
+   - relation: refines TMP-011.n3: default value [#TMP-011.n4]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: summary sentence that announces the two rules; carries no rule of its own) [#TMP-011.n1] [#TMP-011.n2] [#TMP-011.n3] [#TMP-011.n4]

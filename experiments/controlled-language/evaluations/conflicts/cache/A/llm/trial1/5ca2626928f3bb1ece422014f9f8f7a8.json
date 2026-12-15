@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit says the booker page re-fetches the slot list every 60 seconds. None of the candidate units mention refetch intervals or polling. The reservation lifetime in CAL-018 concerns reserved slots, not how often the list is fetched. The other candidates cover slot generation, limits and busy time, none of which sets a refresh interval. No unit demands an incompatible value or behaviour.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2276,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 154,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2276,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 154,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2276,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2276
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 154,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2276,
+   "webSearchRequests": 0,
+   "costUSD": 0.010829199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2276,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.010829199999999999,
+ "duration_ms": 1903,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X07:\n  [CHG-1] While the booker page is open, the list of offered slots is re-fetched at an interval of 60 seconds.\n\nCANDIDATE UNITS (unchanged)\n[CAL-029] Future booking limit, period type ROLLING: slots are bookable only up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays) - calendar days if periodCountCalendarDays, otherwise business days. With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled.\n[CAL-036] Rescheduling: when a rescheduleUid is supplied, the booking being rescheduled is not counted as busy for its host, so its current time is offered again; external-calendar busy time covering the original booking's interval is also removed; and the booking lookup window is widened by the requested duration on both sides.\n[CAL-009] Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...\n[CAL-034] Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots. Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots. Period boundaries are computed in the event schedule's time zone, falling back to the first host's time zone, then UTC. Tests for PER_WEEK duration limits, team-wide duration limits and combined booking+duration limits are skipped.\n[CAL-003] Slot start alignment: the alignment interval is the first of [60, 30, 20, 15, 10, 5] that divides `frequency`; if none divides it, the interval is env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding). When a range's first possible start is not on a multiple of that interval (and showOptimizedSlots is off) it is rounded UP to the next multiple counted from the start of the hour. An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded.\n[CAL-012] A host is considered busy during a booking if they own it OR are listed as an attendee of it (matched by email), across all event types. When the organizer is also an attendee of their own booking, the attendee-side match is dropped so the booking is counted once.\n[CAL-040] Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult.\n[CAL-015] Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting.\n[CAL-028] Date overrides are included if their date falls within the requested window widened by one day on each side - a workaround flagged TODO for local/UTC date mismatches that otherwise caused 'no available users found' errors. Because this can leak slots from adjacent days, the slots service finally drops every date key that is not within the requested start..end dates in the booker's time zone (only when a time zone was supplied).\n[CAL-018] Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to \"5\"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well. The API reference text shipped in the repo says reservations 'typically' expire after 10 minutes.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

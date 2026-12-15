@@ -1,0 +1,26 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## ACT-009 [actual]: 7 statement(s); normalizable: partial
+
+1. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): IN the public API, WHEN holdBudgetForNextMonth is called, IF the amount is <= 0, holdBudgetForNextMonth IS OBSERVED TO reject the amount with the error "Amount to hold needs to be greater than 0". [#ACT-009.n1]
+   - sources disagree (source): Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [#ACT-009.n1]
+2. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): IN the public API, WHEN holdBudgetForNextMonth is called, holdBudgetForNextMonth IS OBSERVED TO reject an amount <= 0 ONLY AFTER checking a file is open and the month is valid. [#ACT-009.n2]
+   - ambiguity (unresolved): ELSE: what holdBudgetForNextMonth does when no file is open or the month is not valid is not stated [#ACT-009.n2]
+   - relation: depends-on ACT-009.n1 [#ACT-009.n2]
+3. Verify [NONE; explicit, unclear; normalizer confidence high] (intent unclear): SOURCE NOTE: The API reference documents the second argument of holdBudgetForNextMonth as `value`. [#ACT-009.n3]
+4. Verify [MUST; explicit, intended; voice of: API reference; normalizer confidence medium]: holdBudgetForNextMonth MUST return Promise<null>. [#ACT-009.n4]
+   - sources disagree (source): API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). [#ACT-009.n4]
+   - ambiguity (unresolved): CONFLICT: API reference versus implementation; the observation does not say which is authoritative [#ACT-009.n4]
+5. Verify [OBSERVED; explicit, unclear; normalizer confidence medium] (intent unclear): The underlying action IS OBSERVED TO return a boolean saying whether anything was held. [#ACT-009.n5]
+   - sources disagree (source): API reference (returns Promise<null>) vs implementation (handler returns the action's boolean). [#ACT-009.n5]
+   - ambiguity (unresolved): CONFLICT: API reference versus implementation; the observation does not say which is authoritative [#ACT-009.n5]
+   - ambiguity (unresolved): SYNONYM: are 'the underlying action' (claim), 'the handler' and 'the internal action' (conflicts) the same component? [#ACT-009.n5]
+   - relation: conflicts-with ACT-009.n4: API reference: Promise<null>; implementation: the handler returns the action's boolean [#ACT-009.n5]
+6. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: Does the boolean returned by the underlying action reach an API caller? [#ACT-009.n6]
+   - relation: depends-on ACT-009.n5 [#ACT-009.n6]
+7. Verify [OBSERVED; explicit, unclear; normalizer confidence medium] (intent unclear): The internal action IS OBSERVED TO accept negative amounts. [#ACT-009.n7]
+   - sources disagree (source): Also the internal action accepts negative amounts (ACT-008) but the API forbids them. [#ACT-009.n7]
+   - ambiguity (unresolved): CONFLICT: listed under conflicts, but the two behaviors are on different interfaces and can both hold; whether the difference is a defect is not stated [#ACT-009.n7]
+   - relation: conflicts-with ACT-009.n1: the internal action accepts negative amounts but the API forbids them [#ACT-009.n7]
+   - relation: depends-on ACT-008: the internal action [#ACT-009.n7]

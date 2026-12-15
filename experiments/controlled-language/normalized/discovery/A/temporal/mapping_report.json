@@ -1,0 +1,725 @@
+{
+ "repo": "temporal",
+ "team": "A",
+ "statements": 214,
+ "term_mentions": 975,
+ "by_mapping": {
+  "exact": 472,
+  "alias": 326,
+  "subtype": 12,
+  "related": 23,
+  "ambiguous": 70,
+  "unmapped": 72
+ },
+ "rewritten_statements": 21,
+ "unmapped": [
+  {
+   "surface": "context error",
+   "surfaces": [
+    "context error"
+   ],
+   "proposed_id": "new:temporal:api:ContextError",
+   "proposed_kind": "outcome",
+   "candidate_definition": "The error of the caller's own context (deadline expired or cancelled) with which the call fails (TMP-011).",
+   "sids": [
+    "TMP-011.n1"
+   ]
+  },
+  {
+   "surface": "frontend request preparation",
+   "surfaces": [
+    "frontend request preparation"
+   ],
+   "proposed_id": "new:temporal:api:FrontendRequestPreparation",
+   "proposed_kind": "operation",
+   "candidate_definition": "The validation and defaulting the frontend applies to an UpdateWorkflowExecution request before forwarding it (TMP-031).",
+   "sids": [
+    "TMP-031.n1",
+    "TMP-031.n2",
+    "TMP-031.n3",
+    "TMP-031.n4",
+    "TMP-031.n5",
+    "TMP-031.n6",
+    "TMP-031.n7",
+    "TMP-031.n9"
+   ]
+  },
+  {
+   "surface": "inconsistent-state error",
+   "surfaces": [
+    "inconsistent-state error"
+   ],
+   "proposed_id": "new:temporal:api:InconsistentStateError",
+   "proposed_kind": "outcome",
+   "candidate_definition": "The error with which the request fails when a normal Workflow Task results although a speculative one was requested (TMP-028).",
+   "sids": [
+    "TMP-028.n6"
+   ]
+  },
+  {
+   "surface": "non-blocking status read",
+   "surfaces": [
+    "non-blocking status read"
+   ],
+   "proposed_id": "new:temporal:api:NonBlockingStatusRead",
+   "proposed_kind": "operation",
+   "candidate_definition": "A Poll with no wait policy: returns the current reached status immediately (TMP-032).",
+   "sids": [
+    "TMP-032.n4"
+   ]
+  },
+  {
+   "surface": "retryable Update errors",
+   "surfaces": [
+    "retryable Update errors"
+   ],
+   "proposed_id": "new:temporal:api:RetryableUpdateError",
+   "proposed_kind": "outcome",
+   "candidate_definition": "The two retryable errors of the Update API taken together: Unavailable 'workflow update was aborted' and ResourceExhausted 'workflow is closing' (TMP-039).",
+   "sids": [
+    "TMP-039.n1",
+    "TMP-039.n2",
+    "TMP-039.n3",
+    "TMP-039.n4"
+   ]
+  },
+  {
+   "surface": "soft-timeout response",
+   "surfaces": [
+    "soft-timeout response"
+   ],
+   "proposed_id": "new:temporal:api:SoftTimeoutResponse",
+   "proposed_kind": "outcome",
+   "candidate_definition": "The successful response with an empty outcome and the reached stage that a call returns when the server soft timeout expires (TMP-011, TMP-012).",
+   "sids": [
+    "TMP-012.n1",
+    "TMP-012.n2",
+    "TMP-012.n3",
+    "TMP-012.n4",
+    "TMP-012.n5"
+   ]
+  },
+  {
+   "surface": "UpdateRef",
+   "surfaces": [
+    "UpdateRef"
+   ],
+   "proposed_id": "new:temporal:api:UpdateRef",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The response field that returns the Update ID, which a caller must reuse to make retries idempotent when the ID was server-generated (TMP-031 uncertainty).",
+   "sids": [
+    "TMP-031.n11"
+   ]
+  },
+  {
+   "surface": "UUID",
+   "surfaces": [
+    "UUID"
+   ],
+   "proposed_id": "new:temporal:api:Uuid",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The format of a server-generated Update ID (TMP-031). Arguably not a domain concept (R7.4); kept because the normalizer tagged it. Nearest: update:UpdateId.",
+   "sids": [
+    "TMP-031.n2"
+   ]
+  },
+  {
+   "surface": "Effects",
+   "surfaces": [
+    "Effects"
+   ],
+   "proposed_id": "new:temporal:update:Effect",
+   "proposed_kind": "event",
+   "candidate_definition": "What a state transition makes visible after a successful persistence write (TMP-009, last sentence). Possibly the same as the 'externally observable effect'; not linked by the observation.",
+   "sids": [
+    "TMP-009.n5"
+   ]
+  },
+  {
+   "surface": "externally observable effect",
+   "surfaces": [
+    "externally observable effect"
+   ],
+   "proposed_id": "new:temporal:update:ExternallyObservableEffect",
+   "proposed_kind": "event",
+   "candidate_definition": "Resolving the accepted/outcome futures and reaching the final state; happens in the after-commit callback (TMP-009).",
+   "sids": [
+    "TMP-009.n3"
+   ]
+  },
+  {
+   "surface": "slot",
+   "surfaces": [
+    "slot"
+   ],
+   "proposed_id": "new:temporal:update:InFlightSlot",
+   "proposed_kind": "quantity",
+   "candidate_definition": "One unit of room under the in-flight Update count limit (TMP-023). Nearest: update:MaxInFlightUpdates (the setting).",
+   "sids": [
+    "TMP-023.n4",
+    "TMP-023.n5"
+   ]
+  },
+  {
+   "surface": "NewRegistry",
+   "surfaces": [
+    "NewRegistry"
+   ],
+   "proposed_id": "new:temporal:update:NewRegistry",
+   "proposed_kind": "operation",
+   "candidate_definition": "The constructor that builds an Update Registry (from mutable state); re-aborts accepted Updates of closed workflows (TMP-018 uncertainty).",
+   "sids": [
+    "TMP-018.n6"
+   ]
+  },
+  {
+   "surface": "registry limits",
+   "surfaces": [
+    "registry limits"
+   ],
+   "proposed_id": "new:temporal:update:RegistryLimit",
+   "proposed_kind": "setting",
+   "candidate_definition": "The limits checked after the admission guards; the observation points to TMP-023..025 (in-flight count, in-flight payload size, total Updates). Collective mention; nearest: update:MaxInFlightUpdates, update:MaxInFlightUpdatePayloads, update:MaxTotalUpdates.",
+   "sids": [
+    "TMP-030.n5"
+   ]
+  },
+  {
+   "surface": "rejection failure",
+   "surfaces": [
+    "rejection failure"
+   ],
+   "proposed_id": "new:temporal:update:RejectionFailure",
+   "proposed_kind": "outcome",
+   "candidate_definition": "The failure a caller receives when its Update is rejected, which Poll does NOT return later (TMP-004). Nearest: update:WorkerRejection, update:UnprocessedUpdateRejection (the rejections themselves).",
+   "sids": [
+    "TMP-004.n4"
+   ]
+  },
+  {
+   "surface": "sequencing event ID",
+   "surfaces": [
+    "sequencing event ID"
+   ],
+   "proposed_id": "new:temporal:update:SequencingEventId",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The event ID carried by each Update message on a Workflow Task; equals the WorkflowTaskStarted event ID minus one (TMP-027).",
+   "sids": [
+    "TMP-027.n2"
+   ]
+  },
+  {
+   "surface": "stable sort",
+   "surfaces": [
+    "stable sort"
+   ],
+   "proposed_id": "new:temporal:update:StableSortByAdmissionTime",
+   "proposed_kind": "operation",
+   "candidate_definition": "The stable sort by admission time that fixes the delivery order of Updates (TMP-027, TMP-040). Nearest: update:Delivery (whose definition says 'in admission-time order').",
+   "sids": [
+    "TMP-027.n1",
+    "TMP-040.n3"
+   ]
+  },
+  {
+   "surface": "State transitions",
+   "surfaces": [
+    "State transitions",
+    "state transition"
+   ],
+   "proposed_id": "new:temporal:update:StateTransition",
+   "proposed_kind": "operation",
+   "candidate_definition": "A change of an Update from one state-machine state to another (TMP-009).",
+   "sids": [
+    "TMP-009.n1",
+    "TMP-009.n2",
+    "TMP-009.n3",
+    "TMP-009.n4"
+   ]
+  },
+  {
+   "surface": "capacity",
+   "surfaces": [
+    "capacity"
+   ],
+   "proposed_id": "new:temporal:update:TotalUpdatesCapacity",
+   "proposed_kind": "quantity",
+   "candidate_definition": "The room left under the total Updates limit of a run (TMP-025). Nearest: update:MaxTotalUpdates (the setting, not the remaining room).",
+   "sids": [
+    "TMP-025.n5",
+    "TMP-025.n6"
+   ]
+  },
+  {
+   "surface": "both futures",
+   "surfaces": [
+    "both futures",
+    "futures"
+   ],
+   "proposed_id": "new:temporal:update:UpdateFuture",
+   "proposed_kind": "entity",
+   "candidate_definition": "A future of an Update that waiters wait on (TMP-036: thread-safe).",
+   "sids": [
+    "TMP-013.n1",
+    "TMP-014.n2",
+    "TMP-036.n2"
+   ]
+  },
+  {
+   "surface": "Update state machine",
+   "surfaces": [
+    "Update state machine"
+   ],
+   "proposed_id": "new:temporal:update:UpdateStateMachine",
+   "proposed_kind": "entity",
+   "candidate_definition": "The state machine of an Update that decides which worker message is valid in which state (TMP-008).",
+   "sids": [
+    "TMP-008.n1",
+    "TMP-008.n2"
+   ]
+  },
+  {
+   "surface": "WaitLifecycleStage",
+   "surfaces": [
+    "WaitLifecycleStage"
+   ],
+   "proposed_id": "new:temporal:update:WaitLifecycleStage",
+   "proposed_kind": "operation",
+   "candidate_definition": "The one Update method that waits for a lifecycle stage without holding the Workflow lock; touches only thread-safe futures (TMP-036). Named in the definition of workflow:WorkflowLock but has no term.",
+   "sids": [
+    "TMP-036.n1",
+    "TMP-036.n2",
+    "TMP-036.n3"
+   ]
+  },
+  {
+   "surface": "completion-callback limits",
+   "surfaces": [
+    "completion-callback limits"
+   ],
+   "proposed_id": "new:temporal:workflow:CompletionCallbackLimit",
+   "proposed_kind": "setting",
+   "candidate_definition": "Limits on attaching completion callbacks, checked as admission guard (4) (TMP-030); values and whether configurable are not in the evidence.",
+   "sids": [
+    "TMP-030.n5"
+   ]
+  },
+  {
+   "surface": "failover version",
+   "surfaces": [
+    "failover version"
+   ],
+   "proposed_id": "new:temporal:workflow:FailoverVersion",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The failover version recorded with an Update Registry, compared with the mutable state's current version (TMP-033).",
+   "sids": [
+    "TMP-033.n1"
+   ]
+  },
+  {
+   "surface": "first run ID",
+   "surfaces": [
+    "first run ID"
+   ],
+   "proposed_id": "new:temporal:workflow:FirstRunId",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The run ID of the first run of the workflow chain, against which FirstExecutionRunId is compared (TMP-007).",
+   "sids": [
+    "TMP-007.n2"
+   ]
+  },
+  {
+   "surface": "history branch reconciliation",
+   "surfaces": [
+    "history branch reconciliation"
+   ],
+   "proposed_id": "new:temporal:workflow:HistoryBranchReconciliation",
+   "proposed_kind": "operation",
+   "candidate_definition": "A second occasion, besides Workflow Reset, on which Updates are reapplied (TMP-037); not described further.",
+   "sids": [
+    "TMP-037.n1",
+    "TMP-037.n2",
+    "TMP-037.n3"
+   ]
+  },
+  {
+   "surface": "normal task queue",
+   "surfaces": [
+    "normal task queue"
+   ],
+   "proposed_id": "new:temporal:workflow:NormalTaskQueue",
+   "proposed_kind": "entity",
+   "candidate_definition": "The non-sticky task queue to which a task is re-sent when the sticky worker is unavailable (TMP-029).",
+   "sids": [
+    "TMP-029.n10"
+   ]
+  },
+  {
+   "surface": "persistence write",
+   "surfaces": [
+    "persistence write"
+   ],
+   "proposed_id": "new:temporal:workflow:PersistenceWrite",
+   "proposed_kind": "operation",
+   "candidate_definition": "The write of a state change to persistence whose success or failure decides commit or rollback of a provisional state (TMP-009).",
+   "sids": [
+    "TMP-009.n3",
+    "TMP-009.n4",
+    "TMP-009.n5"
+   ]
+  },
+  {
+   "surface": "reset event",
+   "surfaces": [
+    "reset event"
+   ],
+   "proposed_id": "new:temporal:workflow:ResetEvent",
+   "proposed_kind": "event",
+   "candidate_definition": "The event in history that marks the reset; Updates after it are converted (TMP-037). Possibly the same position as 'reset point'; not linked.",
+   "sids": [
+    "TMP-037.n2"
+   ]
+  },
+  {
+   "surface": "reset point",
+   "surfaces": [
+    "reset point"
+   ],
+   "proposed_id": "new:temporal:workflow:ResetPoint",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The point in the original run's history from which a Workflow Reset creates the new run (TMP-037).",
+   "sids": [
+    "TMP-037.n1"
+   ]
+  },
+  {
+   "surface": "server memory",
+   "surfaces": [
+    "server memory"
+   ],
+   "proposed_id": "new:temporal:workflow:ServerMemory",
+   "proposed_kind": "entity",
+   "candidate_definition": "Non-durable in-process memory of the server, where the request payload lives until acceptance (TMP-002). Nearest: update:UpdateRegistry (in-memory store), not named by the observation.",
+   "sids": [
+    "TMP-002.n1"
+   ]
+  },
+  {
+   "surface": "sticky task queues",
+   "surfaces": [
+    "sticky task queues"
+   ],
+   "proposed_id": "new:temporal:workflow:StickyTaskQueue",
+   "proposed_kind": "entity",
+   "candidate_definition": "A task queue bound to a sticky worker; the speculative timeout applies there too (TMP-029).",
+   "sids": [
+    "TMP-029.n5"
+   ]
+  },
+  {
+   "surface": "acceptance info",
+   "surfaces": [
+    "acceptance info"
+   ],
+   "proposed_id": "new:temporal:workflow:UpdateAcceptanceInfo",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The part of an UpdateInfo in mutable state that says the Update was accepted (TMP-034). Nearest: workflow:MutableState (its notes name UpdateAcceptanceInfo but there is no term).",
+   "sids": [
+    "TMP-034.n1",
+    "TMP-034.n3",
+    "TMP-034.n4"
+   ]
+  },
+  {
+   "surface": "admission info",
+   "surfaces": [
+    "admission info"
+   ],
+   "proposed_id": "new:temporal:workflow:UpdateAdmissionInfo",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The part of an UpdateInfo in mutable state that says the Update was admitted via an UpdateAdmitted event (TMP-034).",
+   "sids": [
+    "TMP-034.n1",
+    "TMP-034.n2"
+   ]
+  },
+  {
+   "surface": "completion info",
+   "surfaces": [
+    "completion info"
+   ],
+   "proposed_id": "new:temporal:workflow:UpdateCompletionInfo",
+   "proposed_kind": "attribute",
+   "candidate_definition": "The part of an UpdateInfo in mutable state that says the Update completed (TMP-034).",
+   "sids": [
+    "TMP-034.n1"
+   ]
+  },
+  {
+   "surface": "workflow chain",
+   "surfaces": [
+    "workflow chain"
+   ],
+   "proposed_id": "new:temporal:workflow:WorkflowChain",
+   "proposed_kind": "entity",
+   "candidate_definition": "The chain of runs of one Workflow; has a first run ID (TMP-007). Nearest: workflow:Workflow ('may consist of a chain of runs'); no source equates the two.",
+   "sids": [
+    "TMP-007.n2"
+   ]
+  },
+  {
+   "surface": "WorkflowExecutionOptionsUpdated event",
+   "surfaces": [
+    "WorkflowExecutionOptionsUpdated event"
+   ],
+   "proposed_id": "new:temporal:workflow:WorkflowExecutionOptionsUpdatedEvent",
+   "proposed_kind": "event",
+   "candidate_definition": "The history event written per attached completion-callback request (TMP-035).",
+   "sids": [
+    "TMP-035.n3"
+   ]
+  },
+  {
+   "surface": "retry",
+   "surfaces": [
+    "retry"
+   ],
+   "proposed_id": "new:temporal:workflow:WorkflowRetry",
+   "proposed_kind": "operation",
+   "candidate_definition": "added-by-mapper; A way a Workflow closes by creating a new run, listed next to continue-as-new and cron (TMP-015). Bare 'retry' is a surface of the overloaded api:Retry, but none of its candidates (caller retry, internal retry) is this meaning.",
+   "sids": [
+    "TMP-015.n1",
+    "TMP-015.n2",
+    "TMP-015.n3",
+    "TMP-015.n6"
+   ]
+  }
+ ],
+ "glossary_problems": [
+  {
+   "term_id": "temporal:workflow:MutableState",
+   "problem": "alias 'UpdateInfo' fails the substitution test: an UpdateInfo is one entry of a map inside mutable state. Needs its own term (and terms for admission/acceptance/completion info). Mapped as related, not alias.",
+   "sids": [
+    "TMP-034.n1",
+    "TMP-034.n2",
+    "TMP-034.n3",
+    "TMP-034.n4"
+   ]
+  },
+  {
+   "term_id": "temporal:update:TwoPhaseTransition",
+   "problem": "aliases 'after-commit callback' and 'after-rollback callback' are two different steps of the operation, listed as surfaces of one term (they would be synonyms of each other). Mapped as related.",
+   "sids": [
+    "TMP-009.n3",
+    "TMP-009.n4"
+   ]
+  },
+  {
+   "term_id": "temporal:update:Admission",
+   "problem": "alias 'admission guards' denotes the checks before admission, not the operation. Also: alias 'admit' collides under inflection with the bare overloaded entry update:Admitted ('is admitted').",
+   "sids": [
+    "TMP-030.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:update:TerminalState",
+   "problem": "alias 'non-terminal' is the negation of the term. Mapped as related.",
+   "sids": [
+    "TMP-013.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:update:AbortReasonRegistryCleared",
+   "problem": "alias 'registryClearedErr' is an internal error (what futures are failed with), the term is an abort reason (attribute); kinds differ (2.1(2)). Mapped as related.",
+   "sids": [
+    "TMP-013.n1",
+    "TMP-013.n2",
+    "TMP-013.n3"
+   ]
+  },
+  {
+   "term_id": "temporal:update:UpdateRequest",
+   "problem": "name 'Update request' is defined as the request payload only; observations also use 'Update request' for the incoming call (TMP-005) and for the Update being admitted (TMP-038). Definition too narrow for its name; mapped as related there.",
+   "sids": [
+    "TMP-005.n1",
+    "TMP-038.n4",
+    "TMP-038.n5"
+   ]
+  },
+  {
+   "term_id": "temporal:update:WorkerRejection",
+   "problem": "alias 'rejected Update' pre-decides an overloaded word: Updates rejected on the worker's behalf are also 'rejected Updates' and TMP-004/TMP-025 do not say which is meant. Kind is outcome while the alias names an Update (entity in a condition).",
+   "sids": [
+    "TMP-004.n1",
+    "TMP-004.n2",
+    "TMP-004.n4",
+    "TMP-025.n3"
+   ]
+  },
+  {
+   "term_id": "temporal:update:Rejected",
+   "problem": "disambiguation entry owns 'rejection' but its may_mean list lacks update:RejectionMessage, although 'Rejection' is what TMP-008/022/038 call the worker message. RejectionMessage has no alias 'Rejection', so 'an Acceptance or Rejection' had to be rewritten.",
+   "sids": [
+    "TMP-022.n1",
+    "TMP-022.n2",
+    "TMP-022.n3",
+    "TMP-022.n5",
+    "TMP-022.n6",
+    "TMP-038.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:update:StateAborted",
+   "problem": "no disambiguation entry for 'aborted', although 'aborted' is a listed alias of the operation update:Abort and also the state's bare word (R4.1 overloaded; R4.3 not applied). State names 'X (state)' in general have no bare-word surface, so bare 'Created', 'Sent', 'ProvisionallyAccepted' ... match nothing literally.",
+   "sids": [
+    "TMP-018.n2",
+    "TMP-018.n3",
+    "TMP-023.n6",
+    "TMP-023.n7",
+    "TMP-018.n4",
+    "TMP-018.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:update:CompletedCount",
+   "problem": "alias 'completed Updates' (a quantity) also occurs as a plain noun phrase for Updates that completed (TMP-037 'accepted and completed Updates'); the alias collides with the overloaded word 'completed'.",
+   "sids": [
+    "TMP-037.n2",
+    "TMP-026.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:api:Retry",
+   "problem": "may_mean lacks the Workflow retry (new run created by retry) used in TMP-015 '(continue-as-new, retry, cron)'; the definition mentions the worker's Workflow Task retry but has no candidate for it either.",
+   "sids": [
+    "TMP-015.n1",
+    "TMP-015.n2",
+    "TMP-015.n3",
+    "TMP-015.n6"
+   ]
+  },
+  {
+   "term_id": "temporal:update:Accepted",
+   "problem": "the glossary has no operation terms for the worker accepting / completing / rejecting an Update (only messages, states, stages, events). Verb and participle uses ('is accepted and completed', 'the worker accepts') can only be mapped ambiguous or left untagged.",
+   "sids": [
+    "TMP-010.n1",
+    "TMP-010.n2",
+    "TMP-010.n3",
+    "TMP-010.n4",
+    "TMP-002.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:workflow:Worker",
+   "problem": "alias 'sticky worker' is narrower than Worker (should be a subtype or its own term).",
+   "sids": [
+    "TMP-029.n10"
+   ]
+  },
+  {
+   "term_id": "temporal:workflow:Command",
+   "problem": "alias 'workflow completion command' is narrower than Command (one kind of command).",
+   "sids": [
+    "TMP-019.n2",
+    "TMP-019.n3"
+   ]
+  },
+  {
+   "term_id": "temporal:workflow:SpeculativeWorkflowTaskScheduleToStartTimeout",
+   "problem": "the code identifier SpeculativeWorkflowTaskScheduleToStartTimeout used by TMP-029 is not listed as an alias (the name differs by spacing/hyphen only).",
+   "sids": [
+    "TMP-029.n3",
+    "TMP-029.n4",
+    "TMP-029.n5"
+   ]
+  },
+  {
+   "term_id": "temporal:update:InFlightUpdate",
+   "problem": "ambiguous (undetermined) term whose reading B ('every Update in the Registry') is the same as the unglossed 'in-registry Updates' / 'number of Updates currently in the Registry' of TMP-023/025; every 'in-flight' mention (incl. the definition statement 023.n3) must be mapped ambiguous.",
+   "sids": [
+    "TMP-005.n2",
+    "TMP-005.n3",
+    "TMP-005.n4",
+    "TMP-005.n5",
+    "TMP-005.n6",
+    "TMP-005.n7",
+    "TMP-014.n1",
+    "TMP-019.n1",
+    "TMP-023.n3",
+    "TMP-023.n7",
+    "TMP-026.n1",
+    "TMP-037.n5"
+   ]
+  },
+  {
+   "term_id": "temporal:update:AlreadyAccepted",
+   "problem": "ambiguous term used by 8 statements (TMP-011/013/014/015); every one of them inherits the ambiguity although TMP-014/015 use it consistently as the complement of 'not yet accepted' (update:PreAccepted, approved).",
+   "sids": [
+    "TMP-011.n2",
+    "TMP-013.n2",
+    "TMP-013.n3",
+    "TMP-014.n3",
+    "TMP-014.n4",
+    "TMP-014.n5",
+    "TMP-015.n2",
+    "TMP-015.n3"
+   ]
+  },
+  {
+   "term_id": "temporal:api:InternalRetry",
+   "problem": "conflicting term: every mapping needs an R7.2 ambiguity even where the statement reports exactly one side of the conflict (015.n5 = doc claim). The rule 'unless the observation itself states which reading it uses' is hard to apply to statements that quote one source of a conflict.",
+   "sids": [
+    "TMP-013.n4",
+    "TMP-015.n5",
+    "TMP-039.n1",
+    "TMP-039.n2",
+    "TMP-039.n3",
+    "TMP-039.n4"
+   ]
+  },
+  {
+   "term_id": "temporal:update:AbortedByServerErr",
+   "problem": "'registry-cleared (Unavailable) error' (TMP-012, TMP-016, and used inside the definition of update:AbortReasonWorkflowTaskFailed) is not a listed surface.",
+   "sids": [
+    "TMP-012.n6",
+    "TMP-016.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:workflow:ClosedWithNewRun",
+   "problem": "alias 'workflow is closing' is an error message text (the glossary notes call it weak); not used for mapping the quoted message in 030.n4/039.n1.",
+   "sids": [
+    "TMP-030.n4",
+    "TMP-039.n1"
+   ]
+  },
+  {
+   "term_id": "temporal:workflow:WorkflowLock",
+   "problem": "definition names WaitLifecycleStage, which has no term.",
+   "sids": [
+    "TMP-036.n1",
+    "TMP-036.n2",
+    "TMP-036.n3"
+   ]
+  }
+ ],
+ "decisions": 210,
+ "decisions_definition": "distinct (concept, mapping, note) triples among term entries that carry a judgment note (every subtype/related/ambiguous/unmapped entry, and exact/alias entries whose choice needed a justification) plus the number of text rewrite rules; plain exact/alias lookups are not counted",
+ "glossary_version": {
+  "version": "discovery-v1",
+  "sha256": "4caaab2fb8ba157818cc13c3ed960587d1567092856312ab1e04e3633aae418b"
+ },
+ "terminology_rules": "terminology-rules-v1",
+ "subtype_narrowings_in_2plus_observations": [
+  {
+   "concept": "temporal:workflow:HistoryEvent",
+   "surface": "workflow task events",
+   "obs": [
+    "TMP-001",
+    "TMP-029"
+   ]
+  }
+ ],
+ "statements_with_term_flags": 26,
+ "statements_with_term_ambiguity": 64
+}

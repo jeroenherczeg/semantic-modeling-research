@@ -1,0 +1,34 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## TMP-027 [temporal]: 4 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The System MUST deliver Updates to the worker in the order the Updates were admitted (stable sort by admission time). [#TMP-027.n1]
+     rationale (source): because Go map iteration is non-deterministic [#TMP-027.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): The sequencing event ID carried by EACH Update message on a Workflow Task MUST EQUAL the WorkflowTaskStarted event ID minus one. [#TMP-027.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): ALL messages MUST be processed AFTER ALL events. [#TMP-027.n3]
+     ambiguity (unresolved): QUANTIFIER: 'all messages' / 'all events': all Update messages on the Workflow Task and all events up to WorkflowTaskStarted, or every message and event? [#TMP-027.n3]
+     relation: consequence-of TMP-027.n2: meaning [#TMP-027.n3]
+   STATEMENT (NOT GUARANTEED; explicit, intended; normalizer confidence medium): It is NOT GUARANTEED THAT the ordering of Updates relative to signals/other events is preserved. [#TMP-027.n4]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'explicitly NOT preserved' written as a non-guarantee (the proposition written positively) [#TMP-027.n4]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'Ordering' = the ordering of Updates [#TMP-027.n4]
+     relation: consequence-of TMP-027.n3: (messages always after events) [#TMP-027.n4]
+
+## TMP-040 [temporal]: 8 statement(s); normalizable: partial
+>> OPEN QUESTION, not established, do not assume an answer (UNKNOWN; unknown, unclear; normalizer confidence high): UNKNOWN: What is the delivery order of Updates that share the same admission timestamp? [#TMP-040.n1]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHEN an Update is recreated from mutable state (after reset/reapply) or resurrected, the Update IS OBSERVED TO receive admittedTime = time.Now() at Registry construction / resurrection rather than the original admission time of the Update. [#TMP-040.n2]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): The stable sort IS OBSERVED TO run over a slice built from Go map iteration. [#TMP-040.n3]
+   OPEN QUESTION, not established, do not assume an answer (UNKNOWN; unknown, unclear; normalizer confidence high): UNKNOWN: Is the relative order of Updates recreated from mutable state or resurrected (and of reapplied vs. newly admitted Updates) deterministic? [#TMP-040.n4]
+     uncertainty (source): I did not verify the order in which UpdateAdmitted events are written on reset. [#TMP-040.n4]
+     uncertainty (source): which may make their sort position irrelevant [#TMP-040.n4]
+     relation: refines TMP-040.n1 [#TMP-040.n4]
+     relation: depends-on TMP-040.n2 [#TMP-040.n4]
+     relation: depends-on TMP-040.n3 [#TMP-040.n4]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): An Admitted-from-store Update IS OBSERVED TO have request == nil. [#TMP-040.n5]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): An Admitted-from-store Update IS OBSERVED TO produce no outgoing message. [#TMP-040.n6]
+     relation: consequence-of TMP-040.n5: and so [#TMP-040.n6]
+     relation: refines TMP-040.n4: may make the sort position irrelevant [#TMP-040.n6]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): An Admitted-from-store Update IS OBSERVED TO reach the worker as UpdateAdmitted events. [#TMP-040.n7]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'they' = Admitted-from-store Updates [#TMP-040.n7]
+>> STATEMENT (NOT GUARANTEED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): It is NOT GUARANTEED THAT ordinary Updates have distinct admission timestamps, although timestamp resolution collisions [[appear unlikely]]. [#TMP-040.n8]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'collisions ... are not excluded by any source' written as a non-guarantee [#TMP-040.n8]
+     ambiguity (unresolved): BOUNDARY: 'appear unlikely' is the researcher's hedge, kept verbatim; no likelihood is stated [#TMP-040.n8]

@@ -1,0 +1,19 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-014 [immich]: 5 statement(s); normalizable: full
+
+1. Verify [OBSERVED NOT; explicit, unclear; normalizer confidence high] (intent unclear): WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets. [#IMM-014.n1]
+   - uncertainty (source): Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [#IMM-014.n1]
+2. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining. [#IMM-014.n2]
+   - relation: refines IMM-014.n1: the tested observable [#IMM-014.n2]
+3. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining. [#IMM-014.n3]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'reported as trashed' is mapped to the API field isTrashed because the conflicts text gives the assertion as (isTrashed: true, isOffline: true) [#IMM-014.n3]
+   - relation: refines IMM-014.n1: the tested observable [#IMM-014.n3]
+4. Verify [MUST; explicit, intended; voice of: test title; normalizer confidence low]: WHEN the trash is emptied, the System MUST remove offline assets. [#IMM-014.n4]
+   - sources disagree (source): The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [#IMM-014.n4]
+   - ambiguity (unresolved): CONFLICT: test title versus test assertion; which expresses intent is unknown (stated by the observation) [#IMM-014.n4]
+   - ambiguity (unresolved): MODALITY: the title says 'should'; written as MUST because a test title states expected behavior [#IMM-014.n4]
+   - relation: conflicts-with IMM-014.n1: title says remove; assertion says still present [#IMM-014.n4]
+5. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): Empty trash IS OBSERVED TO match ONLY status "trashed". [#IMM-014.n5]
+   - relation: refines IMM-014.n1: mechanism [#IMM-014.n5]

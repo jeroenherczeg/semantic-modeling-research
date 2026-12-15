@@ -1,0 +1,16 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-024 [pocketbase]: 5 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN the MFA step fails, the System MUST respond and treat the MFA record BY CASE: CASE unknown or expired mfaId => 400 "Invalid or expired MFA session." and an expired record is deleted; CASE mfaId of another record/collection => 400 "Invalid MFA session." and that MFA record is left intact; CASE same method as the first step => 400 "A different authentication method is required." and the MFA record is kept. [#PB-024.n1]
+   - rationale (source): so the user can retry with another method [#PB-024.n1]
+   - ambiguity (unresolved): ELSE: the table has no OTHERWISE branch; whether the three cases are all MFA failures is not stated [#PB-024.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence medium]: The MFA failure outcomes MUST differ in both message and effect on the MFA session. [#PB-024.n2]
+   - ambiguity (unresolved): SYNONYM: are 'MFA session' and 'MFA record' the same thing? [#PB-024.n2]
+   - ambiguity (unresolved): QUANTIFIER: cases 2 and 3 have the same effect (kept); 'differ in both' does not hold pairwise [#PB-024.n2]
+   - relation: consequence-of PB-024.n1: summary of the table [#PB-024.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN the MFA step succeeds, the System MUST delete the MFA record. [#PB-024.n3]
+4. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The response "Invalid MFA session." IS OBSERVED TO reveal that an mfaId exists for someone else. [#PB-024.n4]
+   - relation: consequence-of PB-024.n1 [#PB-024.n4]
+5. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The System IS OBSERVED TO return the MFA failure responses ONLY AFTER a correct credential for the current step. [#PB-024.n5]

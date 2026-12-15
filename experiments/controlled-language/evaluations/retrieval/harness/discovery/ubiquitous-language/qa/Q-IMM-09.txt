@@ -1,0 +1,49 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-010 [immich]: 7 statement(s); normalizable: full
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }. [#IMM-010.n1]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check. [#IMM-010.n2]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400. [#IMM-010.n3]
+     ambiguity (unresolved): MODALITY: the source says 'must be owned' but the observation's intent is unclear, so MUST is not allowed; the requirement is carried only through the failure branch [#IMM-010.n3]
+     ambiguity (unresolved): REFERENT: owned by whom? The observation does not say (presumably the caller) [#IMM-010.n3]
+     relation: alternative-of IMM-010.n1: empty / non-empty id list [#IMM-010.n3]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED TO EQUAL the number of ids submitted. [#IMM-010.n4]
+     uncertainty (source): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). [#IMM-010.n4]
+     uncertainty (source): The e2e test only covers the case where both numbers are 1. [#IMM-010.n4]
+     sources disagree (source): Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [#IMM-010.n4]
+     ambiguity (unresolved): CONFLICT: the two restore endpoints report different counts (ids submitted versus rows restored); the observation does not say which is intended [#IMM-010.n4]
+     relation: conflicts-with IMM-009: Internal inconsistency between the two restore endpoints' count semantics (IMM-009). [#IMM-010.n4]
+>> STATEMENT (OBSERVED NOT; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored. [#IMM-010.n5]
+     uncertainty (source): Whether reporting ids.length instead of the real restored count is intended is not stated; the 'restore all' endpoint returns the real count (IMM-009). [#IMM-010.n5]
+     uncertainty (source): The e2e test only covers the case where both numbers are 1. [#IMM-010.n5]
+     relation: refines IMM-010.n4 [#IMM-010.n5]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence high) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO emit the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) EVEN IF zero rows changed. [#IMM-010.n6]
+   STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO send the resource-change notification ONLY IF [[count > 0]]. [#IMM-010.n7]
+     ambiguity (unresolved): REFERENT: which count? The returned count is the number of ids submitted (n4), which is > 0 for every non-empty list; 'count' here may be the number of rows changed [#IMM-010.n7]
+     ambiguity (unresolved): MODALITY: 'is conditional on' written as ONLY IF (necessary); the observation may mean 'if and only if' [#IMM-010.n7]
+
+## IMM-009 [immich]: 4 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status "trashed" (status -> active, deletedAt -> null). [#IMM-009.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN POST /trash/restore is called, the System MUST return 200 with { count } equal to the number of rows restored. [#IMM-009.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST return { count: 0 }. [#IMM-009.n3]
+     relation: refines IMM-009.n2: boundary case [#IMM-009.n3]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST NOT send a change notification. [#IMM-009.n4]
+     ambiguity (unresolved): IMPLIED: that a change notification is sent when at least one asset is restored is suggested but not stated; not added [#IMM-009.n4]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- immich:access:Caller = Caller (actor): The authenticated user making the request; notifications are addressed to it. Aliases: acting user, actor, auth.user.id. Written above as: 'caller'. [#IMM-009.n1]
+- immich:asset:Asset = Asset (entity): A photo or video record with an owner, a status, deletedAt and files. Written above as: 'assets'. [#IMM-009.n1]
+- immich:asset:AssetRestoreAllEvent = AssetRestoreAll (event): Event emitted by restore-by-ids (even when zero rows changed), not by restore all. Written above as: 'AssetRestoreAll event'. [#IMM-010.n6]
+- immich:asset:AssetStatus = Asset status (attribute): Three-valued lifecycle field of an asset: active, trashed, deleted. Aliases: status, lifecycle status. Written above as: 'status'. [#IMM-009.n1]
+- immich:asset:DeletedAt = deletedAt (attribute): Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone. Written above as: 'deletedAt'. [#IMM-009.n1]
+- immich:asset:OnAssetRestore = on_asset_restore (event): Websocket event (array of ids) on restore-by-ids. Written above as: 'on_asset_restore'. [#IMM-010.n6]
+- immich:asset:ResourceChangeNotification = Resource-change notification (event): Notification to the acting user that assets (and visibility-dependent resources) changed. Aliases: change notification. Written above as: 'resource-change notification', 'change notification'. [#IMM-010.n7] [#IMM-009.n4]
+- immich:asset:StatusActive = Status active (state): Asset status is 'active'. An offline library asset stays active although deletedAt is set. Aliases: status 'active', active. Written above as: 'status -> active'. [#IMM-009.n1]
+- immich:asset:StatusTrashed = Status trashed (state): Asset status is 'trashed' (set by soft delete together with deletedAt). The only status the restore and empty-trash endpoints match. Aliases: status 'trashed', user-trashed. Written above as: 'status "trashed"'. [#IMM-009.n1]
+- immich:trash:ChangedCount = Changed count (quantity): Number of rows an endpoint actually changed; the meaning of count for restore all and empty trash. Aliases: rows restored, rows updated. Written above as: 'number actually restored', 'count', 'rows restored'. Mapping: related, alias. Mapping note: unlisted paraphrase of the listed alias 'rows restored' [#IMM-010.n5] [#IMM-009.n2] [#IMM-009.n3]
+- immich:trash:RestoreAll = Restore all (operation): POST /trash/restore: restores all of the caller's trashed assets; count = rows restored; emits no AssetRestoreAll event. Aliases: POST /trash/restore. Written above as: 'POST /trash/restore'. [#IMM-009.n1] [#IMM-009.n2] [#IMM-009.n3] [#IMM-009.n4]
+- immich:trash:RestoreAssets = Restore by ids (operation): POST /trash/restore/assets: restores the listed assets; count = number of ids submitted; emits AssetRestoreAll even if nothing changed. Aliases: POST /trash/restore/assets, restore-by-ids. Written above as: 'POST /trash/restore/assets'. [#IMM-010.n1] [#IMM-010.n2] [#IMM-010.n3] [#IMM-010.n4] [#IMM-010.n5] [#IMM-010.n6] [#IMM-010.n7]
+- immich:trash:SubmittedCount = Submitted count (quantity): Number of ids submitted; the meaning of count for restore by ids. Aliases: ids.length. Written above as: 'count', 'number of ids submitted'. Mapping: alias, related. Mapping note: the phrase is the term's definition verbatim but not its name or a listed alias ('ids.length'); unlisted paraphrase, proposal: add as alias [#IMM-010.n1] [#IMM-010.n4] [#IMM-010.n5]
+- Not in the glossary (no definition): 'access check'; 'id list' [#IMM-010.n2] [#IMM-010.n1] [#IMM-010.n3]

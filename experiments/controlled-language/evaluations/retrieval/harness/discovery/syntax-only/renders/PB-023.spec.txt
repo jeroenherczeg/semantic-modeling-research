@@ -1,0 +1,26 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## PB-023 [pocketbase]: 7 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN a later successful authentication supplies the mfaId, the later successful authentication MUST complete login ONLY IF the MFA record exists AND the MFA record is not older than the collection's MFA duration AND the MFA record belongs to the same record and collection AND the MFA record was created by a DIFFERENT auth method than the current auth method. [#PB-023.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'the current one' resolved to the current auth method [#PB-023.n1]
+   - ambiguity (unresolved): MODALITY: 'only if' gives necessary conditions; whether the four conditions together are also sufficient is not stated [#PB-023.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: The System MUST read the mfaId from the query parameter, or else from the request body. [#PB-023.n2]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'or else' read as a fallback order (query parameter first) [#PB-023.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: The System MUST accept ANY two distinct methods. [#PB-023.n3]
+4. Statement [MUST NOT; explicit, intended; normalizer confidence high]: The System MUST NOT require a pairing or order of methods. [#PB-023.n4]
+   - relation: refines PB-023.n3: restates [#PB-023.n4]
+5. Statement [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The System IS OBSERVED TO compare method names as free strings for inequality. [#PB-023.n5]
+6. Statement [CAN; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): Custom code CAN pass arbitrary method names. [#PB-023.n6]
+   - example (source): (tests use 'example1'/'example2') [#PB-023.n6]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'arbitrary names' resolved to arbitrary method names [#PB-023.n6]
+7. Statement [DEFINITION; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IN the MFA second step, different method MEANS different label, not different factor class. [#PB-023.n7]
+   - relation: consequence-of PB-023.n5: so [#PB-023.n7]
+   - relation: refines PB-023.n1: meaning of DIFFERENT auth method [#PB-023.n7]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#PB-023.n1] [#PB-023.n2] [#PB-023.n3] [#PB-023.n4] [#PB-023.n5] [#PB-023.n6] [#PB-023.n7]
+
+- Evidence [comment] apis/record_helpers.go:186-190 [#PB-023.*]
+- Evidence [code] apis/record_helpers.go:247-251 [#PB-023.*]
+- Evidence [changelog] CHANGELOG_23_39.md:1148-1152 [#PB-023.*]
+- Evidence [test] apis/record_helpers_test.go:666-670 (TestRecordAuthResponseMFACheck/mfa second-time with the different auth method (body param)) [#PB-023.*]

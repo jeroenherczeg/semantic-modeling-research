@@ -1,0 +1,12 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-026 [immich]: 1 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a stacked asset is deleted, the System MUST repair the stack BY CASE: CASE fewer than 2 assets would remain => the stack is dissolved; CASE the deleted asset was the primary and at least 2 remain => the first remaining asset is promoted to primary; CASE a non-primary is deleted and the primary plus at least one other remain => the stack is untouched. [#IMM-026.n1]
+   - ambiguity (unresolved): QUANTIFIER: what counts as 'remaining' is not defined in this observation [#IMM-026.n1]
+   - ambiguity (unresolved): BOUNDARY: 'the first remaining asset': first by which order? [#IMM-026.n1]
+
+- Evidence [code] server/src/services/asset.service.ts:355-371 [#IMM-026.n1]
+- Evidence [test] server/src/services/asset.service.spec.ts:729-731 [#IMM-026.n1]
+- Evidence [test] server/test/medium/specs/services/asset.service.spec.ts:300-304 (should delete a stacked primary asset (3 assets)) [#IMM-026.n1]
+- Evidence [test] server/src/services/asset.service.spec.ts:753-757 (should keep the stack when a non-primary asset is deleted and the primary plus another asset remain) [#IMM-026.n1]

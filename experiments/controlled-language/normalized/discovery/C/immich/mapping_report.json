@@ -1,0 +1,542 @@
+{
+ "repo": "immich",
+ "team": "C",
+ "glossary_version": {
+  "version": "discovery-v1",
+  "sha256": "0b79641548149569a2f3e60563535956d29a0f4f01043d4ba25419f1e31d34bc"
+ },
+ "statements": 186,
+ "term_mentions": 696,
+ "by_mapping": {
+  "exact": 261,
+  "unmapped": 81,
+  "alias": 267,
+  "related": 39,
+  "ambiguous": 48
+ },
+ "rewritten_statements": 26,
+ "unmapped": [
+  {
+   "surface": [
+    "asset access checks"
+   ],
+   "proposed_id": "new:immich:access:AssetAccessCheck",
+   "kind": "permission",
+   "definition": "The album-based and shared-link-based asset access checks, which require deletedAt to be null (IMM-029).",
+   "sids": [
+    "IMM-029.n2"
+   ]
+  },
+  {
+   "surface": [
+    "ownership check"
+   ],
+   "proposed_id": "new:immich:access:OwnershipCheck",
+   "kind": "permission",
+   "definition": "The check that the caller owns the asset; the only thing Permission.AssetDelete evaluates; does not return ids of locked assets without elevated permission (IMM-004, IMM-005).",
+   "sids": [
+    "IMM-004.n2",
+    "IMM-005.n2"
+   ]
+  },
+  {
+   "surface": [
+    "server"
+   ],
+   "proposed_id": "new:immich:access:Server",
+   "kind": "actor",
+   "definition": "The Immich server as the party that decides or obeys in DELETE /assets (IMM-020).",
+   "sids": [
+    "IMM-020.n1",
+    "IMM-020.n2",
+    "IMM-020.n4",
+    "IMM-020.n8"
+   ]
+  },
+  {
+   "surface": [
+    "session"
+   ],
+   "proposed_id": "new:immich:access:Session",
+   "kind": "entity",
+   "definition": "The caller's session, which may or may not have elevated permission (IMM-005).",
+   "sids": [
+    "IMM-005.n1",
+    "IMM-005.n2",
+    "IMM-005.n3"
+   ]
+  },
+  {
+   "surface": [
+    "asset id",
+    "asset ids",
+    "id",
+    "id list",
+    "ids"
+   ],
+   "proposed_id": "new:immich:asset:AssetId",
+   "kind": "attribute",
+   "definition": "The id of an asset, as submitted in requests (lists of ids) and carried by jobs and events (IMM-001, IMM-003, IMM-010, IMM-013, IMM-021, IMM-031, IMM-038).",
+   "sids": [
+    "IMM-001.n1",
+    "IMM-001.n2",
+    "IMM-001.n3",
+    "IMM-001.n4",
+    "IMM-001.n5",
+    "IMM-003.n2",
+    "IMM-003.n3",
+    "IMM-005.n2",
+    "IMM-010.n1",
+    "IMM-010.n2",
+    "IMM-010.n3",
+    "IMM-010.n4",
+    "IMM-010.n5",
+    "IMM-010.n6",
+    "IMM-013.n5",
+    "IMM-013.n6",
+    "IMM-021.n5",
+    "IMM-030.n3",
+    "IMM-031.n2",
+    "IMM-038.n2",
+    "IMM-038.n3",
+    "IMM-038.n4"
+   ]
+  },
+  {
+   "surface": [
+    "DB row",
+    "asset row",
+    "row"
+   ],
+   "proposed_id": "new:immich:asset:AssetRow",
+   "kind": "entity",
+   "definition": "The database row of an asset; removed by the AssetDelete job before files are unlinked (IMM-012, IMM-021, IMM-023, IMM-031, IMM-035).",
+   "sids": [
+    "IMM-012.n5",
+    "IMM-021.n2",
+    "IMM-023.n2",
+    "IMM-031.n5",
+    "IMM-035.n2"
+   ]
+  },
+  {
+   "surface": [
+    "background queue"
+   ],
+   "proposed_id": "new:immich:asset:BackgroundQueue",
+   "kind": "entity",
+   "definition": "The background job queue that must drain before deletions are complete (IMM-014). Generic infrastructure word; probably not a domain concept.",
+   "sids": [
+    "IMM-014.n2",
+    "IMM-014.n3"
+   ]
+  },
+  {
+   "surface": [
+    "bulk upload check"
+   ],
+   "proposed_id": "new:immich:asset:BulkUploadCheck",
+   "kind": "operation",
+   "definition": "The bulk upload check that reports per file whether it would be accepted or rejected as duplicate (IMM-030).",
+   "sids": [
+    "IMM-030.n2"
+   ]
+  },
+  {
+   "surface": [
+    "checksum constraint"
+   ],
+   "proposed_id": "new:immich:asset:ChecksumConstraint",
+   "kind": "entity",
+   "definition": "The uniqueness constraint on asset checksum that an upload of an existing file hits (IMM-030).",
+   "sids": [
+    "IMM-030.n3"
+   ]
+  },
+  {
+   "surface": [
+    "code"
+   ],
+   "proposed_id": "new:immich:asset:Code",
+   "kind": "entity",
+   "definition": "'The code' as the observed implementation (IMM-019, IMM-027). Not a domain concept; reject (R10.5d).",
+   "sids": [
+    "IMM-019.n5",
+    "IMM-027.n6"
+   ]
+  },
+  {
+   "surface": [
+    "database"
+   ],
+   "proposed_id": "new:immich:asset:Database",
+   "kind": "entity",
+   "definition": "The database holding asset rows (IMM-013, IMM-021). Generic infrastructure word; probably not a domain concept (R10.5d).",
+   "sids": [
+    "IMM-013.n2",
+    "IMM-013.n3",
+    "IMM-021.n2"
+   ]
+  },
+  {
+   "surface": [
+    "integrity-report deletion"
+   ],
+   "proposed_id": "new:immich:asset:IntegrityReportDeletion",
+   "kind": "operation",
+   "definition": "Deletion triggered from the integrity report; always trashes regardless of trash.enabled (IMM-020).",
+   "sids": [
+    "IMM-020.n6"
+   ]
+  },
+  {
+   "surface": [
+    "live photo"
+   ],
+   "proposed_id": "new:immich:asset:LivePhoto",
+   "kind": "entity",
+   "definition": "A live photo: an asset with an associated motion-video asset (IMM-025).",
+   "sids": [
+    "IMM-025.n1",
+    "IMM-025.n2"
+   ]
+  },
+  {
+   "surface": [
+    "main timeline"
+   ],
+   "proposed_id": "new:immich:asset:MainTimeline",
+   "kind": "entity",
+   "definition": "The main timeline in which, per the FAQ, a file from a read-only external library re-appears (IMM-023, IMM-035).",
+   "sids": [
+    "IMM-023.n7",
+    "IMM-035.n1"
+   ]
+  },
+  {
+   "surface": [
+    "motion asset",
+    "motion-video asset"
+   ],
+   "proposed_id": "new:immich:asset:MotionVideoAsset",
+   "kind": "entity",
+   "definition": "The motion-video asset of a live photo; deleted with it unless another asset still references it (IMM-025).",
+   "sids": [
+    "IMM-025.n1",
+    "IMM-025.n2"
+   ]
+  },
+  {
+   "surface": [
+    "non-primary",
+    "non-primary members"
+   ],
+   "proposed_id": "new:immich:asset:NonPrimaryStackMember",
+   "kind": "entity",
+   "definition": "A stack member that is not the primary (IMM-026, IMM-027).",
+   "sids": [
+    "IMM-026.n1",
+    "IMM-027.n1"
+   ]
+  },
+  {
+   "surface": [
+    "exif fileSizeInByte",
+    "recorded file size"
+   ],
+   "proposed_id": "new:immich:asset:RecordedFileSize",
+   "kind": "attribute",
+   "definition": "The asset's recorded file size (exif fileSizeInByte, 0 if unknown) by which storage usage is decreased (IMM-024).",
+   "sids": [
+    "IMM-024.n1"
+   ]
+  },
+  {
+   "surface": [
+    "members",
+    "stacked asset"
+   ],
+   "proposed_id": "new:immich:asset:StackMember",
+   "kind": "entity",
+   "definition": "An asset that is a member of a stack (IMM-026, IMM-027).",
+   "sids": [
+    "IMM-026.n1",
+    "IMM-027.n2",
+    "IMM-027.n3",
+    "IMM-027.n4",
+    "IMM-027.n6"
+   ]
+  },
+  {
+   "surface": [
+    "timeline request"
+   ],
+   "proposed_id": "new:immich:asset:TimelineRequest",
+   "kind": "operation",
+   "definition": "A timeline request, which may include other users and may request isTrashed (IMM-028).",
+   "sids": [
+    "IMM-028.n3"
+   ]
+  },
+  {
+   "surface": [
+    "re-upload",
+    "upload"
+   ],
+   "proposed_id": "new:immich:asset:Upload",
+   "kind": "operation",
+   "definition": "Uploading a file; hits the checksum constraint when the file matches an existing asset (IMM-030).",
+   "sids": [
+    "IMM-030.n1",
+    "IMM-030.n3",
+    "IMM-030.n4"
+   ]
+  },
+  {
+   "surface": [
+    "websocket event"
+   ],
+   "proposed_id": "new:immich:asset:WebsocketEvent",
+   "kind": "event",
+   "definition": "A websocket event sent to a client; supertype of on_asset_trash, on_asset_restore, on_asset_delete (IMM-038).",
+   "sids": [
+    "IMM-038.n2",
+    "IMM-038.n3",
+    "IMM-038.n4"
+   ]
+  },
+  {
+   "surface": [
+    "libraryId"
+   ],
+   "proposed_id": "new:immich:library:LibraryId",
+   "kind": "attribute",
+   "definition": "Asset field libraryId; null means the asset does not belong to a library (IMM-024).",
+   "sids": [
+    "IMM-024.n1"
+   ]
+  },
+  {
+   "surface": [
+    "config schema"
+   ],
+   "proposed_id": "new:immich:trash:ConfigSchema",
+   "kind": "entity",
+   "definition": "The config schema, which allows trash.days = 0 (IMM-036). Probably not a domain concept.",
+   "sids": [
+    "IMM-036.n2"
+   ]
+  },
+  {
+   "surface": [
+    "NightlyJobs database lock"
+   ],
+   "proposed_id": "new:immich:trash:NightlyJobsLock",
+   "kind": "entity",
+   "definition": "The NightlyJobs database lock that decides which worker schedules the nightly cron (IMM-017).",
+   "sids": [
+    "IMM-017.n6"
+   ]
+  },
+  {
+   "surface": [
+    "non-microservices worker"
+   ],
+   "proposed_id": "new:immich:trash:NonMicroservicesWorker",
+   "kind": "actor",
+   "definition": "The non-microservices worker process; only the one holding the NightlyJobs database lock schedules the cron (IMM-017).",
+   "sids": [
+    "IMM-017.n6"
+   ]
+  },
+  {
+   "surface": [
+    "configuration"
+   ],
+   "proposed_id": "new:immich:trash:SystemConfiguration",
+   "kind": "entity",
+   "definition": "The system configuration from which trash settings are read, uncached, at sweep time (IMM-015, IMM-018).",
+   "sids": [
+    "IMM-015.n3",
+    "IMM-018.n1"
+   ]
+  },
+  {
+   "surface": [
+    "undo"
+   ],
+   "proposed_id": "new:immich:trash:Undo",
+   "kind": "operation",
+   "definition": "The web client's undo action, offered only for non-force deletes (IMM-037).",
+   "sids": [
+    "IMM-037.n4",
+    "IMM-037.n5"
+   ]
+  }
+ ],
+ "glossary_problems": [
+  {
+   "term_id": "immich:asset:SoftDelete",
+   "problem": "Alias 'trash' (verb) and the name of trash:Trash (noun) are the same surface in two contexts, with no disambiguation entry and no homonym relation. Section 7 rule 3(b) would make every bare 'trash' ambiguous; the mapper let grammar (verb vs noun) select and recorded it per mention.",
+   "sids": [
+    "IMM-003.n3",
+    "IMM-004.n1",
+    "IMM-005.n1",
+    "IMM-006.n1",
+    "IMM-016.n3",
+    "IMM-020.n1",
+    "IMM-020.n6",
+    "IMM-034.n4",
+    "IMM-036.n5",
+    "IMM-038.n5"
+   ]
+  },
+  {
+   "term_id": "immich:trash:Trashed",
+   "problem": "'trashed asset' and 'in the trash' are surfaces of the disambiguation entry, so the commonest phrase of the area is ambiguous by construction (13 statements) unless the observation quotes a status. No candidate for the eventive use ('assets that were trashed earlier' = soft-deleted earlier).",
+   "sids": [
+    "IMM-011.n3",
+    "IMM-015.n1",
+    "IMM-016.n3",
+    "IMM-018.n4",
+    "IMM-024.n3",
+    "IMM-028.n1",
+    "IMM-028.n2",
+    "IMM-028.n4",
+    "IMM-029.n3",
+    "IMM-030.n1",
+    "IMM-030.n2",
+    "IMM-030.n4",
+    "IMM-031.n3"
+   ]
+  },
+  {
+   "term_id": "immich:library:Offline",
+   "problem": "Status 'conflicting' (reading A rests on one code comment) forces an ambiguities entry on every statement that says 'offline' (R7.2): about 30 statements, although none of them depends on the difference. The flag loses its signal value.",
+   "sids": [
+    "IMM-008.n4",
+    "IMM-011.n1",
+    "IMM-011.n2",
+    "IMM-011.n3",
+    "IMM-011.n4",
+    "IMM-011.n5",
+    "IMM-014.n1",
+    "IMM-014.n2",
+    "IMM-014.n3",
+    "IMM-014.n5",
+    "IMM-019.n2",
+    "IMM-019.n4",
+    "IMM-022.n2",
+    "IMM-022.n3",
+    "IMM-033.n1",
+    "IMM-033.n2",
+    "IMM-034.n1",
+    "IMM-034.n2",
+    "IMM-034.n4"
+   ]
+  },
+  {
+   "term_id": "immich:asset:Removed",
+   "problem": "Near-identical surfaces on three terms: 'physical removal' (Removed), 'physical deletion' (PermanentDeletion), 'pending physical deletion' (StatusDeleted). IMM-012.n5 'physical removal (DB row, original file on disk)' follows the alias to Removed although its content is PermanentDeletion. The paraphrases 'actual removal', 'real deletion', 'stop existing', 'no longer exists', 'record removal' are not surfaces of any term (mapped related).",
+   "sids": [
+    "IMM-012.n5",
+    "IMM-002.n3",
+    "IMM-002.n6",
+    "IMM-002.n7",
+    "IMM-017.n7",
+    "IMM-017.n8",
+    "IMM-021.n1",
+    "IMM-023.n1"
+   ]
+  },
+  {
+   "term_id": "immich:asset:Deleted",
+   "problem": "The disambiguation entry has no candidate for the request itself (asset:DeleteAssets, alias 'bulk delete'), which is what IMM-003 means by 'deleting assets'. Mapper mapped to DeleteAssets on the strength of the observation's own 'bulk delete'.",
+   "sids": [
+    "IMM-003.n1",
+    "IMM-003.n2",
+    "IMM-003.n3",
+    "IMM-003.n4"
+   ]
+  },
+  {
+   "term_id": "immich:trash:Count",
+   "problem": "R7.3 asks for the qualified name instead of the bare word, but `count` is the literal response field; rewriting '{ count }' to '{ Changed count }' would falsify the API shape. Mapper selected the candidate where the statement defines the meaning and left the text unchanged. Such definitional statements ('count equals the number of rows restored') also become near-tautologies after mapping.",
+   "sids": [
+    "IMM-009.n2",
+    "IMM-010.n4",
+    "IMM-012.n2",
+    "IMM-012.n3",
+    "IMM-012.n4",
+    "IMM-010.n6"
+   ]
+  },
+  {
+   "term_id": "immich:asset:Album",
+   "problem": "Aliases of a different kind than the term: Album <- 'album membership' (the asset-in-album link; IMM-029.n4 is precisely about the membership row surviving); access:SharedLinkHolder <- 'shared link' (the link, not the actor); asset:Visibility <- 'timeline visibility', 'non-archived' (values, not the attribute); trash:TrashEnabled <- 'trash disabled', 'trash is disabled' (the negated value: 'WHILE trash is disabled (trash.enabled = false)' maps both halves to one term and the value is lost).",
+   "sids": [
+    "IMM-029.n4",
+    "IMM-035.n5",
+    "IMM-029.n1",
+    "IMM-027.n1",
+    "IMM-028.n4",
+    "IMM-016.n1",
+    "IMM-016.n2",
+    "IMM-019.n5",
+    "IMM-020.n5"
+   ]
+  },
+  {
+   "term_id": "immich:library:ExternalLibrary",
+   "problem": "Bare aliases that collide with ordinary uses: 'library' (IMM-028.n1 'user the library is shared with' is the owner's whole library, not an external library); asset:AssetStatus alias 'status' (IMM-030.n3 upload response status 'duplicate'); asset:Duplicate name (IMM-013 'duplicate AssetDelete jobs'). Lookup hits ignored by the mapper.",
+   "sids": [
+    "IMM-028.n1",
+    "IMM-030.n3",
+    "IMM-013.n5",
+    "IMM-013.n6"
+   ]
+  },
+  {
+   "term_id": "immich:access:User",
+   "problem": "Candidates are only Caller and Owner. IMM-028 uses 'user' for a partner / another user; IMM-013.n4 uses it twice in one sentence in two roles (acting caller, owner of other assets), so no single rewrite is possible.",
+   "sids": [
+    "IMM-013.n4",
+    "IMM-028.n1",
+    "IMM-028.n3",
+    "IMM-037.n1"
+   ]
+  },
+  {
+   "term_id": "immich:asset:StatusTrashed",
+   "problem": "State names are 'Status trashed/deleted/active'; a quoted status value standing alone (\"trashed\") is not a surface, and the listed alias uses single quotes (status 'trashed') while statements use double quotes, which the R4.2 normalisation does not equate. 'active' has a bare alias, 'trashed' and 'deleted' cannot (overloaded), so the three siblings are treated differently in one sentence (IMM-007).",
+   "sids": [
+    "IMM-007.n1",
+    "IMM-007.n2",
+    "IMM-007.n4",
+    "IMM-012.n1",
+    "IMM-021.n4",
+    "IMM-027.n2",
+    "IMM-027.n3",
+    "IMM-031.n4",
+    "IMM-037.n3"
+   ]
+  },
+  {
+   "term_id": "(missing terms)",
+   "problem": "Used in two or more observations or of a flag-worthy kind, but not terms: asset id; asset row (5 observations); the server as actor (IMM-020); stack member / non-primary member (IMM-026, IMM-027); ownership check (IMM-004, IMM-005); main timeline (IMM-023, IMM-035); websocket event; upload; system configuration (IMM-015, IMM-018).",
+   "sids": [
+    "IMM-001.n1",
+    "IMM-021.n2",
+    "IMM-020.n1",
+    "IMM-026.n1",
+    "IMM-004.n2",
+    "IMM-023.n7",
+    "IMM-038.n2",
+    "IMM-030.n1",
+    "IMM-018.n1"
+   ]
+  }
+ ],
+ "decisions": 173,
+ "decisions_basis": "distinct (surface, concept, mapping) triples that needed a note, plus text rewrites"
+}

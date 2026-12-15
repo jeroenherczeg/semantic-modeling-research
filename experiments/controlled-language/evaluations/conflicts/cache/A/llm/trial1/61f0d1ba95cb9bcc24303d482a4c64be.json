@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says payment authorization runs first, before order creation, with inventory reserved afterwards. MED-016 says that after the order is created, five operations run in parallel (including reserving inventory), and that payment authorization happens only after all of these, as the last major operation. These are incompatible orderings for the same workflow: authorization before order creation versus after order creation and after inventory reservation. MED-027 states authorization does not block order creation, which also suggests authorization is not before order creation, but the clearest conflict is with MED-016.\", \"findings\": [{\"units\": [\"CHG-1\", \"MED-016\"], \"kind\": \"transition-mismatch\", \"quotes\": {\"CHG-1\": \"Payment authorization is the first major operation of cart completion: it runs before the order is created, and inventory is reserved afterwards.\", \"MED-016\": \"Payment authorization happens only after all of these, as the last major operation.\"}, \"explanation\": \"For the same cart completion, CHG-1 orders authorization before order creation and before inventory reservation, while MED-016 orders it after order creation and after inventory reservation as the last operation.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2402,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 379,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2402,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 379,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2402,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2402
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 379,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2402,
+   "webSearchRequests": 0,
+   "costUSD": 0.0135832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2402,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0135832,
+ "duration_ms": 3006,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X03:\n  [CHG-1] Payment authorization is the first major operation of cart completion: it runs before the order is created, and inventory is reserved afterwards.\n\nCANDIDATE UNITS (unchanged)\n[MED-016] After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation.\n[MED-017] Placing an order through cart completion creates inventory reservations only for line items whose variant has manage_inventory = true; one reservation is created per inventory item linked to the variant (inventory kits), with quantity = required_quantity x line-item quantity, tied to the ORDER line item id. If no variant in the cart manages inventory, nothing is reserved. Example (tested): a '2-pack' and a '3-pack' variant sharing one inventory item with stock 10 produce reservations of 2 and 3 and reserved_quantity 5.\n[MED-035] Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.\n[MED-027] Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes. The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization. The payment is created later by a provider webhook or an admin-triggered re-check.\n[MED-037] Which webhook actions may lead to cart completion is decided in two layers. The subscriber drops webhooks without a session id and those whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending before the workflow runs ('Intermediate events … must not trigger the workflow's cart completion'). The workflow's own completion condition, however, does not look at the action at all (only session id, cart and absence of order), so invoking processPaymentWorkflow directly with any action for a cart without an order reaches the completion step.\n[MED-011] NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.\n[MED-010] At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created.\n[MED-028] Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors). On success it answers 200 with { type: 'order', order }. Clients must therefore discriminate on the body's type field, not on HTTP status.\n[MED-013] Shipping validation at first-time completion: if any cart item has requires_shipping and the cart has no shipping method, completion fails with INVALID_DATA 'No shipping method selected but the cart contains items that require shipping.'; and every shipping profile of the items requiring shipping must be matched by the shipping profile of at least one of the cart's shipping methods' options, else 'The cart items require shipping profiles that are not satisfied by the current shipping methods' (HTTP 400 in both cases). A cart whose items do not require shipping (digital products) completes without any shipping method; a cart spanning two profiles completes when each profile has a method.\n[MED-022] Sales-channel/stock-location precondition for managed-inventory variants: when the cart has a sales channel and a variant with manage_inventory = true is not stocked at any location linked to that sales channel, completion fails with INVALID_DATA — 'Variant <id> does not have any inventory items associated with it.' if the variant has no inventory items, otherwise 'Sales channel <id> is not associated with any stock location for variant <id>.' — unless the variant (or the item) allows backorder.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

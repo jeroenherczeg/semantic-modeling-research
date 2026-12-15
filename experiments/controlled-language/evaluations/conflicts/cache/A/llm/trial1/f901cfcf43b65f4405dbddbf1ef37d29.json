@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that during startup loading, a lookup of an already-expired key reports it as missing. RED-003 says keyIsExpired returns 'not expired' for every key while server.loading is set, so lookups would find the key present. Both describe the same situation (lookup of an expired key during loading) and give incompatible outcomes.\", \"findings\": [{\"units\": [\"CHG-1\", \"RED-003\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"While the server is still loading its dataset at startup, a lookup of a key whose expiry time has already passed reports the key as missing.\", \"RED-003\": \"keyIsExpired returns 'not expired' for every key while the server is loading data (server.loading)\"}, \"explanation\": \"During loading, a lookup of a key past its expiry is reported missing by CHG-1, but RED-003 says the key is never treated as expired while loading, so the lookup finds it.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2386,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 325,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2386,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 325,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2386,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2386
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 325,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2386,
+   "webSearchRequests": 0,
+   "costUSD": 0.0129792,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2386,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0129792,
+ "duration_ms": 2586,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X02:\n  [CHG-1] While the server is still loading its dataset at startup, a lookup of a key whose expiry time has already passed reports the key as missing.\n\nCANDIDATE UNITS (unchanged)\n[RED-003] Logical expiry checks are suppressed in two server states: keyIsExpired returns 'not expired' for every key while the server is loading data (server.loading) or when the allow_access_expired flag is set. A key with no expire (stored value < 0) is never expired.\n[RED-002] The three places that decide 'is this expiry time already past' use different boundary comparisons. Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.\n[RED-025] While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).\n[RED-035] The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens. A key removed by an explicit EXPIRE/GETEX/SET with an already-past time produces a 'del' event instead of 'expired'.\n[RED-015] A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands. Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.\n[RED-017] When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present).\n[RED-024] A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes. Lookups that force deletion (write commands) are not affected by this config.\n[RED-031] Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC.\n[RED-001] Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.\n[RED-009] On a master, an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) deletes the key immediately instead of storing an expiry: reply is 1, a subsequent TTL returns -2, the keyspace event emitted is 'del' (generic class), and the command is propagated to replicas/AOF as DEL, or as UNLINK when lazyfree-lazy-expire is enabled. This also applies to a key that had no TTL (EXPIRE foo -10 LT on a non-volatile key deletes it).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

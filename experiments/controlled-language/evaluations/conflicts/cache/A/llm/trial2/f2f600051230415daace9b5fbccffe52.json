@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a share created for a draft is stored unpublished and stays unpublished on publish. CHG-2 adds a 'publish' event on publishing a draft. These concern different aspects. OUT-010 says unpublishing sets shares to published=false and publish() does not re-enable them; this is consistent with CHG-1, which also does not re-enable. OUT-006 covers parent handling on publish, with no overlap. No candidate is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4465,
+  "output_tokens": 175,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 175,
+    "cache_read_input_tokens": 4465,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 175,
+   "cacheReadInputTokens": 4465,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0022005,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0022005,
+ "duration_ms": 1870,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X09:\n  [CHG-1] A share link created for a draft document is stored with published = false, and it stays unpublished when the draft is later published.\n\n- Branch b ADDS observation OUT-X10:\n  [CHG-2] Publishing a draft records a 'publish' event carrying the document title.\n\nCANDIDATE UNITS (unchanged)\n[OUT-010] Unpublishing a document also disables its public share links: every share of the document that is published and not revoked is set to published = false, after which shares.info for that share returns 404. Nothing in Document.publish() re-enables those shares when the document is published again.\n[OUT-006] When a draft with a parent is published and the parent document is not in the destination collection, the stale parent link is dropped and the document is published at the root of the destination collection. When a parent is kept, the parent's user and group memberships are copied to the newly published document.\n[OUT-018] Deleting a document is a soft delete: the row is kept with deletedAt set, the actor is recorded as lastModifiedById, and a 'delete' event carrying the title is recorded. If the document is in a collection and is not archived (or both it and its collection are archived), it is removed from the collection structure and all its descendants are soft-deleted too, deepest first; each cascade-deleted child gets deletedById = actor while its lastModifiedById is left unchanged. If the document is archived inside a non-archived collection, or has no collection, only the document itself is destroyed (no descendant cascade).\n[OUT-007] Unpublishing (documents.unpublish) is allowed only when ALL hold: the actor is not a guest and not a viewer; the document is active (not archived, not deleted) and not already a draft; its collection is not a personal collection; the actor has updateDocument on the collection; actor and document are in the same team. Attempts on a draft, a deleted document or an archived document are rejected with 403.\n[OUT-001] A document has no stored lifecycle status. Its state is derived from three independent nullable timestamps: draft = publishedAt is empty; deleted = deletedAt is set; active = neither archivedAt nor deletedAt is set. The three are orthogonal, so combinations such as 'deleted draft', 'archived and deleted' and 'archived inside an archived collection' are all reachable.\n[OUT-013] An archived document is read-only but not inert: for a member with collection write access it can still be read, downloaded, deleted, unarchived, unsubscribed from, and have its users managed; it cannot be updated, given child documents, archived again, shared, moved or commented on. documents.update with title/text on an archived document returns 403.\n[OUT-014] Archive and delete requests accept an optional 'reason'. It is trimmed and limited to 2000 characters; undefined leaves the stored reason untouched, while null, empty or whitespace-only values store null. A reason longer than the limit is rejected with 400 before any state change (the document stays active and its reason stays null).\n[OUT-020] Restoring a deleted document requires: actor is not a guest and not a viewer; the document is deleted and in the actor's team; and the actor has a read_write/admin document membership, OR (the document is not a draft AND the actor has updateDocument on its collection), OR (it is a draft AND the actor created it). Unarchiving has the parallel rule (not guest, not viewer, published, not deleted, archived, can read, and membership read_write/admin or collection updateDocument). Another collection member cannot restore someone else's trashed draft; viewers and guests cannot restore or unarchive even with a read_write document membership.\n[OUT-015] The reason of an archived or deleted document can be edited later through documents.update, but only when the request body contains nothing except id and deprecatedReason. In that mode the document is loaded including soft-deleted rows, the required ability is updateDeprecatedReason (= the actor could unarchive or restore it), the value is trimmed (blank -> null), and the save is silent: updatedAt and updatedBy are unchanged. If any other field accompanies deprecatedReason on an archived/deleted document the request fails (403 or 404) and the reason is not saved. On an active document the command rejects with 'The document must be archived or deleted'.\n[OUT-035] Deleting a document removes its pins (publishing an event per pin) before the row is soft-deleted; because collection deletion trashes documents with a bulk update that skips this hook, the collection-delete path removes the pins of the collection's published documents itself.\n[OUT-032] documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour. It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash. Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies.\n[OUT-036] OPEN QUESTION: what is the intended fate of descendants when a trashed parent document is restored? The delete cascade soft-deletes published descendants, but restore un-deletes only the requested document; the children stay in the trash with a parentDocumentId that now points to an active document, and each must be restored individually (where, per OUT-024, an active published parent in the same collection would then be kept). I could not find a doc, test or comment stating whether this is intended.\n[OUT-031] Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

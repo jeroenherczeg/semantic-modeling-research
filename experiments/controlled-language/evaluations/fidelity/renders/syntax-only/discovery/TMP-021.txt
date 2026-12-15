@@ -1,0 +1,24 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## TMP-021 [temporal]: 4 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: The worker MUST accept, reject or complete an Update delivered to the worker (state Sent) on the same Workflow Task. [#TMP-021.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'that same Workflow Task' = the Workflow Task that delivered the Update [#TMP-021.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type "UnprocessedUpdate" ("...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker."), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed. [#TMP-021.n2]
+   - rationale (source): to avoid re-delivering it forever [#TMP-021.n2]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'the task' = the Workflow Task of the previous sentence [#TMP-021.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'without processing it' = without processing the Update delivered in state Sent [#TMP-021.n2]
+   - ambiguity (unresolved): ELSE: what happens to an unprocessed Sent Update on a heartbeat Workflow Task is not stated [#TMP-021.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence medium]: IF the worker completes the Workflow Task without processing a Sent Update AND the Workflow has just completed, the System MUST abort the Update. [#TMP-021.n3]
+   - ambiguity (unresolved): QUANTIFIER: the parenthesis '(those Updates are aborted instead)' is read as covering only the 'Workflow has just completed' case; it could also cover heartbeat Workflow Tasks [#TMP-021.n3]
+   - relation: exception-of TMP-021.n2 [#TMP-021.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence high]: IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected). [#TMP-021.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'are affected' = are rejected by the server on the worker's behalf [#TMP-021.n4]
+   - relation: refines TMP-021.n2: which states are affected [#TMP-021.n4]
+
+- Evidence [doc] docs/architecture/workflow-update.md:425-431 [#TMP-021.*]
+- Evidence [code] service/history/workflow/update/registry.go:323-340 [#TMP-021.*]
+- Evidence [code] service/history/workflow/update/errors_failures.go:18-25 [#TMP-021.*]
+- Evidence [comment] service/history/api/respondworkflowtaskcompleted/workflow_task_completed_handler.go:243-253 [#TMP-021.*]
+- Evidence [test] service/history/workflow/update/registry_test.go:697-705 (TestRejectUnprocessed) [#TMP-021.*]
+- Evidence [test] tests/update_workflow_test.go:4619-4625 (WorkflowUpdateSuite/TestSpeculativeWorkflowTask_WorkerSkippedProcessing_RejectByServer) [#TMP-021.*]

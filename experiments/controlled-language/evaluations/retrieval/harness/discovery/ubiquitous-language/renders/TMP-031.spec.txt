@@ -1,0 +1,33 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## TMP-031 [temporal]: 11 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is longer than the max ID length, the System MUST return InvalidArgument "UpdateId length exceeds limit.". [#TMP-031.n1]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'max ID length' -> temporal:api:MaxIdLength: term is ambiguous (undetermined): value and unit of the limit are not in the evidence [#TMP-031.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is empty, the server MUST generate a UUID. [#TMP-031.n2]
+   - ambiguity (unresolved): IMPLIED: that the generated UUID becomes the Update ID is not said in the claim (the uncertainty text speaks of 'a server-generated Update ID') [#TMP-031.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, IF meta, input, or input name is missing, the System MUST return an error. [#TMP-031.n3]
+   - ambiguity (unresolved): IMPLIED: which error is not stated [#TMP-031.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, IF the wait policy is missing, the System MUST default the wait policy. [#TMP-031.n4]
+   - ambiguity (unresolved): ELSE: the value the wait policy is defaulted to is not stated [#TMP-031.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence high]: IN frontend request preparation for UpdateWorkflowExecution, IF the lifecycle stage is UNSPECIFIED, the System MUST default the lifecycle stage to stage COMPLETED. [#TMP-031.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied "...waiting on update admitted is not supported.". [#TMP-031.n6]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'stage ADMITTED' = the lifecycle stage requested in the wait policy [#TMP-031.n6]
+7. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, the System MUST allow stage ACCEPTED ONLY IF frontend.enableUpdateWorkflowExecutionAsyncAccepted is on. [#TMP-031.n7]
+   - ambiguity (unresolved): ELSE: the response when stage ACCEPTED is requested and the setting is off is not stated [#TMP-031.n7]
+8. Statement [MUST; explicit, intended; normalizer confidence high]: The default of frontend.enableUpdateWorkflowExecutionAsyncAccepted MUST EQUAL true. [#TMP-031.n8]
+9. Statement [MUST; explicit, intended; normalizer confidence medium]: IN frontend request preparation for UpdateWorkflowExecution, WHILE frontend.enableUpdateWorkflowExecution is not on for the namespace, the whole API MUST return PermissionDenied. [#TMP-031.n9]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'gated by ... , else PermissionDenied' written as: while the setting is not on for the namespace, PermissionDenied [#TMP-031.n9]
+   - ambiguity (unresolved): QUANTIFIER: 'the whole API' = UpdateWorkflowExecution only, or every Update API (including PollWorkflowExecutionUpdate)? [#TMP-031.n9]
+10. Statement [MUST; explicit, intended; normalizer confidence high]: The default of frontend.enableUpdateWorkflowExecution MUST EQUAL true. [#TMP-031.n10]
+11. Statement [OBSERVED NOT; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IF the Update ID is server-generated, caller retries ARE OBSERVED NOT TO be idempotent, UNLESS the caller reuses the ID returned in UpdateRef. [#TMP-031.n11]
+   - relation: consequence-of TMP-031.n2: this consequence is my inference [#TMP-031.n11]
+
+- Evidence [code] service/frontend/workflow_handler.go:5619-5622 [#TMP-031.*]
+- Evidence [code] service/frontend/workflow_handler.go:5629-5631 [#TMP-031.*]
+- Evidence [code] service/frontend/workflow_handler.go:5649-5653 [#TMP-031.*]
+- Evidence [code] service/frontend/errors.go:116-116 [#TMP-031.*]
+- Evidence [code] common/enums/defaults.go:71-75 [#TMP-031.*]
+- Evidence [code] service/frontend/workflow_handler.go:5655-5658 [#TMP-031.*]
+- Evidence [config] common/dynamicconfig/constants.go:1319-1323 [#TMP-031.*]
+- Evidence [doc] docs/architecture/workflow-update.md:228-235 [#TMP-031.*]

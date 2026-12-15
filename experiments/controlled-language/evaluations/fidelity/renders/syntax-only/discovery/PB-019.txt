@@ -1,0 +1,22 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## PB-019 [pocketbase]: 4 statement(s); normalizable: full
+
+1. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The System IS OBSERVED TO evaluate the AuthRule check with the ORIGINAL request's auth context. [#PB-019.n1]
+2. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF the ORIGINAL request is already authenticated as a superuser, the rule engine IS OBSERVED TO short-circuit to "allowed". [#PB-019.n2]
+3. Statement [CAN; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF a request carries a superuser token, the request CAN authenticate or impersonate a record that the AuthRule (even a nil rule) would otherwise reject. [#PB-019.n3]
+   - uncertainty (source): Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. [#PB-019.n3]
+   - ambiguity (unresolved): MODALITY: 'can' read as possibility (a reachable outcome), not as a permission that is granted on purpose [#PB-019.n3]
+   - relation: consequence-of PB-019.n1: Hence [#PB-019.n3]
+   - relation: consequence-of PB-019.n2: Hence [#PB-019.n3]
+   - relation: exception-of PB-018: bypass of the shared gate [#PB-019.n3]
+4. Statement [MUST; explicit, intended; voice of: doc comment; normalizer confidence high]: IF the AuthRule is nil, the System MUST disallow authentication altogether. [#PB-019.n4]
+   - sources disagree (source): Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034. [#PB-019.n4]
+   - ambiguity (unresolved): CONFLICT: doc comment versus composed code behavior; not resolved by the observation [#PB-019.n4]
+   - relation: conflicts-with PB-019.n3: doc comment says altogether; superuser-authenticated callers bypass [#PB-019.n4]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading) [#PB-019.n1] [#PB-019.n2] [#PB-019.n3] [#PB-019.n4]
+
+- Evidence [comment] core/record_query.go:598-602 [#PB-019.*]
+- Evidence [code] apis/record_helpers.go:51-55 [#PB-019.*]
+- Evidence [comment] core/collection_model_auth_options.go:108-112 [#PB-019.*]

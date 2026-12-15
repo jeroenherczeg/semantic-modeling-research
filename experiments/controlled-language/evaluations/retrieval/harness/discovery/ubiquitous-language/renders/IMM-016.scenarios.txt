@@ -1,0 +1,14 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-016 [immich]: 3 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE trash is disabled (trash.enabled = false), the System MUST treat the retention window as 0 days. [#IMM-016.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value. [#IMM-016.n2]
+   - uncertainty (source): 'Immediately' in the test title means 'at the next run of the check', which is nightly (IMM-017), not immediately after the delete request. [#IMM-016.n2]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the trigger 'WHEN the deletion check runs' is added to make the sentence standalone [#IMM-016.n2]
+   - ambiguity (unresolved): SYNONYM: is 'the deletion check' the AssetDeleteCheck job of IMM-015? Not stated here [#IMM-016.n2]
+   - relation: refines IMM-016.n1: concrete means [#IMM-016.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled. [#IMM-016.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'while it was enabled' = while trash was enabled [#IMM-016.n3]
+   - relation: consequence-of IMM-016.n2: Consequence (inferred) [#IMM-016.n3]

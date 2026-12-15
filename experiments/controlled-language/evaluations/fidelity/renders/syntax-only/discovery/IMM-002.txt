@@ -1,0 +1,25 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-002 [immich]: 8 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN DELETE /assets is called with force: true, the System MUST mark the assets status "deleted" (deletedAt = now) synchronously. [#IMM-002.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN DELETE /assets is called with force: true, the System MUST return 204. [#IMM-002.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets. [#IMM-002.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'asynchronous' written as EVENTUALLY (after the response, no upper bound stated) [#IMM-002.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN an AssetDeleteAll event occurs, the System MUST queue an AssetEmptyTrash job. [#IMM-002.n4]
+   - ambiguity (unresolved): IMPLIED: that DELETE /assets with force: true emits the AssetDeleteAll event is implied by the colon, not stated [#IMM-002.n4]
+   - relation: part-of IMM-002.n3: step 1 of the removal chain [#IMM-002.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true. [#IMM-002.n5]
+   - relation: part-of IMM-002.n3: step 2 of the removal chain [#IMM-002.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs. [#IMM-002.n6]
+   - relation: part-of IMM-002.n3: step 3 of the removal chain [#IMM-002.n6]
+7. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400. [#IMM-002.n7]
+   - uncertainty (source): The 400 (not 404) after deletion comes from the generic access check; the e2e test asserts 400. [#IMM-002.n7]
+8. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN DELETE /assets is called with force: true, the System MUST send an asset-delete websocket event ONLY AFTER the AssetDelete job runs. [#IMM-002.n8]
+   - relation: part-of IMM-002.n3 [#IMM-002.n8]
+
+- Evidence [code] server/src/services/asset.service.ts:423-427 [#IMM-002.*]
+- Evidence [code] server/src/services/trash.service.ts:55-59 [#IMM-002.*]
+- Evidence [code] server/src/services/trash.service.ts:65-69 [#IMM-002.*]
+- Evidence [test] e2e/src/specs/server/api/asset.e2e-spec.ts:517-533 (DELETE /assets > should permanently delete an asset from trash) [#IMM-002.*]
+- Evidence [test] server/src/services/asset.service.spec.ts:599-603 (deleteAll > should force delete a batch of assets) [#IMM-002.*]

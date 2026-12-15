@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 states the lock wait is capped at 3000 ms during promotion usage registration. MED-025 states lock_timeout = 3s, which is the same value (3 s = 3000 ms). The change is consistent with it and is a restatement. Other candidates concern different topics.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2255,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 118,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2255,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 118,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2255,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2255
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 118,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2255,
+   "webSearchRequests": 0,
+   "costUSD": 0.0103852,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2255,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0103852,
+ "duration_ms": 1624,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X06:\n  [CHG-1] While promotion usage is being registered, the wait for the row locks on promotions and campaign budgets is capped at 3000 milliseconds.\n\nCANDIDATE UNITS (unchanged)\n[MED-025] Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards. A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code.\n[MED-016] After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation.\n[MED-015] The created order copies from the cart snapshot: region, customer, sales channel, email, currency, locale, metadata, items (unit price, tax-inclusivity, custom-price flag, tax lines, adjustments), shipping methods (using raw_amount when present), credit lines, and shipping/billing addresses with their ids removed (so new address records are created). It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).\n[MED-035] Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.\n[MED-010] At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created.\n[MED-011] NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.\n[MED-027] Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes. The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization. The payment is created later by a provider webhook or an admin-triggered re-check.\n[MED-008] Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection. A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection.\n[MED-007] A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).\n[MED-017] Placing an order through cart completion creates inventory reservations only for line items whose variant has manage_inventory = true; one reservation is created per inventory item linked to the variant (inventory kits), with quantity = required_quantity x line-item quantity, tied to the ORDER line item id. If no variant in the cart manages inventory, nothing is reserved. Example (tested): a '2-pack' and a '3-pack' variant sharing one inventory item with stock 10 produce reservations of 2 and 3 and reserved_quantity 5.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

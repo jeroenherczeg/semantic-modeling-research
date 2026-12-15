@@ -1,0 +1,30 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-012 [pocketbase]: 7 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST mark the record verified, EVEN IF the login then does not complete (e.g. MFA still pending). [#PB-012.n1]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST mark the record verified BEFORE the login completes. [#PB-012.n2]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n2]
+   - relation: refines PB-012.n1: order [#PB-012.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence medium]: WHILE MFA is NOT enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST replace the record's password with a random password. [#PB-012.n3]
+   - uncertainty (source): The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking [#PB-012.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'Additionally' read as: under the same trigger and the same three conditions as n1 (detail lists the password replacement among the effects of those conditions) [#PB-012.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'a random one' resolved to a random password [#PB-012.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the record MUST stay unverified. [#PB-012.n4]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n4]
+   - relation: alternative-of PB-012.n1: sentTo matches / does not match [#PB-012.n4]
+5. Verify [MUST NOT; explicit, intended; normalizer confidence medium]: WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the System MUST NOT change anything else. [#PB-012.n5]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n5]
+   - ambiguity (unresolved): QUANTIFIER: 'nothing else changes': other than what, and within what (the record only, or also OTPs and tokens)? [#PB-012.n5]
+6. Verify [MUST; explicit, intended; normalizer confidence medium]: IF saving the update of the record fails, the System MUST ONLY log the failure. [#PB-012.n6]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'this update' resolved to the update of the record (verified mark, password replacement) [#PB-012.n6]
+   - ambiguity (unresolved): QUANTIFIER: 'only logged': what is excluded (failing the login, retrying) is not stated [#PB-012.n6]
+7. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHILE MFA is enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System IS OBSERVED TO keep the record's password. [#PB-012.n7]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'after a correct OTP' written as the event 'a correct OTP is submitted' [#PB-012.n7]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: the MFA-enabled branch is read as the same trigger and conditions as n3 with MFA enabled [#PB-012.n7]
+   - relation: alternative-of PB-012.n3: MFA enabled / not enabled [#PB-012.n7]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#PB-012.n1] [#PB-012.n2] [#PB-012.n3] [#PB-012.n4] [#PB-012.n5] [#PB-012.n6] [#PB-012.n7]
