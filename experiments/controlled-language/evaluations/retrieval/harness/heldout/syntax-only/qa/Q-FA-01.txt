@@ -1,0 +1,36 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## FA-029 [fastapi]: 6 statement(s); normalizable: partial
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER the response. [#FA-029.n1]
+     uncertainty (source): The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [#FA-029.n1]
+     ambiguity (unresolved): BOUNDARY: 'after the response' is after the response is sent? The first sentence says 'relative to sending the response' [#FA-029.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER background tasks. [#FA-029.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run AFTER the path operation returns. [#FA-029.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run BEFORE the response is sent. [#FA-029.n4]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IN version [[0.118.0]], the exit code of yield dependencies MUST run AFTER the response. [#FA-029.n5]
+     uncertainty (source): The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [#FA-029.n5]
+     ambiguity (unresolved): BOUNDARY: does '0.118.0' mean that version only or 0.118.0 and later? (detail.timeline says '>=0.118.0') [#FA-029.n5]
+   STATEMENT (MAY; explicit, intended; normalizer confidence medium): IN version [[0.121.0]], `Depends(scope="function")` MAY be used to opt in to early exit PER dependency. [#FA-029.n6]
+     ambiguity (unresolved): BOUNDARY: does '0.121.0' mean that version only or 0.121.0 and later? (detail.timeline says '>=0.121.0') [#FA-029.n6]
+     ambiguity (unresolved): SYNONYM: is 'early exit' the timing 'after the path operation returns but before the response is sent'? [#FA-029.n6]
+     ambiguity (unresolved): IMPLIED: 'added' implies the option did not exist before 0.121.0; not written as a statement [#FA-029.n6]
+  NOT NORMALIZED (verbatim from the observation, no status of its own): The moment the exit code of yield dependencies runs relative to sending the response changed three times [#FA-029.n1] [#FA-029.n2] [#FA-029.n3] [#FA-029.n4] [#FA-029.n5] [#FA-029.n6]
+
+## FA-027 [fastapi]: 4 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result. [#FA-027.n1]
+     rationale (source): because the exit code runs before the response is sent [#FA-027.n1]
+     example (source): (503 in the test) [#FA-027.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that error response' = the response of the raised HTTPException [#FA-027.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a yield dependency with scope="request" raises HTTPException, the System MUST leave the client with the 200 result. [#FA-027.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the identical dependency' = a yield dependency whose exit code raises HTTPException [#FA-027.n2]
+     ambiguity (unresolved): REFERENT: 'the 200 result' is presumably the path operation's result in the test; 200 may be a fixture value like the 503 [#FA-027.n2]
+     relation: alternative-of FA-027.n1: function / request [#FA-027.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result. [#FA-027.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'This holds' is read as covering both preceding rules [#FA-027.n3]
+     ambiguity (unresolved): SCOPE: does 'This holds for' extend the rule to these declaration sites or say where it was verified? [#FA-027.n3]
+     relation: refines FA-027.n1 [#FA-027.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a yield dependency with scope="request" declared on include_router or on the FastAPI app raises HTTPException, the System MUST leave the client with the 200 result. [#FA-027.n4]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'This holds' is read as covering both preceding rules [#FA-027.n4]
+     ambiguity (unresolved): SCOPE: does 'This holds for' extend the rule to these declaration sites or say where it was verified? [#FA-027.n4]
+     relation: refines FA-027.n2 [#FA-027.n4]

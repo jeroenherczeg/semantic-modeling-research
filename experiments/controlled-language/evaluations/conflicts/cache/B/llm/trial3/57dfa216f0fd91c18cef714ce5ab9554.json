@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The new units say the workflow must not finish, and the server must refuse the completion command, while an accepted Update has no result. TMP-019.n2 says a workflow completion command MUST succeed even if Updates are admitted or accepted. A completion command issued while an Update is accepted would be refused by CHG-2 and succeed under TMP-019.n2. TMP-019.n3 also relies on completion succeeding with accepted Updates, which are then aborted. TMP-010.n3 describes an Update accepted and aborted because the Workflow closed. TMP-014.n4 says the Workflow can close with an Update already accepted. The clearest conflict is with TMP-019.n2, plus TMP-019.n3.\",\"findings\":[{\"units\":[\"CHG-2\",\"TMP-019.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"The server MUST refuse the completion command UNTIL EACH accepted Update has a result.\",\"TMP-019.n2\":\"A workflow completion command MUST succeed, EVEN IF Updates are admitted or accepted.\"},\"explanation\":\"With an accepted Update that has no result, a completion command must be refused under CHG-2 and must succeed under TMP-019.n2.\"},{\"units\":[\"CHG-1\",\"TMP-019.n3\"],\"kind\":\"violated-invariant\",\"quotes\":{\"CHG-1\":\"A Workflow MUST NOT finish while the Workflow still owes an answer to an Update the Workflow has accepted.\",\"TMP-019.n3\":\"IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\"},\"explanation\":\"TMP-019.n3 has the completion succeed and the workflow close with accepted Updates still unanswered, which CHG-1 forbids.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5274,
+  "output_tokens": 617,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 617,
+    "cache_read_input_tokens": 5274,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 617,
+   "cacheReadInputTokens": 5274,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0067014,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0067014,
+ "duration_ms": 4263,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X02:\n  [CHG-1] A Workflow MUST NOT finish while the Workflow still owes an answer to an Update the Workflow has accepted.\n    terms: temporal/state=accepted, temporal/update, temporal/workflow\n  [CHG-2] The server MUST refuse the completion command UNTIL EACH accepted Update has a result.\n    terms: temporal/completion-command, temporal/server, temporal/state=accepted, temporal/update\n  [CHG-3] The server MUST fail the Workflow Task UNTIL EACH accepted Update has a result.\n    terms: temporal/server, temporal/state=accepted, temporal/update, temporal/workflow-task\n\nCANDIDATE UNITS (unchanged)\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-019.n2] A workflow completion command MUST succeed, EVEN IF Updates are admitted or accepted.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-017.n1] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-010.n2] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST pass via the intermediate state ProvisionallyCompletedAfterAccepted.\n  terms: temporal/state=provisionallycompletedafteraccepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal/new-run, temporal/update, temporal/workflow\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-017.n4] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST deliver the Update again on the next (transient) Workflow Task.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-025.n4] The System MUST count on completion ONLY Updates that have an accepted event.\n  terms: temporal/update, temporal/workflowexecutionupdateaccepted\n[TMP-010.n1] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the System MUST resolve the outcome future BEFORE the accepted future.\n  terms: temporal/accepted-future, temporal/outcome-future, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-008.n4] IF a worker message arrives for an Update in any other combination of message and state, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE.\n  terms: temporal/update, temporal/worker-message, temporal/workflow-task\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-025.n6] Accepting or completing an Update MUST NOT free capacity.\n  terms: temporal/capacity, temporal/update\n[TMP-022.n4] WHEN an Update is resurrected, the server MUST check ONLY the total-Updates limit, not the in-flight limit.\n  terms: temporal/in-flight-limit, temporal/server, temporal/total-updates-limit, temporal/update\n[TMP-017.n3] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update MUST stay in the registry.\n  terms: temporal/registry, temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-010.n4] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, a caller waiting only for stage ACCEPTED MUST receive stage COMPLETED together with the outcome.\n  terms: temporal/caller, temporal/outcome, temporal/stage=accepted, temporal/stage=completed, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-028.n3] WHEN a new Update is admitted to a running Workflow, IF a Workflow Task is scheduled but not started, the System MUST attach the Update to the scheduled Workflow Task when the scheduled Workflow Task starts.\n  terms: temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-035.n1] The System MUST deduplicate completion callbacks attached to an Update by request ID.\n  terms: temporal/completion-callback, temporal/request-id, temporal/update\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-002.n1] The System MUST hold the original Update request payload ONLY in server memory UNTIL the worker accepts the Update.\n  terms: temporal/original-update-request-payload, temporal/server-memory, temporal/update, temporal/worker\n[TMP-029.n9] IF pushing the speculative Workflow Task to the matching service fails, the System MUST write the timed-out and the new normal Workflow Task events to history, EVEN IF the Update is subsequently rejected.\n  terms: temporal/matching-service, temporal/speculative-workflow-task, temporal/update, temporal/workflow-history, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

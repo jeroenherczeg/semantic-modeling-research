@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that on permanent deletion with deleteOnDisk requested and the asset not offline, the sidecar is removed together with the original. IMM-022.n2 says original and sidecar are queued for deletion only if deleteOnDisk was requested and the asset is not offline, which matches CHG-1's condition. IMM-022.n3 and IMM-034.n1 cover offline assets, which CHG-1 excludes. No candidate contradicts CHG-1.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3659,
+  "output_tokens": 182,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 182,
+    "cache_read_input_tokens": 3659,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 182,
+   "cacheReadInputTokens": 3659,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021899000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021899000000000003,
+ "duration_ms": 1759,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N56:\n  [CHG-1] WHEN an asset is permanently deleted with deleteOnDisk requested, IF the asset is not offline, the System MUST remove the sidecar file of the asset together with the original file.\n    terms: immich/asset, immich/deleteondisk, immich/offline, immich/original-file, immich/permanent-deletion, immich/sidecar\n\nCANDIDATE UNITS (unchanged)\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-025.n1] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n  terms: immich/asset, immich/deleteondisk, immich/live-photo, immich/motion-video-asset, immich/permanent-deletion\n[IMM-024.n1] WHEN an asset is permanently deleted, the System MUST decrease the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) ONLY IF the asset does not belong to a library (libraryId is null).\n  terms: immich/asset, immich/library, immich/libraryid, immich/owner, immich/permanent-deletion, immich/recorded-file-size, immich/storage-usage\n[IMM-011.n5] An offline external-library asset CAN be restored ONLY by restoring the original file.\n  terms: immich/offline-asset, immich/original-file, immich/restore\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk\n[IMM-034.n2] SOURCE NOTE: the requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded.\n  terms: immich/expiry, immich/offline-asset, immich/original-file\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/caller\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

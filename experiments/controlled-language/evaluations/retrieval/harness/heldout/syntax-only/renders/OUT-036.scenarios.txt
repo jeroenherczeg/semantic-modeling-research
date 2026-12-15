@@ -1,0 +1,19 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## OUT-036 [outline]: 6 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: WHEN a trashed parent document is restored, what is the intended fate of descendants? [#OUT-036.n1]
+   - uncertainty (source): Searched the documents.restore and #restoreTo tests by title; none mention children of a deleted parent. No product documentation exists in the repository (docs/ holds only architecture/services/translation/security files). [#OUT-036.n1]
+2. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The delete cascade IS OBSERVED TO soft-delete published descendants. [#OUT-036.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): WHEN a trashed parent document is restored, restore IS OBSERVED TO un-delete ONLY the requested document. [#OUT-036.n3]
+4. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN a trashed parent document is restored, the children ARE OBSERVED TO stay in the trash with a parentDocumentId that now points to an active document. [#OUT-036.n4]
+   - ambiguity (unresolved): SYNONYM: 'children' versus 'descendants' - direct children only, or all descendants? [#OUT-036.n4]
+   - relation: consequence-of OUT-036.n3: restore un-deletes only the requested document [#OUT-036.n4]
+5. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHEN a trashed parent document is restored, EACH child IS OBSERVED TO need to be restored individually. [#OUT-036.n5]
+   - ambiguity (unresolved): MODALITY: 'must' is a practical necessity for whoever wants the children back, not an obligation [#OUT-036.n5]
+6. Verify [OBSERVED; inferred, unclear; normalizer confidence low] (intent unclear) (inferred, not stated by a source): WHEN a child is restored individually, IF an active published parent is in the same collection, the System IS OBSERVED TO keep the parent. [#OUT-036.n6]
+   - ambiguity (unresolved): MODALITY: 'would then be kept' is a derived prediction that rests on another observation (OUT-024) [#OUT-036.n6]
+   - ambiguity (unresolved): REFERENT: 'kept' = kept as the parent link of the restored child, presumably; not said [#OUT-036.n6]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: label) [#OUT-036.n1] [#OUT-036.n2] [#OUT-036.n3] [#OUT-036.n4] [#OUT-036.n5] [#OUT-036.n6]

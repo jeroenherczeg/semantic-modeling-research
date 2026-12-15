@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a guest with edit access (read_write membership) to a published document must be allowed to unpublish it. OUT-007.n1 allows unpublish ONLY IF the actor is not a guest. The glossary also says Guest may not unpublish even with read_write membership, and a membership does not suffice for unpublish. Same situation, incompatible outcomes.\", \"findings\": [{\"units\": [\"CHG-1\", \"OUT-007.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The System MUST allow a guest who has been given edit access to a published document TO turn the published document back into a draft.\", \"OUT-007.n1\": \"ONLY IF the actor is not a guest AND the actor is not a viewer\"}, \"explanation\": \"A guest with read_write access to a published document must be allowed to unpublish it per CHG-1, but unpublish is permitted only if the actor is not a guest, so the two cannot both hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5297,
+  "output_tokens": 337,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 337,
+    "cache_read_input_tokens": 5297,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 337,
+   "cacheReadInputTokens": 5297,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039037000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039037000000000004,
+ "duration_ms": 2530,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X03:\n  [CHG-1] The System MUST allow a guest who has been given edit access to a published document TO turn the published document back into a draft.\n    terms: outline:documents:Document, outline:documents:Guest, outline:documents:PermMembershipWrite, outline:documents:StateDraft\n\nCANDIDATE UNITS (unchanged)\n[OUT-020.n4] The System MUST NOT allow viewers and guests TO restore or unarchive a document EVEN IF the viewers and guests have a read_write document membership.\n  terms: outline:documents:Document, outline:documents:Guest, outline:documents:PermMembershipWrite, outline:documents:Viewer\n[OUT-020.n1] The System MUST allow an actor TO restore a soft-deleted document ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is soft-deleted AND the document is in the actor's team AND (the actor has a read_write/admin document membership OR (the document is not a draft AND the actor has updateDocument on the collection of the document) OR (the document is a draft AND the actor created the document)).\n  terms: outline:documents:Actor, outline:documents:Collection, outline:documents:Creator, outline:documents:Document, outline:documents:Guest, outline:documents:PermMembershipWrite, outline:documents:PermUpdateDocument, outline:documents:StateDeleted, outline:documents:StateDraft, outline:documents:Team, outline:documents:Viewer\n[OUT-020.n2] The System MUST allow an actor TO unarchive a document ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is a published document AND the document is not soft-deleted AND the document is archived AND the actor can read the document AND (the actor has a membership read_write/admin OR the actor has collection updateDocument).\n  terms: outline:documents:AbilityRead, outline:documents:Actor, outline:documents:Document, outline:documents:Guest, outline:documents:PermMembershipWrite, outline:documents:PermUpdateDocument, outline:documents:StateArchived, outline:documents:StateDeleted, outline:documents:StatePublished, outline:documents:Viewer\n[OUT-007.n1] The System MUST allow an actor TO unpublish a document (documents.unpublish) ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is active (not archived, not soft-deleted) AND the document is not already a draft AND the collection of the document is not a personal collection AND the actor has updateDocument on the collection AND the actor and the document are in the same team.\n  terms: outline:documents:Actor, outline:documents:Collection, outline:documents:Document, outline:documents:Guest, outline:documents:OpUnpublishApi, outline:documents:PermUpdateDocument, outline:documents:PersonalCollection, outline:documents:StateActive, outline:documents:StateArchived, outline:documents:StateDeleted, outline:documents:StateDraft, outline:documents:Team, outline:documents:Viewer\n[OUT-006.n2] WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST publish the draft at the root of the destination collection.\n  terms: outline:documents:Collection, outline:documents:OpPublish, outline:documents:ParentDocument, outline:documents:StateDraft\n[OUT-007.n4] IN Document.unpublishWithCtx, IF the document is already a draft, calling unpublish SHOULD act like save.\n  terms: outline:documents:Document, outline:documents:OpUnpublishModel, outline:documents:StateDraft\n[OUT-006.n3] WHEN a draft with a parent is published, IF the parent is kept, the System IS OBSERVED TO copy the parent's user and group memberships to the newly published document.\n  terms: outline:documents:DocumentMembership, outline:documents:OpPublish, outline:documents:ParentDocument, outline:documents:StateDraft, outline:documents:StatePublished\n[OUT-020.n3] The System MUST NOT allow another collection member TO restore a trashed draft of someone else.\n  terms: outline:documents:StateDeleted, outline:documents:StateDraft\n[OUT-001.n3] IN the derived state of a document, draft MEANS publishedAt is empty.\n  terms: new:outline:documents:DocumentState, outline:documents:Document, outline:documents:PublishedAt, outline:documents:StateDraft\n[OUT-010.n4] IN Document.publish(), WHEN the document is published again, the System IS OBSERVED NOT TO re-enable the shares disabled by unpublishing the document.\n  terms: outline:documents:Document, outline:documents:OpPublish, outline:documents:OpUnpublishApi, outline:documents:Share\n\nGLOSSARY\n- outline:documents:AbilityRead: The policy ability to read a document; a precondition of documents.restore and unarchive.\n- outline:documents:Actor: The authenticated user on whose behalf a request is evaluated against the policies.\n- outline:documents:Collection: A container of documents with a structure (tree of published documents); abilities such as updateDocument are granted on it.\n- outline:documents:Creator: The user who created a document; may restore their own trashed draft.\n- outline:documents:Document: A piece of content in a team, optionally inside a collection and under a parent document; it has no stored lifecycle status, its state is derived from publishedAt, archivedAt and deletedAt.\n- outline:documents:DocumentMembership: A direct grant on one document to a user or group, with a level such as read_write or admin; copied from the parent on publish when the parent is kept.\n- outline:documents:Guest: A user role that may not unpublish, restore or unarchive, even with a read_write document membership.\n- outline:documents:OpPublish: Publishing a draft into a destination collection: inserts it into the collection structure; if its parent is not in the destination collection the parent link is dropped and it lands at the root; if the parent is kept, the parent's user and group memberships are copied. Does not re-enable shares disabled by unpublish.\n- outline:documents:OpUnpublishApi: The API operation turning a published document back into a draft. Allowed only if the actor is not guest/viewer, the document is active and not a draft, its collection is not personal, the actor has updateDocument on the collection and both are in the same team; otherwise 403. Disables the document's published, non-revoked shares.\n- outline:documents:OpUnpublishModel: The model method behind unpublish; if the document is already a draft it 'should act like save' (idempotent). That branch cannot be reached through the API.\n- outline:documents:ParentDocument: The document under which another document is nested (parentDocumentId).\n- outline:documents:PermMembershipWrite: A direct document membership of level read_write or admin; suffices for restore and unarchive unless the actor is a guest or viewer, and does not suffice for unpublish.\n- outline:documents:PermUpdateDocument: The collection-level grant allowing an actor to change documents of that collection; required for unpublish and one of the alternatives for restore and unarchive.\n- outline:documents:PersonalCollection: A collection belonging to one user; documents in it cannot be unpublished, and trashed documents in another user's personal collection are not purged by an admin's empty-trash even when shared with the admin.\n- outline:documents:PublishedAt: Nullable timestamp of a document; empty means draft.\n- outline:documents:Share: A share of a document; a share that is published and not revoked is a public share link.\n- outline:documents:StateActive: A document with neither archivedAt nor deletedAt set.\n- outline:documents:StateArchived: A document whose archivedAt is set. Read-only: cannot be updated, given child documents, archived again, shared, moved or commented on.\n- outline:documents:StateDeleted: A document whose deletedAt is set; the row is kept and the document is in the trash.\n- outline:documents:StateDraft: A document whose publishedAt is empty.\n- outline:documents:StatePublished: A document whose publishedAt is set (not a draft).\n- outline:documents:Team: The tenant to which documents, collections, attachments and users belong; most abilities require actor and document to be in the same team.\n- outline:documents:Viewer: A user role that may not unpublish, restore or unarchive, even with a read_write document membership.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

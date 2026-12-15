@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1..3 state that saving an issue with a sub-state not belonging to its main state is refused with an error and writes nothing. SEN-002.n3 states that when a Group is saved with an illegal substatus for its status, the save is observed to proceed. Group and issue are the same entity, substatus and sub-state are the same concept, so the two cannot both hold in the same situation. Other candidates concern different behaviours and do not conflict.\", \"findings\": [{\"units\": [\"CHG-1\", \"SEN-002.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The System MUST NOT save an issue with a sub-state that does not belong to the main state of the issue.\", \"SEN-002.n3\": \"the save IS OBSERVED TO proceed\"}, \"explanation\": \"Saving a Group/issue with a substatus illegal for its status must be refused by CHG-1 but is observed to proceed per SEN-002.n3.\"}, {\"units\": [\"CHG-2\", \"SEN-002.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the System MUST refuse the save with an error\", \"SEN-002.n3\": \"the save IS OBSERVED TO proceed\"}, \"explanation\": \"The same illegal substatus save is refused with an error under CHG-2 but proceeds under SEN-002.n3.\"}, {\"units\": [\"CHG-3\", \"SEN-002.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"the System MUST write nothing\", \"SEN-002.n3\": \"the save IS OBSERVED TO proceed\"}, \"explanation\": \"CHG-3 requires nothing be written for an illegal substatus save, while SEN-002.n3 says the save proceeds.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2259,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 612,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2259,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 612,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2259,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2259
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 612,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2259,
+   "webSearchRequests": 0,
+   "costUSD": 0.015341200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2259,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.015341200000000001,
+ "duration_ms": 4405,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X01:\n  [CHG-1] The System MUST NOT save an issue with a sub-state that does not belong to the main state of the issue.\n    terms: sentry/issue, sentry/main-state, sentry/save, sentry/sub-state\n  [CHG-2] WHEN an issue is saved with a sub-state that does not belong to the main state of the issue, the System MUST refuse the save with an error.\n    terms: sentry/issue, sentry/main-state, sentry/save, sentry/sub-state\n  [CHG-3] WHEN an issue is saved with a sub-state that does not belong to the main state of the issue, the System MUST write nothing.\n    terms: sentry/issue, sentry/main-state, sentry/sub-state\n\nCANDIDATE UNITS (unchanged)\n[SEN-032.n1] WHEN the status of an issue is changed, the System MUST clean up the bookkeeping of the opposite state.\n  terms: sentry/bookkeeping, sentry/issue, sentry/opposite-state, sentry/status\n[SEN-022.n7] WHEN an issue that is already resolved is re-resolved 'in release X', the System IS OBSERVED NOT TO change the resolution record of the issue.\n  terms: sentry/issue, sentry/release, sentry/resolution-record\n[SEN-014.n9] WHEN an event arrives for an existing archived issue, IF the issue has no snooze OR the snooze still holds, the System MUST change nothing.\n  terms: sentry/archived-issue, sentry/event, sentry/issue, sentry/snooze\n[SEN-002.n3] WHEN a Group is saved with a substatus that is illegal for the status of the Group (or any substatus on a status that has none), the save IS OBSERVED TO proceed.\n  terms: sentry/group, sentry/save, sentry/status, sentry/substatus\n[SEN-008.n2] WHEN issues are archived without any condition (archive forever), the System MUST return empty status details.\n  terms: sentry/issue, sentry/state=archived, sentry/status-details\n[SEN-031.n1] WHEN an issue is reopened, the System MUST grant the issue a fresh auto-resolve interval, EVEN IF the last_seen of the issue is unchanged.\n  terms: sentry/auto-resolve-interval, sentry/issue, sentry/last_seen\n[SEN-022.n4] WHEN issues are manually resolved, the System MUST skip issues that are already resolved (no new activity, signal or resolution record).\n  terms: sentry/activity, sentry/issue, sentry/resolution-record\n[SEN-026.n10] WHEN an event arrives for an issue resolved within [[~5 s]] of the active_at of the issue, the event IS OBSERVED NOT TO regress the issue.\n  terms: sentry/active_at, sentry/event, sentry/issue\n[SEN-014.n8] WHEN an event arrives for an existing archived issue, IF the issue has no snooze OR the snooze still holds, the System MUST set has_reappeared to False.\n  terms: sentry/archived-issue, sentry/event, sentry/has_reappeared, sentry/issue, sentry/snooze\n[SEN-008.n3] WHEN issues are archived without any condition (archive forever), the issue MUST end in IGNORED/FOREVER.\n  terms: sentry/issue, sentry/state=archived, sentry/status=ignored, sentry/substatus=forever\n[SEN-032.n3] WHEN a request sets issues to unresolved or archived, the System MUST delete the release-resolution record of EACH issue named in the request, including issues whose status did not change.\n  terms: sentry/issue, sentry/release-resolution-record, sentry/state=archived, sentry/status, sentry/status=unresolved\n[SEN-008.n4] WHEN issues are archived without any condition (archive forever), the issue MUST end with GroupHistory ARCHIVED_FOREVER.\n  terms: sentry/grouphistory=archived_forever, sentry/issue, sentry/state=archived\n[SEN-015.n10] An UNTIL_ESCALATING issue IS OBSERVED NOT TO escalate UNTIL the issue is a day old.\n  terms: sentry/issue, sentry/substatus=until_escalating\n[SEN-024.n1] IN resolve in commit, the issue MUST be RESOLVED.\n  terms: sentry/issue, sentry/resolve-in-commit, sentry/status=resolved\n[SEN-008.n1] WHEN issues are archived without any condition (archive forever), the System MUST delete EACH existing snooze for the targeted issues.\n  terms: sentry/issue, sentry/snooze, sentry/state=archived, sentry/targeted-issue\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

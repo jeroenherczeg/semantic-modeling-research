@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"2^51 is 2,251,799,813,685,248, so 2^51 − 1 is 2,251,799,813,685,247, the same bound as in CHG-1 and CHG-2. ACT-026.n3 says the guard throws for non-integers or values outside ±(2^51 − 1). A value exactly at the bound is inside that range, so CHG-1 (passes at the bound) agrees with it. CHG-2 (throws only for non-integers or integers beyond the bound) also matches n3. No other candidate touches the guard threshold.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1838,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 383,
+  "output_tokens_details": {
+   "thinking_tokens": 180
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1838,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 383,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1838,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1838
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 383,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1838,
+   "webSearchRequests": 0,
+   "costUSD": 0.011367200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 180,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1838,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.011367200000000001,
+ "duration_ms": 3202,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X09:\n  [CHG-1] IF a computed budget cell holds EXACTLY 2,251,799,813,685,247 minor currency units, the computed budget cell MUST pass the integer guard.\n    terms: actual/computed-budget-cell, actual/guard, actual/minor-currency-unit\n  [CHG-2] The integer guard MUST throw ONLY IF the value of a computed budget cell is an integer of larger magnitude than 2,251,799,813,685,247 minor currency units OR a non-integer.\n    terms: actual/computed-budget-cell, actual/guard, actual/minor-currency-unit\n\nCANDIDATE UNITS (unchanged)\n[ACT-026.n1] ALL budget arithmetic IS OBSERVED TO be done on integers (minor currency units).\n  terms: actual/budget-arithmetic, actual/minor-currency-unit\n[ACT-026.n3] IF a value of a computed cell is not an integer OR lies outside ±(2^51 − 1), the guard IS OBSERVED TO throw.\n  terms: actual/computed-cell, actual/guard\n[ACT-026.n2] Computed cells ARE OBSERVED TO pass through a guard.\n  terms: actual/computed-cell, actual/guard\n[ACT-029.n7] WHEN the budget type is switched, the System MUST rebuild the computed budget cells.\n  terms: actual/budget-type, actual/computed-budget-cell\n[ACT-026.n8] WHEN the hold amount (setBuffer) is written, the hold amount IS OBSERVED NOT TO pass through the guard.\n  terms: actual/guard, actual/hold-amount\n[ACT-029.n6] WHEN the budget type is switched, the System MUST delete ALL computed budget cells.\n  terms: actual/budget-type, actual/computed-budget-cell\n[ACT-035.n1] Budget changes MUST reach the computed sheet through change triggers.\n  terms: actual/budget-change, actual/change-trigger, actual/computed-sheet\n[ACT-026.n5] WHEN a budget amount is set, IF the budget amount is a non-integer number, the System IS OBSERVED TO throw.\n  terms: actual/budget-amount\n[ACT-029.n2] The System MUST apply ONLY the values of the active type to the computed budget.\n  terms: actual/active-budget-type, actual/computed-budget\n[ACT-026.n7] Cell inputs that are numeric strings ARE OBSERVED TO be parsed.\n  terms: actual/cell-input, actual/numeric-string\n[ACT-026.n9] A non-integer hold IS OBSERVED TO fail ONLY AFTER the hold amount is written, when To Budget is recomputed.\n  terms: actual/hold-amount, actual/to-budget\n[ACT-001.n1] WHILE the budget is an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) MUST EQUAL budgeted + spent + the amount carried in from the previous month, WHERE spent = the signed sum of the category's transactions (spending is negative).\n  terms: actual/amount-carried-in, actual/balance, actual/budgeted, actual/category, actual/envelope-budget, actual/expense-category, actual/spent, actual/transaction\n[ACT-026.n4] WHEN a budget amount is set, IF the budget amount is a non-number, the System IS OBSERVED TO coerce the non-number to 0.\n  terms: actual/budget-amount\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

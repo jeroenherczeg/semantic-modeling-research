@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds that a worker-rejected Update increments a rejection counter metric and writes nothing to Workflow history for that Update. TMP-001 says the rejected Update leaves no trace in history, and TMP-029 covers only Workflow Task events, not Update events. A metric is not history, so these are consistent. TMP-004 says rejected Updates are not stored anywhere, but this is about the Update registry, not a metric counter. No unit forbids metrics. No concrete contradiction.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4802,
+  "output_tokens": 189,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 189,
+    "cache_read_input_tokens": 4802,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 189,
+   "cacheReadInputTokens": 4802,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023742000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023742000000000004,
+ "duration_ms": 2397,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N55:\n  [CHG-1] When a worker rejects an Update the server increments a rejection counter metric; nothing is written to the Workflow history for that Update.\n\nCANDIDATE UNITS (unchanged)\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\nSource conflicts: TMP-029 shows a tested case where Workflow Task events stay in history although the Update was rejected.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-029] If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.\nSource conflicts: Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\nUncertainty: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified.\n[TMP-038] If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error. Likewise, an Update request admitted when no event can be added is sealed by abort and the caller gets the WorkflowCompleted error.\nUncertainty: The test evidence covers the rejection-with-completion combination end to end; the Acceptance/Response-after-close branch is evidenced by code comment only.\n[TMP-034] When a Registry is constructed from mutable state: an UpdateInfo with admission info becomes an Admitted Update without request payload (payload lives in the UpdateAdmitted event); one with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted (so waiters get the 'workflow completed' failure outcome); one with completion info is not loaded but increments the completed count.\n[TMP-004] Rejected Updates are not stored anywhere and therefore cannot be deduplicated: a repeated request with the same Update ID after a rejection can be shipped to the worker again, and PollWorkflowExecutionUpdate for a rejected Update returns a NotFound error instead of the rejection failure.\nUncertainty: No functional test located that polls a rejected Update; the NotFound path is generic for any unknown Update ID. Doc labels this a limitation with a TODO.\nSource conflicts: Asymmetry with TMP-005/TMP-006: accepted/completed Updates are idempotent by Update ID, rejected ones are not.\n[TMP-002] The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event. The Update outcome (success or failure) is stored in the WorkflowExecutionUpdateCompleted event. A failure outcome is distinct from a rejection. If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.\n[TMP-008] The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\nUncertainty: Unit subtest 'do not enforce in-flight update limit' (registry_test.go:974-988) sends an Acceptance without AcceptedRequest, so TryResurrect returns (nil, nil) before creating anything; the test therefore does not actually exercise exceeding the in-flight limit. The limit bypass is established by code and doc only.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

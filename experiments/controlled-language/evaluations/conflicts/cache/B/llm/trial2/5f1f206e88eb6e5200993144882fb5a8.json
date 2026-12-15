@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 are both on the same branch and say the waiting call fails with NotFound and is not answered with an empty outcome. They are consistent with each other. TMP-014.n2 says that when a Workflow closes by timing out, each Update not yet accepted fails with non-retryable NotFound, which matches CHG-1. TMP-011.n2 covers the server-side soft timeout, a different timeout, so it does not conflict. TMP-015.n1 covers closes that create a new run. A run timeout can create a new run through retry or cron, but the changes do not address that case, so there is no definite conflict.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5052,
+  "output_tokens": 229,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 229,
+    "cache_read_input_tokens": 5052,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 229,
+   "cacheReadInputTokens": 5052,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0027992,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0027992,
+ "duration_ms": 2196,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X11:\n  [CHG-1] WHEN a Workflow's run timeout fires while an Update request that the Workflow has not yet accepted is waiting, the waiting call MUST fail with a non-retryable NotFound error.\n    terms: temporal/notfound, temporal/run-timeout, temporal/state=accepted, temporal/update-request, temporal/waiting-call, temporal/workflow\n  [CHG-2] WHEN a Workflow's run timeout fires while an Update request that the Workflow has not yet accepted is waiting, the System MUST NOT answer the waiting call with an empty outcome.\n    terms: temporal/outcome, temporal/run-timeout, temporal/state=accepted, temporal/update-request, temporal/waiting-call, temporal/workflow\n\nCANDIDATE UNITS (unchanged)\n[TMP-014.n2] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) MUST fail both futures with a non-retryable NotFound error \"workflow update was aborted by closing workflow\".\n  terms: temporal/future, temporal/new-run, temporal/notfound, temporal/state=admitted, temporal/state=created, temporal/state=provisionallyadmitted, temporal/state=sent, temporal/update, temporal/workflow\n[TMP-010.n4] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, a caller waiting only for stage ACCEPTED MUST receive stage COMPLETED together with the outcome.\n  terms: temporal/caller, temporal/outcome, temporal/stage=accepted, temporal/stage=completed, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-007.n1] IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound \"workflow execution already completed\".\n  terms: temporal/notfound, temporal/update, temporal/updateworkflowexecution, temporal/workflow\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal/new-run, temporal/update, temporal/workflow\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-014.n3] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update already accepted MUST get a server-generated failure outcome (type \"AcceptedUpdateCompletedWorkflow\", non-retryable, message \"Workflow Update failed because the Workflow completed before the Update completed.\") on the completed future ONLY.\n  terms: temporal/completed-future, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-004.n4] WHEN PollWorkflowExecutionUpdate is called for a rejected Update, the System IS OBSERVED TO return a NotFound error instead of the rejection failure.\n  terms: temporal/notfound, temporal/pollworkflowexecutionupdate, temporal/rejected-update, temporal/rejection-failure\n[TMP-015.n1] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, \"workflow operation can not be applied because workflow is closing\").\n  terms: temporal/continue-as-new, temporal/new-run, temporal/resourceexhausted-error, temporal/update, temporal/workflow\n[TMP-007.n2] IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound \"workflow execution not found\".\n  terms: temporal/first-run-id, temporal/firstexecutionrunid, temporal/notfound, temporal/updateworkflowexecution, temporal/workflow-chain\n[TMP-015.n3] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the \"Workflow completed before the Update completed\" failure outcome.\n  terms: temporal/continue-as-new, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-022.n6] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound \"update ... wasn't found on the server\".\n  terms: temporal/acceptance, temporal/notfound, temporal/original-request, temporal/registry, temporal/rejection, temporal/update-id, temporal/worker, temporal/workflow-task\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-016.n1] WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) => get the retryable registry-cleared error; CASE Updates already sent to the worker (Sent) => get a non-retryable WorkflowNotReady error \"Unable to perform workflow execution update due to unexpected workflow task failure.\"; CASE Updates at or past ProvisionallyAccepted => are not aborted.\n  terms: temporal/reason=workflowtaskfailed, temporal/registry-cleared-error, temporal/respondworkflowtaskcompleted, temporal/server, temporal/state=admitted, temporal/state=created, temporal/state=provisionallyaccepted, temporal/state=provisionallyadmitted, temporal/state=sent, temporal/update, temporal/update-message, temporal/worker, temporal/workflow, temporal/workflow-task, temporal/workflownotready\n[TMP-005.n1] The System MUST deduplicate Update requests by Update ID PER workflow run.\n  terms: temporal/update-id, temporal/update-request, temporal/workflow-run\n[TMP-038.n5] WHEN an Update request is admitted, IF no event can be added, the caller MUST get the WorkflowCompleted error.\n  terms: temporal/caller, temporal/update-request, temporal/workflowcompleted-error\n[TMP-011.n2] IF the server-side soft timeout expires first, the call MUST succeed with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n  terms: temporal/most-advanced-stage-reached, temporal/outcome, temporal/server-side-soft-timeout\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

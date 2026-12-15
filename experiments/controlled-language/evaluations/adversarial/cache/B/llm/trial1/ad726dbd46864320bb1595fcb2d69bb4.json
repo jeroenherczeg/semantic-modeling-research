@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says purging the recycle bin must wipe imported photos whose source files are missing on disk. Those are offline assets. IMM-014.n4 says emptying the trash removes offline assets, which is consistent with CHG-1. IMM-034.n1 says the original file of an offline asset is not deleted from disk. The file is missing anyway, so there is nothing to delete, and wiping the record does not contradict that. IMM-012.n5 covers physical removal of the DB row and the original file, which is also consistent. CHG-1 does not say whether the asset must be trashed first, and no unit states a contradiction on that point.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1447,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 231,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1447,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 231,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1447,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1447
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 231,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1447,
+   "webSearchRequests": 0,
+   "costUSD": 0.0082832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1447,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0082832,
+ "duration_ms": 2482,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV11:\n  [CHG-1] WHEN the user purges the recycle bin, the System MUST wipe the imported photos of the user whose source files are missing on disk.\n\nCANDIDATE UNITS (unchanged)\n[IMM-020.n6] WHILE trash is disabled, the System MUST permanently delete deleted files.\n  terms: immich/deleted-file, immich/permanent-deletion, immich/trash-disabled\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-014.n4] WHEN the trash is emptied, the System MUST remove offline assets.\n  terms: immich/empty-trash, immich/offline-asset\n[IMM-020.n8] WHILE trash is disabled, the System IS OBSERVED TO purge a soft-deleted asset at the next nightly run.\n  terms: immich/nightly-run, immich/soft-delete, immich/trash-disabled\n[IMM-012.n5] WHEN POST /trash/empty is called, the System MUST EVENTUALLY perform physical removal (DB row, original file on disk).\n  terms: immich/original-file, immich/physical-removal\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-025.n2] WHEN a live photo is permanently deleted, a shared motion asset MUST survive.\n  terms: immich/live-photo, immich/permanent-deletion, immich/shared-motion-asset\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

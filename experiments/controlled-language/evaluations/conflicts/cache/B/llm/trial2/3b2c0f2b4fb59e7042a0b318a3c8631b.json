@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit forbids including a user's account password in any email. Candidates about request-otp emails, OTP-based password replacement with a random password, and auth response email address do not state that any email contains a password. PB-012.n3 replaces the password with a random one but says nothing about emailing it. No candidate requires a password to be sent in an email, so no unit demands something incompatible.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3673,
+  "output_tokens": 143,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 143,
+    "cache_read_input_tokens": 3673,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 143,
+   "cacheReadInputTokens": 3673,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0018013000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0018013000000000003,
+ "duration_ms": 1732,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X12:\n  [CHG-1] The System MUST NEVER include a user's account password in ANY email that the System sends.\n    terms: pocketbase/account-password, pocketbase/email, pocketbase/user\n\nCANDIDATE UNITS (unchanged)\n[PB-002.n4] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT send an email.\n  terms: pocketbase/email, pocketbase/record, pocketbase/request-otp\n[PB-035.n3] IN the successful auth response, the System MUST ALWAYS include the authenticated record's own email regardless of the emailVisibility flag of the authenticated record.\n  terms: pocketbase/email, pocketbase/emailvisibility, pocketbase/record, pocketbase/successful-auth-response\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-016.n4] IN identity resolution for password login, IF identityField is not given AND the submitted identity is not syntactically an email, the System MUST skip the email field.\n  terms: pocketbase/email, pocketbase/email-field, pocketbase/identity, pocketbase/identity-resolution, pocketbase/identityfield\n[PB-026.n6] A user CAN be unable to complete MFA.\n  terms: pocketbase/mfa, pocketbase/user\n[PB-012.n3] WHILE MFA is NOT enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST replace the record's password with a random password.\n  terms: pocketbase/collection, pocketbase/email, pocketbase/mfa.enabled, pocketbase/otp, pocketbase/password, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-012.n5] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the System MUST NOT change anything else.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto\n[PB-012.n7] WHILE MFA is enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System IS OBSERVED TO keep the record's password.\n  terms: pocketbase/collection, pocketbase/email, pocketbase/mfa.enabled, pocketbase/otp, pocketbase/password, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-002.n3] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

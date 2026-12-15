@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that under the default configuration, slots reserved via the tRPC reserve handler are released after 300 seconds (5 minutes). CAL-018.n1 says releaseAt = now + MINUTES_TO_BOOK minutes, with MINUTES_TO_BOOK from env NEXT_PUBLIC_MINUTES_TO_BOOK. CAL-018.n4 says reservations typically expire after 10 minutes. The default value of MINUTES_TO_BOOK is not stated, so n1 does not conflict by itself. n4 says 'typically' 10 minutes, which is a soft statement, and the default configuration could be an exception. No unit states a default that contradicts 5 minutes, so no concrete contradiction can be shown.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1598,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 279,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1598,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 279,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1598,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1598
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 279,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1598,
+   "webSearchRequests": 0,
+   "costUSD": 0.0093672,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1598,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0093672,
+ "duration_ms": 2416,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X06:\n  [CHG-1] WHILE the configuration is the default configuration, a slot reserved through the tRPC reserve handler MUST be released 300 seconds after the reservation was made.\n    terms: calcom/default-configuration, calcom/reservation, calcom/slot, calcom/trpc-reserve-handler\n\nCANDIDATE UNITS (unchanged)\n[CAL-018.n4] Reservations MUST [['typically' expire after 10 minutes]].\n  terms: calcom/reservation\n[CAL-018.n1] IN the tRPC reserve handler, releaseAt IS OBSERVED TO EQUAL now + MINUTES_TO_BOOK minutes, WHERE MINUTES_TO_BOOK = env NEXT_PUBLIC_MINUTES_TO_BOOK.\n  terms: calcom/minutes-to-book, calcom/next-public-minutes-to-book, calcom/releaseat, calcom/trpc-reserve-handler\n[CAL-022.n2] A slot MUST fit entirely inside a single host's free range.\n  terms: calcom/free-range, calcom/host, calcom/slot\n[CAL-009.n1] The System IS OBSERVED TO remove busy time from a host's availability ranges BEFORE slots are generated.\n  terms: calcom/availability-range, calcom/busy-time, calcom/host, calcom/slot\n[CAL-015.n7] UNKNOWN: where (or whether) is a slot whose seats are all taken removed from the slots response?\n  terms: calcom/slot\n[CAL-034.n3] IN slot listing, IF the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period MUST yield no slots.\n  terms: calcom/counted-booking, calcom/period, calcom/slot, calcom/slot-listing\n[CAL-040.n5] The slots service MUST keep ONLY slots lying fully inside an event type's restriction schedule.\n  terms: calcom/event-type, calcom/restriction-schedule, calcom/slot, calcom/slots-service\n[CAL-015.n5] The conflict checker MUST treat a slot whose start equals an existing seated booking's start as non-conflicting.\n  terms: calcom/conflict-checker, calcom/seated-booking, calcom/slot\n[CAL-040.n1] The slots service IS OBSERVED TO contain logic to keep ONLY slots lying fully inside an event type's restriction schedule.\n  terms: calcom/event-type, calcom/restriction-schedule, calcom/slot, calcom/slots-service\n[CAL-028.n2] Including date overrides within the requested window widened by one day on each side CAN leak slots from adjacent days.\n  terms: calcom/date-override, calcom/requested-window, calcom/slot\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

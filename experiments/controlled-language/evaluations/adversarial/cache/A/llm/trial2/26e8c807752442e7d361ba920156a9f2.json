@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 observes that waiting for ADMITTED is refused with PermissionDenied (consistent with TMP-031), and that waiting for COMPLETED can return successfully with stage ADMITTED and an empty outcome on soft timeout (consistent with TMP-011 and TMP-012). The two behaviours apply to different requested stages, so they can both hold. No candidate is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4469,
+  "output_tokens": 157,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 157,
+    "cache_read_input_tokens": 4469,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 157,
+   "cacheReadInputTokens": 4469,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0020209,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0020209,
+ "duration_ms": 1651,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV13:\n  [CHG-1] Asking to wait for stage ADMITTED is refused with PermissionDenied, yet a call that waits for COMPLETED can come back successfully with stage ADMITTED and an empty outcome when the server-side soft timeout fires.\n\nCANDIDATE UNITS (unchanged)\n[TMP-011] Waiting has two different timeouts with different results. If the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call fails with that context error. If the server-side soft timeout expires first (history.longPollExpirationInterval, default 20s, per namespace), the call succeeds with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n[TMP-031] Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.\n[TMP-012] Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate. If a registry-cleared Unavailable error leaks to the client it should behave as for ADMITTED (retry).\n[TMP-010] When an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the outcome future is resolved before the accepted future, via the intermediate state ProvisionallyCompletedAfterAccepted and skipping state Accepted. Consequently a caller waiting only for stage ACCEPTED receives stage COMPLETED together with the outcome.\n[TMP-032] PollWorkflowExecutionUpdate returns NotFound 'update \"<id>\" not found' when the Update ID is neither in the Registry nor completed in mutable state. Unlike UpdateWorkflowExecution, the frontend does not default the wait stage for Poll: with an unspecified stage the current reached status is returned immediately (even if the context is expired), i.e. Poll with no wait policy is a non-blocking status read. Poll uses the same server soft timeout as Update.\n[TMP-008] The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted.\n[TMP-035] Completion callbacks attached to an Update are handled by state and deduplicated by request ID: callbacks require a non-empty request_id (else InvalidArgument); for a request with a different request ID on an Update that is Admitted/Sent, the callbacks are buffered in memory (once per request ID) and written in the same transaction as the UpdateAccepted event, one WorkflowExecutionOptionsUpdated event per buffered entry; on an Accepted Update a WorkflowExecutionOptionsUpdated event is written unless that request ID is already attached; on a Completed Update nothing is attached (caller gets the outcome synchronously); in provisional states a retryable ResourceExhausted (BUSY_WORKFLOW) is returned. Buffered callbacks are dropped on rejection or abort.\n[TMP-034] When a Registry is constructed from mutable state: an UpdateInfo with admission info becomes an Admitted Update without request payload (payload lives in the UpdateAdmitted event); one with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted (so waiters get the 'workflow completed' failure outcome); one with completion info is not loaded but increments the completed count.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-002] The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event. The Update outcome (success or failure) is stored in the WorkflowExecutionUpdateCompleted event. A failure outcome is distinct from a rejection. If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a custom duration of 5 seconds yields a token valid for 5 seconds. PB-034.n5 says the token has a custom duration in seconds, which is consistent. PB-034.n7 covers duration 0 or omitted, and PB-034.n8 covers negative durations, so 5 falls under neither. No other candidate sets a minimum duration or a different value for 5 seconds.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3498,
+  "output_tokens": 159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 159,
+    "cache_read_input_tokens": 3498,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 159,
+   "cacheReadInputTokens": 3498,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0019437999999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0019437999999999999,
+ "duration_ms": 1626,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV06:\n  [CHG-1] WHEN POST /api/collections/{collection}/impersonate/{id} is called with a custom duration of 5 seconds, the System MUST return an auth token that is valid for 5 seconds.\n\nCANDIDATE UNITS (unchanged)\n[PB-034.n5] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the returned auth token MUST have a custom duration in seconds.\n  terms: pocketbase/auth-token, pocketbase/custom-duration\n[PB-034.n7] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the custom duration is 0 or omitted, the duration of the returned auth token MUST EQUAL the collection's auth token duration.\n  terms: pocketbase/auth-token, pocketbase/auth-token-duration, pocketbase/collection, pocketbase/custom-duration\n[PB-034.n8] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the custom duration is negative, the System MUST respond 400.\n  terms: pocketbase/custom-duration\n[PB-034.n4] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST return an auth token for the target record that is non-refreshable.\n  terms: pocketbase/auth-token, pocketbase/target-record\n[PB-034.n2] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request has no token, the System MUST respond 401.\n  terms: pocketbase/token\n[PB-034.n9] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST NOT trigger MFA or a login alert.\n  terms: pocketbase/login-alert, pocketbase/mfa\n[PB-034.n1] The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.\n  terms: pocketbase/superuser\n[PB-034.n3] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request is authenticated as ANY non-superuser record, including the target itself, the System MUST respond 403.\n  terms: pocketbase/non-superuser-record\n[PB-034.n10] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the hidden fields of the target record MUST stay hidden, EVEN IF the caller is a superuser.\n  terms: pocketbase/caller, pocketbase/hidden-field, pocketbase/superuser, pocketbase/target-record\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

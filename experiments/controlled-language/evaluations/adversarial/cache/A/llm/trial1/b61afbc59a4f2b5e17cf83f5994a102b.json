@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that with positive To Budget and 80 held, a requested amount of -50 lowers the manual hold to 30. ACT-008 clamps the requested amount to at most To Budget and at least minus the amount already held (-80), then adds it to the existing manual hold. -50 lies within [-80, To Budget], so it is added: 80 + (-50) = 30. This is consistent. ACT-009 rejects amounts <= 0 only at the public API level, and CHG-1 goes through the internal action, so it is a different layer. No conflict.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1871,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 206,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1871,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 206,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1871,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1871
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 206,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1871,
+   "webSearchRequests": 0,
+   "costUSD": 0.0097292,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1871,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0097292,
+ "duration_ms": 1947,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV02:\n  [CHG-1] Through the internal hold action, with a positive To Budget and 80 already held manually, a requested amount of -50 lowers the manual hold to 30.\n\nCANDIDATE UNITS (unchanged)\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\n[ACT-008] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n[ACT-014] The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula. With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\n[ACT-010] Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month.\n[ACT-033] A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\n[ACT-009] Through the public API, holdBudgetForNextMonth rejects an amount <= 0 with the error 'Amount to hold needs to be greater than 0' (after checking a file is open and the month is valid). The API reference documents the second argument as `value` and the return as Promise<null>, while the underlying action returns a boolean saying whether anything was held.\n[ACT-018] Moving money from To Budget into a category (transferAvailable) adds to the category's budget an amount clamped to between 0 and the current To Budget: it never makes To Budget negative, does nothing when To Budget is not positive, and never lowers the category's budget for a negative amount.\n[ACT-038] OPEN: No automated test was found for the core envelope carryover arithmetic itself (positive rollover, overspending deducted from next month's To Budget, rollover-overspending flag, hold/auto-hold precedence) in the budget test files examined; those rules are supported by docs and code only. The tests found exercise them only indirectly, through fixtures of other tests (e.g. January budgets of 100, -20 with rollover on, and 10, no income, giving an expected February To Budget of -90 and a 100 balance carried in the first category).\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

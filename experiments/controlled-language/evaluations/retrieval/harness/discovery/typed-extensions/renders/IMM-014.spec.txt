@@ -1,0 +1,30 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-014 [immich]: 5 statement(s); normalizable: full
+
+1. Statement [OBSERVED NOT; explicit, unclear; normalizer confidence high] (intent unclear): WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets. [#IMM-014.n1]
+   - typed: postcondition: action=immich:trash:EmptyTrash; ensures: immich:asset:Asset.removed eq false; when: immich:asset:Asset.is_offline eq true; {"status": "explicit/unclear"} [#IMM-014.n1]
+   - uncertainty (source): Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed'). [#IMM-014.n1]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline external-library assets' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-014.n1]
+2. Statement [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining. [#IMM-014.n2]
+   - typed: postcondition: action=immich:trash:EmptyTrash; ensures: immich:asset:Asset.removed eq false; when: immich:asset:Asset.is_offline eq true; {"status": "explicit/unclear"} [#IMM-014.n2]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-014.n2]
+   - relation: refines IMM-014.n1: the tested observable [#IMM-014.n2]
+3. Statement [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining. [#IMM-014.n3]
+   - typed: postcondition: action=immich:trash:EmptyTrash; ensures: immich:trash:IsTrashed.value eq true AND immich:asset:Asset.is_offline eq true; when: immich:asset:Asset.is_offline eq true; {"status": "explicit/unclear"} [#IMM-014.n3]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'reported as trashed' is mapped to the API field isTrashed because the conflicts text gives the assertion as (isTrashed: true, isOffline: true) [#IMM-014.n3]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline asset' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-014.n3]
+   - relation: refines IMM-014.n1: the tested observable [#IMM-014.n3]
+4. Statement [MUST; explicit, intended; voice of: test title; normalizer confidence low]: WHEN the trash is emptied, the System MUST remove offline assets. [#IMM-014.n4]
+   - typed: postcondition: action=immich:trash:EmptyTrash; ensures: immich:asset:Asset.removed eq true; when: immich:asset:Asset.is_offline eq true [#IMM-014.n4]
+   - sources disagree (source): The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other. [#IMM-014.n4]
+   - ambiguity (unresolved): CONFLICT: test title versus test assertion; which expresses intent is unknown (stated by the observation) [#IMM-014.n4]
+   - ambiguity (unresolved): MODALITY: the title says 'should'; written as MUST because a test title states expected behavior [#IMM-014.n4]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'offline assets' -> immich:library:Offline: the glossary term has two incompatible definitions; listed alias of library:Offline [#IMM-014.n4]
+   - relation: conflicts-with IMM-014.n1: title says remove; assertion says still present [#IMM-014.n4]
+5. Statement [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): Empty trash IS OBSERVED TO match ONLY status "trashed". [#IMM-014.n5]
+   - typed: precondition: action=immich:trash:EmptyTrash; requires: immich:asset:Asset.status eq "trashed"; {"status": "inferred/unclear"} [#IMM-014.n5]
+   - relation: refines IMM-014.n1: mechanism [#IMM-014.n5]
+
+- Evidence [test] e2e/src/specs/server/api/trash.e2e-spec.ts:89-101 (POST /trash/empty > should remove offline assets) [#IMM-014.*]
+- Evidence [test] e2e/src/specs/server/api/trash.e2e-spec.ts:64-68 [#IMM-014.*]

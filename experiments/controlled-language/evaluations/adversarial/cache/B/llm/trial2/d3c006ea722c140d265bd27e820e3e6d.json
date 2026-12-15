@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 restates PB-004.n3: with 10 non-expired OTPs, request-otp responds 200 with the id of the latest existing OTP, except in dev mode. CHG-2 caps non-expired OTPs per record at 10, which matches PB-004.n1, PB-004.n6 and PB-003 (a new OTP is created only when fewer than 10 exist). PB-004.n5 (9 existing, a 10th is created) reaches exactly 10, not more. All dev-mode exceptions line up. I found no concrete situation where the units demand incompatible things.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4213,
+  "output_tokens": 389,
+  "output_tokens_details": {
+   "thinking_tokens": 173
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 389,
+    "cache_read_input_tokens": 4213,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 389,
+   "cacheReadInputTokens": 4213,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0043153,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 173,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0043153,
+ "duration_ms": 3225,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV02:\n  [CHG-1] WHEN request-otp is called, IF the auth record already has 10 non-expired OTPs, request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  [CHG-2] An auth record MUST NEVER have MORE THAN 10 non-expired OTPs created by request-otp, UNLESS the app runs in dev mode.\n\nCANDIDATE UNITS (unchanged)\n[PB-004.n3] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n1] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n4] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST log a warning, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-003.n2] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n  terms: pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-003.n1] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length.\n  terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-length, pocketbase/otp-password, pocketbase/otp-record, pocketbase/record, pocketbase/request-otp\n[PB-003.n3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n3] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n5] WHEN request-otp is called, IF the record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\n  terms: pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n6] Per-record OTP issuance cap MEANS the rule that request-otp issues no new OTP for a record that already has 10 or more non-expired OTPs.\n  terms: pocketbase/otp, pocketbase/per-record-otp-issuance-cap, pocketbase/record, pocketbase/request-otp\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-009.n5] The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP).\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/otp\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

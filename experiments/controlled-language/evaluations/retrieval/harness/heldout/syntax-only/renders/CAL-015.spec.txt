@@ -1,0 +1,34 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## CAL-015 [calcom]: 8 statement(s); normalizable: full
+
+1. Statement [OBSERVED NOT; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): IF a booking has seat references on the SAME event type being queried AND the count of bookings that have seat references on the SAME event type being queried at the exact start/end of the booking is below seatsPerTimeSlot, the booking IS OBSERVED NOT TO block the time slot of the booking. [#CAL-015.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'such bookings' = bookings that have seat references on the same event type being queried; 'that exact start/end' = the start/end of the booking; 'its time slot' = the time slot of the booking [#CAL-015.n1]
+   - ambiguity (unresolved): ELSE: what happens when the count is not below seatsPerTimeSlot is not stated in the claim (the uncertainty field says it could not be established where a full slot is removed) [#CAL-015.n1]
+2. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): IF a booking has seat references on the SAME event type being queried AND the count of bookings that have seat references on the SAME event type being queried at the exact start/end of the booking is below seatsPerTimeSlot, the System IS OBSERVED TO add ONLY the buffers of the booking as busy time. [#CAL-015.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'its buffers' = the buffers of the booking [#CAL-015.n2]
+3. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): IF a booking has seat references on an event type, the booking IS OBSERVED TO block normally for any OTHER event type of the host. [#CAL-015.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'the same booking' = a booking that has seat references on an event type; 'OTHER' = other than that event type [#CAL-015.n3]
+   - ambiguity (unresolved): BOUNDARY: 'blocks normally' is not defined in the observation [#CAL-015.n3]
+   - relation: alternative-of CAL-015.n1: same event type queried / other event type queried [#CAL-015.n3]
+4. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): The System IS OBSERVED TO subtract external-calendar busy time that coincides with an open seated booking. [#CAL-015.n4]
+   - rationale (source): so the calendar copy of the meeting does not block further seats [#CAL-015.n4]
+   - ambiguity (unresolved): REFERENT: 'such an open seated booking' - 'open' is not defined; probably a booking of n1 whose count is below seatsPerTimeSlot [#CAL-015.n4]
+   - ambiguity (unresolved): BOUNDARY: 'coincides' - identical start/end, or any overlap? [#CAL-015.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence medium]: The conflict checker MUST treat a slot whose start equals an existing seated booking's start as non-conflicting. [#CAL-015.n5]
+   - ambiguity (unresolved): STATUS: 'unit-tested' is read as intent = intended for this clause; the observation as a whole is marked observed [#CAL-015.n5]
+6. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The counter IS OBSERVED TO increment once PER booking row with seat references, not per attendee/seat. [#CAL-015.n6]
+   - ambiguity (unresolved): SYNONYM: is 'the counter' the same as 'the count of such bookings' in the claim? [#CAL-015.n6]
+   - relation: refines CAL-015.n1: how the count is taken [#CAL-015.n6]
+7. OPEN QUESTION, not established [UNKNOWN; unknown, observed; normalizer confidence high] (implementation behaviour; no source states it is intended): UNKNOWN: where (or whether) is a slot whose seats are all taken removed from the slots response? [#CAL-015.n7]
+8. Statement [OBSERVED; explicit, observed; voice of: code comment in getUserAvailability; normalizer confidence low] (implementation behaviour; no source states it is intended): Seated bookings ARE OBSERVED TO be shown EVEN IF the seated bookings are full. [#CAL-015.n8]
+   - ambiguity (unresolved): MODALITY: a code comment 'are shown even if they are full': description or intention? Written as observed (the voice rule names only doc/test/spec as intended) [#CAL-015.n8]
+   - ambiguity (unresolved): SCOPE: shown where (availability, slots response) is not stated [#CAL-015.n8]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#CAL-015.n1] [#CAL-015.n2] [#CAL-015.n3] [#CAL-015.n4] [#CAL-015.n5] [#CAL-015.n6] [#CAL-015.n7] [#CAL-015.n8]
+
+- Evidence [comment] packages/features/busyTimes/services/getBusyTimes.ts:138-171 [#CAL-015.*]
+- Evidence [code] packages/features/busyTimes/services/getBusyTimes.ts:143-148 [#CAL-015.*]
+- Evidence [code] packages/features/busyTimes/services/getBusyTimes.ts:235-261 [#CAL-015.*]
+- Evidence [code] packages/features/bookings/lib/conflictChecker/checkForConflicts.ts:25-28 [#CAL-015.*]
+- Evidence [test] packages/features/bookings/lib/conflictChecker/checkForConflicts.test.ts:16-33 (should return false if slot exists in currentSeats) [#CAL-015.*]

@@ -1,0 +1,83 @@
+{"concept": "pocketbase/otp", "repo": "pocketbase", "kind": "entity", "definition": "One-time password object requested with request-otp and stored as a record of `_otps` (X1-PB-01, -10).", "surfaces": ["OTP", "OTPs"]}
+{"concept": "pocketbase/otp-record", "repo": "pocketbase", "kind": "entity", "definition": "The stored record of an OTP (X1-PB-04, -05, -17); possibly the same as pocketbase/otp.", "surfaces": ["OTP record", "OTP records"]}
+{"concept": "pocketbase/collection", "repo": "pocketbase", "kind": "entity", "definition": "Collection named in the URL or owning a record (X1-PB-01).", "surfaces": ["collection"]}
+{"concept": "pocketbase/auth-collection", "repo": "pocketbase", "kind": "entity", "definition": "Collection of auth type; request-otp answers 404 for other collections (X1-PB-01).", "surfaces": ["auth collection", "auth collections"]}
+{"concept": "pocketbase/non-auth-collection", "repo": "pocketbase", "kind": "entity", "definition": "Collection that is not an auth collection (X1-PB-12).", "surfaces": ["non-auth collection"]}
+{"concept": "pocketbase/hook", "repo": "pocketbase", "kind": "event", "definition": "A hook that can fire during a request (X1-PB-01, -19).", "surfaces": ["hook", "hooks"]}
+{"concept": "pocketbase/request-otp-body", "repo": "pocketbase", "kind": "entity", "definition": "Body of the request-OTP call, with one field `email` (X1-PB-02).", "surfaces": ["request-OTP body"]}
+{"concept": "pocketbase/email", "repo": "pocketbase", "kind": "entity", "definition": "Field `email` of the request-OTP body (X1-PB-02).", "surfaces": ["field `email`"]}
+{"concept": "pocketbase/auth-record", "repo": "pocketbase", "kind": "entity", "definition": "Record of an auth collection that an OTP belongs to (X1-PB-03).", "surfaces": ["auth record"]}
+{"concept": "pocketbase/submitted-email", "repo": "pocketbase", "kind": "quantity", "definition": "Email submitted in the request-OTP body (X1-PB-03).", "surfaces": ["submitted email"]}
+{"concept": "pocketbase/onrecordrequestotprequest", "repo": "pocketbase", "kind": "event", "definition": "Hook triggered once per valid request-otp call (X1-PB-03, -19).", "surfaces": ["OnRecordRequestOTPRequest"]}
+{"concept": "pocketbase/hook-handler", "repo": "pocketbase", "kind": "actor", "definition": "Handler registered on a hook (X1-PB-03, -08, -09).", "surfaces": ["hook handlers", "hook handler", "handlers"]}
+{"concept": "pocketbase/pre-generated-password", "repo": "pocketbase", "kind": "quantity", "definition": "Password generated before the hook and carried by the event (X1-PB-03); possibly the same as pocketbase/event-password.", "surfaces": ["pre-generated password"]}
+{"concept": "pocketbase/hook-chain", "repo": "pocketbase", "kind": "event", "definition": "Chain of handlers of a hook (X1-PB-04, -15).", "surfaces": ["hook chain"]}
+{"concept": "pocketbase/endpoint", "repo": "pocketbase", "kind": "actor", "definition": "The endpoint that answers the request (X1-PB-04).", "surfaces": ["endpoint"]}
+{"concept": "pocketbase/handler", "repo": "pocketbase", "kind": "actor", "definition": "The request handler (X1-PB-04, -17, -18).", "surfaces": ["handler"]}
+{"concept": "pocketbase/record", "repo": "pocketbase", "kind": "entity", "definition": "A record, when the observation does not qualify it (X1-PB-05, -06, -14).", "surfaces": ["record"]}
+{"concept": "pocketbase/event-password", "repo": "pocketbase", "kind": "quantity", "definition": "The event's password: random string of collection.OTP.Length digits that becomes the OTP password (X1-PB-05).", "surfaces": ["event's password"]}
+{"concept": "pocketbase/collection.otp.length", "repo": "pocketbase", "kind": "setting", "definition": "Length of the generated OTP password (X1-PB-05).", "surfaces": ["collection.OTP.Length"]}
+{"concept": "pocketbase/password", "repo": "pocketbase", "kind": "quantity", "definition": "The secret of an OTP as submitted, compared or returned (X1-PB-05, -13, -14); the observations do not distinguish stored and submitted value.", "surfaces": ["password"]}
+{"concept": "pocketbase/limit", "repo": "pocketbase", "kind": "quantity", "definition": "The limit whose reaching makes request-otp reuse an OTP (X1-PB-05, -07); possibly the same as pocketbase/per-record-limit.", "surfaces": ["limit"]}
+{"concept": "pocketbase/dev-mode", "repo": "pocketbase", "kind": "state", "definition": "App mode in which the per-record limit is skipped (X1-PB-06).", "surfaces": ["dev mode"]}
+{"concept": "pocketbase/non-expired-otp", "repo": "pocketbase", "kind": "entity", "definition": "OTP that is not expired when measured against the OTP duration (X1-PB-06).", "surfaces": ["non-expired OTPs"]}
+{"concept": "pocketbase/expired-otp", "repo": "pocketbase", "kind": "entity", "definition": "OTP for which more time than the allowed duration has elapsed since `created` (X1-PB-06, -11).", "surfaces": ["expired OTPs", "expired OTP"]}
+{"concept": "pocketbase/otp-duration", "repo": "pocketbase", "kind": "setting", "definition": "The collection's OTP duration setting (X1-PB-06, -11, -13).", "surfaces": ["OTP duration", "OTP duration setting"]}
+{"concept": "pocketbase/per-record-limit", "repo": "pocketbase", "kind": "quantity", "definition": "Per-record limit on new OTPs (X1-PB-06, -19).", "surfaces": ["per-record limit on new OTPs", "per-record limit"]}
+{"concept": "pocketbase/reused-otp", "repo": "pocketbase", "kind": "entity", "definition": "The most recently issued OTP that is returned when the limit is reached (X1-PB-06).", "surfaces": ["reused OTP"]}
+{"concept": "pocketbase/otp-email", "repo": "pocketbase", "kind": "entity", "definition": "Email that carries the OTP to the record (X1-PB-07, -08).", "surfaces": ["OTP email"]}
+{"concept": "pocketbase/http-response", "repo": "pocketbase", "kind": "entity", "definition": "HTTP response of the request (X1-PB-07).", "surfaces": ["HTTP response"]}
+{"concept": "pocketbase/client", "repo": "pocketbase", "kind": "actor", "definition": "The caller that receives the otpId (X1-PB-07).", "surfaces": ["client"]}
+{"concept": "pocketbase/otpid", "repo": "pocketbase", "kind": "quantity", "definition": "Id of an OTP as returned and submitted (X1-PB-07, -12).", "surfaces": ["otpId"]}
+{"concept": "pocketbase/otp-email-template", "repo": "pocketbase", "kind": "setting", "definition": "The collection's template for the OTP email (X1-PB-08).", "surfaces": ["OTP email template"]}
+{"concept": "pocketbase/otp-id", "repo": "pocketbase", "kind": "quantity", "definition": "The OTP id used as a placeholder and in checks (X1-PB-08, -19); possibly the same as pocketbase/otpid.", "surfaces": ["OTP id"]}
+{"concept": "pocketbase/otp-password", "repo": "pocketbase", "kind": "quantity", "definition": "The OTP password used as a placeholder (X1-PB-08); possibly the same as pocketbase/password.", "surfaces": ["OTP password"]}
+{"concept": "pocketbase/sender", "repo": "pocketbase", "kind": "actor", "definition": "Sender of the OTP email (X1-PB-08).", "surfaces": ["sender", "configured sender name/address"]}
+{"concept": "pocketbase/recipient", "repo": "pocketbase", "kind": "actor", "definition": "Recipient of the OTP email message (X1-PB-08, -09).", "surfaces": ["recipient", "single recipient", "first recipient"]}
+{"concept": "pocketbase/onmailerrecordotpsend", "repo": "pocketbase", "kind": "event", "definition": "Hook through which the OTP email is sent (X1-PB-08, -19).", "surfaces": ["OnMailerRecordOTPSend"]}
+{"concept": "pocketbase/mailer", "repo": "pocketbase", "kind": "entity", "definition": "Mailer carried by the send event (X1-PB-08).", "surfaces": ["mailer"]}
+{"concept": "pocketbase/message", "repo": "pocketbase", "kind": "entity", "definition": "The email message carried by the send event (X1-PB-08, -09).", "surfaces": ["message"]}
+{"concept": "pocketbase/sentto", "repo": "pocketbase", "kind": "quantity", "definition": "Field `sentTo` of an OTP record: where the OTP was sent (X1-PB-09, -10, -11).", "surfaces": ["sentTo"]}
+{"concept": "pocketbase/otps-collection", "repo": "pocketbase", "kind": "entity", "definition": "System collection `_otps` that stores OTPs (X1-PB-10). The id does not start with the identifier because the concept id syntax forbids a leading underscore.", "surfaces": ["_otps"]}
+{"concept": "pocketbase/system-collection", "repo": "pocketbase", "kind": "entity", "definition": "A collection flagged System (X1-PB-10).", "surfaces": ["system collection"]}
+{"concept": "pocketbase/system-field", "repo": "pocketbase", "kind": "entity", "definition": "A field flagged as system field (X1-PB-10).", "surfaces": ["system fields"]}
+{"concept": "pocketbase/index", "repo": "pocketbase", "kind": "entity", "definition": "Index on (collectionRef, recordRef) (X1-PB-10).", "surfaces": ["non-unique index"]}
+{"concept": "pocketbase/api-rule", "repo": "pocketbase", "kind": "setting", "definition": "API rules of a collection (X1-PB-10).", "surfaces": ["list and view API rules", "create/update/delete API rules"]}
+{"concept": "pocketbase/authenticated-owner", "repo": "pocketbase", "kind": "actor", "definition": "The authenticated record that an OTP refers to (X1-PB-10).", "surfaces": ["authenticated owner"]}
+{"concept": "pocketbase/system-migration", "repo": "pocketbase", "kind": "event", "definition": "Migration that adds `sentTo` to an existing `_otps` collection (X1-PB-10).", "surfaces": ["system migration"]}
+{"concept": "pocketbase/created", "repo": "pocketbase", "kind": "quantity", "definition": "Timestamp field `created` of an OTP (X1-PB-11).", "surfaces": ["`created`"]}
+{"concept": "pocketbase/allowed-duration", "repo": "pocketbase", "kind": "quantity", "definition": "Duration after which an OTP is expired (X1-PB-11).", "surfaces": ["allowed duration"]}
+{"concept": "pocketbase/otpscleanup", "repo": "pocketbase", "kind": "event", "definition": "Cron job `__otpsCleanup__` that deletes expired OTPs (X1-PB-11). Leading underscores dropped in the id.", "surfaces": ["__otpsCleanup__"]}
+{"concept": "pocketbase/cron-job", "repo": "pocketbase", "kind": "event", "definition": "A scheduled job (X1-PB-11).", "surfaces": ["cron job"]}
+{"concept": "pocketbase/recordrefhooks", "repo": "pocketbase", "kind": "event", "definition": "Generic record-reference hooks registered by the OTP model (X1-PB-11).", "surfaces": ["recordRefHooks", "generic record-reference hooks"]}
+{"concept": "pocketbase/otp-model", "repo": "pocketbase", "kind": "entity", "definition": "The model of an OTP (X1-PB-11).", "surfaces": ["OTP model"]}
+{"concept": "pocketbase/onrecordauthwithotprequest", "repo": "pocketbase", "kind": "event", "definition": "Hook triggered after all OTP checks passed (X1-PB-13, -15, -19).", "surfaces": ["OnRecordAuthWithOTPRequest"]}
+{"concept": "pocketbase/attempt-limit", "repo": "pocketbase", "kind": "quantity", "definition": "The built-in attempt limit on OTP authentication (X1-PB-13, -14, -19).", "surfaces": ["attempt limit"]}
+{"concept": "pocketbase/otp-authentication", "repo": "pocketbase", "kind": "event", "definition": "Authentication with an OTP (X1-PB-14).", "surfaces": ["OTP authentication"]}
+{"concept": "pocketbase/extra-rate-limit-rule", "repo": "pocketbase", "kind": "quantity", "definition": "Rate-limit rule of at most 5 requests per 180 seconds under the id `@pb_otp_<auth record id>` (X1-PB-14).", "surfaces": ["extra rate-limit rule"]}
+{"concept": "pocketbase/client-ip", "repo": "pocketbase", "kind": "quantity", "definition": "IP of the client, per which attempts are counted (X1-PB-14).", "surfaces": ["client IP"]}
+{"concept": "pocketbase/allowance", "repo": "pocketbase", "kind": "quantity", "definition": "Remaining attempts under the extra rate-limit rule (X1-PB-14).", "surfaces": ["allowance"]}
+{"concept": "pocketbase/attempt", "repo": "pocketbase", "kind": "event", "definition": "One authentication attempt with an OTP (X1-PB-14).", "surfaces": ["attempt", "attempts"]}
+{"concept": "pocketbase/limiter", "repo": "pocketbase", "kind": "entity", "definition": "The limiter that implements the rate-limit rule (X1-PB-14).", "surfaces": ["limiter"]}
+{"concept": "pocketbase/limiter-store", "repo": "pocketbase", "kind": "entity", "definition": "Store of the limiter (X1-PB-14).", "surfaces": ["limiter store"]}
+{"concept": "pocketbase/app-level-rate-limit-setting", "repo": "pocketbase", "kind": "setting", "definition": "App-level setting that enables rate limits (X1-PB-14); possibly the same as pocketbase/app-rate-limiting.", "surfaces": ["app-level rate-limit setting"]}
+{"concept": "pocketbase/superuser", "repo": "pocketbase", "kind": "actor", "definition": "Superuser (X1-PB-14, -18).", "surfaces": ["superuser", "superusers"]}
+{"concept": "pocketbase/verified", "repo": "pocketbase", "kind": "state", "definition": "Verified state of an auth record (X1-PB-15).", "surfaces": ["verified", "verified state"]}
+{"concept": "pocketbase/unverified", "repo": "pocketbase", "kind": "state", "definition": "State of an auth record that is not verified (X1-PB-15).", "surfaces": ["unverified"]}
+{"concept": "pocketbase/auth-response", "repo": "pocketbase", "kind": "entity", "definition": "The auth response produced after successful authentication (X1-PB-15, -17).", "surfaces": ["auth response"]}
+{"concept": "pocketbase/record-email", "repo": "pocketbase", "kind": "quantity", "definition": "The auth record's current email (X1-PB-08, -15).", "surfaces": ["record's current email", "auth record's email"]}
+{"concept": "pocketbase/mfa", "repo": "pocketbase", "kind": "setting", "definition": "Multi-factor authentication setting of a collection (X1-PB-15, -16).", "surfaces": ["MFA"]}
+{"concept": "pocketbase/otp-validation", "repo": "pocketbase", "kind": "event", "definition": "Validation of a submitted OTP (X1-PB-16).", "surfaces": ["OTP validation"]}
+{"concept": "pocketbase/standard-record-auth-response", "repo": "pocketbase", "kind": "entity", "definition": "The standard record auth response (X1-PB-16); possibly the same as pocketbase/auth-response.", "surfaces": ["standard record auth response"]}
+{"concept": "pocketbase/onrecordauthrequest", "repo": "pocketbase", "kind": "event", "definition": "Hook fired with the auth response (X1-PB-16).", "surfaces": ["OnRecordAuthRequest"]}
+{"concept": "pocketbase/mfaid", "repo": "pocketbase", "kind": "quantity", "definition": "Id of the MFA record returned with 401 (X1-PB-16, -17).", "surfaces": ["mfaId"]}
+{"concept": "pocketbase/mfa-record", "repo": "pocketbase", "kind": "entity", "definition": "Record created when OTP counts as one factor (X1-PB-16).", "surfaces": ["MFA record"]}
+{"concept": "pocketbase/app-rate-limiting", "repo": "pocketbase", "kind": "setting", "definition": "App rate limiting (X1-PB-18).", "surfaces": ["app rate limiting"]}
+{"concept": "pocketbase/requester", "repo": "pocketbase", "kind": "actor", "definition": "The requester of a rate-limited endpoint (X1-PB-18).", "surfaces": ["requester"]}
+{"concept": "pocketbase/request-otp-endpoint", "repo": "pocketbase", "kind": "actor", "definition": "The request-OTP endpoint (X1-PB-18).", "surfaces": ["request-OTP endpoint"]}
+{"concept": "pocketbase/auth-with-otp-endpoint", "repo": "pocketbase", "kind": "actor", "definition": "The auth-with-OTP endpoint (X1-PB-18); possibly the same as pocketbase/auth-with-otp.", "surfaces": ["auth-with-OTP endpoint"]}
+{"concept": "pocketbase/rate-limit-label", "repo": "pocketbase", "kind": "setting", "definition": "Label of a rate-limit rule: collection-specific, wildcard or path-based (X1-PB-18).", "surfaces": ["collection-specific labels", "wildcard labels", "Path-based labels"]}
+{"concept": "pocketbase/rate-limit-rule", "repo": "pocketbase", "kind": "setting", "definition": "A configurable rate-limit rule (X1-PB-18).", "surfaces": ["matching rule", "rules"]}
+{"concept": "pocketbase/request-otp", "repo": "pocketbase", "kind": "event", "definition": "The request-otp call (X1-PB-19).", "surfaces": ["request-otp"]}
+{"concept": "pocketbase/onmailersend", "repo": "pocketbase", "kind": "event", "definition": "Generic mailer hook (X1-PB-19).", "surfaces": ["OnMailerSend"]}
+{"concept": "pocketbase/collection-tag", "repo": "pocketbase", "kind": "setting", "definition": "Optional collection id/name tags that restrict hook handlers to collections (X1-PB-19).", "surfaces": ["collection id/name tags"]}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added units say a Workflow can finish with an accepted Update pending, the completion command succeeds, and the Update ends with a server-generated failure saying the Workflow completed first. TMP-019.n2 and TMP-019.n3 agree on completion succeeding and the Update being aborted. TMP-014.n3 gives the same failure outcome as CHG-3. TMP-014.n4 says an accepted Update must not get an error when the Workflow closes without a new run. That clashes with CHG-3 only if a failure outcome counts as an error. TMP-014.n3 itself assigns the failure outcome to the completed future only, so n4 most plausibly means no RPC-level error. I treat them as compatible. TMP-010.n2 and TMP-010.n3 contradict each other, but both are unchanged and neither is touched by the change.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2675,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 299,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2675,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 299,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2675,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2675
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 299,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2675,
+   "webSearchRequests": 0,
+   "costUSD": 0.013875199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2675,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.013875199999999999,
+ "duration_ms": 2843,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X10:\n  [CHG-1] A Workflow CAN finish while the Workflow still owes an answer to an Update the Workflow has accepted.\n    terms: temporal/state=accepted, temporal/update, temporal/workflow\n  [CHG-2] IF a Workflow finishes while the Workflow still owes an answer to an Update the Workflow has accepted, the completion command MUST go through.\n    terms: temporal/completion-command, temporal/state=accepted, temporal/update, temporal/workflow\n  [CHG-3] IF a Workflow finishes while the Workflow still owes an answer to an Update the Workflow has accepted, the pending Update MUST end with a server-generated failure saying the Workflow completed first.\n    terms: temporal/pending, temporal/server-generated-failure, temporal/state=accepted, temporal/update, temporal/workflow\n\nCANDIDATE UNITS (unchanged)\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-010.n2] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST pass via the intermediate state ProvisionallyCompletedAfterAccepted.\n  terms: temporal/state=provisionallycompletedafteraccepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-019.n2] A workflow completion command MUST succeed, EVEN IF Updates are admitted or accepted.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-014.n3] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update already accepted MUST get a server-generated failure outcome (type \"AcceptedUpdateCompletedWorkflow\", non-retryable, message \"Workflow Update failed because the Workflow completed before the Update completed.\") on the completed future ONLY.\n  terms: temporal/completed-future, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-010.n1] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the System MUST resolve the outcome future BEFORE the accepted future.\n  terms: temporal/accepted-future, temporal/outcome-future, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-015.n3] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the \"Workflow completed before the Update completed\" failure outcome.\n  terms: temporal/continue-as-new, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal/new-run, temporal/update, temporal/workflow\n[TMP-010.n4] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, a caller waiting only for stage ACCEPTED MUST receive stage COMPLETED together with the outcome.\n  terms: temporal/caller, temporal/outcome, temporal/stage=accepted, temporal/stage=completed, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-028.n3] WHEN a new Update is admitted to a running Workflow, IF a Workflow Task is scheduled but not started, the System MUST attach the Update to the scheduled Workflow Task when the scheduled Workflow Task starts.\n  terms: temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-030.n4] IF the Workflow attempted to close on the previous Workflow Task completion AND another Workflow Task is started, admission of an Update IS OBSERVED TO fail with ResourceExhausted \"workflow is closing\" (retryable).\n  terms: temporal/admission, temporal/resourceexhausted-error, temporal/update, temporal/workflow, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

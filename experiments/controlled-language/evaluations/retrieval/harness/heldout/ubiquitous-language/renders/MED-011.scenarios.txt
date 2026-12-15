@@ -1,0 +1,33 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## MED-011 [medusa]: 7 statement(s); normalizable: full
+
+1. Verify [OBSERVED NOT; explicit, intended; normalizer confidence medium]: Completion IS OBSERVED NOT TO validate payment amounts. [#MED-011.n1]
+   - uncertainty (source): Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). [#MED-011.n1]
+   - uncertainty (source): I did not find a test that asserts completion with a mismatched amount. [#MED-011.n1]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: the observation presents this as a documented absence of a check (a 'negative requirement'), not as a goal; written as observed behavior, not as an obligation or a prohibition [#MED-011.n1]
+   - ambiguity (unresolved): MODALITY: 'NEGATIVE REQUIREMENT (documented)' could also be read as a prohibition (completion must not validate); the observation does not say that validating would be wrong [#MED-011.n1]
+2. Verify [OBSERVED NOT; explicit, intended; normalizer confidence medium]: Completion IS OBSERVED NOT TO require the authorized/captured amount to equal the cart total. [#MED-011.n2]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: the observation presents this as a documented absence of a check (a 'negative requirement'), not as a goal; written as observed behavior, not as an obligation or a prohibition [#MED-011.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'It' is completion [#MED-011.n2]
+   - ambiguity (unresolved): MODALITY: 'NEGATIVE REQUIREMENT (documented)' could also be read as a prohibition (completion must not validate); the observation does not say that validating would be wrong [#MED-011.n2]
+   - relation: refines MED-011.n1 [#MED-011.n2]
+3. Verify [OBSERVED NOT; explicit, intended; normalizer confidence medium]: Completion IS OBSERVED NOT TO enforce a minimum. [#MED-011.n3]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: the observation presents this as a documented absence of a check (a 'negative requirement'), not as a goal; written as observed behavior, not as an obligation or a prohibition [#MED-011.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'It' is completion [#MED-011.n3]
+   - ambiguity (unresolved): MODALITY: 'NEGATIVE REQUIREMENT (documented)' could also be read as a prohibition (completion must not validate); the observation does not say that validating would be wrong [#MED-011.n3]
+   - ambiguity (unresolved): REFERENT: a minimum of what (presumably of the authorized/captured amount) is not stated [#MED-011.n3]
+   - relation: refines MED-011.n1 [#MED-011.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: The amount authorized/captured MUST EQUAL the payment session's own amount. [#MED-011.n4]
+   - uncertainty (source): Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). [#MED-011.n4]
+   - relation: depends-on MED-011.n5 [#MED-011.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN the payment collection is created or refreshed, the System MUST set the payment session's own amount to the cart total. [#MED-011.n5]
+6. Verify [MUST; explicit, intended; normalizer confidence high]: The System MUST record the amount authorized/captured in the order's transactions as-is. [#MED-011.n6]
+   - relation: depends-on MED-011.n4 [#MED-011.n6]
+7. Verify [OBSERVED; explicit, intended; normalizer confidence high]: IF a cart is changed after the payment collection of the cart was created AND the payment collection is not refreshed, the System IS OBSERVED TO complete the cart with the stale amount. [#MED-011.n7]
+   - uncertainty (source): I did not find a test that asserts completion with a mismatched amount. [#MED-011.n7]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: completing with a stale amount is a consequence of the documented absence of validation, not a goal [#MED-011.n7]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'the stale amount' is the payment session's own amount set before the cart changed [#MED-011.n7]
+   - relation: consequence-of MED-011.n4: so [#MED-011.n7]
+   - relation: consequence-of MED-011.n5: so [#MED-011.n7]

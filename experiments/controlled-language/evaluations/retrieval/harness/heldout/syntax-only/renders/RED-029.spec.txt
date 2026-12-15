@@ -1,0 +1,25 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## RED-029 [redis]: 5 statement(s); normalizable: full
+
+1. Statement [MUST NOT; explicit, intended; normalizer confidence high]: The System MUST NEVER propagate GETEX verbatim. [#RED-029.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: The System MUST propagate GETEX BY CASE: CASE only if a TTL was actually removed => PERSIST; CASE EXAT/PXAT timestamp already elapsed => DEL or UNLINK; CASE a new expiry was set => PEXPIREAT <ms>; CASE no option given, or PERSIST on a key without TTL => nothing at all. [#RED-029.n2]
+   - uncertainty (source): UNLINK variant (lazyfree-lazy-expire yes) is code-only. [#RED-029.n2]
+   - example (source): In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries [#RED-029.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' is GETEX [#RED-029.n2]
+   - ambiguity (unresolved): MODALITY: the first case's condition is a necessary condition in the source ('only if'); kept verbatim in the cell [#RED-029.n2]
+   - ambiguity (unresolved): STATUS: the uncertainty says the UNLINK variant (lazyfree-lazy-expire yes) is code-only; the cell 'DEL or UNLINK' does not say what selects one or the other [#RED-029.n2]
+   - relation: refines RED-029.n1 [#RED-029.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: IF the EXAT/PXAT timestamp already elapsed, the System MUST delete the key AFTER the value of the key has been returned to the client. [#RED-029.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'its value' is the value of the key [#RED-029.n3]
+   - relation: refines RED-029.n2 [#RED-029.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: GETEX PERSIST MUST remove the TTL (TTL -1), [[also after an AOF reload]]. [#RED-029.n4]
+   - ambiguity (unresolved): TIME: 'also after an AOF reload' may mean that the TTL stays removed after a reload that follows GETEX PERSIST, or that GETEX PERSIST removes the TTL when issued after a reload [#RED-029.n4]
+5. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHILE lazyfree-lazy-expire is yes, IF the EXAT/PXAT timestamp already elapsed, the System IS OBSERVED TO propagate GETEX as UNLINK. [#RED-029.n5]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'UNLINK variant (lazyfree-lazy-expire yes)' is read as: with lazyfree-lazy-expire yes, the elapsed-timestamp case is propagated as UNLINK instead of DEL [#RED-029.n5]
+   - relation: refines RED-029.n2 [#RED-029.n5]
+
+- Evidence [test] tests/unit/expire.tcl:647-663 (GETEX propagate as to replica as PERSIST, DEL, or nothing) [#RED-029.*]
+- Evidence [code] src/t_string.c:517-531 [#RED-029.*]
+- Evidence [code] src/t_string.c:542-549 [#RED-029.*]
+- Evidence [test] tests/unit/expire.tcl:633-645 (GETEX use of PERSIST option should remove TTL) [#RED-029.*]

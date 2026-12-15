@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 requires the successful auth response to include the auth record's tokenKey. PB-035.n4 says the successful auth response must never include hidden fields such as tokenKey. Both apply to the same response, so they cannot both hold. PB-035.n1 lists {token, record, meta?}, which is compatible if tokenKey sits inside the record, but the n4 prohibition is direct.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-035.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The successful auth response MUST include the auth record's tokenKey next to the token.\", \"PB-035.n4\": \"the System MUST NEVER include hidden fields such as tokenKey and record password.\"}, \"explanation\": \"A successful auth response must include tokenKey under CHG-1, but PB-035.n4 forbids tokenKey in that same response as a hidden field.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2984,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 322,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2984,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 322,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2984,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2984
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 322,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2984,
+   "webSearchRequests": 0,
+   "costUSD": 0.015341200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2984,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.015341200000000001,
+ "duration_ms": 2286,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N52:\n  [CHG-1] The successful auth response MUST include the auth record's tokenKey next to the token.\n    terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthResponse, pocketbase:auth:RecordToken, pocketbase:auth:TokenKey\n\nCANDIDATE UNITS (unchanged)\n[PB-035.n1] The successful auth response MUST be 200 with {token, record, meta?}.\n  terms: new:pocketbase:auth:AuthResponseMeta, pocketbase:auth:AuthRecord, pocketbase:auth:AuthResponse, pocketbase:auth:RecordToken\n[PB-035.n4] IN the successful auth response, the System MUST NEVER include hidden fields such as tokenKey and record password.\n  terms: pocketbase:auth:AuthResponse, pocketbase:auth:HiddenField, pocketbase:auth:RecordPassword, pocketbase:auth:TokenKey\n[PB-029.n2] The signing key of a record token IS OBSERVED TO EQUAL record.tokenKey + the per-collection, per-token-type secret.\n  terms: new:pocketbase:auth:SigningKey, pocketbase:auth:RecordToken, pocketbase:auth:TokenKey, pocketbase:auth:TokenSecret\n[PB-029.n4] WHEN the auth record's tokenKey is rotated, EACH outstanding token of EACH type for the auth record IS OBSERVED TO be invalidated.\n  terms: new:pocketbase:auth:TokenType, pocketbase:auth:AuthRecord, pocketbase:auth:RecordToken, pocketbase:auth:TokenKey\n[PB-029.n6] WHEN the auth record's password or email changes, the System IS OBSERVED TO regenerate the tokenKey automatically, UNLESS the tokenKey was already changed in the same save.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Email, pocketbase:auth:RecordPassword, pocketbase:auth:TokenKey\n[PB-013.n2] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified auth record, the rotation of the auth record's tokenKey MUST invalidate EACH previously issued token for the auth record.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Collection, pocketbase:auth:RecordToken, pocketbase:auth:TokenInvalidation, pocketbase:auth:TokenKey, pocketbase:auth:Verified, pocketbase:mfa:MFAEnabled, pocketbase:otp:AuthWithOTP\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase:auth:RecordToken, pocketbase:auth:TokenKey\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthToken, pocketbase:auth:AuthWithPassword, pocketbase:auth:AuthenticatingRecord, pocketbase:auth:Collection, pocketbase:auth:RecordToken\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date auth record data.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRefresh, pocketbase:auth:NonRefreshableToken, pocketbase:auth:RecordToken\n[PB-035.n3] IN the successful auth response, the System MUST ALWAYS include the authenticated record's own email regardless of the emailVisibility flag of the authenticated record.\n  terms: new:pocketbase:auth:EmailVisibility, pocketbase:auth:AuthResponse, pocketbase:auth:AuthenticatingRecord, pocketbase:auth:Email\n\nGLOSSARY\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:AuthRefresh: Exchanges a valid auth token of a record of the path collection for a new one if refreshable, else returns the same token.\n- pocketbase:auth:AuthResponse: The shared step after a successful credential check (and for refresh and impersonate): superuser IP check, AuthRule, MFA, auth alert, then 200 {token, record, meta?}.\n- pocketbase:auth:AuthToken: A record token of type 'auth'; the only type accepted as request credential.\n- pocketbase:auth:AuthWithPassword: POST /api/collections/{collection}/auth-with-password.\n- pocketbase:auth:AuthenticatingRecord: The auth record that a login, refresh or impersonation request is trying to authenticate as.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:Email: The auth record's email address.\n- pocketbase:auth:HiddenField: A record field not serialized to callers (password and tokenKey never; others per visibility rules).\n- pocketbase:auth:NonRefreshableToken: An auth token whose refreshable claim is false or missing.\n- pocketbase:auth:RecordPassword: The auth record's own password (stored as a hash). Changing it rotates the tokenKey and deletes the record's MFA sessions.\n- pocketbase:auth:RecordToken: A stateless JWT of a record, signed with record.tokenKey + the collection's secret for the token type. Types: auth, file, verification, passwordReset, emailChange.\n- pocketbase:auth:TokenInvalidation: Outstanding tokens stop verifying because the record's tokenKey or the collection's token secret changed. There is no revoke operation.\n- pocketbase:auth:TokenKey: Per-record secret that is part of the signing key of every token of that record; regenerated when password or email changes.\n- pocketbase:auth:TokenSecret: Per-collection, per-token-type secret that is part of the signing key.\n- pocketbase:auth:Verified: The auth record's verified flag is true.\n- pocketbase:mfa:MFAEnabled: Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth methods enabled.\n- pocketbase:otp:AuthWithOTP: POST /api/collections/{collection}/auth-with-otp: credential check by otpId and code.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

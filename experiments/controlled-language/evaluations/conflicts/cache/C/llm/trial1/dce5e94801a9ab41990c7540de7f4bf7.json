@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 state that the 5-per-180s OTP attempt limit applies even when rate limits are disabled, and even for superuser requests. Candidates PB-009.n8 and PB-009.n9 say the hard-coded check applies in exactly those situations. PB-036.n1, n5 and n6 concern the configurable rate limits, not the hard-coded limiter, so they are a different layer. PB-009.n1 and n2 state the same limit. PB-037.n3 only notes that no source document was found. No contradiction.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4309,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 206,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4309,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 206,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4309,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4309
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 206,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4309,
+   "webSearchRequests": 0,
+   "costUSD": 0.0194812,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4309,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0194812,
+ "duration_ms": 2571,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X11:\n  [CHG-1] The System MUST enforce the limit of 5 auth-with-otp attempts PER 180 seconds EVEN IF rate limits are disabled in the settings.\n    terms: new:pocketbase:ratelimit:Settings, pocketbase:otp:OTPAttemptLimiter\n  [CHG-2] The System MUST enforce the limit of 5 auth-with-otp attempts PER 180 seconds EVEN IF the request is authenticated as a superuser.\n    terms: pocketbase:auth:Superuser, pocketbase:otp:OTPAttemptLimiter\n\nCANDIDATE UNITS (unchanged)\n[PB-009.n8] WHILE the configurable rate-limit settings are disabled, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter, pocketbase:ratelimit:RateLimitsEnabled\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase:auth:Caller, pocketbase:auth:Superuser, pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter\n[PB-009.n6] The System MUST count EACH auth-with-otp attempt reaching the check, including successful attempts.\n  terms: pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter\n[PB-036.n1] WHILE rate limits are enabled in settings, the System MUST match EACH auth endpoint against rules labelled \"<collectionName>:<action>\" and \"*:<action>\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: new:pocketbase:auth:AuthEndpoint, pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitRule, pocketbase:ratelimit:RateLimitsEnabled\n[PB-037.n3] SOURCE NOTE: no in-repo document was found specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\n  terms: pocketbase:otp:OTPAttemptLimiter, pocketbase:otp:OTPIssuanceCap, pocketbase:otp:VerifiedUpgrade\n[PB-036.n3] WHILE rate limits are enabled in settings, request-otp MUST use ONLY \"requestOTP\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:otp:RequestOTP, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitsEnabled\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt, pocketbase:ratelimit:FixedWindow, pocketbase:ratelimit:TooManyRequests\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitsEnabled\n[PB-009.n1] The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt, pocketbase:ratelimit:FixedWindow\n[PB-019.n3] IF a request carries a superuser token, the request CAN authenticate or impersonate an auth record that the AuthRule (even a nil rule) would otherwise reject.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRule, pocketbase:auth:AuthRuleNil, pocketbase:auth:Impersonate, pocketbase:auth:Superuser\n[PB-036.n6] WHILE rate limits are disabled in settings, the System MUST skip rate limit rules entirely.\n  terms: pocketbase:ratelimit:RateLimitRule, pocketbase:ratelimit:RateLimitsEnabled\n[PB-034.n1] The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.\n  terms: pocketbase:auth:Impersonate, pocketbase:auth:Superuser\n[PB-036.n5] WHILE rate limits are enabled in settings, IF a request exceeds a matching rule, the System MUST respond 429, UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitRule, pocketbase:ratelimit:RateLimitsEnabled\n[PB-036.n2] WHILE rate limits are enabled in settings, the three credential endpoints (password, OAuth2, OTP) MUST additionally share the generic action tag \"auth\" (\"<collection>:auth\", \"*:auth\"), UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: new:pocketbase:auth:CredentialEndpoint, pocketbase:auth:AuthWithPassword, pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:otp:AuthWithOTP, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitTag, pocketbase:ratelimit:RateLimitsEnabled\n\nGLOSSARY\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:AuthRefresh: Exchanges a valid auth token of a record of the path collection for a new one if refreshable, else returns the same token.\n- pocketbase:auth:AuthRule: Collection setting evaluated against the authenticating record after every successful credential check, refresh and impersonate: empty string allows any record; a filter expression must match; failure is 403.\n- pocketbase:auth:AuthRuleNil: A: nil disallows authentication altogether (doc comment). B: nil rejects guests and regular records, but a request carrying a superuser token is allowed (rule engine short-circuit; inferred, untested).\n- pocketbase:auth:AuthWithPassword: POST /api/collections/{collection}/auth-with-password.\n- pocketbase:auth:Caller: The principal a request is authenticated as (the ORIGINAL request's auth context), independent of which record the request tries to authenticate.\n- pocketbase:auth:ClientIP: The request's IP as the server resolves it.\n- pocketbase:auth:Impersonate: POST /api/collections/{collection}/impersonate/{id}: a superuser obtains a non-refreshable auth token for the target record.\n- pocketbase:auth:Superuser: A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate.\n- pocketbase:otp:AuthWithOTP: POST /api/collections/{collection}/auth-with-otp: credential check by otpId and code.\n- pocketbase:otp:OTPAttempt: An auth-with-otp request that reaches the attempt limiter (after OTP-exists, collection, expiry and record checks); counted whether or not the code is right.\n- pocketbase:otp:OTPAttemptLimiter: Hard-coded brute-force guard on auth-with-otp, keyed by (auth record, client IP), fixed window; over the limit even a correct code gets 429.\n- pocketbase:otp:OTPIssuanceCap: If a record already has this many non-expired OTPs, request-otp creates none and returns the newest existing otpId. Skipped in dev mode.\n- pocketbase:otp:RequestOTP: POST /api/collections/{collection}/request-otp: issues an OTP for the record matching the email (or pretends to) and emails the code in the background.\n- pocketbase:otp:VerifiedUpgrade: After a correct OTP, an unverified record whose email equals the OTP's non-empty sentTo is marked verified, regardless of whether the login completes.\n- pocketbase:ratelimit:ExcludedIPs: Client IPs exempt from the configurable rate limits.\n- pocketbase:ratelimit:FixedWindow: Counting strategy of both limiters: in-memory counter per key per fixed time window.\n- pocketbase:ratelimit:RateLimitRule: A configured rule matched to a request by label ('<collection>:<tag>', '*:<tag>', '<METHOD> <path>', '<path>'); exceeding it yields 429. No rule means no limit.\n- pocketbase:ratelimit:RateLimitTag: The action tag of an auth endpoint used in rule labels: authWithPassword, authWithOAuth2, authWithOTP, auth (shared by the three), requestOTP, authRefresh, listAuthMethods.\n- pocketbase:ratelimit:RateLimitsEnabled: Application setting switching the configurable rate limits on.\n- pocketbase:ratelimit:TooManyRequests: Response when a limiter's budget is exhausted. For the OTP attempt limiter the message is 'Too many attempts, please try again later with a new OTP.'\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

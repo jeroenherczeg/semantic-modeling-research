@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 says the server MUST retain an admitted Update, and CHG-3 says an admitted Update MUST reach the worker even if the history host restarts. TMP-003.n1 says an admitted Update is not guaranteed durable. TMP-003.n3 says admitted Updates are observed to be lost when the registry is cleared or lost. TMP-012.n2 says an ADMITTED stage Update is observed not to be persisted. A restart of the history host loses non-persisted Updates, so the MUST in CHG-3 contradicts these. TMP-003.n5 also says lost admitted Updates leave no history events.\",\"findings\":[{\"units\":[\"CHG-3\",\"TMP-003.n1\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-3\":\"An admitted Update MUST reach the worker, EVEN IF the history host restarts in the meantime.\",\"TMP-003.n1\":\"it is NOT GUARANTEED THAT the Update is durable.\"},\"explanation\":\"After a history host restart, an admitted Update must still reach the worker per CHG-3, which requires durability, but TMP-003.n1 says durability of admitted Updates is not guaranteed.\"},{\"units\":[\"CHG-2\",\"TMP-003.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"The server MUST retain an admitted Update.\",\"TMP-003.n3\":\"admitted Updates ARE OBSERVED TO be lost.\"},\"explanation\":\"When the registry is cleared (cache eviction, shard movement), admitted Updates are lost, whereas CHG-2 requires the server to always retain them.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5548,
+  "output_tokens": 563,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 563,
+    "cache_read_input_tokens": 5548,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 563,
+   "cacheReadInputTokens": 5548,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0061888,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0061888,
+ "duration_ms": 3903,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N53:\n  [CHG-1] WHEN UpdateWorkflowExecution returns an empty response with stage ADMITTED, the client MAY stop and simply poll later.\n    terms: temporal/client, temporal/empty-response, temporal/stage=admitted, temporal/updateworkflowexecution\n  [CHG-2] The server MUST retain an admitted Update.\n    terms: temporal/server, temporal/state=admitted\n  [CHG-3] An admitted Update MUST reach the worker, EVEN IF the history host restarts in the meantime.\n    terms: temporal/history-host, temporal/state=admitted, temporal/worker\n\nCANDIDATE UNITS (unchanged)\n[TMP-012.n1] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the client SHOULD retry UpdateWorkflowExecution.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-003.n1] WHILE an Update is in the admitted (not yet accepted) state, it is NOT GUARANTEED THAT the Update is durable.\n  terms: temporal/state=admitted, temporal/update\n[TMP-040.n7] An Admitted-from-store Update IS OBSERVED TO reach the worker as UpdateAdmitted events.\n  terms: temporal/admitted-from-store-update, temporal/updateadmitted, temporal/worker\n[TMP-031.n6] IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied \"...waiting on update admitted is not supported.\".\n  terms: temporal/frontend-request-preparation, temporal/permissiondenied, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-022.n2] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST recreate the Update in state Admitted.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/worker\n[TMP-019.n2] A workflow completion command MUST succeed, EVEN IF Updates are admitted or accepted.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-012.n6] IF a registry-cleared Unavailable error leaks to the client, the client SHOULD retry UpdateWorkflowExecution.\n  terms: temporal/client, temporal/registry-cleared-unavailable-error, temporal/updateworkflowexecution\n[TMP-022.n1] Update resurrection MEANS that the server recreates an Update in state Admitted from an Acceptance or Rejection that the worker sends for an Update ID not in the Registry.\n  terms: temporal/acceptance, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/update-resurrection, temporal/worker\n[TMP-036.n4] Admission of ALL Updates to an execution MUST happen under the workflow lock on the single history host that owns the execution.\n  terms: temporal/admission, temporal/execution, temporal/history-host, temporal/update, temporal/workflow-lock\n[TMP-012.n5] WHEN the client receives a soft-timeout response, IF the reached stage is ACCEPTED, the client SHOULD start polling with PollWorkflowExecutionUpdate.\n  terms: temporal/client, temporal/pollworkflowexecutionupdate, temporal/soft-timeout-response, temporal/stage=accepted\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-032.n5] Poll IS OBSERVED TO use the same server soft timeout as UpdateWorkflowExecution.\n  terms: temporal/pollworkflowexecutionupdate, temporal/server-soft-timeout, temporal/updateworkflowexecution\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-027.n1] The System MUST deliver Updates to the worker in the order the Updates were admitted (stable sort by admission time).\n  terms: temporal/admission-timestamp, temporal/stable-sort, temporal/update, temporal/worker\n[TMP-012.n2] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the Update IS OBSERVED NOT TO be persisted.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/update\n[TMP-022.n4] WHEN an Update is resurrected, the server MUST check ONLY the total-Updates limit, not the in-flight limit.\n  terms: temporal/in-flight-limit, temporal/server, temporal/total-updates-limit, temporal/update\n[TMP-031.n5] IN frontend request preparation for UpdateWorkflowExecution, IF the lifecycle stage is UNSPECIFIED, the System MUST default the lifecycle stage to COMPLETED.\n  terms: temporal/frontend-request-preparation, temporal/lifecycle-stage, temporal/updateworkflowexecution\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-history\n[TMP-031.n2] IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is empty, the server MUST generate a UUID.\n  terms: temporal/frontend-request-preparation, temporal/server, temporal/update-id, temporal/updateworkflowexecution, temporal/uuid\n[TMP-008.n5] The System MUST NEVER move an Update FROM Sent TO Admitted.\n  terms: temporal/state=admitted, temporal/state=sent, temporal/update\n[TMP-031.n7] IN frontend request preparation for UpdateWorkflowExecution, the System MUST allow stage ACCEPTED ONLY IF frontend.enableUpdateWorkflowExecutionAsyncAccepted is on.\n  terms: temporal/frontend-request-preparation, temporal/frontend.enableupdateworkflowexecutionasyncaccepted, temporal/stage=accepted, temporal/updateworkflowexecution\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-008.n1] WHEN a worker Acceptance message or a worker Rejection message arrives for an Update, the Update state machine MUST accept the message ONLY IF the Update is in state Sent or Admitted.\n  terms: temporal/state=admitted, temporal/state=sent, temporal/update, temporal/update-state-machine, temporal/worker-message\n[TMP-031.n3] IN frontend request preparation for UpdateWorkflowExecution, IF meta, input, or input name is missing, the System MUST return an error.\n  terms: temporal/frontend-request-preparation, temporal/updateworkflowexecution\n[TMP-003.n3] WHEN the Update Registry is cleared or lost (Workflow context cleared, cache eviction, shard movement), admitted Updates ARE OBSERVED TO be lost.\n  terms: temporal/state=admitted, temporal/update-registry, temporal/workflow-context\n[TMP-004.n3] WHEN a request is REPEATED with the same Update ID after a rejection, the System CAN ship the request to the worker again.\n  terms: temporal/rejection, temporal/update-id, temporal/worker\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

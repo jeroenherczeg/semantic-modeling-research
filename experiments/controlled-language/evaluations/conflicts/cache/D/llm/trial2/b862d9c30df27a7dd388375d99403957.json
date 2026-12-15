@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units cap the DELETE /assets list at 1000 ids, reject longer lists with 400 during validation, and do so before any access check. Candidates describe behaviour for lists within the limit (204 soft delete) or for ids not found or not owned (400 whole-request failure). None sets a limit or an ordering that a request over 1000 ids would violate. Rejecting with 400 before access checks is consistent with the all-or-nothing authorization rules, because those apply once validation passes. IMM-010.n2 concerns a different endpoint. No concrete situation forces incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 6221,
+  "output_tokens": 219,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 219,
+    "cache_read_input_tokens": 6221,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 219,
+   "cacheReadInputTokens": 6221,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0028161,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0028161,
+ "duration_ms": 2635,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N54:\n  [CHG-1] The request body of DELETE /assets MUST accept AT MOST 1000 asset ids.\n    terms: immich:asset:DeleteAssets, new:immich:asset:AssetId\n    typed: [{\"attr\": \"asset_id_count\", \"kind\": \"quantity\", \"op\": \"le\", \"subject\": \"immich:asset:DeleteAssets\", \"unit\": \"count\", \"value\": 1000}]\n  [CHG-2] IF the list of asset ids in the request body of DELETE /assets is longer than 1000 asset ids, request validation MUST reject the list with 400.\n    terms: immich:asset:DeleteAssets, new:immich:asset:AssetId, new:immich:asset:RequestValidation\n    typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"response_status\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": 400}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"asset_id_count\", \"op\": \"gt\", \"subject\": \"immich:asset:DeleteAssets\", \"unit\": \"count\", \"value\": 1000}]}]\n  [CHG-3] IF the list of asset ids in the request body of DELETE /assets is longer than 1000 asset ids, request validation MUST reject the list BEFORE ANY access check.\n    terms: immich:asset:DeleteAssets, new:immich:access:AccessCheck, new:immich:asset:AssetId, new:immich:asset:RequestValidation\n    typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"access_check_performed\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"asset_id_count\", \"op\": \"gt\", \"subject\": \"immich:asset:DeleteAssets\", \"unit\": \"count\", \"value\": 1000}]}]\n\nCANDIDATE UNITS (unchanged)\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich:asset:DeleteAssets, immich:asset:ForceFlag, new:immich:asset:AssetId\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"response_status\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": 204}, {\"attr\": \"response_has_body\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:ForceFlag\", \"value\": false}]}]\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich:asset:DeleteAssets, immich:asset:ForceFlag, immich:asset:SoftDelete, new:immich:asset:AssetId\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"deletion_mode\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": \"soft\"}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:ForceFlag\", \"value\": false}]}]\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich:access:Caller, immich:access:NotFoundOrNoAccess, immich:asset:Asset, immich:asset:DeleteAssets\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"response_status\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": 400}, {\"attr\": \"whole_request_fails\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"all_ids_found_and_owned\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": false}]}]\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich:asset:Asset, immich:asset:DeleteAssets, immich:asset:DeletedAt, immich:asset:ForceFlag, immich:asset:StatusTrashed, new:immich:asset:AssetId\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"status\", \"subject\": \"immich:asset:Asset\", \"value\": \"trashed\"}, {\"attr\": \"deleted_at\", \"subject\": \"immich:asset:Asset\", \"value\": \"now\"}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:ForceFlag\", \"value\": false}]}]\n[IMM-003.n1] WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization.\n  terms: immich:access:AssetDeletePermission, immich:asset:Asset, immich:asset:DeleteAssets\n  typed: [{\"attr\": \"authorization_all_or_nothing\", \"kind\": \"quantity\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": true}]\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich:access:Owner, immich:asset:Asset, immich:asset:DeleteAssets, immich:asset:ForceFlag, new:immich:asset:AssetId\n[IMM-001.n4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  terms: immich:asset:AssetDeleteJob, immich:asset:DeleteAssets, immich:asset:ForceFlag, new:immich:asset:AssetId\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"queued\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:ForceFlag\", \"value\": false}]}]\n[IMM-003.n4] WHEN a request to delete assets is made, \"not found\" and \"no access\" MUST be indistinguishable.\n  terms: immich:asset:Asset, immich:asset:DeleteAssets\n  typed: [{\"attr\": \"distinguishes_not_found_from_no_access\", \"kind\": \"quantity\", \"subject\": \"immich:access:NotFoundOrNoAccess\", \"value\": false}]\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich:access:Owner, immich:asset:Asset, immich:asset:DeleteAssets, immich:asset:ForceFlag, immich:trash:IsTrashed, new:immich:asset:AssetId\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"value\", \"subject\": \"immich:trash:IsTrashed\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:ForceFlag\", \"value\": false}]}]\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich:trash:RestoreAssets, new:immich:access:AccessCheck, new:immich:trash:IdList\n  typed: [{\"action\": \"immich:trash:RestoreAssets\", \"ensures\": [{\"attr\": \"access_check_performed\", \"subject\": \"immich:trash:RestoreAssets\", \"value\": false}], \"kind\": \"postcondition\", \"status\": \"inferred/unclear\", \"when\": [{\"attr\": \"empty\", \"subject\": \"new:immich:trash:IdList\", \"value\": true}]}]\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich:access:Caller, immich:asset:Asset, immich:asset:DeleteAssets, immich:asset:SoftDelete\n  typed: [{\"action\": \"immich:asset:DeleteAssets\", \"ensures\": [{\"attr\": \"anything_trashed\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"all_ids_found_and_owned\", \"subject\": \"immich:asset:DeleteAssets\", \"value\": false}]}]\n\nGLOSSARY\n- immich:access:AssetDeletePermission: The permission required by DELETE /assets and all three trash endpoints; evaluated purely as an ownership check.\n- immich:access:Caller: The authenticated user making the request; notifications are addressed to it.\n- immich:access:NotFoundOrNoAccess: 400 'Not found or no asset.delete access': the whole request fails if any id is not found or not owned; the two causes are indistinguishable.\n- immich:access:Owner: The user who owns an asset (ownerId). Only the owner can trash, force-delete or restore it.\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:DeleteAssets: Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:ForceFlag: Client-supplied boolean of DELETE /assets; absent or false means soft delete, true means force delete. The server does not derive it from trash.enabled.\n- immich:asset:SoftDelete: DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job.\n- immich:asset:StatusTrashed: Asset status is 'trashed' (set by soft delete together with deletedAt). The only status the restore and empty-trash endpoints match.\n- immich:trash:IsTrashed: API field (and filter) derived from deletedAt being set, not from status.\n- immich:trash:RestoreAssets: POST /trash/restore/assets: restores the listed assets; count = number of ids submitted; emits AssetRestoreAll even if nothing changed.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

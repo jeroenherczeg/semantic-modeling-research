@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Both branches modify the same unit ACT-016 in the cap on the range extension. Branch a sets the cap at 120 months after the current month; branch b sets it at 36 months. Both also drop the parenthetical qualifier. For a budget with a non-zero amount 60 months ahead, the cap would be 120 under a and 36 under b, so the range cannot satisfy both. The candidate ACT-011 mentions up to 60 months, but its text is flagged uncertain and is not directly contradicted in a way that matters beyond this.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-2\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"capped at 120 months after the current month\",\"CHG-2\":\"capped at 36 months after the current month\"},\"explanation\":\"With a non-zero budget amount 100 months ahead, the range would extend to it under the 120-month cap but be cut at 36 months under the other, so both caps cannot hold for the same quantity.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4789,
+  "output_tokens": 343,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 343,
+    "cache_read_input_tokens": 4789,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 343,
+   "cacheReadInputTokens": 4789,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039129,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039129,
+ "duration_ms": 2812,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-016:\n  [CHG-1] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 120 months after the current month.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n\n- Branch b MODIFIES observation ACT-016:\n  [CHG-2] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount plus 3 months lies beyond that, the range extends to it, capped at 36 months after the current month.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\nUncertainty: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month).\nSource conflicts: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent.\n[ACT-017] The budget month range only grows while a budget file is open: clearing the allocation that extended it leaves the extra months reachable for the rest of the session, and the range shrinks back on the next load. Extending the range does not rebuild months that already exist.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\nUncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\nUncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies.\nSource conflicts: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded).\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\nUncertainty: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\nUncertainty: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test.\nSource conflicts: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'.\n[ACT-022] Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.\nUncertainty: Not verified how `db.update('notes', ...)` behaves when no notes row exists yet for the month (whether it upserts). No test or doc for the note text was found.\n[ACT-027] A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

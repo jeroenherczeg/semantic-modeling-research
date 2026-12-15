@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says 'Hold for next month' leaves the auto-hold flags of income categories untouched. ACT-012 says the same action also clears the auto-hold flag of every income category for that month. These cannot both hold: after the action the flags are either cleared or untouched. CHG-1 also claims that auto hold resumes once the manual hold is reset, which depends on the flags remaining set, and ACT-012 says they are cleared.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-012\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"leaves the auto-hold flags of the income categories untouched\", \"ACT-012\": \"also clears the auto-hold flag of every income category for that single month\"}, \"explanation\": \"When 'Hold for next month' is chosen, the income categories' auto-hold flags for that month are either cleared (ACT-012) or left untouched (CHG-1); both cannot be true.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1801,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 333,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1801,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 333,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1801,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1801
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 333,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1801,
+   "webSearchRequests": 0,
+   "costUSD": 0.0107192,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1801,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0107192,
+ "duration_ms": 2776,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV06:\n  [CHG-1] Choosing 'Hold for next month' in the To Budget menu leaves the auto-hold flags of the income categories untouched, so once the manual hold is reset the income received in flagged categories is held automatically again in that month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-012] Choosing 'Hold for next month' in the To Budget menu also clears the auto-hold flag of every income category for that single month. The menu item is offered only when To Budget > 0 and the automatic hold is 0. 'Disable current auto hold' clears the same flags for that month only, leaving later months' auto hold in place.\n[ACT-007] The automatic hold for a month is the sum of that month's received amounts of every income category whose flag for that same month is set. The flag is the same per-month, per-category `carryover` field that means 'rollover overspending' on expense categories; on income categories it means 'auto hold'.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\n[ACT-010] Resetting the hold writes a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat). Because a manual hold of 0 means 'use the automatic hold' (ACT-006), resetting does not release money held by auto hold; the UI offers 'Reset next month's buffer' only when a manual hold exists and 'Disable current auto hold' when the hold is automatic. Holds across several months must be reset month by month.\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\n[ACT-033] A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold.\n[ACT-013] The public API's setBudgetCarryover accepts only existing expense categories: a missing id, an unknown category, or an income category each raise an APIError. Since auto hold is the same flag on an income category (ACT-007), auto hold cannot be enabled through this API method.\n[ACT-008] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n[ACT-014] The API month summary reports `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula. With auto hold active and no manual hold, the API would report forNextMonth = 0 while toBudget is already reduced by the automatic hold.\n[ACT-015] Setting the rollover/auto-hold flag writes it for each month from the start month through the latest month that exists in the budget at that moment ('every visible month'). A month created later has no stored flag and defaults to off, so the rollover stops at the old horizon unless the flag is set again.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

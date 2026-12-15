@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says an asset is expired only when deletedAt is strictly earlier than the cutoff (now minus trash.days), so an asset whose deletedAt equals the cutoff exactly is left for the next run. IMM-015 says the sweep queues AssetDelete for every asset whose deletedAt is 'at or before' the cutoff. At exact equality the two demand opposite outcomes: queued now versus left for the next run. IMM-016 says 'in the past' for the disabled case, which is consistent with strict comparison. IMM-018 does not fix the operator. Only IMM-015 conflicts.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-015\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"an asset whose deletedAt equals that cutoff exactly is left for the next run\", \"IMM-015\": \"for every asset whose deletedAt is at or before now minus trash.days\"}, \"explanation\": \"When deletedAt equals now minus trash.days exactly, IMM-015 queues the asset for deletion (at or before), while CHG-1 leaves it for the next run (strictly earlier only).\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3750,
+  "output_tokens": 404,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 404,
+    "cache_read_input_tokens": 3750,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 404,
+   "cacheReadInputTokens": 3750,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004419,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004419,
+ "duration_ms": 2896,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV01:\n  [CHG-1] The retention check only expires an asset whose deletedAt is strictly earlier than now minus trash.days; an asset whose deletedAt equals that cutoff exactly is left for the next run.\n\nCANDIDATE UNITS (unchanged)\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-019] The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'.\n[IMM-016] When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n[IMM-036] OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-017] The retention sweep runs only as part of the nightly jobs: a cron fires daily at nightlyTasks.startTime (default '00:00') and includes AssetDeleteCheck only if nightlyTasks.databaseCleanup is true (default true). Only the non-microservices worker that obtained the NightlyJobs database lock schedules the cron. Hence real deletion happens between trash.days and roughly trash.days + 1 day after trashing (plus queue latency), and never automatically if databaseCleanup is switched off.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\n[IMM-002] DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

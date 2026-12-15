@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when a category ends a month below zero with no option switched on, the shortfall stays in the category next month and the next month's To Budget is not reduced. ACT-002 says that by default (rollover flag off) the category restarts from zero and the negative balance is subtracted from next month's To Budget via last-month-overspent. ACT-001 also floors the carried-in amount at zero when the flag is off. The default case (no option on) therefore gets opposite outcomes. The two units cannot both hold for the same category and month.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-002\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the shortfall stays inside that category in the following month and the money left to assign in the following month is not reduced by it\", \"ACT-002\": \"next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget\"}, \"explanation\": \"A category that ends a month overspent with the rollover flag off: ACT-002 resets it to zero and deducts the overspending from next month's To Budget, while CHG-1 keeps the shortfall in the category and leaves To Budget unchanged.\"}, {\"units\": [\"CHG-1\", \"ACT-001\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the shortfall stays inside that category in the following month\", \"ACT-001\": \"otherwise only the previous month's balance floored at zero\"}, \"explanation\": \"With the rollover flag off, ACT-001 carries in only the balance floored at zero, so a negative balance is not carried over, whereas CHG-1 says the shortfall stays in the category.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4385,
+  "output_tokens": 567,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 567,
+    "cache_read_input_tokens": 4385,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 567,
+   "cacheReadInputTokens": 4385,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006112499999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006112499999999999,
+ "duration_ms": 3897,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X02:\n  [CHG-1] When an expense category ends a month below zero and no option has been switched on for it, the shortfall stays inside that category in the following month and the money left to assign in the following month is not reduced by it.\n\nCANDIDATE UNITS (unchanged)\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\nUncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies.\nSource conflicts: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded).\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\nUncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window.\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\nUncertainty: The budget transfer is skipped for income categories even in tracking mode (acknowledged TODO), so budgeted income of a deleted income category is not moved. Deleting without a transfer target drops the budgeted amounts from totals.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\nUncertainty: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month).\nSource conflicts: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\nUncertainty: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule.\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\nUncertainty: Docs describe the workflow (disable auto hold for the month, then hold manually) but not the precedence rule itself.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

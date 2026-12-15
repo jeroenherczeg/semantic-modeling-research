@@ -1,0 +1,26 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## IMM-017 [immich]: 8 statement(s); normalizable: full
+
+1. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The retention sweep IS OBSERVED TO run ONLY as part of the nightly jobs. [#IMM-017.n1]
+   - typed: quantity: immich:trash:RetentionSweep.trigger eq "nightly_jobs"; {"status": "inferred/observed"} [#IMM-017.n1]
+2. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A cron IS OBSERVED TO fire EVERY day AT nightlyTasks.startTime. [#IMM-017.n2]
+   - typed: quantity: immich:trash:NightlyJobs.interval eq 1 d; {"status": "inferred/observed"} [#IMM-017.n2]
+3. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The default of nightlyTasks.startTime IS OBSERVED TO EQUAL "00:00". [#IMM-017.n3]
+   - typed: quantity: immich:trash:NightlyStartTime.value eq "00:00"; modality=default; {"status": "inferred/observed"} [#IMM-017.n3]
+4. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN the cron fires, the cron IS OBSERVED TO include AssetDeleteCheck ONLY IF nightlyTasks.databaseCleanup is true. [#IMM-017.n4]
+   - typed: quantity: immich:trash:NightlyJobs.includes_retention_sweep eq false; when: immich:trash:NightlyDatabaseCleanup.value eq false; {"status": "inferred/observed"} [#IMM-017.n4]
+   - ambiguity (unresolved): SYNONYM: are 'the retention sweep' and 'AssetDeleteCheck' the same thing? The observation uses both without equating them [#IMM-017.n4]
+5. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The default of nightlyTasks.databaseCleanup IS OBSERVED TO EQUAL true. [#IMM-017.n5]
+   - typed: quantity: immich:trash:NightlyDatabaseCleanup.value eq true; modality=default; {"status": "inferred/observed"} [#IMM-017.n5]
+6. Verify [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): ONLY the non-microservices worker that obtained the NightlyJobs database lock IS OBSERVED TO schedule the cron. [#IMM-017.n6]
+7. Verify [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Real deletion IS OBSERVED TO happen [[between trash.days and roughly trash.days + 1 day after trashing (plus queue latency)]]. [#IMM-017.n7]
+   - uncertainty (source): The 'days to days+1' bound is my derivation from a daily cron; no source states it. [#IMM-017.n7]
+   - ambiguity (unresolved): BOUNDARY: 'roughly' and '(plus queue latency)' make the upper bound soft; inclusive or exclusive is not stated [#IMM-017.n7]
+   - relation: consequence-of IMM-017.n2: Hence [#IMM-017.n7]
+   - relation: consequence-of IMM-017.n1: Hence [#IMM-017.n7]
+8. Verify [OBSERVED NOT; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHILE nightlyTasks.databaseCleanup is switched off, the System IS OBSERVED TO NEVER perform real deletion automatically. [#IMM-017.n8]
+   - typed: quantity: immich:trash:Expiry.mode ne "automatic"; when: immich:trash:NightlyDatabaseCleanup.value eq false; {"status": "inferred/observed"} [#IMM-017.n8]
+   - uncertainty (source): I did not find documentation linking the databaseCleanup toggle to trash expiry. [#IMM-017.n8]
+   - relation: consequence-of IMM-017.n4: Hence [#IMM-017.n8]

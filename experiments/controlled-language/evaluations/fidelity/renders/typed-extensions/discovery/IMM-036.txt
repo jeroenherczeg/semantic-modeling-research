@@ -1,0 +1,20 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-036 [immich]: 6 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? [#IMM-036.n1]
+2. Statement [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The config schema IS OBSERVED TO allow trash.days = 0. [#IMM-036.n2]
+   - typed: quantity: immich:trash:TrashDays.value eq 0 days; modality=possible; {"status": "inferred/unclear"} [#IMM-036.n2]
+3. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run. [#IMM-036.n3]
+   - ambiguity (unresolved): MODALITY: source says 'would then expire' (a derived prediction, not an observation) [#IMM-036.n3]
+   - ambiguity (unresolved): QUANTIFIER: 'everything' = every asset in the trash? Not stated [#IMM-036.n3]
+4. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO still soft-delete (feature flag trash = true). [#IMM-036.n4]
+   - typed: quantity: immich:trash:TrashFeatureFlag.value eq true; when: immich:trash:TrashDays.value eq 0 days AND immich:trash:TrashEnabled.value eq true; {"status": "inferred/unclear"} [#IMM-036.n4]
+   - ambiguity (unresolved): MODALITY: source says 'would still' (a derived prediction) [#IMM-036.n4]
+5. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash. [#IMM-036.n5]
+   - ambiguity (unresolved): MODALITY: source says 'would still' (a derived prediction) [#IMM-036.n5]
+6. OPEN QUESTION, not established [NONE; unknown, unclear; normalizer confidence high] (intent unclear): SOURCE NOTE: no doc or test addresses the combination trash.days = 0 with trash.enabled = true. [#IMM-036.n6]
+   - uncertainty (source): Looked in docs/docs/administration/system-settings.md, config.dto.ts and the asset service specs; none covers days = 0. [#IMM-036.n6]
+
+- Evidence [api-schema] server/src/dtos/config.dto.ts:437-441 [#IMM-036.*]
+- Evidence [code] server/src/services/server.service.ts:102-106 [#IMM-036.*]

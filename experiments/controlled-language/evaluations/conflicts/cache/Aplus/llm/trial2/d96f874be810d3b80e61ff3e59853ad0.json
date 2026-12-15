@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a computed category balance of 9,007,199,254,740,991 (2^53 − 1) is valid and stored and displayed like any other amount. ACT-026 says computed cells pass through a guard that throws if a value lies outside ±(2^51 − 1), which is 2,251,799,813,685,247. Since 2^53 − 1 is much larger than 2^51 − 1, the guard throws on that value, so it cannot be stored. The two units contradict each other.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-026\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"A computed category balance of 9,007,199,254,740,991 minor currency units is valid: the value is stored and displayed like any other amount.\", \"ACT-026\": \"Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1).\"}, \"explanation\": \"A computed balance of 2^53 − 1 exceeds the guard limit of 2^51 − 1, so the guard throws and the value cannot be stored, whereas CHG-1 says it is valid and stored normally.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4288,
+  "output_tokens": 401,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 401,
+    "cache_read_input_tokens": 4288,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 401,
+   "cacheReadInputTokens": 4288,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004442799999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004442799999999999,
+ "duration_ms": 4336,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X01:\n  [CHG-1] A computed category balance of 9,007,199,254,740,991 minor currency units is valid: the value is stored and displayed like any other amount.\n\nCANDIDATE UNITS (unchanged)\n[ACT-026] All budget arithmetic is done on integers (minor currency units). Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1). When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws. Cell inputs that are not numbers are read as 0, and numeric strings are parsed.\nUncertainty: The hold amount (setBuffer) is not passed through this guard when written; a non-integer hold would only fail later when To Budget is recomputed. Not tested.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\nUncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies.\nSource conflicts: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded).\n[ACT-022] Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.\nUncertainty: Not verified how `db.update('notes', ...)` behaves when no notes row exists yet for the month (whether it upserts). No test or doc for the note text was found.\n[ACT-029] Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them.\nUncertainty: holdForNextMonth itself has no guard on budget type; what calling it in a tracking budget does was not established.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-019] Moving money between two categories (transferCategory) subtracts the amount from the source category's budget and adds it to the target's, with no check against the source's balance or the amount's sign; when the target is To Budget only the source is lowered. Unlike transferAvailable (ACT-018) and the cover actions (ACT-020, ACT-021), it can drive the source budget and balance negative.\nUncertainty: No server-side test of transferCategory was found; the UI may constrain the amount (TransferMenu was not read). The absence of a clamp is read directly from the function body.\nSource conflicts: Inconsistent guarding across sibling operations: ACT-018 clamps, this does not.\n[ACT-020] Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount.\nUncertainty: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all.\n[ACT-035] Budget changes reach the computed sheet through change triggers: a transaction change recomputes the month/category activity cell for both the old and the new version of the transaction, but only if one of date, account, amount, category, deletion state or parent state changed and the transaction has a date and a category; changing an account's on/off-budget status recomputes the activity cells of every category used in that account across all existing months.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"2^51 − 1 equals 2,251,799,813,685,247, so the changed units use the same bound as ACT-026.n3. CHG-1 says a value exactly at the bound passes, which fits n3 because the bound itself is not outside ±(2^51 − 1). CHG-2 says the guard throws only for a non-integer or a larger magnitude, and that matches n3's 'not an integer OR lies outside'. The other candidates (n8, n9, n5, the budget-type units) are about different situations and are not contradicted. CHG-1 and CHG-2 agree with each other.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3920,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 401,
+  "output_tokens_details": {
+   "thinking_tokens": 183
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3920,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 401,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3920,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3920
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 401,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3920,
+   "webSearchRequests": 0,
+   "costUSD": 0.0198752,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 183,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3920,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0198752,
+ "duration_ms": 3248,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X09:\n  [CHG-1] IF a computed budget cell holds EXACTLY 2,251,799,813,685,247 minor currency units, the computed budget cell MUST pass the integer guard.\n    terms: actual:budget:MinorCurrencyUnit, actual:budget:SafeAmountBound, new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n    typed: [{\"attr\": \"value\", \"kind\": \"quantity\", \"op\": \"ge\", \"subject\": \"actual:budget:SafeAmountBound\", \"unit\": \"minor_units\", \"value\": 2251799813685247}]\n  [CHG-2] The integer guard MUST throw ONLY IF the value of a computed budget cell is an integer of larger magnitude than 2,251,799,813,685,247 minor currency units OR a non-integer.\n    terms: actual:budget:MinorCurrencyUnit, actual:budget:SafeAmountBound, new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n    typed: [{\"attr\": \"value\", \"kind\": \"quantity\", \"op\": \"ge\", \"subject\": \"actual:budget:SafeAmountBound\", \"unit\": \"minor_units\", \"value\": 2251799813685247}]\n\nCANDIDATE UNITS (unchanged)\n[ACT-026.n2] Computed cells ARE OBSERVED TO pass through a guard.\n  terms: new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"passes_through_guard\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"computed_cell\", \"value\": true}]\n[ACT-026.n3] IF a value of a computed cell is not an integer OR lies outside ±(2^51 − 1), the guard IS OBSERVED TO throw.\n  terms: new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"value\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:budget:SafeAmountBound\", \"unit\": \"minor_units\", \"value\": 2251799813685247}]\n[ACT-026.n1] ALL budget arithmetic IS OBSERVED TO be done on integers (minor currency units).\n  terms: actual:budget:MinorCurrencyUnit, new:actual:budget:BudgetArithmetic\n  typed: [{\"attr\": \"number_type\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"budget_arithmetic\", \"value\": \"integer\"}]\n[ACT-026.n8] WHEN the hold amount (setBuffer) is written, the hold amount IS OBSERVED NOT TO pass through the guard.\n  terms: new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"write_passes_through_guard\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/observed\", \"subject\": \"actual:envelope:ManualHold\", \"value\": false}]\n[ACT-035.n1] Budget changes MUST reach the computed sheet through change triggers.\n  terms: actual:budget:ChangeTrigger, new:actual:budget:BudgetChange, new:actual:budget:ComputedSheet\n[ACT-026.n5] WHEN a budget amount is set, IF the budget amount is a non-integer number, the System IS OBSERVED TO throw.\n  terms: actual:budget:BudgetedAmount\n  typed: [{\"attr\": \"outcome\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"set_budget_amount\", \"value\": \"throw\", \"when\": [{\"attr\": \"input_kind\", \"op\": \"eq\", \"subject\": \"set_budget_amount\", \"value\": \"non_integer_number\"}]}]\n[ACT-029.n7] WHEN the budget type is switched, the System MUST rebuild the computed budget cells.\n  terms: actual:budget:BudgetType, new:actual:budget:ComputedBudgetCell\n  typed: [{\"attr\": \"rebuilds_computed_cells\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"switch_budget_type\", \"value\": true}]\n[ACT-029.n2] The System MUST apply ONLY the values of the active type to the computed budget.\n  terms: actual:budget:BudgetType, new:actual:budget:ComputedBudget\n  typed: [{\"attr\": \"other_type_values_applied\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:budget:BudgetType\", \"value\": false}]\n[ACT-026.n9] A non-integer hold IS OBSERVED TO fail ONLY AFTER the hold amount is written, when To Budget is recomputed.\n  terms: actual:envelope:ToBudget\n[ACT-026.n7] Cell inputs that are numeric strings ARE OBSERVED TO be parsed.\n  terms: new:actual:budget:CellInput, new:actual:budget:NumericString\n  typed: [{\"attr\": \"parsed\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"cell_input\", \"value\": true, \"when\": [{\"attr\": \"input_kind\", \"op\": \"eq\", \"subject\": \"cell_input\", \"value\": \"numeric_string\"}]}]\n[ACT-026.n4] WHEN a budget amount is set, IF the budget amount is a non-number, the System IS OBSERVED TO coerce the non-number to 0.\n  terms: actual:budget:BudgetedAmount\n  typed: [{\"action\": \"set_budget_amount\", \"ensures\": [{\"attr\": \"amount\", \"op\": \"eq\", \"subject\": \"actual:budget:BudgetedAmount\", \"unit\": \"minor_units\", \"value\": 0}], \"kind\": \"postcondition\", \"status\": \"explicit/observed\", \"when\": [{\"attr\": \"input_kind\", \"op\": \"eq\", \"subject\": \"set_budget_amount\", \"value\": \"non_number\"}]}]\n[ACT-001.n1] WHILE the budget is an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) MUST EQUAL budgeted + spent + the amount carried in from the previous month, WHERE spent = the signed sum of the category's transactions (spending is negative).\n  terms: actual:budget:Activity, actual:budget:BudgetedAmount, actual:budget:Category, actual:budget:ExpenseCategory, actual:budget:Transaction, actual:envelope:CarriedInAmount, actual:envelope:CategoryBalance, actual:envelope:EnvelopeBudget\n[ACT-026.n6] Cell inputs that are not numbers ARE OBSERVED TO be read as 0, UNLESS the cell input is a numeric string.\n  terms: new:actual:budget:CellInput, new:actual:budget:NumericString\n  typed: [{\"attr\": \"read_value\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"cell_input\", \"value\": 0, \"when\": [{\"attr\": \"input_kind\", \"op\": \"eq\", \"subject\": \"cell_input\", \"value\": \"non_number_non_numeric_string\"}]}]\n[ACT-029.n6] WHEN the budget type is switched, the System MUST delete ALL computed budget cells.\n  terms: actual:budget:BudgetType, new:actual:budget:ComputedBudgetCell\n  typed: [{\"attr\": \"deletes_computed_cells\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"switch_budget_type\", \"value\": true}]\n[ACT-029.n3] Values saved for the other type MUST be ignored.\n  typed: [{\"attr\": \"other_type_values_applied\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:budget:BudgetType\", \"value\": false}]\n\nGLOSSARY\n- actual:budget:Activity: A category's signed sum of live transactions dated within the month in on-budget accounts (spending negative).\n- actual:budget:BudgetType: File-level preference selecting which budgeting rules apply: envelope or tracking. Amounts, goals and carryover flags are stored separately per type; only the active type's values are applied.\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:ChangeTrigger: The mechanism by which a change to a transaction or account recomputes the affected activity cells.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:MinorCurrencyUnit: The unit of all budget arithmetic: integer minor currency units.\n- actual:budget:SafeAmountBound: Computed cells must be integers within plus or minus this bound, otherwise the guard throws.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n- actual:envelope:CarriedInAmount: What a category receives from the previous month: the previous balance in full if the previous month's rollover-overspending flag is set, else the previous balance floored at zero.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:EnvelopeBudget: A budget whose budget type is envelope.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

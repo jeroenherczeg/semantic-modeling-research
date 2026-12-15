@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a repeated non-force DELETE returns 204 both times and the second call overwrites deletedAt with the second call's time. IMM-031(a) says soft-deleting an already-trashed asset overwrites deletedAt with now, which matches. IMM-001 gives 204 and deletedAt = now for every listed asset, which also matches. IMM-003 concerns only ids that are not found or not owned, and the asset here is still owned and accessible. No unit contradicts CHG-1.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1890,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 190,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1890,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 190,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1890,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1890
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 190,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1890,
+   "webSearchRequests": 0,
+   "costUSD": 0.0096452,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1890,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0096452,
+ "duration_ms": 1933,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV06:\n  [CHG-1] Sending the same DELETE /assets request without force twice for the same asset returns 204 both times; the second call sets deletedAt to the time of the second call.\n\nCANDIDATE UNITS (unchanged)\n[IMM-002] DELETE /assets with force: true marks the assets status 'deleted' (deletedAt = now) synchronously and returns 204, but the actual removal is asynchronous: an AssetDeleteAll event queues an AssetEmptyTrash job, which queues one AssetDelete job per asset with deleteOnDisk: true; only after that job runs does the asset stop existing (GET /assets/:id then returns 400) and an asset-delete websocket event is sent.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-003] Deleting assets is all-or-nothing with respect to authorization: if any id in the request is not found or not owned by the caller, the whole request fails with 400 'Not found or no asset.delete access' and nothing is trashed; 'not found' and 'no access' are deliberately indistinguishable. There is no partial success for the bulk delete.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

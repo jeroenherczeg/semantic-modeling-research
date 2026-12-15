@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 both state the source category cannot be picked as the target in the transfer dialog and is filtered in the UI before any transfer action is sent. They are consistent with each other. Candidates concern server-side checks (ACT-019.n2 says no balance check, which is a different matter), income/expense rejection, delete-with-target, and notes; none require the source to be selectable as the target. ACT-031.n4 says the target requirement is enforced by the UI, which is consistent with UI-level filtering. No contradiction found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3903,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 201,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3903,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 201,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3903,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3903
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 201,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3903,
+   "webSearchRequests": 0,
+   "costUSD": 0.0178072,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3903,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0178072,
+ "duration_ms": 2256,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N56:\n  [CHG-1] IN the transfer dialog, the System MUST NOT let the user pick the source category itself as the target.\n    terms: actual:budget:User, new:actual:envelope:Source, new:actual:envelope:Target, new:actual:envelope:TransferDialog\n  [CHG-2] IN the UI, the System MUST filter out the choice of the source category as the target BEFORE ANY transfer action is sent.\n    terms: actual:budget:Client, new:actual:envelope:Source, new:actual:envelope:Target\n\nCANDIDATE UNITS (unchanged)\n[ACT-033.n7] The user SHOULD NOT be allowed to pull non-existent money.\n  terms: actual:budget:User, new:actual:envelope:NonExistentMoney\n[ACT-031.n4] The requirement to choose a transfer target IS OBSERVED TO be enforced by the UI flow, not by the server.\n  terms: actual:budget:Client, actual:budget:Server, actual:budget:TransferTarget\n[ACT-033.n4] UNPATTERNED: the documented remedy is for the user to reset the hold.\n  terms: actual:budget:User, actual:envelope:ResetHold\n[ACT-019.n6] UNKNOWN: IN the UI, does TransferMenu constrain the amount of a category-to-category transfer between two categories?\n  terms: actual:budget:Category, actual:budget:Client, actual:envelope:TransferCategory, new:actual:envelope:TransferMenu\n[ACT-031.n2] The client IS OBSERVED TO ask the query 'must-category-transfer'.\n  terms: actual:budget:Client, actual:budget:MustCategoryTransfer\n[ACT-030.n2] WHEN an expense category is deleted with a transfer target, the System MUST re-point the transactions of the deleted category to the target.\n  terms: actual:budget:DeleteCategory, actual:budget:DeletedCategory, actual:budget:ExpenseCategory, actual:budget:Transaction, actual:budget:TransferTarget\n[ACT-010.n5] IN the UI, IF the hold is automatic, the System IS OBSERVED TO offer 'Disable current auto hold'.\n  terms: actual:budget:Client, actual:envelope:DisableCurrentAutoHold\n[ACT-019.n4] WHEN money is moved between two categories (transferCategory), IF the target is To Budget, the System IS OBSERVED TO lower ONLY the source.\n  terms: actual:budget:Category, actual:envelope:ToBudget, actual:envelope:TransferCategory, new:actual:envelope:MoveSource, new:actual:envelope:MoveTarget\n[ACT-011.n3] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the auto hold flag for the income category.\n  terms: actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag, actual:envelope:ManualHold\n[ACT-030.n3] WHEN a transfer between an income category and an expense category is requested, the System MUST reject the transfer with \"Cannot transfer between income and expense categories.\".\n  terms: actual:budget:ExpenseCategory, actual:budget:IncomeCategory\n[ACT-010.n4] IN the UI, the System IS OBSERVED TO offer 'Reset next month's buffer' ONLY IF a manual hold exists.\n  terms: actual:budget:Client, actual:envelope:ManualHold, actual:envelope:ResetHold\n[ACT-030.n1] WHEN an expense category is deleted with a transfer target, the System MUST add the deleted category's budgeted amount to the target's budgeted amount in EACH existing month.\n  terms: actual:budget:BudgetMonth, actual:budget:BudgetedAmount, actual:budget:DeleteCategory, actual:budget:DeletedCategory, actual:budget:ExpenseCategory, actual:budget:TransferTarget\n[ACT-011.n1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month.\n  terms: actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:ManualHold\n[ACT-030.n4] WHEN a transfer between an income category and an expense category is requested, the System MUST NOT delete anything.\n  terms: actual:budget:ExpenseCategory, actual:budget:IncomeCategory\n[ACT-019.n2] WHEN money is moved between two categories (transferCategory), the System IS OBSERVED NOT TO check the amount against the source's balance.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:TransferCategory, new:actual:envelope:MoveSource\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n[ACT-019.n5] WHEN money is moved between two categories (transferCategory), the category-to-category transfer CAN drive the source budgeted amount and balance negative.\n  terms: actual:budget:BudgetedAmount, actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:TransferCategory\n[ACT-022.n1] WHEN a category-to-category transfer action OR a cover-overspending action OR a cover-overbudgeted action runs, the System IS OBSERVED TO append a line to the budget month's notes: \"- Reassigned <amount> from <source> → <target> on <Month dd>\".\n  terms: actual:budget:BudgetMonth, actual:envelope:CoverOverbudgeted, actual:envelope:CoverOverspending, actual:envelope:TransferCategory, new:actual:envelope:BudgetMonthNotes\n\nGLOSSARY\n- actual:budget:BudgetMonth: A calendar month for which the budget has computed cells. Only months inside the budget month range exist.\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:Client: The UI layer that asks the server questions and issues mutations; it enforces some obligations the server does not.\n- actual:budget:DeleteCategory: Deletes a category; with a transfer target it adds the category's budgeted amounts to the target in every existing month and re-points its transactions.\n- actual:budget:DeletedCategory: A category that has been deleted. Non-deleted categories are the ones considered by the range rule and by set-to-zero.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:MustCategoryTransfer: Query the client asks: a transfer target is required if any live transaction uses the category or it has a non-zero budgeted value in any existing month. Enforced by the UI flow, not by the server.\n- actual:budget:Server: The layer that executes budget actions and handlers and could enforce rules at its boundary.\n- actual:budget:StartMonth: The month from which a flag-setting action is applied forward; in the UI the month being viewed.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n- actual:budget:TransferTarget: The category chosen to receive a deleted category's budgeted amounts and transactions.\n- actual:budget:User: The person operating the budget through the UI.\n- actual:envelope:AutoHoldFlag: Per income category and month: when on for month m, that category's received amount in month m is held automatically.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:CoverOverbudgeted: Lowers a category's budgeted amount by min(|To Budget| or the given amount, the category's balance) to bring a negative To Budget toward 0.\n- actual:envelope:CoverOverspending: Moves min(|amount to cover|, source's available) from a category or To Budget into an overspent category.\n- actual:envelope:DisableCurrentAutoHold: Clears the auto-hold flag of every income category for one month only.\n- actual:envelope:ManualHold: The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.\n- actual:envelope:ResetHold: Writes a manual hold of 0 for the month, unconditionally. Does not release automatically held money.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TransferCategory: Subtracts the amount from the source category's budgeted amount and adds it to the target's, without a check on balance or sign; when the target is To Budget only the source is lowered.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

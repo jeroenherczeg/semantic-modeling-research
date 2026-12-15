@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 and CHG-2 say a failing handler of an accepted Update is treated like a rejection, and no outcome event is written to history. TMP-002.n3 says the Update outcome, success or failure, is stored in the WorkflowExecutionUpdateCompleted event. If a handler failure counts as a failure outcome, the two cannot both hold. The other candidates concern rejection, capacity, or workflow closure, and are consistent with the new units.\",\"findings\":[{\"units\":[\"CHG-2\",\"TMP-002.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"the System MUST NOT write an event with the outcome of the Update to history\",\"TMP-002.n3\":\"The System MUST store the Update outcome (success or failure) in the WorkflowExecutionUpdateCompleted event.\"},\"explanation\":\"When the handler of an accepted Update fails, the failure outcome must be stored in a Completed event under TMP-002.n3, but CHG-2 forbids writing any outcome event to history.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2559,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 811,
+  "output_tokens_details": {
+   "thinking_tokens": 449
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2559,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 811,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2559,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2559
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 811,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2559,
+   "webSearchRequests": 0,
+   "costUSD": 0.018531199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 449,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2559,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.018531199999999998,
+ "duration_ms": 6475,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV12:\n  [CHG-1] IF the handler of an accepted Update fails, the System MUST treat the Update like a rejected Update.\n  [CHG-2] IF the handler of an accepted Update fails, the System MUST NOT write an event with the outcome of the Update to history.\n\nCANDIDATE UNITS (unchanged)\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-001.n2] WHEN the System receives an Update, the System MUST NOT write an \"Update Admitted/Received\" event.\n  terms: temporal/update\n[TMP-025.n5] Rejecting an Update MUST free capacity.\n  terms: temporal/capacity, temporal/update\n[TMP-002.n5] IF the in-registry Update has no request payload, the System MUST write the Accepted event without the request payload.\n  terms: temporal/in-registry-update, temporal/original-update-request-payload, temporal/workflowexecutionupdateaccepted\n[TMP-035.n4] WHEN an Update is rejected or aborted, the System MUST drop buffered callbacks.\n  terms: temporal/completion-callback, temporal/update\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-029.n9] IF pushing the speculative Workflow Task to the matching service fails, the System MUST write the timed-out and the new normal Workflow Task events to history, EVEN IF the Update is subsequently rejected.\n  terms: temporal/matching-service, temporal/speculative-workflow-task, temporal/update, temporal/workflow-history, temporal/workflow-task\n[TMP-037.n4] WHEN a further reset happens, the System MUST reapply the converted Updates again, EVEN IF the second attempt rejected the converted Updates.\n  terms: temporal/converted-update\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-025.n3] Rejected Updates MUST NOT count toward the total.\n  terms: temporal/rejected-update\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-history, temporal/workflow-task\n[TMP-001.n4] IF the Workflow (worker) rejects an Update, the System MUST discard the speculative Workflow Task that carried the rejected Update, UNLESS the speculative Workflow Task was converted to a normal one.\n  terms: temporal/rejected-update, temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-history\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-014.n3] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update already accepted MUST get a server-generated failure outcome (type \"AcceptedUpdateCompletedWorkflow\", non-retryable, message \"Workflow Update failed because the Workflow completed before the Update completed.\") on the completed future ONLY.\n  terms: temporal/completed-future, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-002.n3] The System MUST store the Update outcome (success or failure) in the WorkflowExecutionUpdateCompleted event.\n  terms: temporal/update-outcome, temporal/workflowexecutionupdatecompleted\n[TMP-014.n5] WHEN a request for an Update already accepted is REPEATED later, the System MUST return the same failure.\n  terms: temporal/update\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal/new-run, temporal/update, temporal/workflow\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

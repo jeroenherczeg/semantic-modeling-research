@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-4 sets the default trash.days to 90 days. CHG-5 (a different branch) rejects any configuration where trash.days is outside 0..60 at save or startup. A system running with the default of 90 would have its configuration rejected at startup, so the two changes cannot both hold. The candidates IMM-036.n2 (schema allows 0) and the others are consistent with CHG-5's range.\", \"findings\": [{\"units\": [\"CHG-4\", \"CHG-5\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-4\": \"The default of trash.days MUST EQUAL 90 days.\", \"CHG-5\": \"the System MUST reject the system configuration, UNLESS trash.days is BETWEEN 0 AND 60 INCLUSIVE.\"}, \"explanation\": \"With the default trash.days of 90 days, the configuration at startup or save falls outside the permitted 0 to 60 range and would be rejected, so the default value cannot be valid.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3885,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 343,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3885,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 343,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3885,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3885
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 343,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3885,
+   "webSearchRequests": 0,
+   "costUSD": 0.0191552,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3885,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0191552,
+ "duration_ms": 3012,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b MODIFIES observation IMM-015:\n  [CHG-1] The System MUST permanently delete trashed assets automatically after a retention period.\n    terms: immich/permanent-deletion, immich/retention-period, immich/trashed-asset\n  [CHG-2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue AssetDelete (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n    terms: immich/asset, immich/assetdelete, immich/assetdeletecheck, immich/deletedat, immich/deleteondisk, immich/trash.days\n  [CHG-3] BY DEFAULT, trash MUST be enabled.\n    terms: immich/trash\n  [CHG-4] The default of trash.days MUST EQUAL 90 days.\n    terms: immich/trash.days\n  replaces (old text, no longer part of the specification, not quotable):\n    - The System MUST permanently delete trashed assets automatically after a retention period.\n    - WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue AssetDelete (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n    - BY DEFAULT, trash MUST be enabled.\n    - The default of trash.days MUST EQUAL 30 days.\n\n- Branch a ADDS observation IMM-N02:\n  [CHG-5] WHEN the system configuration is saved OR startup occurs, the System MUST reject the system configuration, UNLESS trash.days is BETWEEN 0 AND 60 INCLUSIVE.\n    terms: immich/system-configuration, immich/trash.days\n\nCANDIDATE UNITS (unchanged)\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-018.n4] WHEN trash.days is changed OR trash.enabled is toggled, the change IS OBSERVED TO apply retroactively to assets already in the trash.\n  terms: immich/asset, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-019.n5] The code IS OBSERVED TO use the admin-configurable trash.days, UNLESS trash is disabled.\n  terms: immich/trash-disabled, immich/trash.days\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-013.n3] WHEN the AssetEmptyTrash background job runs, the AssetEmptyTrash background job IS OBSERVED TO queue an AssetDelete job with deleteOnDisk: true for EACH asset in the database with status \"deleted\" (any owner).\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk, immich/owner, immich/status=deleted\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich/client, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-017.n7] Real deletion IS OBSERVED TO happen [[between trash.days and roughly trash.days + 1 day after trashing (plus queue latency)]].\n  terms: immich/real-deletion, immich/trash.days, immich/trashing\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich/asset, immich/assetdelete\n[IMM-036.n1] UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?\n  terms: immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-036.n2] The config schema IS OBSERVED TO allow trash.days = 0.\n  terms: immich/config-schema, immich/trash.days\n[IMM-019.n3] The retention sweep MUST also expire assets left in status \"deleted\".\n  terms: immich/asset, immich/retention-sweep, immich/status=deleted\n[IMM-021.n4] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED NOT TO check that the status of the asset is \"deleted\" or that deletedAt is set.\n  terms: immich/asset, immich/assetdelete, immich/deletedat, immich/status\n[IMM-016.n2] WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value.\n  terms: immich/asset, immich/deletedat, immich/deletion-check, immich/trash-disabled, immich/trash.days, immich/trash.enabled\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for deletion.\n  terms: immich/asset, immich/generated-file, immich/permanent-deletion\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-036.n6] SOURCE NOTE: no doc or test addresses the combination trash.days = 0 with trash.enabled = true.\n  terms: immich/trash.days, immich/trash.enabled\n[IMM-020.n6] WHILE trash is disabled, the System MUST permanently delete deleted files.\n  terms: immich/deleted-file, immich/permanent-deletion, immich/trash-disabled\n[IMM-021.n1] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST return JobStatus.Failed.\n  terms: immich/asset, immich/assetdelete, immich/jobstatus.failed\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-031.n4] WHEN an already-trashed asset is soft-deleted, the retention window of the already-trashed asset IS OBSERVED TO restart.\n  terms: immich/retention-window, immich/soft-delete, immich/trashed-asset\n[IMM-021.n2] WHEN the AssetDelete job runs, IF the asset still exists, the AssetDelete job MUST remove the asset row from the database.\n  terms: immich/asset, immich/asset-row, immich/assetdelete\n[IMM-036.n3] WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run.\n  terms: immich/nightly-run, immich/retention-sweep, immich/trash.days, immich/trash.enabled\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-036.n4] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO still soft-delete (feature flag trash = true).\n  terms: immich/client, immich/soft-delete, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-018.n2] The System IS OBSERVED TO compare the retention cutoff with the stored deletedAt of EACH asset.\n  terms: immich/asset, immich/deletedat, immich/retention-cutoff\n[IMM-002.n7] WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400.\n  terms: immich/asset, immich/assetdelete\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

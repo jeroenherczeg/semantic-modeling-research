@@ -1,0 +1,31 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## FA-035 [fastapi]: 8 statement(s); normalizable: full
+
+1. Statement [OBSERVED NOT; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED NOT TO invoke the dependency callable. [#FA-035.n1]
+   - uncertainty (source): 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [#FA-035.n1]
+2. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED TO accumulate errors from ALL dependencies and from the path operation's own parameters. [#FA-035.n2]
+   - uncertainty (source): 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [#FA-035.n2]
+   - ambiguity (unresolved): IMPLIED: the uncertainty text adds 'without short-circuit', which the claim does not say [#FA-035.n2]
+3. Statement [OBSERVED NOT; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED NOT TO call the path operation. [#FA-035.n3]
+4. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, one RequestValidationError (HTTP 422 by default) IS OBSERVED TO report the accumulated errors. [#FA-035.n4]
+   - uncertainty (source): The 422 for a missing dependency parameter is tested. [#FA-035.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'them' = the accumulated errors [#FA-035.n4]
+   - ambiguity (unresolved): STATUS: 'The 422 for a missing dependency parameter is tested' (see n8); the rest of the sentence is inferred [#FA-035.n4]
+5. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling dependencies whose own inputs are valid ARE OBSERVED TO be executed, EVEN IF the request will be rejected. [#FA-035.n5]
+   - uncertainty (source): 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [#FA-035.n5]
+   - assumption (added by the normalizer, not stated by the source): MODALITY: 'even though the request will be rejected' written as EVEN IF [#FA-035.n5]
+6. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling yield dependencies whose own inputs are valid ARE OBSERVED TO be entered and later torn down, EVEN IF the request will be rejected. [#FA-035.n6]
+   - uncertainty (source): 'Dependency not invoked', 'errors accumulated without short-circuit' and 'valid siblings still run' are read from solve_dependencies only; I found no test or doc asserting the side effects of siblings on a rejected request. [#FA-035.n6]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'yield ones' = sibling yield dependencies whose own inputs are valid [#FA-035.n6]
+   - assumption (added by the normalizer, not stated by the source): MODALITY: 'even though the request will be rejected' written as EVEN IF [#FA-035.n6]
+7. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IN WebSockets, WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the error analogous to RequestValidationError IS OBSERVED TO be WebSocketRequestValidationError. [#FA-035.n7]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'analogous' = analogous to RequestValidationError, under the same trigger [#FA-035.n7]
+8. Statement [MUST; explicit, intended; normalizer confidence medium]: IF a dependency parameter is missing, the System MUST respond with 422. [#FA-035.n8]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'the 422 ... is tested' is read as: a missing dependency parameter gives a 422 response [#FA-035.n8]
+   - relation: refines FA-035.n4 [#FA-035.n8]
+
+- Evidence [code] fastapi/dependencies/utils.py:776-779 [#FA-035.*]
+- Evidence [code] fastapi/routing.py:815-822 [#FA-035.*]
+- Evidence [test] tests/test_dependency_overrides.py:51-63 (test_main_depends) [#FA-035.*]
+- Evidence [code] fastapi/routing.py:864-870 [#FA-035.*]

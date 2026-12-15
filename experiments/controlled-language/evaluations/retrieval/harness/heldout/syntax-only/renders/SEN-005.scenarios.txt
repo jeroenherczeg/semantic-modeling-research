@@ -1,0 +1,11 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## SEN-005 [sentry]: 3 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a user sets status=unresolved without a substatus, the System MUST infer the substatus from the PREVIOUS status ONLY IF the update is a single-issue update. [#SEN-005.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a user sets status=unresolved without a substatus, IF the update is a single-issue update, the System MUST infer the substatus BY CASE: CASE previously IGNORED => NEW if the issue was first seen less than 7 days ago, else ONGOING; CASE previously RESOLVED => REGRESSED; OTHERWISE => ONGOING. [#SEN-005.n2]
+   - uncertainty (source): Single-issue cases are tested. [#SEN-005.n2]
+   - relation: refines SEN-005.n1: after the colon [#SEN-005.n2]
+3. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): WHEN a user sets status=unresolved without a substatus, IF the update is a bulk update (more than one issue in the request), EACH issue IS OBSERVED TO get ONGOING regardless of the previous status or age of the issue. [#SEN-005.n3]
+   - relation: alternative-of SEN-005.n2: single-issue / bulk [#SEN-005.n3]

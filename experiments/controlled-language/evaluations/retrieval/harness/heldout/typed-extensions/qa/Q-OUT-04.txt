@@ -1,0 +1,52 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## OUT-010 [outline]: 4 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a document is unpublished, the System MUST disable the public share links of the document. [#OUT-010.n1]
+     typed: postcondition: action=outline:documents:OpUnpublishApi; ensures: outline:documents:Share.public_link_enabled eq false [#OUT-010.n1]
+     uncertainty (source): The disabling is tested. [#OUT-010.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'its public share links' = the public share links of the document [#OUT-010.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a document is unpublished, the System MUST set EACH share of the document that has the share published flag set and is not revoked to share published flag = false. [#OUT-010.n2]
+     typed: postcondition: action=outline:documents:OpUnpublishApi; ensures: outline:documents:ShareFlagPublished.value eq false; when: outline:documents:ShareFlagPublished.value eq true AND outline:documents:Share.revoked eq false [#OUT-010.n2]
+     uncertainty (source): The disabling is tested. [#OUT-010.n2]
+     ambiguity (unresolved): SYNONYM: are 'public share links' the same as 'shares that are published and not revoked'? The colon suggests so [#OUT-010.n2]
+     relation: refines OUT-010.n1: concrete means [#OUT-010.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN shares.info is called for a share that was set to share published flag = false by unpublishing the document, the System MUST return 404. [#OUT-010.n3]
+     typed: quantity: outline:documents:SharesInfo.response eq "outline:documents:Outcome404"; when: outline:documents:Share.disabled_by_unpublish eq true [#OUT-010.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that share' = a share set to published = false by n2 [#OUT-010.n3]
+     assumption (added by the normalizer, not stated by the source): TIME: 'after which' is read as: for any later shares.info call [#OUT-010.n3]
+     relation: depends-on OUT-010.n2: the share set to published = false [#OUT-010.n3]
+>> STATEMENT (OBSERVED NOT; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IN Document.publish(), WHEN the document is published again, the System IS OBSERVED NOT TO re-enable the shares disabled by unpublishing the document. [#OUT-010.n4]
+     typed: postcondition: action=outline:documents:OpPublish; ensures: outline:documents:Share.public_link_enabled eq false; when: outline:documents:Share.disabled_by_unpublish eq true; {"status": "inferred/observed"} [#OUT-010.n4]
+     uncertainty (source): I did not search for other code that might re-enable them. [#OUT-010.n4]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'those shares' = the shares disabled by unpublishing the document [#OUT-010.n4]
+     ambiguity (unresolved): STATUS: 'inferred from reading publish()' gives epistemic inferred; intent is read as observed (code only) although the text does not use that word [#OUT-010.n4]
+
+## OUT-006 [outline]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST drop the stale parent link. [#OUT-006.n1]
+     typed: postcondition: action=outline:documents:OpPublish; ensures: outline:documents:Document.parent_link_kept eq false; when: outline:documents:ParentDocument.in_destination_collection eq false [#OUT-006.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST publish the draft at the root of the destination collection. [#OUT-006.n2]
+     typed: postcondition: action=outline:documents:OpPublish; ensures: outline:documents:Document.placed_at_collection_root eq true; when: outline:documents:ParentDocument.in_destination_collection eq false [#OUT-006.n2]
+     uncertainty (source): Root placement is named by a test title (body not read in full). [#OUT-006.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the document' = the draft that is published [#OUT-006.n2]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): WHEN a draft with a parent is published, IF the parent is kept, the System IS OBSERVED TO copy the parent's user and group memberships to the newly published document. [#OUT-006.n3]
+     typed: postcondition: action=outline:documents:OpPublish; ensures: outline:documents:Document.parent_memberships_copied eq true; when: outline:documents:Document.parent_link_kept eq true; {"status": "explicit/observed"} [#OUT-006.n3]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'When a parent is kept' is read inside the same trigger (a draft with a parent is published) [#OUT-006.n3]
+     ambiguity (unresolved): ELSE: 'a parent is kept' is presumably the case where the parent is in the destination collection; not stated [#OUT-006.n3]
+     relation: alternative-of OUT-006.n1: parent link dropped / parent kept [#OUT-006.n3]
+
+## Terms used above (glossary heldout-v1:404a2c7d2b497ec2d6bb9658b30ef53d71d5302e191a6acba4df97cf5cd0c525; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- outline:documents:Collection = collection (entity): A container of documents with a structure (tree of published documents); abilities such as updateDocument are granted on it. Written above as: 'destination collection'. Mapping: subtype. Mapping note: narrowing: the collection into which the draft is published ('destination collection') [#OUT-006.n1] [#OUT-006.n2]
+- outline:documents:Document = document (entity): A piece of content in a team, optionally inside a collection and under a parent document; it has no stored lifecycle status, its state is derived from publishedAt, archivedAt and deletedAt. Written above as: 'document'. [#OUT-010.n1] [#OUT-010.n2] [#OUT-010.n3] [#OUT-010.n4]
+- outline:documents:DocumentMembership = document membership (entity): A direct grant on one document to a user or group, with a level such as read_write or admin; copied from the parent on publish when the parent is kept. Written above as: 'user and group memberships'. Mapping: related. Mapping note: the parent's user and group memberships are document memberships by the term's definition, but 'user and group memberships' is not a listed surface [#OUT-006.n3]
+- outline:documents:OpPublish = publish (operation): Publishing a draft into a destination collection: inserts it into the collection structure; if its parent is not in the destination collection the parent link is dropped and it lands at the root; if the parent is kept, the parent's user and group memberships are copied. Does not re-enable shares disabled by unpublish. Aliases: Document.publish. Written above as: 'Document.publish()', 'published'. [#OUT-010.n4] [#OUT-006.n1] [#OUT-006.n2] [#OUT-006.n3]
+- outline:documents:OpUnpublishApi = documents.unpublish (operation): The API operation turning a published document back into a draft. Allowed only if the actor is not guest/viewer, the document is active and not a draft, its collection is not personal, the actor has updateDocument on the collection and both are in the same team; otherwise 403. Disables the document's published, non-revoked shares. Aliases: unpublishing. Written above as: 'unpublished', 'unpublishing'. [#OUT-010.n1] [#OUT-010.n2] [#OUT-010.n3] [#OUT-010.n4]
+- outline:documents:Outcome404 = 404 response (outcome): The request is answered with HTTP 404: shares.info for a share disabled by unpublish; or a reason edit combined with other fields on a deleted document. Aliases: 404. Written above as: '404'. [#OUT-010.n3]
+- outline:documents:ParentDocument = parent document (entity): The document under which another document is nested (parentDocumentId). Aliases: parent. Written above as: 'parent', 'parent document'. [#OUT-006.n1] [#OUT-006.n2] [#OUT-006.n3]
+- outline:documents:Share = share (entity): A share of a document; a share that is published and not revoked is a public share link. Aliases: public share link. Written above as: 'public share links', 'share', 'shares'. [#OUT-010.n1] [#OUT-010.n2] [#OUT-010.n3] [#OUT-010.n4]
+- outline:documents:ShareFlagPublished = share published flag (attribute): The stored boolean 'published' of a share; set to false on every published, non-revoked share when its document is unpublished, and not set back when the document is published again. Written above as: 'share published flag'. [#OUT-010.n2] [#OUT-010.n3]
+- outline:documents:StateDraft = draft (state): A document whose publishedAt is empty. Aliases: isDraft. Written above as: 'draft'. [#OUT-006.n1] [#OUT-006.n2] [#OUT-006.n3]
+- outline:documents:StatePublished = published document (state): A document whose publishedAt is set (not a draft). Written above as: 'published document'. [#OUT-006.n3]
+- outline:documents:StateShareRevoked = revoked (state): A share whose revokedAt is set. Aliases: revokedAt. Written above as: 'revoked'. [#OUT-010.n2]
+- Not in the glossary (no definition): 'shares.info'; 'stale parent link' [#OUT-010.n3] [#OUT-006.n1]

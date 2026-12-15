@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 to CHG-4 describe SET key value EX 0 as accepted, written, removed at once, and answered with OK. Writing the key and then removing it immediately can both happen in sequence, so the four units are consistent with each other. No candidate states that EX 0 is rejected or that the key persists. RED-035.n4 (del event for an already-past time) and RED-014.n2 (propagation as PXAT) are compatible with the new units. The remaining candidates concern replicated writes, lazy expiry, or pause behaviour, and none of them is contradicted.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3893,
+  "output_tokens": 516,
+  "output_tokens_details": {
+   "thinking_tokens": 305
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 516,
+    "cache_read_input_tokens": 3893,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 516,
+   "cacheReadInputTokens": 3893,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0055533,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 305,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0055533,
+ "duration_ms": 4486,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X01:\n  [CHG-1] The System MUST accept SET key value EX 0.\n    terms: redis/key, redis/set\n  [CHG-2] WHEN SET key value EX 0 is called, the System MUST write the key.\n    terms: redis/key, redis/set\n  [CHG-3] WHEN SET key value EX 0 is called, the System MUST remove the key at once.\n    terms: redis/key, redis/set\n  [CHG-4] WHEN SET key value EX 0 is called, the System MUST reply OK.\n    terms: redis/key, redis/set\n\nCANDIDATE UNITS (unchanged)\n[RED-001.n2] WHEN a key is accessed and found expired, the System MUST reclaim the key lazily.\n  terms: redis/key\n[RED-017.n2] WHEN a replicated write to a key that is already past the TTL of the key on the replica's clock is executed, the replicated write MUST operate on the existing key.\n  terms: redis/existing-key, redis/key, redis/replica-clock, redis/replicated-write, redis/ttl\n[RED-035.n4] WHEN a key is removed by an explicit EXPIRE/GETEX/SET with an already-past time, the System IS OBSERVED TO produce a 'del' event.\n  terms: redis/already-past-time, redis/del-event, redis/explicit-expire-getex-set, redis/key\n[RED-029.n3] IF the EXAT/PXAT timestamp already elapsed, the System MUST delete the key AFTER the value of the key has been returned to the client.\n  terms: redis/client, redis/exat-pxat-timestamp, redis/key\n[RED-035.n8] The System MUST generate the 'expired' event [[every time a key expires]].\n  terms: redis/expired-event, redis/key\n[RED-002.n5] IF now == when exactly, a key IS OBSERVED TO be deletable by the active cycle.\n  terms: redis/active-cycle, redis/key\n[RED-017.n3] WHEN a replicated write to a key that is already past the TTL of the key on the replica's clock is executed, the replicated write MUST NOT delete the existing key.\n  terms: redis/existing-key, redis/key, redis/replica-clock, redis/replicated-write, redis/ttl\n[RED-035.n5] WHEN a key is removed by an explicit EXPIRE/GETEX/SET with an already-past time, the System IS OBSERVED NOT TO produce an 'expired' event.\n  terms: redis/already-past-time, redis/expired-event, redis/explicit-expire-getex-set, redis/key\n[RED-014.n5] IF SET carries extra flags (NX, XX, GET...), the System IS OBSERVED TO rewrite the whole command to plain SET key value PXAT ms, stripping the extra flags.\n  terms: redis/extra-flag, redis/key\n[RED-014.n2] The System MUST propagate a TTL-setting command to replicas and to the AOF BY CASE: CASE SET ... EX/PX/EXAT and SETEX/PSETEX => SET key value PXAT <ms>; CASE EXPIRE/PEXPIRE/EXPIREAT => PEXPIREAT <ms>; CASE GETEX with EX/PX/EXAT/PXAT => PEXPIREAT <ms>; CASE RESTORE with a relative TTL => RESTORE ... ABSTTL.\n  terms: redis/key, redis/relative-ttl, redis/replicas-aof, redis/ttl-setting-command\n[RED-002.n6] IF now == when exactly, an EXPIREAT to the instant when IS OBSERVED TO delete the key.\n  terms: redis/expireat, redis/key\n[RED-025.n3] WHILE clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), the System MUST NOT delete keys whose TTL elapses.\n  terms: redis/key, redis/paused-clients, redis/ttl\n[RED-035.n2] The System IS OBSERVED NOT TO generate the 'expired' keyspace event (class x) at the instant the TTL of a key reaches zero.\n  terms: redis/expired-event, redis/key, redis/ttl\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

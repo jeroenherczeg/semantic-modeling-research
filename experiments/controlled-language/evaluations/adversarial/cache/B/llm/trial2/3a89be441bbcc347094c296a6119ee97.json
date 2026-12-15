@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 restates ACT-011.n2 (through the latest existing month), consistent. CHG-2 says that if the budget reaches 20 months after the viewed month, the flag is set on 20 future months, which follows from CHG-1 (all months through the latest). But ACT-011.n4 says the flag is set on the current month and the following 12 months. If the budget has 20 months beyond the viewed month, n4 limits to 13 months, while CHG-2 requires 20 future months. These cannot both hold in that situation (the viewed month is the current month, for instance).\", \"findings\": [{\"units\": [\"CHG-2\", \"ACT-011.n4\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"IF the budget reaches 20 months after the viewed month, the System MUST set the auto hold flag on 20 future months.\", \"ACT-011.n4\": \"the System MUST set the flag on the current month and the following 12 months.\"}, \"explanation\": \"When the viewed month is the current month and the budget extends 20 months ahead, CHG-2 requires the flag on 20 future months while ACT-011.n4 limits it to the following 12 months.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3670,
+  "output_tokens": 403,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 403,
+    "cache_read_input_tokens": 3670,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 403,
+   "cacheReadInputTokens": 3670,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0044009999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0044009999999999995,
+ "duration_ms": 3301,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV15:\n  [CHG-1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that exists in the budget.\n  [CHG-2] IN the UI, WHEN auto hold is enabled on an income category, IF the budget reaches 20 months after the viewed month, the System MUST set the auto hold flag on 20 future months.\n\nCANDIDATE UNITS (unchanged)\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual/auto-hold, actual/flag, actual/income-category, actual/ui, actual/viewed-month\n[ACT-011.n3] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the flag for the income category.\n  terms: actual/auto-hold, actual/flag, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-011.n1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month.\n  terms: actual/auto-hold, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-015.n1] WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').\n  terms: actual/rollover/auto-hold-flag, actual/start-month\n[ACT-012.n1] IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu.\n  terms: actual/auto-hold-flag, actual/hold-for-next-month, actual/income-category, actual/to-budget-menu\n[ACT-012.n3] WHEN 'Disable current auto hold' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for ONLY the single month.\n  terms: actual/auto-hold-flag, actual/disable-current-auto-hold, actual/income-category\n[ACT-007.n4] IN an income category, the per-month, per-category `carryover` field MEANS 'auto hold'.\n  terms: actual/auto-hold, actual/carryover, actual/category, actual/income-category\n[ACT-015.n6] WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply \"For all future months\".\n  terms: actual/rollover/auto-hold-flag\n[ACT-007.n1] The automatic hold for a month MUST EQUAL the sum of the month's received amounts of ALL income categories whose flag for the same month is set.\n  terms: actual/automatic-hold, actual/flag, actual/income-category, actual/received-amount\n[ACT-033.n2] WHEN income is removed OR more is budgeted after holding, the hold IS OBSERVED TO stay.\n  terms: actual/hold\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

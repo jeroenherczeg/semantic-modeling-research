@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added units say password sign-in ignores whether the caller is signed in, processes requests carrying another account's valid token normally, and returns the token and record of the newly authenticated account. PB-020.n2 says the same thing: success with 200 and the new identity's token and record. PB-020.n1 says an authenticated request may log in. PB-031.n3 and PB-031.n4 concern rejecting invalid tokens only when the endpoint requires auth, which is consistent with the added units. No candidate contradicts the changes.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4790,
+  "output_tokens": 192,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 192,
+    "cache_read_input_tokens": 4790,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 192,
+   "cacheReadInputTokens": 4790,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.002403,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.002403,
+ "duration_ms": 2233,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X10:\n  [CHG-1] The password sign-in endpoint MUST NOT [[care]] whether the caller is already signed in.\n    terms: pocketbase/caller, pocketbase/password-sign-in-endpoint, pocketbase/signed-in\n  [CHG-2] WHEN a request to the password sign-in endpoint carries a valid token of another account, the password sign-in endpoint MUST process the request normally.\n    terms: pocketbase/account, pocketbase/password-sign-in-endpoint, pocketbase/token\n  [CHG-3] WHEN a request to the password sign-in endpoint carries a valid token of another account, IF the credentials are correct, the password sign-in endpoint MUST answer with the token and record of the account that was just authenticated.\n    terms: pocketbase/account, pocketbase/credential, pocketbase/password-sign-in-endpoint, pocketbase/record, pocketbase/token\n\nCANDIDATE UNITS (unchanged)\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/caller, pocketbase/hard-coded-check, pocketbase/superuser\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n[PB-034.n10] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the hidden fields of the target record MUST stay hidden, EVEN IF the caller is a superuser.\n  terms: pocketbase/caller, pocketbase/hidden-field, pocketbase/superuser, pocketbase/target-record\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: pocketbase/request-credential, pocketbase/token, pocketbase/token-type\n[PB-019.n3] IF a request carries a superuser token, the request CAN authenticate or impersonate a record that the AuthRule (even a nil rule) would otherwise reject.\n  terms: pocketbase/authrule, pocketbase/impersonate, pocketbase/record, pocketbase/superuser-token\n[PB-025.n8] The caller IS OBSERVED TO turn ANY rule error into a 400.\n  terms: pocketbase/caller, pocketbase/rule-error\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase/key, pocketbase/token\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date record data.\n  terms: pocketbase/auth-refresh, pocketbase/record, pocketbase/token\n[PB-020.n1] A request that is already authenticated MAY log in.\n  terms: pocketbase/authenticated\n[PB-034.n2] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request has no token, the System MUST respond 401.\n  terms: pocketbase/token\n[PB-032.n1] auth-refresh MUST require a valid auth token whose record belongs to the collection in the path.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/collection-in-the-path, pocketbase/record\n[PB-031.n3] IF the Authorization token is missing, malformed, expired or wrongly-signed, the System MUST reject the request ONLY IF the endpoint requires auth.\n  terms: pocketbase/authorization-token\n[PB-031.n7] IN public endpoints, a client with an expired token IS OBSERVED TO silently get guest-level results rather than a 401.\n  terms: pocketbase/client, pocketbase/public-endpoint, pocketbase/token\n[PB-035.n1] The successful auth response MUST be 200 with {token, record, meta?}.\n  terms: pocketbase/meta, pocketbase/record, pocketbase/successful-auth-response, pocketbase/token\n[PB-014.n1] WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/password-auth\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/token\n[PB-014.n3] WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the password is wrong, auth-with-password MUST yield the same 400 \"Failed to authenticate.\" with empty data.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/identity, pocketbase/password, pocketbase/password-auth\n[PB-016.n7] IN identity resolution for password login, IF a record matches by an earlier field AND the password is wrong, the System IS OBSERVED NOT TO try later fields.\n  terms: pocketbase/identity-resolution, pocketbase/password, pocketbase/record\n[PB-014.n2] WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.\n  terms: pocketbase/auth-with-password, pocketbase/collection\n[PB-015.n1] WHEN auth-with-password is called, IF no record matches the identity, auth-with-password MUST perform a dummy password hash comparison against an arbitrary existing record of the collection, UNLESS the collection has no records at all.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/dummy-password-hash-comparison, pocketbase/identity, pocketbase/record\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

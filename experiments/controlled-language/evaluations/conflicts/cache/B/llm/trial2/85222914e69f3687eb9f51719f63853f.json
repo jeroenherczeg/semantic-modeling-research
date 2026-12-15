@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 require Signals and Updates to reach the Workflow in arrival order. TMP-027.n4 states that the ordering of Updates relative to signals/other events is NOT guaranteed to be preserved. This directly contradicts the new guarantee: same situation (Update vs Signal ordering), opposite outcomes (guaranteed vs not guaranteed). Other candidates (TMP-027.n1 orders Updates among themselves by admission) are consistent.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-027.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"Signals and Updates MUST reach the Workflow in arrival order.\", \"TMP-027.n4\": \"It is NOT GUARANTEED THAT the ordering of Updates relative to signals/other events is preserved.\"}, \"explanation\": \"When an Update and a Signal arrive in some order, CHG-1 requires that order to be preserved while TMP-027.n4 states that such ordering is not guaranteed.\"}, {\"units\": [\"CHG-2\", \"TMP-027.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the worker MUST handle the Update BEFORE the worker sees the Signal's event\", \"TMP-027.n4\": \"It is NOT GUARANTEED THAT the ordering of Updates relative to signals/other events is preserved.\"}, \"explanation\": \"CHG-2 mandates that an Update received before a Signal is handled first, which is a guaranteed ordering of Updates relative to Signals, contradicting the statement that no such guarantee exists.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4662,
+  "output_tokens": 571,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 571,
+    "cache_read_input_tokens": 4662,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 571,
+   "cacheReadInputTokens": 4662,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006180199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006180199999999999,
+ "duration_ms": 3939,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X03:\n  [CHG-1] Signals and Updates MUST reach the Workflow in arrival order.\n    terms: temporal/arrival-order, temporal/signal, temporal/update, temporal/workflow\n  [CHG-2] IF the server received an Update before a Signal, the worker MUST handle the Update BEFORE the worker sees the Signal's event, EVEN IF the Update and the Signal are delivered on the same Workflow Task.\n    terms: temporal/server, temporal/signal, temporal/update, temporal/worker, temporal/workflow-task\n\nCANDIDATE UNITS (unchanged)\n[TMP-027.n4] It is NOT GUARANTEED THAT the ordering of Updates relative to signals/other events is preserved.\n  terms: temporal/signal, temporal/update\n[TMP-021.n1] The worker MUST accept, reject or complete an Update delivered to the worker (state Sent) on the same Workflow Task.\n  terms: temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-037.n1] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST reapply to the new run the Updates received by the original run after the reset point, like Signals.\n  terms: temporal/history-branch-reconciliation, temporal/new-run, temporal/original-run, temporal/reset-point, temporal/signal, temporal/update, temporal/workflow-reset\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-030.n1] The System IS OBSERVED TO evaluate admission guards on a running Workflow in a fixed order BEFORE the Update is created.\n  terms: temporal/admission-guard, temporal/update, temporal/workflow\n[TMP-017.n4] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST deliver the Update again on the next (transient) Workflow Task.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-027.n1] The System MUST deliver Updates to the worker in the order the Updates were admitted (stable sort by admission time).\n  terms: temporal/admission-timestamp, temporal/stable-sort, temporal/update, temporal/worker\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-010.n2] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST pass via the intermediate state ProvisionallyCompletedAfterAccepted.\n  terms: temporal/state=provisionallycompletedafteraccepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-028.n3] WHEN a new Update is admitted to a running Workflow, IF a Workflow Task is scheduled but not started, the System MUST attach the Update to the scheduled Workflow Task when the scheduled Workflow Task starts.\n  terms: temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-history, temporal/workflow-task\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-010.n1] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the System MUST resolve the outcome future BEFORE the accepted future.\n  terms: temporal/accepted-future, temporal/outcome-future, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-021.n3] IF the worker completes the Workflow Task without processing a Sent Update AND the Workflow has just completed, the System MUST abort the Update.\n  terms: temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

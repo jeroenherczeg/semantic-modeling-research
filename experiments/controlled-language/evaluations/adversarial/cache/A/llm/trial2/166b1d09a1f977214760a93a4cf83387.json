@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 sets the cap at exactly 9 non-expired OTPs: no new OTP is issued. PB-004 says the cap applies at 10 or more (count > 9), so with exactly 9 OTPs a new one is created. PB-003 says that when fewer than 10 non-expired OTPs exist, a new OTP is created and an email sent. With exactly 9 OTPs, CHG-1 and PB-004/PB-003 demand incompatible outcomes.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-004\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"When a record already has exactly 9 non-expired OTPs, request-otp does not issue another one\", \"PB-004\": \"if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP\"}, \"explanation\": \"With exactly 9 non-expired OTPs, CHG-1 says no new OTP is created and no email is sent, but PB-004 only applies the cap at 10 or more, so a new OTP is issued.\"}, {\"units\": [\"CHG-1\", \"PB-003\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"request-otp does not issue another one: it answers 200 with the id of the most recently issued existing OTP and sends no email\", \"PB-003\": \"(and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record\"}, \"explanation\": \"A record with 9 non-expired OTPs is covered by PB-003, which creates a new OTP and sends an email, while CHG-1 forbids both.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3887,
+  "output_tokens": 573,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 573,
+    "cache_read_input_tokens": 3887,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 573,
+   "cacheReadInputTokens": 3887,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0061227,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0061227,
+ "duration_ms": 3579,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV01:\n  [CHG-1] When a record already has exactly 9 non-expired OTPs, request-otp does not issue another one: it answers 200 with the id of the most recently issued existing OTP and sends no email.\n\nCANDIDATE UNITS (unchanged)\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n[PB-007] auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password. No hook/event fires for these failures.\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\n[PB-013] Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept.\n[PB-008] An OTP is expired when more than the collection's OTP duration has elapsed since the OTP record's creation time; expiry is evaluated at use time against the collection's current duration setting (not a value stored on the OTP). Expired OTPs are additionally deleted by an hourly cron job for all auth collections, even those with OTP disabled.\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

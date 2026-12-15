@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that under the default configuration, an asset deleted 720 hours (30 days) or more ago is queued for permanent deletion. The candidates describe the sweep as queuing assets with deletedAt at or before now minus trash.days, and the default trash.days is not stated in any unit. If the default is 30 days, CHG-1 matches the sweep rule exactly. No unit gives a different default value, trash.days or enabled state. Assuming a default would be an unstated fact. Trash-disabled behaviour (window 0) is a different condition and does not contradict CHG-1. IMM-018.n5 mentions a per-asset fixed deletion date, but this is not incompatible with a cutoff comparison.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3964,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 260,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3964,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 260,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3964,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3964
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 260,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3964,
+   "webSearchRequests": 0,
+   "costUSD": 0.018641199999999997,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3964,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.018641199999999997,
+ "duration_ms": 2782,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X09:\n  [CHG-1] WHILE the default configuration applies, the next nightly retention check MUST queue an asset whose deletedAt lies 720 hours or more in the past for permanent deletion.\n    terms: immich:asset:Asset, immich:asset:DeletedAt, immich:asset:PermanentDeletion, immich:trash:RetentionSweep, new:immich:trash:DefaultConfiguration\n    typed: [{\"action\": \"immich:trash:RetentionSweep\", \"ensures\": [{\"attr\": \"queued_for_permanent_deletion\", \"subject\": \"immich:asset:Asset\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"applies\", \"subject\": \"new:immich:trash:DefaultConfiguration\", \"value\": true}, {\"attr\": \"deleted_at_age\", \"op\": \"ge\", \"subject\": \"immich:asset:Asset\", \"unit\": \"h\", \"value\": 720}]}]\n\nCANDIDATE UNITS (unchanged)\n[IMM-016.n2] WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value.\n  terms: immich:asset:Asset, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays, immich:trash:TrashEnabled\n  typed: [{\"action\": \"immich:trash:RetentionSweep\", \"ensures\": [{\"attr\": \"queues_assets\", \"subject\": \"immich:trash:RetentionSweep\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:trash:TrashEnabled\", \"value\": false}]}]\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue an AssetDelete job (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:DeleteOnDisk, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays\n  typed: [{\"action\": \"immich:trash:RetentionSweep\", \"ensures\": [{\"attr\": \"value\", \"subject\": \"immich:asset:DeleteOnDisk\", \"value\": true}, {\"attr\": \"value\", \"subject\": \"immich:trash:RetentionCutoff\", \"value\": \"now_minus_trash_days\"}], \"kind\": \"postcondition\"}]\n[IMM-019.n1] The retention sweep MUST select by deletedAt ONLY, not by status.\n  terms: immich:asset:AssetStatus, immich:asset:DeletedAt, immich:trash:RetentionSweep\n  typed: [{\"attr\": \"selects_by\", \"kind\": \"quantity\", \"status\": \"inferred/intended\", \"subject\": \"immich:trash:RetentionSweep\", \"value\": \"deleted_at\"}]\n[IMM-019.n3] The retention sweep MUST also expire assets left in status \"deleted\".\n  terms: immich:asset:Asset, immich:asset:StatusDeleted, immich:trash:Expiry, immich:trash:RetentionSweep\n  typed: [{\"attr\": \"expires_status_deleted_assets\", \"kind\": \"quantity\", \"status\": \"inferred/intended\", \"subject\": \"immich:trash:RetentionSweep\", \"value\": true}]\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich:asset:PermanentDeletion, immich:trash:RetentionWindow\n  typed: [{\"attr\": \"mode\", \"kind\": \"quantity\", \"subject\": \"immich:trash:Expiry\", \"value\": \"automatic\"}]\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich:asset:Asset\n  typed: [{\"attr\": \"per_asset_fixed\", \"kind\": \"quantity\", \"status\": \"inferred/intended\", \"subject\": \"immich:trash:DeletionDate\", \"value\": true}]\n[IMM-018.n2] The System IS OBSERVED TO compare the retention cutoff with the stored deletedAt of EACH asset.\n  terms: immich:asset:Asset, immich:asset:DeletedAt, immich:trash:RetentionCutoff\n[IMM-029.n2] The album-based and shared-link-based asset access checks ARE OBSERVED TO require asset.deletedAt to be null.\n  terms: immich:asset:DeletedAt, new:immich:access:SharedAccessCheck\n  typed: [{\"action\": \"new:immich:access:SharedAccessCheck\", \"kind\": \"precondition\", \"requires\": [{\"attr\": \"deleted_at\", \"subject\": \"immich:asset:Asset\", \"value\": \"null\"}], \"status\": \"inferred/observed\"}]\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for file removal ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich:asset:Asset, immich:asset:DeleteOnDisk, immich:asset:FileRemoval, immich:asset:OriginalFile, immich:asset:PermanentDeletion, immich:asset:Sidecar, immich:library:Offline\n  typed: [{\"action\": \"immich:asset:PermanentDeletion\", \"ensures\": [{\"attr\": \"queued_for_removal\", \"subject\": \"immich:asset:OriginalFile\", \"value\": false}, {\"attr\": \"queued_for_removal\", \"subject\": \"immich:asset:Sidecar\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"subject\": \"immich:asset:DeleteOnDisk\", \"value\": false}]}, {\"action\": \"immich:asset:PermanentDeletion\", \"ensures\": [{\"attr\": \"queued_for_removal\", \"subject\": \"immich:asset:OriginalFile\", \"value\": false}, {\"attr\": \"queued_for_removal\", \"subject\": \"immich:asset:Sidecar\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"is_offline\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for file removal.\n  terms: immich:asset:Asset, immich:asset:FileRemoval, immich:asset:GeneratedFiles, immich:asset:PermanentDeletion\n  typed: [{\"action\": \"immich:asset:PermanentDeletion\", \"ensures\": [{\"attr\": \"queued_for_removal\", \"subject\": \"immich:asset:GeneratedFiles\", \"value\": true}], \"kind\": \"postcondition\"}]\n\nGLOSSARY\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:AssetStatus: Three-valued lifecycle field of an asset: active, trashed, deleted.\n- immich:asset:DeleteOnDisk: Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:FileRemoval: Deleting an asset's files from disk; best-effort and after record removal.\n- immich:asset:GeneratedFiles: Thumbnail, preview, full-size, their edited variants, encoded video; always queued for deletion on permanent deletion.\n- immich:asset:OriginalFile: The asset's original file on disk.\n- immich:asset:PermanentDeletion: The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.\n- immich:asset:Sidecar: The asset's sidecar file; treated like the original file on deletion.\n- immich:asset:StatusDeleted: Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active.\n- immich:library:Offline: A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).\n- immich:trash:Expiry: An asset being picked by the retention sweep.\n- immich:trash:RetentionCutoff: now minus the retention window; an asset with deletedAt <= cutoff is expired by the sweep.\n- immich:trash:RetentionSweep: The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.\n- immich:trash:RetentionWindow: The effective period used by the sweep: trash.days if trash is enabled, else 0; computed at sweep time, so changes apply retroactively.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n- immich:trash:TrashEnabled: Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

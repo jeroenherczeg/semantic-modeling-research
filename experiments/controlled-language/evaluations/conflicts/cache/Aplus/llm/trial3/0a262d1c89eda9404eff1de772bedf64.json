@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 adds that content restore on an active document first saves the current content as a new revision. OUT-022 describes the same restore (a) but says nothing about revisions being created, and its 'collection is not changed' clause is unaffected. CHG-2 adds that a trashed document with no parent is placed at the top of its collection's structure. No candidate gives different placement for that case. OUT-036 and OUT-020 cover descendants and permissions, which this does not touch. The two changes cover different restore behaviours, so they do not conflict with each other.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5379,
+  "output_tokens": 306,
+  "output_tokens_details": {
+   "thinking_tokens": 106
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 306,
+    "cache_read_input_tokens": 5379,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 306,
+   "cacheReadInputTokens": 5379,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0036019000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 106,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0036019000000000003,
+ "duration_ms": 2912,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X07:\n  [CHG-1] Restoring content from a revision through documents.restore on an active document first saves the current content as a new revision.\n\n- Branch b ADDS observation OUT-X08:\n  [CHG-2] Restoring a trashed document that has no parent document places it at the top of its collection's structure.\n\nCANDIDATE UNITS (unchanged)\n[OUT-022] documents.restore is one endpoint with three behaviours selected by the document's state. The caller must first have read access. (a) Active document: it restores CONTENT from a revision; requires the update ability, a revisionId (else a 'revisionId is required' parameter error) and that the revision belongs to this document; the collection is not changed. (b) Deleted document: requires the restore ability and un-deletes it. (c) Archived (not deleted) document: requires the unarchive ability. For a document that is both deleted and archived the 'restore' ability is the one checked. The endpoint requires at least the Member role.\nUncertainty: collectionId passed with an active document is ignored (Props docstring: 'The collection is not changed'; test title at documents.test.ts 6650). A revisionId passed for an archived/deleted document is silently ignored - inferred from code.\n[OUT-036] OPEN QUESTION: what is the intended fate of descendants when a trashed parent document is restored? The delete cascade soft-deletes published descendants, but restore un-deletes only the requested document; the children stay in the trash with a parentDocumentId that now points to an active document, and each must be restored individually (where, per OUT-024, an active published parent in the same collection would then be kept). I could not find a doc, test or comment stating whether this is intended.\nUncertainty: Searched the documents.restore and #restoreTo tests by title; none mention children of a deleted parent. No product documentation exists in the repository (docs/ holds only architecture/services/translation/security files).\n[OUT-015] The reason of an archived or deleted document can be edited later through documents.update, but only when the request body contains nothing except id and deprecatedReason. In that mode the document is loaded including soft-deleted rows, the required ability is updateDeprecatedReason (= the actor could unarchive or restore it), the value is trimmed (blank -> null), and the save is silent: updatedAt and updatedBy are unchanged. If any other field accompanies deprecatedReason on an archived/deleted document the request fails (403 or 404) and the reason is not saved. On an active document the command rejects with 'The document must be archived or deleted'.\nUncertainty: The active-document rejection is code only (not seen in a test I read).\n[OUT-030] When documents are permanently deleted, attachments that were uploaded to the document or are referenced in its content (and belong to the same team) are scheduled for deletion only if no other document of that team outside the batch being deleted still references the attachment id; attachments referenced only by documents within the same batch are deleted.\nUncertainty: Test bodies for the three attachment cases were only partly read; I cite their titles. The 'still referenced' check is a full-text search-vector match on the attachment id over ALL rows of the documents table for the team (the raw query has no deletedAt filter), so a reference from another trashed document also keeps the attachment - inferred from the SQL. Attachment scheduling happens before the deletedAt re-check, so attachments of a just-restored document could still be scheduled - inferred, not tested.\n[OUT-018] Deleting a document is a soft delete: the row is kept with deletedAt set, the actor is recorded as lastModifiedById, and a 'delete' event carrying the title is recorded. If the document is in a collection and is not archived (or both it and its collection are archived), it is removed from the collection structure and all its descendants are soft-deleted too, deepest first; each cascade-deleted child gets deletedById = actor while its lastModifiedById is left unchanged. If the document is archived inside a non-archived collection, or has no collection, only the document itself is destroyed (no descendant cascade).\nUncertainty: Cascade, attribution and the archived-collection case are tested. The claim that an archived document in a non-archived collection is deleted WITHOUT cascading to its (archived) children is inferred from the branch at Document.ts 1639-1647; no test read covers children in that case.\n[OUT-020] Restoring a deleted document requires: actor is not a guest and not a viewer; the document is deleted and in the actor's team; and the actor has a read_write/admin document membership, OR (the document is not a draft AND the actor has updateDocument on its collection), OR (it is a draft AND the actor created it). Unarchiving has the parallel rule (not guest, not viewer, published, not deleted, archived, can read, and membership read_write/admin or collection updateDocument). Another collection member cannot restore someone else's trashed draft; viewers and guests cannot restore or unarchive even with a read_write document membership.\nUncertainty: The unarchive policy contains a branch 'isDraft && creator' that can never be true because the same rule requires !isDraft (dead clause).\n[OUT-035] Deleting a document removes its pins (publishing an event per pin) before the row is soft-deleted; because collection deletion trashes documents with a bulk update that skips this hook, the collection-delete path removes the pins of the collection's published documents itself.\nUncertainty: Code and comments only; no test read. Pins are not restored when the document is restored (no pin handling in restoreTo) - inferred. Archiving does not remove pins as far as the code read shows; not verified elsewhere.\n[OUT-006] When a draft with a parent is published and the parent document is not in the destination collection, the stale parent link is dropped and the document is published at the root of the destination collection. When a parent is kept, the parent's user and group memberships are copied to the newly published document.\nUncertainty: Root placement is named by a test title (body not read in full). Membership copying on publish is code+comment only.\n[OUT-001] A document has no stored lifecycle status. Its state is derived from three independent nullable timestamps: draft = publishedAt is empty; deleted = deletedAt is set; active = neither archivedAt nor deletedAt is set. The three are orthogonal, so combinations such as 'deleted draft', 'archived and deleted' and 'archived inside an archived collection' are all reachable.\nUncertainty: The derivations are stated by docstrings; that all combinations are reachable is my inference from the lifecycle methods read (destroyWithCtx accepts archived documents; collection deletion trashes archived documents).\n[OUT-013] An archived document is read-only but not inert: for a member with collection write access it can still be read, downloaded, deleted, unarchived, unsubscribed from, and have its users managed; it cannot be updated, given child documents, archived again, shared, moved or commented on. documents.update with title/text on an archived document returns 403.\n[OUT-031] Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.\nUncertainty: The number 30 is hard-coded independently in server and client (no shared constant or configuration found). Actual purge time is 30 days plus up to the next hourly run, plus scheduling stagger/partition delay and the per-run limit, so there is no upper bound guaranteed by the code. Unlike the API path (OUT-028), the task does not create a documents.permanent_delete event - inferred from reading the task; I did not check for other audit hooks.\n[OUT-007] Unpublishing (documents.unpublish) is allowed only when ALL hold: the actor is not a guest and not a viewer; the document is active (not archived, not deleted) and not already a draft; its collection is not a personal collection; the actor has updateDocument on the collection; actor and document are in the same team. Attempts on a draft, a deleted document or an archived document are rejected with 403.\nUncertainty: The three 403 cases are tested. Guest/viewer and personal-collection exclusions are code only. Note a direct document membership (read_write/admin) does not suffice: only collection-level updateDocument is consulted.\nSource conflicts: Document.unpublishWithCtx contains a branch 'If the document is already a draft then calling unpublish should act like save' (Document.ts 1474-1477), i.e. idempotent, but the policy rejects drafts with 403 before that branch can be reached through the API.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

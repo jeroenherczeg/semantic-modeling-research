@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 restates ACT-011.n2 without the word 'currently', so it adds nothing that conflicts. CHG-2 is a special case of CHG-1: when the budget reaches 20 months after the viewed month, every month through the latest gets the flag, which is 20 future months. ACT-011.n4 requires the flag on the current month and the following 12 months. That is a minimum, not an upper bound, so flagging 20 future months does not contradict it. ACT-015.n1 and ACT-013.n5 agree with the 'each month through latest' behaviour. No unit and no change demands incompatible things in the same situation.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4844,
+  "output_tokens": 561,
+  "output_tokens_details": {
+   "thinking_tokens": 331
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 561,
+    "cache_read_input_tokens": 4844,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 561,
+   "cacheReadInputTokens": 4844,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0060983999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 331,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0060983999999999995,
+ "duration_ms": 4366,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV15:\n  [CHG-1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that exists in the budget.\n    terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n  [CHG-2] IN the UI, WHEN auto hold is enabled on an income category, IF the budget reaches 20 months after the viewed month, the System MUST set the auto hold flag on 20 future months.\n    terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n\nCANDIDATE UNITS (unchanged)\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n[ACT-011.n3] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the auto hold flag for the income category.\n  terms: actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag, actual:envelope:ManualHold\n[ACT-011.n1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month.\n  terms: actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:ManualHold\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the following 12 months.\n  terms: actual:budget:CurrentMonth, actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag\n[ACT-015.n1] WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').\n  terms: actual:budget:BudgetMonth, actual:budget:CarryoverFlag, actual:budget:SetCarryover, actual:budget:StartMonth\n[ACT-012.n3] WHEN 'Disable current auto hold' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for ONLY the single month.\n  terms: actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag, actual:envelope:DisableCurrentAutoHold\n[ACT-007.n1] The automatic hold for a month MUST EQUAL the sum of the month's received amounts of ALL income categories whose auto hold flag for the same month is set.\n  terms: actual:budget:IncomeCategory, actual:budget:ReceivedAmount, actual:envelope:AutoHoldFlag, actual:envelope:AutomaticHold\n[ACT-007.n4] IN an income category, the per-month, per-category carryover flag MEANS 'auto hold flag'.\n  terms: actual:budget:CarryoverFlag, actual:budget:Category, actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag\n[ACT-012.n1] IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu.\n  terms: actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag, actual:envelope:HoldForNextMonth, new:actual:envelope:ToBudgetMenu\n[ACT-013.n5] IN the UI path, the internal handler IS OBSERVED TO set the auto hold flag on income categories without the validation of setBudgetCarryover.\n  terms: actual:api:SetBudgetCarryover, actual:budget:EntryPoint, actual:budget:IncomeCategory, actual:budget:SetCarryover, actual:envelope:AutoHoldFlag\n\nGLOSSARY\n- actual:api:SetBudgetCarryover: Public API method setting the carryover flag; accepts only existing expense categories.\n- actual:budget:BudgetMonth: A calendar month for which the budget has computed cells. Only months inside the budget month range exist.\n- actual:budget:CarryoverFlag: The stored per-month, per-category boolean field. Its meaning depends on the category kind and budget type; absent means off.\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:Client: The UI layer that asks the server questions and issues mutations; it enforces some obligations the server does not.\n- actual:budget:CurrentMonth: The calendar month of the wall-clock date.\n- actual:budget:EntryPoint: The way an operation is invoked: UI/internal handler or public API method. The same operation can admit different inputs per entry point.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:ReceivedAmount: The amount received in an income category in a month.\n- actual:budget:SetCarryover: A: sets the carryover flag for a category for all future months (docs; for auto hold: the current month and the following 12 months). B: writes the flag for each month from the start month through the latest month existing at that moment; later-created months default to off (code, test).\n- actual:budget:StartMonth: The month from which a flag-setting action is applied forward; in the UI the month being viewed.\n- actual:envelope:AutoHoldFlag: Per income category and month: when on for month m, that category's received amount in month m is held automatically.\n- actual:envelope:AutomaticHold: Sum of the month's received amounts of every income category whose auto-hold flag for that month is set.\n- actual:envelope:DisableCurrentAutoHold: Clears the auto-hold flag of every income category for one month only.\n- actual:envelope:HoldForNextMonth: A: enter an amount to hold (docs; reads as setting the hold). B: only when To Budget > 0, clamp the amount to [-existing hold, To Budget] and ADD it to the manual hold; returns whether anything was written (code).\n- actual:envelope:ManualHold: The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

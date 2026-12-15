@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that when the Registry is lost and the worker's Acceptance echoes the original request, the Update can still be accepted and completed. This matches TMP-022.n2 and n3, which recreate the Update and continue processing when the message echoes the original request. TMP-021.n4 and n2 concern the case where the worker completes the Workflow Task without processing the Update, which is a different case. TMP-022.n5 and n6 cover messages that lack the original request, so they do not apply. The statement uses 'CAN', so it does not conflict with any mandatory behaviour. No contradiction found.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2203,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 220,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2203,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 220,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2203,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2203
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 220,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2203,
+   "webSearchRequests": 0,
+   "costUSD": 0.011197200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2203,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.011197200000000001,
+ "duration_ms": 2086,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV09:\n  [CHG-1] WHEN the Update Registry is lost, IF an Update was sent to the worker on a normal Workflow Task AND the worker's Acceptance message echoes the original request, the Update CAN still be accepted and completed.\n\nCANDIDATE UNITS (unchanged)\n[TMP-022.n3] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST continue processing.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/update-id, temporal/worker\n[TMP-022.n2] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST recreate the Update in state Admitted.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/worker\n[TMP-022.n6] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound \"update ... wasn't found on the server\".\n  terms: temporal/acceptance, temporal/notfound, temporal/original-request, temporal/registry, temporal/rejection, temporal/update-id, temporal/worker, temporal/workflow-task\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-022.n5] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST NOT resurrect the Update.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/update, temporal/update-id, temporal/worker\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-021.n1] The worker MUST accept, reject or complete an Update delivered to the worker (state Sent) on the same Workflow Task.\n  terms: temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-038.n2] WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST abort the Update with reason WorkflowCompleted.\n  terms: temporal/acceptance, temporal/reason=workflowcompleted, temporal/response, temporal/update, temporal/worker-message, temporal/workflow\n[TMP-038.n3] WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST NOT return an error.\n  terms: temporal/acceptance, temporal/response, temporal/update, temporal/worker-message, temporal/workflow\n[TMP-017.n3] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update MUST stay in the registry.\n  terms: temporal/registry, temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,21 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## TMP-008 [temporal]: 5 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a worker Acceptance message or a worker Rejection message arrives for an Update, the Update state machine MUST accept the message ONLY IF the Update is in state Sent or state Admitted. [#TMP-008.n1]
+   - typed: precondition: action=temporal:update:AcceptanceMessage; requires: temporal:update:Update.state in ["temporal:update:StateSent", "temporal:update:StateAdmitted"] [#TMP-008.n1]
+   - typed: precondition: action=temporal:update:RejectionMessage; requires: temporal:update:Update.state in ["temporal:update:StateSent", "temporal:update:StateAdmitted"] [#TMP-008.n1]
+   - rationale (source): Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. [#TMP-008.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN a worker Response message arrives for an Update, the Update state machine MUST accept the message ONLY IF the Update is in state ProvisionallyAccepted or state Accepted. [#TMP-008.n2]
+   - typed: precondition: action=temporal:update:ResponseMessage; requires: temporal:update:Update.state in ["temporal:update:StateProvisionallyAccepted", "temporal:update:StateAccepted"] [#TMP-008.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: IF a worker message arrives for an Update in any other combination of message and state, the System MUST return InvalidArgument "invalid state transition attempted". [#TMP-008.n3]
+   - typed: quantity: temporal:update:Message.error eq "temporal:api:InvalidArgument"; when: temporal:update:Message.valid_for_state eq false [#TMP-008.n3]
+   - typed: quantity: temporal:update:Message.error_message eq "invalid state transition attempted"; when: temporal:update:Message.valid_for_state eq false [#TMP-008.n3]
+   - relation: alternative-of TMP-008.n1 [#TMP-008.n3]
+   - relation: alternative-of TMP-008.n2 [#TMP-008.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: IF a worker message arrives for an Update in any other combination of message and state, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. [#TMP-008.n4]
+   - typed: quantity: temporal:update:Message.workflow_task_failure_cause eq "BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE"; when: temporal:update:Message.valid_for_state eq false [#TMP-008.n4]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'fail the Workflow Task' -> temporal:workflow:WorkflowTaskFailure: added-by-mapper; the System fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE: presumably workflow:WorkflowTaskFailureOnCompletion (definition example: malformed Update message), but the observation does not say it happens while processing RespondWorkflowTaskCompleted [#TMP-008.n4]
+   - relation: consequence-of TMP-008.n3: which [#TMP-008.n4]
+5. Verify [MUST NOT; explicit, intended; normalizer confidence high]: The System MUST NEVER move an Update FROM Sent TO state Admitted. [#TMP-008.n5]

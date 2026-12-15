@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The change adds two statements about the ASGI scope dictionary (request.scope): the server builds it per connection, and the scope argument of Depends does not alter it. The candidate units deal with dependency scope (request/function/lifespan) and caching, which is a different concept from the ASGI scope dictionary. Nothing in the candidates says that Depends(scope=...) modifies request.scope, and none contradicts building the scope per connection. Lifespan-scoped dependencies being shared across requests does not conflict with per-connection scope dictionaries.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4528,
+  "output_tokens": 202,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 202,
+    "cache_read_input_tokens": 4528,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 202,
+   "cacheReadInputTokens": 4528,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024768000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024768000000000004,
+ "duration_ms": 1861,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X05:\n  [CHG-1] The server MUST build the ASGI scope dictionary exposed as request.scope for EACH connection.\n    terms: fastapi/connection, fastapi/request.scope, fastapi/server\n  [CHG-2] The scope argument given to Depends MUST NOT alter the ASGI scope dictionary exposed as request.scope.\n    terms: fastapi/depends, fastapi/request.scope, fastapi/scope-argument\n\nCANDIDATE UNITS (unchanged)\n[FA-008.n1] IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \"request\".\n  terms: fastapi/dependency, fastapi/scope, fastapi/yield\n[FA-007.n3] IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi/dependency, fastapi/depends, fastapi/distinct-key, fastapi/generator, fastapi/scope=function, fastapi/scope=request\n[FA-009.n4] IN HTTP, the default of scope MUST EQUAL \"request\".\n  terms: fastapi/scope\n[FA-029.n6] IN version [[0.121.0]], `Depends(scope=\"function\")` MAY be used to opt in to early exit PER dependency.\n  terms: fastapi/dependency, fastapi/depends, fastapi/early-exit, fastapi/scope=function\n[FA-012.n2] WHEN a dependency declared with scope=\"lifespan\" is registered, IF the dependency has ANY parameter that is not a dependency with scope=\"lifespan\" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError.\n  terms: fastapi/dependency, fastapi/dependencyscopeerror, fastapi/depends, fastapi/parameter, fastapi/request-derived-parameter, fastapi/scope=lifespan\n[FA-014.n2] The value of a lifespan-scoped dependency MUST be shared by ALL requests (HTTP and WebSocket) during the lifespan.\n  terms: fastapi/dependency, fastapi/lifespan, fastapi/scope=lifespan, fastapi/websocket\n[FA-007.n2] IF a dependency f is NOT a generator (plain return), `Depends(f)` (key component '') and `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` (key component 'function'/'request') ARE OBSERVED TO have different cache keys.\n  terms: fastapi/cache-key, fastapi/dependency, fastapi/depends, fastapi/generator, fastapi/key-component, fastapi/scope=function, fastapi/scope=request\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-012.n3] WHEN a dependency declared with scope=\"lifespan\" is registered, the condition IS OBSERVED TO reject EACH parameter for which no Depends is found, which includes query/header/body parameters.\n  terms: fastapi/condition, fastapi/dependency, fastapi/depends, fastapi/parameter, fastapi/scope=lifespan\n[FA-009.n8] IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, background task MUST happen BEFORE cleanup.\n  terms: fastapi/background-task, fastapi/cleanup, fastapi/dependency, fastapi/scope=request, fastapi/streamingresponse\n[FA-002.n1] IF a dependency is declared with `Depends(dep, use_cache=False)`, the framework MUST call the dependency again for the declaration instead of using the value cached earlier in the same request.\n  terms: fastapi/declaration, fastapi/dependency, fastapi/depends, fastapi/framework\n[FA-009.n7] IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, stream body MUST happen BEFORE background task.\n  terms: fastapi/background-task, fastapi/dependency, fastapi/scope=request, fastapi/stream-body, fastapi/streamingresponse\n[FA-037.n3] EACH item of a `dependencies=` list MUST be a Depends() or an Annotated type whose effective marker is Depends.\n  terms: fastapi/annotated-type, fastapi/dependencies-list, fastapi/depends, fastapi/effective-marker\n[FA-023.n4] ALL function-scoped teardowns ARE OBSERVED TO happen BEFORE ALL request-scoped teardowns regardless of setup order.\n  terms: fastapi/scope=function, fastapi/scope=request, fastapi/setup-order, fastapi/teardown\n[FA-037.n4] IF an item of a `dependencies=` list is not a Depends() AND is not an Annotated type whose effective marker is Depends, the System MUST raise TypeError AT declaration time.\n  terms: fastapi/annotated-type, fastapi/declaration-time, fastapi/dependencies-list, fastapi/depends, fastapi/effective-marker, fastapi/typeerror\n[FA-014.n1] A lifespan-scoped dependency MUST be called once AT application startup.\n  terms: fastapi/application-startup, fastapi/dependency, fastapi/scope=lifespan\n[FA-037.n1] IF Depends is both inside Annotated and the default value of the same parameter, the System MUST raise AssertionError AT declaration time.\n  terms: fastapi/annotated, fastapi/assertionerror, fastapi/declaration-time, fastapi/default-value, fastapi/depends, fastapi/parameter\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

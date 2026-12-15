@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the subscriber must drop webhooks with action 'pending', even when a pending order exists for the cart. MED-037.n2 already states that the subscriber drops 'pending' webhooks before the workflow runs, so CHG-1 is consistent with it and only adds the case where a pending order exists. MED-035.n1 says the storefront and webhook converge on one order, but dropping a pending-action webhook does not stop convergence, because other actions still complete the cart. MED-027.n8 expects a provider webhook to create the payment eventually, which is satisfied by webhooks with other actions. No incompatible outcome found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3455,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 233,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3455,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 233,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3455,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3455
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 233,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3455,
+   "webSearchRequests": 0,
+   "costUSD": 0.0163352,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3455,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0163352,
+ "duration_ms": 2320,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X07:\n  [CHG-1] IF the action of a webhook is 'pending', the subscriber MUST drop the webhook, EVEN IF an order with status 'pending' already exists for [[that cart]].\n    terms: medusa:checkout:Cart, medusa:checkout:Order, medusa:checkout:OrderStatusPending, medusa:checkout:PaymentWebhook, medusa:checkout:WebhookAction, medusa:checkout:WebhookSubscriber\n\nCANDIDATE UNITS (unchanged)\n[MED-035.n1] WHEN storefront and payment webhook race on the same cart, storefront and payment webhook MUST converge on one order.\n  terms: medusa:checkout:Cart, medusa:checkout:Order, medusa:checkout:PaymentWebhook, medusa:checkout:Storefront\n[MED-037.n2] The subscriber IS OBSERVED TO drop webhooks without a session id and webhooks with action 'not_supported', action 'canceled', action 'failed', action 'requires_more', action 'pending_authorization' or action 'pending' BEFORE the workflow runs.\n  terms: medusa:checkout:ActionCanceled, medusa:checkout:ActionFailed, medusa:checkout:ActionNotSupported, medusa:checkout:ActionPending, medusa:checkout:ActionPendingAuthorization, medusa:checkout:ActionRequiresMore, medusa:checkout:PaymentWebhook, medusa:checkout:WebhookAction, medusa:checkout:WebhookSubscriber, new:medusa:checkout:SessionId\n[MED-015.n5] The System IS OBSERVED TO create the order with order status 'pending'.\n  terms: medusa:checkout:Order, medusa:checkout:OrderStatusPending\n[MED-035.n3] IF the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion MUST return an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.\n  terms: medusa:checkout:AuthorizedAmount, medusa:checkout:CapturedAmount, medusa:checkout:Cart, medusa:checkout:OpCompleteCart, medusa:checkout:Order, medusa:checkout:PaymentCollectionStatusCompleted, medusa:checkout:PaymentStatusCaptured, medusa:checkout:PaymentWebhook\n[MED-027.n4] WHEN authorizing the payment session leaves the payment session in session status pending_authorization, the store route MUST return type 'order' with order status 'pending'.\n  terms: medusa:checkout:OpCompleteRoute, medusa:checkout:Order, medusa:checkout:OrderStatusPending, medusa:checkout:OutcomeOrderResponse, medusa:checkout:PaymentSession, medusa:checkout:SessionStatusPendingAuthorization\n[MED-027.n8] WHEN authorizing the payment session leaves the payment session in session status pending_authorization, the payment MUST EVENTUALLY be created by a provider webhook or an admin-triggered re-check.\n  terms: medusa:checkout:Payment, medusa:checkout:PaymentSession, medusa:checkout:PaymentWebhook, medusa:checkout:SessionStatusPendingAuthorization\n[MED-037.n1] The System IS OBSERVED TO decide in two layers which webhook actions may lead to cart completion.\n  terms: medusa:checkout:OpCompleteCart, medusa:checkout:WebhookAction\n[MED-027.n5] WHEN authorizing the payment session leaves the payment session in session status pending_authorization, the order's payment_status MUST be 'awaiting'.\n  terms: medusa:checkout:Order, medusa:checkout:PaymentSession, medusa:checkout:PaymentStatusAwaiting, medusa:checkout:SessionStatusPendingAuthorization, new:medusa:checkout:PaymentStatus\n[MED-015.n6] The System IS OBSERVED TO create the order with no_notification false.\n  terms: medusa:checkout:Order\n[MED-027.n6] WHEN authorizing the payment session leaves the payment session in session status pending_authorization, the order's payment collection MUST have zero payments.\n  terms: medusa:checkout:Order, medusa:checkout:Payment, medusa:checkout:PaymentCollection, medusa:checkout:PaymentSession, medusa:checkout:SessionStatusPendingAuthorization\n\nGLOSSARY\n- medusa:checkout:ActionCanceled: Payment webhook with action canceled: dropped by the subscriber.\n- medusa:checkout:ActionFailed: Payment webhook with action failed: dropped by the subscriber.\n- medusa:checkout:ActionNotSupported: Payment webhook with action not_supported: dropped by the subscriber.\n- medusa:checkout:ActionPending: Payment webhook with action pending: dropped by the subscriber.\n- medusa:checkout:ActionPendingAuthorization: Payment webhook with action pending_authorization: dropped by the subscriber.\n- medusa:checkout:ActionRequiresMore: Payment webhook with action requires_more: dropped by the subscriber.\n- medusa:checkout:AuthorizedAmount: The amount authorized for the order's payment collection.\n- medusa:checkout:CapturedAmount: The amount captured for the order's payment collection.\n- medusa:checkout:Cart: The shopper's basket with line items, shipping methods, credit lines, promotions, optionally a region, a sales channel and a payment collection; completed into an order.\n- medusa:checkout:OpCompleteCart: The complete-cart workflow: validates the cart, creates the order, runs links / completed_at / inventory reservation / promotion usage registration / order.placed in parallel, then authorizes payment as the last major operation.\n- medusa:checkout:OpCompleteRoute: The store API endpoint that runs cart completion and translates its result into an HTTP response.\n- medusa:checkout:Order: The record created from the cart snapshot at completion, with status 'pending', copied items, shipping methods, credit lines and addresses.\n- medusa:checkout:OrderStatusPending: The status with which an order is created by cart completion, also when payment authorization is deferred.\n- medusa:checkout:OutcomeOrderResponse: HTTP 200 with { type: 'order', order }: the result of the complete route on success, also when payment authorization is deferred.\n- medusa:checkout:Payment: The record created when a payment session is authorized, with the session's amount; recorded in the order's transactions.\n- medusa:checkout:PaymentCollection: The collection of payment sessions and payments for a cart, later linked to the order; created or refreshed with the cart total.\n- medusa:checkout:PaymentCollectionStatusCompleted: The payment collection's status once the payment is fully captured.\n- medusa:checkout:PaymentSession: One attempt to pay through a payment provider, with its own amount and a status; authorized at the end of cart completion.\n- medusa:checkout:PaymentStatusAwaiting: The order's payment_status when no payment has been obtained yet (deferred authorization).\n- medusa:checkout:PaymentStatusCaptured: The order's payment_status when the payment has been captured (authorized_amount = captured_amount).\n- medusa:checkout:PaymentWebhook: The asynchronous message from the payment provider carrying an action, a session id and an amount; processed by a subscriber and the processPaymentWorkflow.\n- medusa:checkout:SessionStatusPendingAuthorization: The payment session status after an authorization that the provider will confirm later; the authorize step returns no payment and the workflow completes.\n- medusa:checkout:Storefront: The party that triggers cart completion explicitly, as opposed to the payment webhook.\n- medusa:checkout:WebhookAction: The field of a payment webhook saying what happened at the provider.\n- medusa:checkout:WebhookSubscriber: The event subscriber that filters webhooks before the workflow runs: drops those without a session id and those with an intermediate action.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

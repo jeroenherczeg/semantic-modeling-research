@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit says the UpdateWorkflowExecution response includes the run ID of the run that handled the request in its Update reference. No candidate states anything about the response's run ID content. TMP-006 (repeat returns same stored outcome) and TMP-005 (dedup) do not specify the run ID, so no incompatibility. TMP-007 and TMP-015 concern errors, where no response with an Update reference is returned. TMP-020 concerns delivery across runs, which is consistent with the response naming the run that handled it. No concrete situation demands incompatible things.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4999,
+  "output_tokens": 209,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 209,
+    "cache_read_input_tokens": 4999,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 209,
+   "cacheReadInputTokens": 4999,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0025939000000000005,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0025939000000000005,
+ "duration_ms": 2567,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N56:\n  [CHG-1] The UpdateWorkflowExecution response includes the run ID of the Workflow run that handled the request in its Update reference.\n\nCANDIDATE UNITS (unchanged)\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-007] If the target Workflow is not running and no Update with the requested ID exists, UpdateWorkflowExecution fails with NotFound 'workflow execution already completed'. If the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, it fails with NotFound 'workflow execution not found'.\nUncertainty: FirstExecutionRunId check is code-only (no doc/test located in the area surveyed).\n[TMP-005] Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.\nUncertainty: The second request's payload is ignored without comparison to the first (Admit returns nil for any non-Created state); whether differing payloads under the same ID should be an error is not stated.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\nUncertainty: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it.\nSource conflicts: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it.\n[TMP-015] When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.\nSource conflicts: Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'; the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error, and the code comment at respondworkflowtaskcompleted/api.go:800 says 'the SDK will retry the API call'. A second test (TestContinueAsNewAfterUpdateAdmitted) describes 'server internally retries'. Who retries, and whether the error is visible, is inconsistent across sources.\n[TMP-035] Completion callbacks attached to an Update are handled by state and deduplicated by request ID: callbacks require a non-empty request_id (else InvalidArgument); for a request with a different request ID on an Update that is Admitted/Sent, the callbacks are buffered in memory (once per request ID) and written in the same transaction as the UpdateAccepted event, one WorkflowExecutionOptionsUpdated event per buffered entry; on an Accepted Update a WorkflowExecutionOptionsUpdated event is written unless that request ID is already attached; on a Completed Update nothing is attached (caller gets the outcome synchronously); in provisional states a retryable ResourceExhausted (BUSY_WORKFLOW) is returned. Buffered callbacks are dropped on rejection or abort.\nUncertainty: Only skimmed; callback limit validation (ValidateCallbackAddition, in-flight reservation) was not extracted in detail.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\nSource conflicts: Doc 'Workflow Task Failure' (workflow-update.md:419-423) states without qualification that the caller does not get an error; TMP-016 (same doc, item 4 of 'Aborting an Update', and the test) shows the caller does get WorkflowNotReady when the failure arises inside RespondWorkflowTaskCompleted.\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\nSource conflicts: See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\nUncertainty: Doc-only in this extraction; the reset/reapply implementation and tests (ndc/workflow_resetter, reset tests) were not read.\nSource conflicts: Qualifies TMP-001/TMP-003: in the reset path an 'Update Admitted' event IS written and admission IS durable, unlike the normal path.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

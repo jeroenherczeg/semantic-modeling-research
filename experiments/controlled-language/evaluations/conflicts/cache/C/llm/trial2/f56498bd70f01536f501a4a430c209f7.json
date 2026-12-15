@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 deletes one non-primary from a four-photo stack, leaving three photos. Under CHG-2, three remaining assets is not fewer than 3, and the primary plus two others remain, so the stack is untouched. That matches CHG-1's outcome. The candidates about counting remaining members, trashed or deleted status, and the primary being deleted do not clash with the new threshold of 3. The glossary rule that a stack is never left with fewer than 2 assets is also consistent with dissolving stacks at 2 remaining.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5575,
+  "output_tokens": 577,
+  "output_tokens_details": {
+   "thinking_tokens": 377
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 577,
+    "cache_read_input_tokens": 5575,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 577,
+   "cacheReadInputTokens": 5575,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0063315,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 377,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0063315,
+ "duration_ms": 4403,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b ADDS observation IMM-X13:\n  [CHG-1] WHEN one non-primary photo of a four-photo stack is permanently deleted, the other three photos MUST stay stacked with the same primary.\n    terms: immich:asset:Asset, immich:asset:PermanentDeletion, immich:asset:Stack, immich:asset:StackPrimary\n\n- Branch a MODIFIES observation IMM-026:\n  [CHG-2] WHEN a stacked asset is deleted, the System MUST repair the stack BY CASE: CASE fewer than 3 assets would remain => the stack is dissolved; CASE the deleted asset was the primary and at least 3 remain => the first remaining asset is promoted to primary; CASE a non-primary is deleted and the primary plus at least two others remain => the stack is untouched.\n    terms: immich:asset:Asset, immich:asset:Stack, immich:asset:StackPrimary\n  replaces (old text, no longer part of the specification, not quotable):\n    - WHEN a stacked asset is deleted, the System MUST repair the stack BY CASE: CASE fewer than 2 assets would remain => the stack is dissolved; CASE the deleted asset was the primary and at least 2 remain => the first remaining asset is promoted to primary; CASE a non-primary is deleted and the primary plus at least one other remain => the stack is untouched.\n\nCANDIDATE UNITS (unchanged)\n[IMM-027.n4] WHEN the primary of a stack whose other members are ALL pending deletion is permanently deleted, the System IS OBSERVED TO dissolve the stack.\n  terms: immich:asset:Asset, immich:asset:PermanentDeletion, immich:asset:Stack, immich:asset:StackPrimary, immich:asset:StatusDeleted\n[IMM-027.n5] WHEN the primary of a stack is permanently deleted, IF the other members have status Trashed, the code IS OBSERVED TO promote a (status \"trashed\") asset to primary.\n  terms: immich:asset:Asset, immich:asset:PermanentDeletion, immich:asset:Stack, immich:asset:StackPrimary, immich:asset:StatusTrashed\n[IMM-027.n3] WHEN the System counts what \"remains\" in a stack during deletion, members already marked status \"deleted\" ARE OBSERVED NOT TO count as remaining.\n  terms: immich:asset:Asset, immich:asset:Stack, immich:asset:StatusDeleted\n[IMM-027.n1] WHEN the System counts what \"remains\" in a stack during deletion, the System IS OBSERVED TO count ONLY non-primary members with timeline visibility and status other than \"deleted\".\n  terms: immich:asset:Asset, immich:asset:AssetStatus, immich:asset:Stack, immich:asset:StatusDeleted\n[IMM-027.n2] WHEN the System counts what \"remains\" in a stack during deletion, members that are merely status \"trashed\" ARE OBSERVED TO still count as remaining.\n  terms: immich:asset:Asset, immich:asset:Stack, immich:asset:StatusTrashed\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich:asset:Asset\n[IMM-025.n1] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n  terms: immich:asset:Asset, immich:asset:DeleteOnDisk, immich:asset:PermanentDeletion, new:immich:asset:LivePhoto, new:immich:asset:MotionVideoAsset\n[IMM-025.n2] WHEN a live photo is permanently deleted, a shared motion asset MUST survive.\n  terms: immich:asset:PermanentDeletion, new:immich:asset:LivePhoto, new:immich:asset:MotionVideoAsset\n[IMM-031.n5] WHEN a non-force delete is applied to an asset already in status \"deleted\" (pending background removal), the System IS OBSERVED TO set the asset back to status \"trashed\".\n  terms: immich:asset:Asset, immich:asset:SoftDelete, immich:asset:StatusDeleted, immich:asset:StatusTrashed\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for file removal.\n  terms: immich:asset:Asset, immich:asset:FileRemoval, immich:asset:GeneratedFiles, immich:asset:PermanentDeletion\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich:access:Caller, immich:access:NotFoundOrNoAccess, immich:asset:Asset, immich:asset:DeleteAssets\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich:asset:Asset, immich:asset:OriginalFile, immich:asset:PermanentDeletion, immich:asset:Sidecar, immich:library:Offline\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for file removal ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich:asset:Asset, immich:asset:DeleteOnDisk, immich:asset:FileRemoval, immich:asset:OriginalFile, immich:asset:PermanentDeletion, immich:asset:Sidecar, immich:library:Offline\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich:asset:Asset, immich:asset:DeleteAssets, immich:asset:DeletedAt, immich:asset:ForceFlag, immich:asset:StatusTrashed, new:immich:asset:AssetId\n\nGLOSSARY\n- immich:access:Caller: The authenticated user making the request; notifications are addressed to it.\n- immich:access:NotFoundOrNoAccess: 400 'Not found or no asset.delete access': the whole request fails if any id is not found or not owned; the two causes are indistinguishable.\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetStatus: Three-valued lifecycle field of an asset: active, trashed, deleted.\n- immich:asset:DeleteAssets: Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204.\n- immich:asset:DeleteOnDisk: Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:FileRemoval: Deleting an asset's files from disk; best-effort and after record removal.\n- immich:asset:ForceFlag: Client-supplied boolean of DELETE /assets; absent or false means soft delete, true means force delete. The server does not derive it from trash.enabled.\n- immich:asset:GeneratedFiles: Thumbnail, preview, full-size, their edited variants, encoded video; always queued for deletion on permanent deletion.\n- immich:asset:OriginalFile: The asset's original file on disk.\n- immich:asset:PermanentDeletion: The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.\n- immich:asset:Sidecar: The asset's sidecar file; treated like the original file on deletion.\n- immich:asset:SoftDelete: DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job.\n- immich:asset:Stack: A group of assets with one primary; never left with fewer than 2 assets.\n- immich:asset:StackPrimary: The primary asset of a stack.\n- immich:asset:StatusDeleted: Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active.\n- immich:asset:StatusTrashed: Asset status is 'trashed' (set by soft delete together with deletedAt). The only status the restore and empty-trash endpoints match.\n- immich:library:Offline: A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

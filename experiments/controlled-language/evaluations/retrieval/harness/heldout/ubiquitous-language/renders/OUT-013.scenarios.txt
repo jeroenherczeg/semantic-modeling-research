@@ -1,0 +1,22 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## OUT-013 [outline]: 4 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence medium]: An archived document MUST be read-only but not inert. [#OUT-013.n1]
+   - ambiguity (unresolved): BOUNDARY: 'read-only but not inert' is a summary; what the phrase requires is given only by n2 and n3 [#OUT-013.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence medium]: The System MUST allow a member with collection write access TO read, download, delete, unarchive, unsubscribe from, and manage the users of an archived document. [#OUT-013.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' = an archived document; passive list turned into actions of the member [#OUT-013.n2]
+   - ambiguity (unresolved): TERM: 'member' is mapped `ambiguous` to outline:documents:Member: 'a member with collection write access': Member role or collection member is not stated (candidates outline:documents:RoleMember, outline:documents:CollectionMember; the latter is itself ambiguous/undetermined and quotes this phrase) [#OUT-013.n2]
+   - ambiguity (unresolved): TERM: 'delete' is mapped `ambiguous` to outline:documents:Deleted: added-by-mapper; whether the verb names the operation or the ability is not settled by the observation; the glossary splits them (candidates outline:documents:OpDelete, outline:documents:AbilityDelete); soft delete in either case [#OUT-013.n2]
+   - ambiguity (unresolved): TERM: 'unarchive' is mapped `ambiguous` to outline:documents:Unarchive: added-by-mapper; whether the verb names the operation or the ability is not settled by the observation; the glossary splits them (candidates outline:documents:OpUnarchive, outline:documents:AbilityUnarchive) [#OUT-013.n2]
+   - relation: refines OUT-013.n1: not inert [#OUT-013.n2]
+3. Verify [MUST NOT; explicit, intended; normalizer confidence medium]: The System MUST NOT allow a member with collection write access TO update, give child documents to, archive again, share, move or comment on an archived document. [#OUT-013.n3]
+   - ambiguity (unresolved): QUANTIFIER: does 'for a member with collection write access' also govern the 'cannot' list, or can nobody do these things? The statement holds under both readings but may be narrower than the source [#OUT-013.n3]
+   - ambiguity (unresolved): MODALITY: 'cannot' read as not permitted (n4 gives a 403) [#OUT-013.n3]
+   - ambiguity (unresolved): TERM: 'member' is mapped `ambiguous` to outline:documents:Member: 'a member with collection write access': Member role or collection member is not stated (candidates outline:documents:RoleMember, outline:documents:CollectionMember; the latter is itself ambiguous/undetermined and quotes this phrase) [#OUT-013.n3]
+   - ambiguity (unresolved): TERM: 'update' is mapped `ambiguous` to outline:documents:Update: added-by-mapper; whether the verb names the operation or the ability is not settled by the observation; the glossary splits them (candidates outline:documents:OpDocumentsUpdate, outline:documents:AbilityUpdate, outline:documents:PermUpdateDocument); under the operation reading the statement would be too broad (documents.update may still edit the reason of an archived document) [#OUT-013.n3]
+   - relation: refines OUT-013.n1: read-only [#OUT-013.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence medium]: WHEN documents.update is called with title/text on an archived document, the System MUST return 403. [#OUT-013.n4]
+   - ambiguity (unresolved): QUANTIFIER: 'title/text' - title or text, or both? [#OUT-013.n4]
+   - relation: refines OUT-013.n3: update [#OUT-013.n4]

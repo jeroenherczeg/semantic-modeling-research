@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds that the UpdateWorkflowExecution response includes the run ID of the run that handled the request in the Update reference. No candidate says the response lacks a run ID or specifies the response's contents otherwise. Candidates about repeated requests, NotFound errors, and Workflow Task creation do not contradict an added response field. TMP-020.n2 allows delivery to old and new runs, but the 'run that handled the request' is not constrained by it in an incompatible way.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4829,
+  "output_tokens": 183,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 183,
+    "cache_read_input_tokens": 4829,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 183,
+   "cacheReadInputTokens": 4829,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023169,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023169,
+ "duration_ms": 1849,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N56:\n  [CHG-1] The UpdateWorkflowExecution response MUST include, in the Update reference of the UpdateWorkflowExecution response, the run ID of the Workflow run that handled the request.\n    terms: new:temporal:api:UpdateReference, new:temporal:workflow:RunId, temporal:api:UpdateWorkflowExecution, temporal:workflow:WorkflowRun\n\nCANDIDATE UNITS (unchanged)\n[TMP-005.n7] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System IS OBSERVED TO ignore the payload of the second request without comparison to the first request.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:UpdateId, temporal:update:UpdateRequest\n[TMP-007.n2] IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound \"workflow execution not found\".\n  terms: new:temporal:workflow:FirstRunId, new:temporal:workflow:WorkflowChain, temporal:api:NotFound, temporal:api:UpdateWorkflowExecution, temporal:workflow:FirstExecutionRunId\n[TMP-005.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Workflow Task.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:UpdateId, temporal:workflow:WorkflowTask\n[TMP-005.n4] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update.\n  terms: temporal:api:ApiCaller, temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:update:UpdateId\n[TMP-005.n5] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST receive the same outcome.\n  terms: temporal:api:ApiCaller, temporal:api:UpdateWorkflowExecution, temporal:update:Outcome, temporal:update:UpdateId\n[TMP-006.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:update:UpdateId, temporal:workflow:WorkflowTask\n[TMP-005.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Update.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:update:UpdateId\n[TMP-020.n2] IF a Workflow Task carries both an Update Response and a command that creates a new run, the System CAN deliver the Update to both the old and the new run.\n  terms: temporal:update:Delivery, temporal:update:ResponseMessage, temporal:update:Update, temporal:workflow:Command, temporal:workflow:WorkflowRun, temporal:workflow:WorkflowTask\n[TMP-007.n1] IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound \"workflow execution already completed\".\n  terms: temporal:api:NotFound, temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:workflow:Workflow, temporal:workflow:WorkflowClosed\n[TMP-031.n2] IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is empty, the server MUST generate a UUID.\n  terms: new:temporal:api:FrontendRequestPreparation, new:temporal:api:Uuid, temporal:api:UpdateWorkflowExecution, temporal:update:UpdateId, temporal:workflow:Server\n\nGLOSSARY\n- temporal:api:ApiCaller: Whoever issued an UpdateWorkflowExecution or PollWorkflowExecutionUpdate call and waits for its response.\n- temporal:api:NotFound: Error type. Used for: workflow closed and Update ID unknown; FirstExecutionRunId mismatch; unknown Update ID on Poll (including rejected Updates); pre-accepted Update aborted by closing workflow; worker message for an unknown Update.\n- temporal:api:UpdateWorkflowExecution: API creating an Update or, for an existing Update ID, joining it / returning its stored outcome (get-or-create), then waiting for a stage.\n- temporal:update:Delivery: Sending an admitted Update to the worker on a Workflow Task, in admission-time order.\n- temporal:update:Outcome: The result of an accepted Update: success or failure; stored in the UpdateCompleted event.\n- temporal:update:ResponseMessage: Worker message carrying the outcome; allowed in ProvisionallyAccepted or Accepted.\n- temporal:update:Update: A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.\n- temporal:update:UpdateId: Caller-supplied (or server-generated UUID) identifier of an Update; dedup key within a run.\n- temporal:update:UpdateRequest: The request payload of an Update; held only in memory until acceptance, then stored in the UpdateAccepted event (or an earlier UpdateAdmitted event).\n- temporal:workflow:Command: A worker instruction in a Workflow Task completion; every Command produces an event.\n- temporal:workflow:FirstExecutionRunId: Optional request field; if set and not equal to the workflow chain's first run ID the request fails with NotFound.\n- temporal:workflow:Server: The Temporal server as a whole, when no service is singled out.\n- temporal:workflow:Workflow: A workflow execution addressed by workflow ID; may consist of a chain of runs.\n- temporal:workflow:WorkflowClosed: The Workflow is no longer running: it completed, failed, was terminated, timed out, or closed by creating a new run.\n- temporal:workflow:WorkflowRun: One run of a Workflow. Update dedup and the total-Updates limit are scoped to a run.\n- temporal:workflow:WorkflowTask: A unit of work sent to a worker carrying events and Update messages.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

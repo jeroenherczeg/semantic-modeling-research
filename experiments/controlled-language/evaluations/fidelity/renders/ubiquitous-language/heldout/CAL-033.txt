@@ -1,0 +1,31 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## CAL-033 [calcom]: 6 statement(s); normalizable: partial
+
+1. Statement [OBSERVED NOT; explicit, observed; normalizer confidence high] (implementation behaviour; no source states it is intended): The booking-time bounds check isOutOfBounds IS OBSERVED NOT TO enforce the ROLLING_WINDOW future limit. [#CAL-033.n1]
+   - uncertainty (source): I only read isOutOfBounds itself; [#CAL-033.n1]
+   - sources disagree (source): Comment states a need ('absolutely need to check') that the code in the same file does not meet. [#CAL-033.n1]
+   - ambiguity (unresolved): TERM: 'ROLLING_WINDOW' is mapped `ambiguous` to calcom:slots:RollingWindow: identifier ROLLING_WINDOW is the surface of the disambiguation entry 'rolling window' (candidates calcom:slots:PeriodTypeRolling, calcom:slots:PeriodTypeRollingWindow). The identifier points to period type ROLLING_WINDOW, but that candidate is itself ambiguous/undetermined and the observation does not say whether it differs from ROLLING of CAL-029; split from normalizer surface 'ROLLING_WINDOW future limit' [#CAL-033.n1]
+2. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): The booking-time bounds check isOutOfBounds IS OBSERVED TO ALWAYS call calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround). [#CAL-033.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' = the booking-time bounds check isOutOfBounds [#CAL-033.n2]
+   - relation: refines CAL-033.n1: mechanism [#CAL-033.n2]
+3. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHEN calculatePeriodLimits is called with _skipRollingWindowCheck = true, calculatePeriodLimits IS OBSERVED TO return no future limit for ROLLING_WINDOW. [#CAL-033.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'which' = calculatePeriodLimits called with _skipRollingWindowCheck = true [#CAL-033.n3]
+   - ambiguity (unresolved): TERM: 'ROLLING_WINDOW' is mapped `ambiguous` to calcom:slots:RollingWindow: identifier ROLLING_WINDOW is the surface of the disambiguation entry 'rolling window' (candidates calcom:slots:PeriodTypeRolling, calcom:slots:PeriodTypeRollingWindow). The identifier points to period type ROLLING_WINDOW, but that candidate is itself ambiguous/undetermined and the observation does not say whether it differs from ROLLING of CAL-029 [#CAL-033.n3]
+   - relation: refines CAL-033.n1: mechanism [#CAL-033.n3]
+4. Statement [NONE; explicit, observed; voice of: code comment; normalizer confidence low] (implementation behaviour; no source states it is intended): UNPATTERNED: The accompanying comment says this is acceptable because the frontend will not offer such slots. [#CAL-033.n4]
+   - ambiguity (unresolved): MODALITY: 'the frontend will not offer such slots' - prediction about another actor in a comment; expectation, obligation or description? [#CAL-033.n4]
+   - ambiguity (unresolved): REFERENT: 'this' = skipping the ROLLING_WINDOW check in isOutOfBounds; 'such slots' = slots beyond the ROLLING_WINDOW limit (not spelled out) [#CAL-033.n4]
+5. Statement [MUST; explicit, intended; voice of: code comment; normalizer confidence medium]: The System MUST check the ROLLING_WINDOW future limit for bookings made through the API. [#CAL-033.n5]
+   - sources disagree (source): Comment states a need ('absolutely need to check') that the code in the same file does not meet. [#CAL-033.n5]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the emphasis 'absolutely' is not carried in the text (it is in the source span) [#CAL-033.n5]
+   - ambiguity (unresolved): CONFLICT: comment (limit needs to be checked for API bookings) vs code in the same file (not enforced); the observation calls it a need the code does not meet [#CAL-033.n5]
+   - ambiguity (unresolved): SYNONYM: 'the ROLLING_WINDOW limit' (comment) and 'the ROLLING_WINDOW future limit' (claim) are taken as different surfaces of possibly the same thing [#CAL-033.n5]
+   - ambiguity (unresolved): TERM: 'ROLLING_WINDOW' is mapped `ambiguous` to calcom:slots:RollingWindow: identifier ROLLING_WINDOW is the surface of the disambiguation entry 'rolling window' (candidates calcom:slots:PeriodTypeRolling, calcom:slots:PeriodTypeRollingWindow). The identifier points to period type ROLLING_WINDOW, but that candidate is itself ambiguous/undetermined and the observation does not say whether it differs from ROLLING of CAL-029; split from normalizer surface 'ROLLING_WINDOW limit' [#CAL-033.n5]
+   - relation: conflicts-with CAL-033.n1: comment states a need that the code does not meet [#CAL-033.n5]
+6. OPEN QUESTION, not established [UNKNOWN; unknown, observed; normalizer confidence high] (implementation behaviour; no source states it is intended): UNKNOWN: does booking creation perform an additional availability re-check that would indirectly enforce the rolling window? [#CAL-033.n6]
+   - ambiguity (unresolved): TERM: 'rolling window' is mapped `ambiguous` to calcom:slots:RollingWindow: lower-case 'the rolling window' in the uncertainty text of CAL-033; whether it is the ROLLING_WINDOW future limit of the claim is not stated (candidates calcom:slots:PeriodTypeRolling, calcom:slots:PeriodTypeRollingWindow) [#CAL-033.n6]
+
+- Evidence [comment] packages/lib/isOutOfBounds.tsx:38-43 [#CAL-033.*]
+- Evidence [code] packages/lib/isOutOfBounds.tsx:84-91 [#CAL-033.*]
+- Evidence [code] packages/lib/isOutOfBounds.tsx:367-377 [#CAL-033.*]

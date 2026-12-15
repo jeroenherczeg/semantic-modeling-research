@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 changes only the tracking-budget default, so positive balances now carry over there. CHG-2 describes an envelope budget with the rollover flag off: a -50 balance carries nothing and a +50 balance carries all 50. That matches ACT-001 (carried-in amount is the previous balance floored at zero) and ACT-002 (the deficit restarts from zero). The two changes cover different budget types, and no candidate unit says anything about tracking-budget carryover that CHG-1 contradicts.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5502,
+  "output_tokens": 389,
+  "output_tokens_details": {
+   "thinking_tokens": 197
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 389,
+    "cache_read_input_tokens": 5502,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 389,
+   "cacheReadInputTokens": 5502,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004444200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 197,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004444200000000001,
+ "duration_ms": 3457,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-034:\n  [CHG-1] In a tracking budget a positive category balance carries over to the next month by default, while a deficit does not. With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received.\n  replaces (old text, no longer part of the specification, not quotable):\n    - In a tracking budget nothing carries over between months by default (neither surplus nor deficit). With 'Rollover overspending' on, the previous month's whole balance (positive or negative) is added to the category. Income category balances are budgeted minus received.\nUncertainty: Tracking budget was read only as a contrast to the envelope rules; its summary cells were not analysed.\n\n- Branch b ADDS observation ACT-X16:\n  [CHG-2] In an envelope budget with the rollover flag off, an expense category that ended last month at -50 starts this month with nothing carried in, while one that ended at +50 carries in the full 50.\n\nCANDIDATE UNITS (unchanged)\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\nUncertainty: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\nUncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies.\nSource conflicts: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded).\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\nUncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window.\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\nUncertainty: The budget transfer is skipped for income categories even in tracking mode (acknowledged TODO), so budgeted income of a deleted income category is not moved. Deleting without a transfer target drops the budgeted amounts from totals.\n[ACT-038] OPEN: No automated test was found for the core envelope carryover arithmetic itself (positive rollover, overspending deducted from next month's To Budget, rollover-overspending flag, hold/auto-hold precedence) in the budget test files examined; those rules are supported by docs and code only. The tests found exercise them only indirectly, through fixtures of other tests (e.g. January budgets of 100, -20 with rollover on, and 10, no income, giving an expected February To Budget of -90 and a 100 balance carried in the first category).\nUncertainty: Searched loot-core budget tests and main.test.ts by keyword (carryover, last-month-overspent, hold, buffered); desktop-client component tests and e2e tests were not examined, so coverage may exist there.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\nUncertainty: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test.\nSource conflicts: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'.\n[ACT-020] Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount.\nUncertainty: No test of coverOverspending found. An explicit amount of 0 is falsy and therefore treated as 'cover the full overspending' (read from the ternary), which may or may not be intended. With an explicit amount the target need not be overspent at all.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\nUncertainty: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared.\n[ACT-029] Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them.\nUncertainty: holdForNextMonth itself has no guard on budget type; what calling it in a tracking budget does was not established.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

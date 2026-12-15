@@ -1,0 +1,24 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## SEN-006 [sentry]: 7 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: is the 'untilEscalating' status detail reachable through the public issue-update API? [#SEN-006.n1]
+   - uncertainty (source): other internal callers of the update helper (integrations) were not enumerated [#SEN-006.n1]
+   - ambiguity (unresolved): TERM: ''untilEscalating'' is mapped `ambiguous` to sentry:api:UntilEscalatingDetail: surface equals the name of a term with status ambiguous (undetermined): the glossary cannot say whether the key is reachable or what sets it [#SEN-006.n1]
+2. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The inference code IS OBSERVED TO read statusDetails['untilEscalating']. [#SEN-006.n2]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n2]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n2]
+   - ambiguity (unresolved): TERM: ''untilEscalating'' is mapped `ambiguous` to sentry:api:UntilEscalatingDetail: surface equals the name of a term with status ambiguous (undetermined): the glossary cannot say whether the key is reachable or what sets it [#SEN-006.n2]
+3. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The activity payload IS OBSERVED TO read 'ignoreUntilEscalating'. [#SEN-006.n3]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n3]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n3]
+4. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The request validator for statusDetails IS OBSERVED TO declare neither 'untilEscalating' nor 'ignoreUntilEscalating'. [#SEN-006.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'neither key' = 'untilEscalating' and 'ignoreUntilEscalating' [#SEN-006.n4]
+   - ambiguity (unresolved): TERM: ''untilEscalating'' is mapped `ambiguous` to sentry:api:UntilEscalatingDetail: surface equals the name of a term with status ambiguous (undetermined): the glossary cannot say whether the key is reachable or what sets it [#SEN-006.n4]
+5. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The web UI IS OBSERVED TO request archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails. [#SEN-006.n5]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n5]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n5]
+6. OPEN QUESTION, not established [NONE; unknown, unclear; normalizer confidence low] (intent unclear): UNPATTERNED: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers. [#SEN-006.n6]
+   - ambiguity (unresolved): MODALITY: an unverified assumption of the researcher and its hypothetical consequence ('would make'); no keyword fits [#SEN-006.n6]
+7. Verify [NONE; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): SOURCE NOTE: The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [#SEN-006.n7]

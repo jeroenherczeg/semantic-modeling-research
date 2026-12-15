@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says uploading an identical file that is in the trash is answered as a duplicate pointing at the trashed copy, and the copy stays in the trash. IMM-030 states the same: a checksum hit is answered with status 'duplicate' and the existing (possibly trashed) asset id, and the trashed asset is not restored. The other candidates cover trash emptying, restore, partner visibility, external-library offline handling and stack counting, and none of them asserts something incompatible with CHG-1.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2692,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 188,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2692,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 188,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2692,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2692
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 188,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2692,
+   "webSearchRequests": 0,
+   "costUSD": 0.0128332,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2692,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0128332,
+ "duration_ms": 1924,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X10:\n  [CHG-1] Uploading a file whose identical copy is in the user's trash is answered as a duplicate that points at the trashed copy; the copy stays in the trash.\n\nCANDIDATE UNITS (unchanged)\n[IMM-030] Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id. The trashed asset is not restored by the re-upload.\nUncertainty: 'Not restored' is inferred from the absence of any status update on the duplicate path; I found no test or doc stating what a user should experience when re-uploading a file that is in the trash (clients may use the isTrashed hint - not examined).\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\nUncertainty: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008).\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\nUncertainty: I checked the web client only at the cited sites; mobile behaviour was not examined.\nSource conflicts: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\nUncertainty: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome.\n[IMM-028] A partner (user the library is shared with) cannot view the owner's trashed assets: GET /assets/:id for a partner's trashed asset returns 400, and timeline requests that include other users are rejected with 400 if isTrashed is requested. The partner-sharing doc sentence on this is ambiguous.\nSource conflicts: Doc text 'Access to all non-archived and trashed photos and videos' can be parsed as 'non-archived, and also trashed' (contradicting test and code) or 'non-(archived or trashed)' (consistent). Tests and code agree: trashed is excluded.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\nUncertainty: Not established; library import path was outside the extraction boundary and no test covers the scenario.\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\nUncertainty: Whether a trashed asset becoming stack primary is intended is not stated anywhere I found.\nSource conflicts: The medium test is titled '(3 trashed assets)' but sets status Deleted, not Trashed; with status Trashed the code would count the others as remaining and promote a (trashed) asset to primary.\n[IMM-034] The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job).\nUncertainty: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative.\nSource conflicts: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0).\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\nUncertainty: The re-appearance mechanism is not in the trash code; presumably a later library scan re-imports the surviving file as a new asset (see IMM-035, unknown).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

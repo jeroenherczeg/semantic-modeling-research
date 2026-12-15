@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that with default settings a mailed login code (OTP) expires three minutes after creation. PB-006 gives the default OTP duration as 180 s, which is exactly three minutes. The other candidates (cap, rate limiting, MFA, token lifetimes) do not touch the OTP expiry. No contradiction.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2084,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 133,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2084,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 133,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2084,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2084
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 133,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2084,
+   "webSearchRequests": 0,
+   "costUSD": 0.0098512,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2084,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0098512,
+ "duration_ms": 1955,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV09:\n  [CHG-1] With default settings a mailed login code stops working three minutes after it was created.\n\nCANDIDATE UNITS (unchanged)\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n[PB-003] For an existing record (and when fewer than 10 non-expired OTPs exist) request-otp creates a new OTP record linked to the record and its collection, with a random numeric password of the collection's configured OTP length, responds 200 {otpId}, and sends the code by email in the background (not awaited by the response).\n[PB-030] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n[PB-006] OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

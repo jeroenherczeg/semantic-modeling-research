@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units CHG-1 and CHG-2 say that when the category's balance is less than |To Budget|, the cover is refused and the category's budget is not changed. ACT-021.n1 says the budget is lowered by min(|To Budget|, balance), which in that case is the balance, so the budget is lowered. ACT-021.n3 says the balance goes to 0, and ACT-021.n4 says To Budget stays negative by the remainder. Both describe a partial cover that goes ahead, which contradicts refusal.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-021.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the category's balance is LESS THAN |To Budget|, the System MUST refuse the cover.\", \"ACT-021.n3\": \"IF the category has too little balance, the category's balance MUST go to 0.\"}, \"explanation\": \"With a balance below |To Budget|, CHG-1 requires refusing the cover, while ACT-021.n3 requires the cover to proceed and drain the balance to 0.\"}, {\"units\": [\"CHG-2\", \"ACT-021.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"IF the category's balance is LESS THAN |To Budget|, the System MUST NOT change the category's budget.\", \"ACT-021.n1\": \"the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\"}, \"explanation\": \"With a positive balance below |To Budget|, ACT-021.n1 lowers the budget by the balance, while CHG-2 forbids any budget change.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4008,
+  "output_tokens": 569,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 569,
+    "cache_read_input_tokens": 4008,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 569,
+   "cacheReadInputTokens": 4008,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006094799999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006094799999999999,
+ "duration_ms": 3796,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV11:\n  [CHG-1] WHEN an over-budgeted month is covered from a category, IF the category's balance is LESS THAN |To Budget|, the System MUST refuse the cover.\n  [CHG-2] WHEN an over-budgeted month is covered from a category, IF the category's balance is LESS THAN |To Budget|, the System MUST NOT change the category's budget.\n\nCANDIDATE UNITS (unchanged)\n[ACT-021.n3] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, the category's balance MUST go to 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual/balance, actual/budget, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-021.n4] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, To Budget MUST stay negative by the remainder.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-021.n6] WHEN a month is covered from a category, IF the category balance is <= 0, the System MUST do nothing.\n  terms: actual/balance, actual/category\n[ACT-021.n5] WHEN a month is covered from a category, IF To Budget is not negative AND no amount is given, the System MUST do nothing.\n  terms: actual/category, actual/to-budget\n[ACT-020.n3] WHEN an overspent category is covered from another category or from To Budget, IF no amount is passed, the amount to cover IS OBSERVED TO EQUAL the target's full negative balance.\n  terms: actual/amount-to-cover, actual/category, actual/cover-overspending, actual/negative-balance, actual/overspent-category, actual/target, actual/to-budget\n[ACT-034.n2] WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.\n  terms: actual/balance, actual/category, actual/rollover-overspending, actual/tracking-budget\n[ACT-020.n8] WHEN an overspent category is covered from another category or from To Budget, IF an explicit amount of 0 is passed, the System IS OBSERVED TO cover the full overspending.\n  terms: actual/category, actual/cover-overspending, actual/overspent-category, actual/to-budget\n[ACT-020.n7] WHEN an overspent category is covered from another category or from To Budget, IF the source is another category, the System IS OBSERVED TO lower the source's budget by the moved amount.\n  terms: actual/budget, actual/category, actual/cover-overspending, actual/moved-amount, actual/overspent-category, actual/source, actual/to-budget\n[ACT-020.n5] WHEN an overspent category is covered from another category or from To Budget, IF the source's available is <= 0, the System IS OBSERVED TO do nothing.\n  terms: actual/category, actual/cover-overspending, actual/overspent-category, actual/source, actual/to-budget\n[ACT-003.n2] WHILE 'Rollover overspending' is enabled for an expense category, the System MUST NOT deduct a negative balance of the expense category from the next month's To Budget.\n  terms: actual/expense-category, actual/negative-balance, actual/rollover-overspending, actual/to-budget\n[ACT-020.n9] WHEN an overspent category is covered from another category or from To Budget, IF an explicit amount is passed, the System IS OBSERVED NOT TO require the target to be overspent.\n  terms: actual/category, actual/cover-overspending, actual/overspent-category, actual/target, actual/to-budget\n[ACT-034.n3] WHILE the budget is a tracking budget, the balance of an income category MUST EQUAL budgeted minus received.\n  terms: actual/balance, actual/budgeted, actual/income-category, actual/received, actual/tracking-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

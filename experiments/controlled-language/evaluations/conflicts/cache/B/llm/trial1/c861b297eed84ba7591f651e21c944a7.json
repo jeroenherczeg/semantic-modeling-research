@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds that the UpdateWorkflowExecution response includes the run ID of the run that handled the request in the Update reference. No candidate states anything about response contents or run ID in the Update reference. Candidates concern idempotency, repeated requests, and NotFound errors, and none are incompatible with including a run ID in the response. Even for a repeated request after the Workflow has closed, the stored outcome can still carry the run ID. No concrete contradiction exists.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1997,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 179,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1997,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 179,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1997,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1997
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 179,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1997,
+   "webSearchRequests": 0,
+   "costUSD": 0.0099632,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1997,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0099632,
+ "duration_ms": 1812,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N56:\n  [CHG-1] The UpdateWorkflowExecution response MUST include, in the Update reference of the UpdateWorkflowExecution response, the run ID of the Workflow run that handled the request.\n    terms: temporal/run-id, temporal/update-reference, temporal/updateworkflowexecution, temporal/workflow-run\n\nCANDIDATE UNITS (unchanged)\n[TMP-005.n7] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System IS OBSERVED TO ignore the payload of the second request without comparison to the first request.\n  terms: temporal/payload, temporal/update-id, temporal/updateworkflowexecution\n[TMP-007.n2] IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound \"workflow execution not found\".\n  terms: temporal/first-run-id, temporal/firstexecutionrunid, temporal/notfound, temporal/updateworkflowexecution, temporal/workflow-chain\n[TMP-005.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Workflow Task.\n  terms: temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-005.n4] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update.\n  terms: temporal/caller, temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-005.n5] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST receive the same outcome.\n  terms: temporal/caller, temporal/outcome, temporal/update-id, temporal/updateworkflowexecution\n[TMP-005.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Update.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-006.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-007.n1] IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound \"workflow execution already completed\".\n  terms: temporal/notfound, temporal/update, temporal/updateworkflowexecution, temporal/workflow\n[TMP-006.n1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST return the same stored outcome, EVEN IF the Workflow has closed.\n  terms: temporal/outcome, temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow\n[TMP-005.n6] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, history MUST contain EXACTLY one UpdateAccepted/UpdateCompleted pair.\n  terms: temporal/update-id, temporal/updateaccepted-updatecompleted-pair, temporal/updateworkflowexecution, temporal/workflow-history\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

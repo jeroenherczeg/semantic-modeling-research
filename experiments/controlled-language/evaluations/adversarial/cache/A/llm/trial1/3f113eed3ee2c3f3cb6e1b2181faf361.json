@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that an Update admitted but not yet accepted is restored from persistence and delivered after in-memory state is lost, with no caller retry. TMP-003 says admitted Updates are not durable, the registry is memory-only, and after loss with no caller retry no Workflow Task is created. Same situation, opposite outcomes. TMP-012 also says an ADMITTED Update was not persisted and might be lost, so the client should retry, which conflicts with the claim that no retry is needed.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-003\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the Update is restored from persistence and delivered; the caller does not need to retry.\", \"TMP-003\": \"After such a loss with no caller retry, no Workflow Task carrying the Update is created and the Workflow history shows no Update events.\"}, \"explanation\": \"After memory loss of an admitted, not-yet-accepted Update with no retry, CHG-1 says it is restored and delivered, while TMP-003 says it is lost and no Workflow Task is created.\"}, {\"units\": [\"CHG-1\", \"TMP-012\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the caller does not need to retry.\", \"TMP-012\": \"if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution\"}, \"explanation\": \"CHG-1 says no retry is needed for an admitted Update after state loss, while TMP-012 says an admitted Update is not persisted and the client should retry.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2530,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 557,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2530,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 557,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2530,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2530
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 557,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2530,
+   "webSearchRequests": 0,
+   "costUSD": 0.0158752,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2530,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0158752,
+ "duration_ms": 3813,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV08:\n  [CHG-1] If the history host loses its in-memory state after an Update was admitted but before the worker accepted it, the Update is restored from persistence and delivered; the caller does not need to retry.\n\nCANDIDATE UNITS (unchanged)\n[TMP-003] Updates in the admitted (not yet accepted) state are not durable: the Update Registry exists only in memory, so when it is cleared or lost (Workflow context cleared, cache eviction, shard movement) admitted Updates are lost. After such a loss with no caller retry, no Workflow Task carrying the Update is created and the Workflow history shows no Update events.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\n[TMP-009] State transitions triggered by worker messages are two-phase: the Update first enters a provisional state (ProvisionallyAccepted / ProvisionallyCompleted / ProvisionallyAborted); the externally observable effect (resolving the accepted/outcome futures, final state) happens only in an after-commit callback once the persistence write succeeds, and an after-rollback callback restores the previous state if the write fails. Effects must be applied immediately after a successful persistence write.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-002] The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event. The Update outcome (success or failure) is stored in the WorkflowExecutionUpdateCompleted event. A failure outcome is distinct from a rejection. If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.\n[TMP-012] Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate. If a registry-cleared Unavailable error leaks to the client it should behave as for ADMITTED (retry).\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-008] The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted.\n[TMP-028] After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it. The task is speculative (not written to history/mutable state persistence) unless a Workflow Task is already pending: if one is scheduled but not started, the Update is attached to it when it starts; if one is already started, a new (speculative if possible) Workflow Task is created when the started one completes. For a duplicate Update ID no Workflow Task is created. If a normal task results although a speculative one was requested, the request fails with an inconsistent-state error.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

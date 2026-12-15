@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when the cap is reached, the response body contains only otpId, as for a new OTP. PB-004.n3 says it responds 200 with the id of the most recent existing OTP, and PB-003.n2 says 200 {otpId} for new OTPs. These are consistent. PB-004.n1 and PB-004.n2 concern not creating an OTP or sending an email, which does not touch the response body. The dev-mode exception is a separate case. No candidate is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2097,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 186,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 186,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 186,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2097,
+   "webSearchRequests": 0,
+   "costUSD": 0.0104332,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2097,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0104332,
+ "duration_ms": 2030,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N54:\n  [CHG-1] WHEN request-otp answers with the id of an already issued OTP because the per-record issuance cap was reached, the response body MUST contain ONLY the otpId field, exactly as for a newly created OTP.\n    terms: pocketbase/otp, pocketbase/otpid, pocketbase/per-record-otp-issuance-cap, pocketbase/request-otp, pocketbase/response-body\n\nCANDIDATE UNITS (unchanged)\n[PB-004.n6] Per-record OTP issuance cap MEANS the rule that request-otp issues no new OTP for a record that already has 10 or more non-expired OTPs.\n  terms: pocketbase/otp, pocketbase/per-record-otp-issuance-cap, pocketbase/record, pocketbase/request-otp\n[PB-002.n2] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.\n  terms: pocketbase/email, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-004.n5] WHEN request-otp is called, IF the record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\n  terms: pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n3] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-003.n2] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n  terms: pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-004.n1] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n3] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-003.n1] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length.\n  terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-length, pocketbase/otp-password, pocketbase/otp-record, pocketbase/record, pocketbase/request-otp\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

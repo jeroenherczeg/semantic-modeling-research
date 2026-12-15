@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say DELETE /assets rejects lists over 1000 ids with 400, before any access check. Candidates on DELETE /assets cover lists with force absent or false, the all-or-nothing authorization rule, and 400 for not-found or not-owned ids. None of them addresses lists above 1000 ids, so they apply to lists within the limit. The one behaviour that looks close, IMM-010 (restore with an empty list performs no access check), concerns a different endpoint. The 400 for oversize lists and the 400 for not-found ids are consistent. I found no concrete situation where two units demand incompatible things.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3716,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 226,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3716,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 226,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3716,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3716
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 226,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3716,
+   "webSearchRequests": 0,
+   "costUSD": 0.0173092,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3716,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0173092,
+ "duration_ms": 2467,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N54:\n  [CHG-1] The request body of DELETE /assets MUST accept AT MOST 1000 asset ids.\n    terms: immich/asset-id\n  [CHG-2] IF the list of asset ids in the request body of DELETE /assets is longer than 1000 asset ids, request validation MUST reject the list with 400.\n    terms: immich/asset-id, immich/request-validation\n  [CHG-3] IF the list of asset ids in the request body of DELETE /assets is longer than 1000 asset ids, request validation MUST reject the list BEFORE ANY access check.\n    terms: immich/access-check, immich/asset-id, immich/request-validation\n\nCANDIDATE UNITS (unchanged)\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich/asset-id\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich/asset-id, immich/soft-delete\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich/asset, immich/asset-id, immich/owner\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-001.n4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  terms: immich/asset-id, immich/deletion-job\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich/access-check, immich/id-list\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/caller\n[IMM-003.n1] WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization.\n  terms: immich/asset, immich/authorization\n[IMM-010.n3] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400.\n  terms: immich/id-list\n[IMM-030.n3] WHEN an actual upload hits the checksum constraint, the System IS OBSERVED TO answer with status \"duplicate\" and the existing (possibly trashed) asset id.\n  terms: immich/asset-id, immich/checksum-constraint, immich/upload\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich/asset, immich/caller\n[IMM-010.n1] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }.\n  terms: immich/count, immich/id-list\n[IMM-003.n4] WHEN a request to delete assets is made, \"not found\" and \"no access\" MUST be indistinguishable.\n  terms: immich/asset\n[IMM-005.n3] WHILE an asset has visibility \"locked\", WHEN a request to trash/delete/restore the asset is made, IF the session does not have elevated permission, the System IS OBSERVED TO fail the whole request as \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/elevated-permission, immich/session, immich/visibility=locked\n[IMM-028.n3] WHEN a timeline request that includes other users is made, IF isTrashed is requested, the System MUST reject the timeline request with 400.\n  terms: immich/istrashed, immich/timeline-request, immich/user\n[IMM-002.n7] WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400.\n  terms: immich/asset, immich/assetdelete\n[IMM-029.n2] The album-based and shared-link-based asset access checks ARE OBSERVED TO require asset.deletedAt to be null.\n  terms: immich/asset-access-check, immich/asset.deletedat\n[IMM-010.n4] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED TO EQUAL the number of ids submitted.\n  terms: immich/number-of-ids-submitted, immich/returned-count\n[IMM-006.n2] The System MUST require the API permission asset.delete for EACH of the three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and for DELETE /assets.\n  terms: immich/asset.delete, immich/trash-endpoint\n[IMM-028.n2] WHEN GET /assets/:id is called for a partner's trashed asset, the System MUST return 400.\n  terms: immich/partner, immich/trashed-asset\n[IMM-005.n2] WHILE an asset has visibility \"locked\", WHEN a request to trash/delete/restore the asset is made, IF the session does not have elevated permission, the ownership check IS OBSERVED NOT TO return the id of the asset.\n  terms: immich/asset, immich/elevated-permission, immich/ownership-check, immich/session, immich/visibility=locked\n[IMM-010.n7] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO send the resource-change notification ONLY IF [[count > 0]].\n  terms: immich/resource-change-notification\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-010.n5] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored.\n  terms: immich/number-actually-restored, immich/returned-count\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-002.n2] WHEN DELETE /assets is called with force: true, the System MUST return 204.\n[IMM-030.n2] WHEN the bulk upload check finds a matching trashed asset, the bulk upload check IS OBSERVED TO report the matching trashed asset as REJECT/duplicate with isTrashed: true.\n  terms: immich/bulk-upload-check, immich/istrashed, immich/trashed-asset\n[IMM-038.n3] WHEN a soft delete occurs, the System IS OBSERVED TO send the websocket event on_asset_trash (array of ids).\n  terms: immich/on_asset_trash, immich/soft-delete\n[IMM-023.n2] The System IS OBSERVED TO delete the asset row BEFORE a FileDelete job unlinks EACH path.\n  terms: immich/asset-row, immich/filedelete\n[IMM-010.n6] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO emit the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) EVEN IF zero rows changed.\n  terms: immich/assetrestoreall, immich/on_asset_restore\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-038.n5] WHEN the background job has actually removed an asset, the System IS OBSERVED TO send the websocket event on_asset_delete (single id) once PER asset.\n  terms: immich/asset, immich/background-job, immich/on_asset_delete\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich/background-job, immich/permanent-deletion, immich/user\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

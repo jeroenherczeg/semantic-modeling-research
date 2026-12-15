@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units cap the budget month range at 24 months after the current month. ACT-016.n3 says the last budget month must equal min(latest non-zero month + 3, 60 months after current) when that exceeds 12 months after current. If a non-zero amount is at 40 months out, n3 requires a last month of 43 months after current, but CHG-1 and CHG-2 forbid any month beyond 24. The glossary also states a cap of 60 months, which contradicts 24. ACT-016.n2 (at least 12) is compatible with the 24 cap.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-016.n3\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"The System MUST NEVER create a budget month MORE THAN 24 months after the current month.\", \"ACT-016.n3\": \"the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month)\"}, \"explanation\": \"With a non-zero budget amount 30 months after the current month, ACT-016.n3 requires a last budget month 33 months out, but CHG-1 forbids any month beyond 24 months, so the cap is 24 versus 60.\"}, {\"units\": [\"CHG-2\", \"ACT-016.n3\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"An allocation, however far in the future, MUST NEVER extend the budget month range beyond 24 months after the current month.\", \"ACT-016.n3\": \"the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month)\"}, \"explanation\": \"An allocation 30 months out must extend the range to 33 months per ACT-016.n3, while CHG-2 forbids extending beyond 24 months.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5140,
+  "output_tokens": 627,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 627,
+    "cache_read_input_tokens": 5140,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 627,
+   "cacheReadInputTokens": 5140,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006787999999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006787999999999999,
+ "duration_ms": 4293,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N51:\n  [CHG-1] The System MUST NEVER create a budget month MORE THAN 24 months after the current month.\n    terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth, actual:budget:MaxMonthsAfterCurrent\n  [CHG-2] An allocation, however far in the future, MUST NEVER extend the budget month range beyond 24 months after the current month.\n    terms: actual:budget:BudgetMonthRange, actual:budget:BudgetedAmount, actual:budget:CurrentMonth, actual:budget:MaxMonthsAfterCurrent\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth\n[ACT-017.n4] WHEN the budget month range is extended, the System MUST NOT rebuild months that already exist.\n  terms: actual:budget:BudgetMonthRange\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual:budget:BudgetMonth, actual:budget:BudgetedAmount, actual:budget:CurrentMonth\n[ACT-025.n2] IN 'Set to N-month average', the window MUST NEVER include the current calendar month or later.\n  terms: actual:budget:CurrentMonth, actual:budget:SetAverage, new:actual:budget:AverageWindow\n[ACT-017.n2] WHILE a budget file is open, WHEN the allocation that extended the budget month range is cleared, the extra months MUST remain reachable for the rest of the session.\n  terms: actual:budget:BudgetFile, actual:budget:BudgetMonth, actual:budget:BudgetMonthRange, actual:budget:BudgetedAmount, new:actual:budget:Session\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth, actual:budget:Transaction\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual:budget:CurrentMonth, actual:budget:SetAverage, new:actual:budget:AverageWindow, new:actual:budget:TargetMonth\n[ACT-017.n1] WHILE a budget file is open, the budget month range MUST ONLY grow.\n  terms: actual:budget:BudgetFile, actual:budget:BudgetMonthRange\n[ACT-022.n6] WHEN transferAvailable (To Budget → category) runs, the System IS OBSERVED NOT TO append a line to the budget month's notes.\n  terms: actual:budget:BudgetMonth, actual:budget:Category, actual:envelope:ToBudget, actual:envelope:TransferAvailable, new:actual:envelope:BudgetMonthNotes\n[ACT-029.n4] Values saved for the other type MUST NOT extend the month range.\n  terms: actual:budget:BudgetMonthRange\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the following 12 months.\n  terms: actual:budget:CurrentMonth, actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag\n[ACT-017.n3] WHEN the next load happens, the budget month range MUST shrink back.\n  terms: actual:budget:BudgetMonthRange, new:actual:budget:Load\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n[ACT-024.n2] WHEN 'Copy until year end' is applied to a category, the System MUST overwrite whatever is there (including zero) in EACH later existing month of the same calendar year.\n  terms: actual:budget:BudgetMonth, actual:budget:Category, actual:budget:CopyUntilYearEnd\n[ACT-016.n4] IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted.\n  terms: actual:budget:BudgetMonthRange, actual:budget:BudgetType, actual:budget:BudgetedAmount, actual:budget:DeletedCategory\n\nGLOSSARY\n- actual:budget:BudgetFile: The unit that is opened in a session and holds the budget data and the budget type preference.\n- actual:budget:BudgetMonth: A calendar month for which the budget has computed cells. Only months inside the budget month range exist.\n- actual:budget:BudgetMonthRange: The span of budget months that exist: from 3 months before the earliest transaction's month (or the current month) to at least 12 months after the current month, extended to the latest non-zero budgeted month plus 3, capped at 60 months after the current month. Grows during a session and shrinks only on the next load.\n- actual:budget:BudgetType: File-level preference selecting which budgeting rules apply: envelope or tracking. Amounts, goals and carryover flags are stored separately per type; only the active type's values are applied.\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:Client: The UI layer that asks the server questions and issues mutations; it enforces some obligations the server does not.\n- actual:budget:CopyUntilYearEnd: Copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting. Works in both budget types; a group variant exists.\n- actual:budget:CurrentMonth: The calendar month of the wall-clock date.\n- actual:budget:DeletedCategory: A category that has been deleted. Non-deleted categories are the ones considered by the range rule and by set-to-zero.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:MaxMonthsAfterCurrent: Cap on how far after the current month the budget month range can extend.\n- actual:budget:SetAverage: Budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month, never including the current month or later, cut off at the category's first month of activity.\n- actual:budget:StartMonth: The month from which a flag-setting action is applied forward; in the UI the month being viewed.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n- actual:envelope:AutoHoldFlag: Per income category and month: when on for month m, that category's received amount in month m is held automatically.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TransferAvailable: Adds to a category's budgeted amount an amount clamped to between 0 and the current To Budget. Writes no movement note.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

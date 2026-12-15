@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit sets the default OTP lifetime to 3 minutes (180 s) for a mailed login code. None of the candidates states an OTP duration. PB-003.n3 refers to non-expired OTPs but gives no value. The token durations in PB-030.n4 and PB-030.n6 are for other token types. The remaining candidates do not touch OTP expiry. No candidate contradicts the new unit.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3666,
+  "output_tokens": 160,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 160,
+    "cache_read_input_tokens": 3666,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 160,
+   "cacheReadInputTokens": 3666,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0019706000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0019706000000000003,
+ "duration_ms": 1763,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV09:\n  [CHG-1] WHILE the collection uses the default settings, a mailed login code MUST stop working 3 minutes AFTER the mailed login code is created.\n\nCANDIDATE UNITS (unchanged)\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase/auth-refresh, pocketbase/login-alert, pocketbase/mfa\n[PB-034.n9] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST NOT trigger MFA or a login alert.\n  terms: pocketbase/login-alert, pocketbase/mfa\n[PB-013.n1] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the random password reset MUST rotate the record's tokenKey.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/random-password-reset, pocketbase/record, pocketbase/tokenkey, pocketbase/verified=false\n[PB-023.n1] WHEN a later successful authentication supplies the mfaId, the later successful authentication MUST complete login ONLY IF the MFA record exists AND the MFA record is not older than the collection's MFA duration AND the MFA record belongs to the same record and collection AND the MFA record was created by a DIFFERENT auth method than the current auth method.\n  terms: pocketbase/auth-method, pocketbase/authentication, pocketbase/collection, pocketbase/login, pocketbase/mfa-duration, pocketbase/mfa-record, pocketbase/mfaid, pocketbase/record\n[PB-030.n6] The default of the email-change token duration for a new auth collection IS OBSERVED TO EQUAL 1800 s.\n  terms: pocketbase/auth-collection, pocketbase/email-change-token-duration\n[PB-027.n7] WHILE MFA is enabled, an OTP-login IS OBSERVED NOT TO clear MFA sessions.\n  terms: pocketbase/mfa-session, pocketbase/mfa.enabled, pocketbase/otp-login\n[PB-013.n2] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the rotation of the record's tokenKey MUST invalidate EACH previously issued token for the record.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/record, pocketbase/token, pocketbase/tokenkey, pocketbase/verified=false\n[PB-030.n4] The default of the auth token duration for a new auth collection IS OBSERVED TO EQUAL 432000 s (comment says 5 days).\n  terms: pocketbase/auth-collection, pocketbase/auth-token-duration\n[PB-010.n4] The System MUST delete the OTP record as soon as the password matches, EVEN IF the collection AuthRule subsequently rejects the login with 403.\n  terms: pocketbase/authrule, pocketbase/collection, pocketbase/login, pocketbase/otp-record, pocketbase/password\n[PB-003.n3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

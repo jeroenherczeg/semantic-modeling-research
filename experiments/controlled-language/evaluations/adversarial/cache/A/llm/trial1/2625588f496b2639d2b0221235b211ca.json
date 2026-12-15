@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says purging the recycle bin also wipes imported photos whose source files are missing (offline assets). IMM-012 empties only 'trashed' assets of the caller, changing them to 'deleted'. IMM-022 says that for offline assets the original and sidecar are left on disk. CHG-1 says 'wipes... together with everything else in the bin', which concerns bin contents; offline assets in the bin are purged (DB row removed) and the original is left on disk, so this is consistent. Offline assets not in trash would not be purged by IMM-012, but CHG-1's wording is ambiguous about whether it includes non-trashed ones. It reads as being about those in the bin. The document-trash units concern a different system. No concrete contradiction.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1805,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 270,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1805,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 270,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1805,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1805
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 270,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1805,
+   "webSearchRequests": 0,
+   "costUSD": 0.0101052,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1805,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0101052,
+ "duration_ms": 2732,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV11:\n  [CHG-1] Purging the recycle bin also wipes the user's imported photos whose source files have gone missing on disk, together with everything else in the bin.\n\nCANDIDATE UNITS (unchanged)\n[D:OUT-032.n3] WHEN documents.empty_trash is called, it is NOT GUARANTEED THAT the whole team trash is purged.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-022] On permanent deletion, generated files (thumbnail, preview, full-size, their edited variants, encoded video) are always queued for deletion; the original file and the sidecar are queued only when deleteOnDisk was requested AND the asset is not offline. For an offline asset the original and sidecar are left on disk.\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[D:OUT-032] documents.empty_trash is restricted to workspace admins and rate-limited to 10 requests per hour. It does not purge the whole team trash: it selects the soft-deleted documents the calling admin can access and keeps only those the admin may permanently delete, so other members' trashed drafts and trashed documents in another user's personal collection (even when shared with the admin) are left in the trash. Deletion is asynchronous (a background task that again restricts itself to rows with deletedAt set, so non-deleted ids are kept); the endpoint returns success and records a 'documents.empty_trash' event even when nothing qualifies.\n[D:OUT-031] Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.\n[D:OUT-031.n3] IN the web client, the displayed purge date MUST EQUAL deletedAt + 30 days.\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-035] OPEN QUESTION: what makes a file from a read-only external library 're-appear in the main timeline' after the trash is emptied, as the FAQ claims? In the trash/delete code the asset row is removed and the failed unlink is only logged; I could not establish within this area whether (and when) the asset is re-created, e.g. by a later library scan, or whether edits/album membership of the old asset are lost.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

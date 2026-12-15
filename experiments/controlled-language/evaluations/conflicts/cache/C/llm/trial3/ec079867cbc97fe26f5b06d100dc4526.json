@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that while the server is loading, a lookup of a key whose expiry time has passed MUST report the key as missing. RED-003.n2 says that while server.loading is set, keyIsExpired returns 'not expired' for each key, and the glossary for StateLoading says nothing is logically expired by lookups in this state. So during loading, an expired key is treated as valid by the lookup, while CHG-1 requires it to be reported as missing. No other candidate is affected.\",\"findings\":[{\"units\":[\"CHG-1\",\"RED-003.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"a lookup of a key whose expiry time has already passed MUST report the key as missing\",\"RED-003.n2\":\"keyIsExpired IS OBSERVED TO return 'not expired' for EACH key\"},\"explanation\":\"During loading, a lookup of a key past its expire time must be reported missing according to CHG-1, but RED-003.n2 says the expiry check reports the key as not expired, so the key is treated as present.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5179,
+  "output_tokens": 363,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 363,
+    "cache_read_input_tokens": 5179,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 363,
+   "cacheReadInputTokens": 5179,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0041519,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0041519,
+ "duration_ms": 7436,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X02:\n  [CHG-1] WHILE the server is still loading the dataset of the server at startup, a lookup of a key whose expiry time has already passed MUST report the key as missing.\n    terms: new:redis:expiry:Lookup, redis:expiry:ExpireTime, redis:expiry:Key, redis:expiry:StateLoading\n\nCANDIDATE UNITS (unchanged)\n[RED-003.n2] WHILE the server is loading data (server.loading) OR the allow_access_expired flag is set, keyIsExpired IS OBSERVED TO return 'not expired' for EACH key.\n  terms: new:redis:expiry:LogicalExpiryCheck, redis:expiry:AllowAccessExpired, redis:expiry:Key, redis:expiry:StateLoading, redis:expiry:StateLogicallyExpired\n[RED-002.n7] IF now == when exactly, a lookup IS OBSERVED TO still treat an existing key as valid.\n  terms: new:redis:expiry:Lookup, redis:expiry:ExpireTime, redis:expiry:StateValid\n[RED-017.n3] WHEN a replicated write to a key that is already past the expire time of the key on the replica's clock is executed, the replicated write MUST NOT delete the physically present key.\n  terms: new:redis:expiry:ReplicaClock, new:redis:expiry:ReplicatedWrite, redis:expiry:ExpireTime, redis:expiry:Key, redis:expiry:StatePhysicallyPresent\n[RED-017.n2] WHEN a replicated write to a key that is already past the expire time of the key on the replica's clock is executed, the replicated write MUST operate on the physically present key.\n  terms: new:redis:expiry:ReplicaClock, new:redis:expiry:ReplicatedWrite, redis:expiry:ExpireTime, redis:expiry:Key, redis:expiry:StatePhysicallyPresent\n[RED-031.n2] IF a key was already logically expired when WATCH was issued, the System MUST ignore the key for the check whether a WATCHed key is logically expired when EXEC runs.\n  terms: redis:expiry:Key, redis:expiry:MultiExec, redis:expiry:StateLogicallyExpired, redis:expiry:Watch, redis:expiry:WatchedKey\n[RED-035.n5] WHEN a key is removed by an explicit EXPIRE/GETEX/SET with an already-past time, the System IS OBSERVED NOT TO produce an 'expired' event.\n  terms: new:redis:expiry:ExpireArgument, redis:expiry:ExpiredEvent, redis:expiry:Getex, redis:expiry:Key, redis:expiry:SetWithExpire\n[RED-031.n3] IF a key was already logically expired when WATCH was issued, the later lazy deletion of the key or a FLUSHDB MUST NOT abort EXEC.\n  terms: new:redis:expiry:Flushdb, redis:expiry:ExecAborted, redis:expiry:Key, redis:expiry:LazyExpire, redis:expiry:MultiExec, redis:expiry:StateLogicallyExpired, redis:expiry:Watch\n[RED-035.n8] The System MUST generate the 'expired' event [[every time a key expires]].\n  terms: redis:expiry:ExpiredEvent, redis:expiry:Key\n[RED-001.n4] WHILE active expiry is on, three keys with a 500 ms relative TTL MUST disappear from DBSIZE without being accessed.\n  terms: redis:expiry:ActiveExpireEnabled, redis:expiry:DbSize, redis:expiry:Key, redis:expiry:RelativeTtl\n[RED-001.n2] WHEN a key is accessed and found logically expired, the System MUST reclaim the key lazily.\n  terms: redis:expiry:ExpiredKeyDeletion, redis:expiry:Key, redis:expiry:LazyExpire, redis:expiry:StateLogicallyExpired\n\nGLOSSARY\n- redis:expiry:ActiveExpireEnabled: Debug switch that turns the active expire cycle on or off at run time.\n- redis:expiry:AllowAccessExpired: A server flag (server.allow_access_expired); while it is set the logical expiry check reports \"not expired\" for every key.\n- redis:expiry:DbSize: The number of keys stored in the database as reported by the DBSIZE command; it counts logically expired keys that have not been reclaimed.\n- redis:expiry:ExecAborted: EXEC returns nil and runs none of the queued commands.\n- redis:expiry:ExpireTime: The absolute time, in milliseconds, stored on a key at which it expires (\"when\"). A stored value below 0 means the key has no expire.\n- redis:expiry:ExpiredEvent: The keyspace event named \"expired\" (class x), generated when a key is actually deleted because of expiry, by lazy access or by the active cycle; not at the instant the expire time passes.\n- redis:expiry:ExpiredKeyDeletion: The actual removal of a key from the database because it is expired, performed by lazy expiry or by the active expire cycle on a master; it is propagated as DEL or UNLINK and generates the expired keyspace event.\n- redis:expiry:Getex: The command that returns a key's value and optionally sets (EX/PX/EXAT/PXAT) or removes (PERSIST) its expire. Never propagated verbatim: as PERSIST, DEL or UNLINK, PEXPIREAT, or not at all. Rejects an expire value <= 0.\n- redis:expiry:Key: A named entry of a database (keyspace) that may carry an expire time.\n- redis:expiry:LazyExpire: Reclamation on access: when a key is accessed by a command and found logically expired, it is deleted (subject to role, pause, nesting setting and force-delete flag).\n- redis:expiry:MultiExec: A transaction: commands queued after MULTI and run by EXEC. EXEC is aborted when a watched key was touched or has become logically expired since WATCH.\n- redis:expiry:RelativeTtl: The time remaining until a key's expire time, or the relative duration a client supplies to a command (EX/PX, EXPIRE/PEXPIRE, RESTORE ttl).\n- redis:expiry:SetWithExpire: The SET command with EX, PX, EXAT or PXAT. Rejects an expire value <= 0; propagated as SET key value PXAT <ms>.\n- redis:expiry:StateLoading: The server is loading data (server.loading); nothing is logically expired by lookups in this state, and the command-time \"already expired\" check is off.\n- redis:expiry:StateLogicallyExpired: A: a key is expired only if now > expire time, with now = the per-command time snapshot (keyIsExpired, used by lookups). / B: a key is expired when now >= expire time, with now = real mstime() read inside the active cycle (activeExpireCycleTryExpire); the command-time check for a past expire argument likewise uses when <= command time snapshot (checkAlreadyExpired). Under both readings a key with no expire is never expired, and the lookup check reports \"not expired\" while the server is loading or allow_access_expired is set.\n- redis:expiry:StatePhysicallyPresent: The key is still stored in the database and counted by DBSIZE, whether or not it is logically expired.\n- redis:expiry:StateValid: The result of an expiry lookup that treats an existing key as present (KEY_VALID): the key is stored and the lookup does not consider it expired.\n- redis:expiry:Watch: Registers keys for a client so that EXEC aborts if one of them is modified, touched by EXPIRE, removed by active expiry, or becomes logically expired after not being expired at WATCH time.\n- redis:expiry:WatchedKey: A key registered by WATCH for a client; the registration remembers whether the key was already logically expired when WATCH was issued.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

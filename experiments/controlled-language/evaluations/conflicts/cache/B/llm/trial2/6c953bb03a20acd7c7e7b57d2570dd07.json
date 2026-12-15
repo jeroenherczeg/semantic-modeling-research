@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit requires the booker page to re-fetch offered slots every 60 seconds while it is open. None of the candidates mention polling, refresh intervals or re-fetching. The candidates cover booking limits, rolling periods, rescheduling, time zones and slot grids. A periodic re-fetch can coexist with all of them. CAL-036.n2 (offering the rescheduled booking's time again) and CAL-033.n4 (the frontend will not offer such slots) are not contradicted by a periodic refresh.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3453,
+  "output_tokens": 195,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 195,
+    "cache_read_input_tokens": 3453,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 195,
+   "cacheReadInputTokens": 3453,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0022992999999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0022992999999999998,
+ "duration_ms": 2073,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X07:\n  [CHG-1] WHILE the booker page is open, the list of offered slots MUST be re-fetched EVERY 60 seconds.\n    terms: calcom/booker-page, calcom/offered-slot\n\nCANDIDATE UNITS (unchanged)\n[CAL-034.n1] IN slot listing, the System MUST apply booking-count limits as whole-period busy blocks.\n  terms: calcom/booking-count-limit, calcom/slot-listing, calcom/whole-period-busy-block\n[CAL-029.n1] WHILE the period type is ROLLING, slots MUST be bookable ONLY up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays).\n  terms: calcom/booker-time-zone, calcom/period-type, calcom/perioddays, calcom/periodtype=rolling, calcom/slot\n[CAL-036.n2] WHEN a rescheduleUid is supplied, the System IS OBSERVED TO offer the current time of the booking being rescheduled again.\n  terms: calcom/booking-being-rescheduled, calcom/rescheduleuid\n[CAL-040.n2] WHILE useBookerTimezone is set, the restriction logic of the slots service IS OBSERVED TO use the booker's time zone.\n  terms: calcom/booker-time-zone, calcom/restriction-logic, calcom/slots-service, calcom/usebookertimezone\n[CAL-034.n2] IN slot listing, IF the number of counted bookings in a period (day/week/month/year) reaches the limit, the System MUST mark the entire period busy.\n  terms: calcom/counted-booking, calcom/period, calcom/slot-listing\n[CAL-034.n3] IN slot listing, IF the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period MUST yield no slots.\n  terms: calcom/counted-booking, calcom/period, calcom/slot, calcom/slot-listing\n[CAL-015.n4] The System IS OBSERVED TO subtract external-calendar busy time that coincides with an open seated booking.\n  terms: calcom/external-calendar-busy-time, calcom/open-seated-booking\n[CAL-028.n3] The slots service IS OBSERVED TO finally drop EACH date key that is not within the requested start..end dates in the booker's time zone ONLY IF a time zone was supplied.\n  terms: calcom/booker-time-zone, calcom/date-key, calcom/input-time-zone, calcom/slots-service\n[CAL-009.n2] The slot grid MUST re-anchor after each busy block instead of staying on a fixed grid.\n  terms: calcom/busy-block, calcom/fixed-grid, calcom/slot-grid\n[CAL-033.n4] UNPATTERNED: The accompanying comment says this is acceptable because the frontend will not offer such slots.\n  terms: calcom/slot\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

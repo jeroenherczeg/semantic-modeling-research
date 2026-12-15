@@ -1,0 +1,31 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-028 [pocketbase]: 10 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the client fingerprint MUST EQUAL MD5(IP + User-Agent truncated to 200 chars). [#PB-028.n1]
+   - typed: quantity: pocketbase:auth:FingerprintUserAgentLength.value eq 200 chars; modality=always [#PB-028.n1]
+   - ambiguity (unresolved): QUANTIFIER: does 'truncated to 200 chars' apply to the User-Agent only or to IP + User-Agent? [#PB-028.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the System MUST send an alert email ONLY IF the fingerprint is new for the auth record AND the auth record already has AT LEAST one stored origin AND the auth record has an email. [#PB-028.n2]
+   - typed: precondition: action=pocketbase:auth:AuthAlert; requires: pocketbase:auth:AuthOrigin.fingerprint_is_new eq true AND pocketbase:auth:AuthRecord.stored_origin_count ge 1 AND pocketbase:auth:AuthRecord.has_email eq true; when: pocketbase:auth:AuthAlert.value eq true AND pocketbase:auth:AuthMethod.empty eq false [#PB-028.n2]
+   - ambiguity (unresolved): MODALITY: 'only if' gives necessary conditions; whether the three conditions are also sufficient is not stated [#PB-028.n2]
+   - ambiguity (unresolved): TERM (related mapping): 'the fingerprint' (computed for this login) vs 'stored origin' (pocketbase:auth:AuthOrigin) are compared in this statement; the glossary lists 'fingerprint' as an alias of the stored origin. [#PB-028.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: The System MUST keep AT MOST 5 origins PER auth record. [#PB-028.n3]
+   - typed: quantity: pocketbase:auth:MaxAuthOrigins.value eq 5; modality=always [#PB-028.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence medium]: WHEN a new origin is added to an auth record, the System MUST drop the oldest origin. [#PB-028.n4]
+   - ambiguity (unresolved): IMPLIED: the drop presumably happens only when the record already holds 5 origins; the claim does not say so [#PB-028.n4]
+   - relation: refines PB-028.n3 [#PB-028.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence high]: IF the alert fails (including a 15 s send-wait timeout), the System MUST log the alert failure. [#PB-028.n5]
+   - typed: quantity: pocketbase:auth:AuthAlertSendWait.value eq 15 s; modality=always [#PB-028.n5]
+6. Verify [MUST NOT; explicit, intended; normalizer confidence high]: IF the alert fails (including a 15 s send-wait timeout), the System MUST NOT fail the login. [#PB-028.n6]
+   - typed: quantity: pocketbase:auth:AuthAlertSendWait.value eq 15 s; modality=always [#PB-028.n6]
+   - typed: quantity: pocketbase:auth:Authentication.fails_on_alert_failure eq false; modality=always [#PB-028.n6]
+7. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): IF the mail wait fails or times out, authAlert IS OBSERVED TO return BEFORE the new origin is saved. [#PB-028.n7]
+8. Verify [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): IF the mail wait fails or times out, the same device IS OBSERVED TO trigger another alert next time. [#PB-028.n8]
+   - ambiguity (unresolved): MODALITY: source says 'would trigger' (a derived prediction, untested); written IS OBSERVED TO as ambiguity.md section 3 prescribes, although nothing was observed [#PB-028.n8]
+   - relation: consequence-of PB-028.n7: so [#PB-028.n8]
+9. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The System IS OBSERVED TO evaluate the alert AFTER the MFA gate. [#PB-028.n9]
+10. Verify [CAN; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): ONLY the final MFA step CAN trigger the alert. [#PB-028.n10]
+   - relation: consequence-of PB-028.n9: so [#PB-028.n10]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading) [#PB-028.n1] [#PB-028.n2] [#PB-028.n3] [#PB-028.n4] [#PB-028.n5] [#PB-028.n6] [#PB-028.n7] [#PB-028.n8] [#PB-028.n9] [#PB-028.n10]

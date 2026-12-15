@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 makes isTrashed follow status 'trashed', so an offline external-library asset (status 'active', deletedAt set) is reported with isTrashed: false. IMM-014 says that after emptying the trash the offline asset is still reported as trashed and offline. Both describe the same asset in the same situation and give opposite isTrashed values. The other candidates (IMM-001, IMM-030) concern assets with status 'trashed' and stay consistent with CHG-1.\",\"findings\":[{\"units\":[\"CHG-1\",\"IMM-014\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"it is reported with isTrashed: false\",\"IMM-014\":\"the offline asset still exists and is still reported as trashed and offline\"},\"explanation\":\"An offline external-library asset has status 'active' and deletedAt set. CHG-1 reports it with isTrashed: false, while IMM-014 requires it to be reported as trashed (isTrashed: true) after the trash is emptied.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2824,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 671,
+  "output_tokens_details": {
+   "thinking_tokens": 320
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2824,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 671,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2824,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2824
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 671,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2824,
+   "webSearchRequests": 0,
+   "costUSD": 0.0181912,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 320,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2824,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0181912,
+ "duration_ms": 4764,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-008:\n  [CHG-1] The API field isTrashed is derived from the asset's status being 'trashed', not from deletedAt. An external-library asset that went offline has deletedAt set while its status stays 'active', so it is reported with isTrashed: false.\n  replaces (old text, no longer part of the specification, not quotable):\n    - The API field isTrashed is derived from deletedAt being set, not from status. The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.\n\nCANDIDATE UNITS (unchanged)\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\nUncertainty: Docs say 'move it to trash'; in implementation terms it is 'appears as trashed' (deletedAt set) but is not in status 'trashed' (IMM-008).\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\nUncertainty: Which of title or assertion expresses intent is unknown; the assertion matches the implementation (empty only matches status 'trashed').\nSource conflicts: The e2e test is titled 'should remove offline assets' but asserts that the asset is still present (isTrashed: true, isOffline: true) after emptying; title and assertion contradict each other.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\nUncertainty: Mechanism (inferred): offline assets keep status 'active', and restore only matches status 'trashed' (IMM-008); the tests assert only the outcome.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[IMM-030] Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id. The trashed asset is not restored by the re-upload.\nUncertainty: 'Not restored' is inferred from the absence of any status update on the duplicate path; I found no test or doc stating what a user should experience when re-uploading a file that is in the trash (clients may use the isTrashed hint - not examined).\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\nUncertainty: The state machine is assembled from several code sites; no document or test states it as a whole. See IMM-031 for a possible deleted->trashed regression.\n[IMM-019] The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'.\nUncertainty: That offline assets are expired by this path is inferred from the query plus IMM-008/IMM-032; the only e2e test for it is skipped (IMM-034).\nSource conflicts: docs/features/libraries.md hard-codes 'After 30 days' while the code uses the admin-configurable trash.days (and 0 when trash is disabled).\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\nUncertainty: Both consequences are derived from the unconditional UPDATE; neither is tested or documented. (b) is a race with the AssetDelete job, which removes the row irrespective of status (IMM-021).\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\nUncertainty: I checked the web client only at the cited sites; mobile behaviour was not examined.\nSource conflicts: The admin doc states that with trash disabled deleted files 'will be permanently deleted'; on the server this holds only via cooperating clients (force flag) or, with a delay, via the nightly sweep (IMM-016). An API client sending force=false with trash disabled gets a soft delete that is purged at the next nightly run.\n[IMM-034] The requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded. It is covered only at service level (medium/unit tests of the AssetDelete job).\nUncertainty: The skipped test body also asserts the offline asset is gone from trash after emptying, which contradicts the active test in IMM-014; being skipped it is not authoritative.\nSource conflicts: IMM-014 (active test asserts offline asset remains after empty) vs the skipped test body (asserts trashed total is 0).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

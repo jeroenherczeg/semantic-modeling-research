@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 say uploading a file whose identical copy is in the trash takes the copy out of the trash and puts it back in the timeline. IMM-030.n4 says the re-upload is observed NOT to restore the trashed asset. IMM-030.n1 and IMM-030.n3 say the duplicate check includes trashed assets and answers 'duplicate' with the existing, possibly trashed, asset id. Only IMM-030.n4 is directly incompatible with the new units, since both describe the same situation (re-uploading a trashed asset) with opposite outcomes.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-030.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the System MUST take the identical copy out of the trash again\", \"IMM-030.n4\": \"The re-upload IS OBSERVED NOT TO restore the trashed asset.\"}, \"explanation\": \"When a file identical to one in the trash is uploaded, CHG-1 requires the trashed copy to be taken out of the trash, while IMM-030.n4 says the re-upload does not restore the trashed asset.\"}, {\"units\": [\"CHG-2\", \"IMM-030.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the photo MUST be back in the timeline\", \"IMM-030.n4\": \"The re-upload IS OBSERVED NOT TO restore the trashed asset.\"}, \"explanation\": \"CHG-2 says the photo is back in the timeline after re-upload, but IMM-030.n4 says the trashed asset is not restored, so it stays in the trash and out of the timeline.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3627,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 577,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3627,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 577,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3627,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3627
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 577,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3627,
+   "webSearchRequests": 0,
+   "costUSD": 0.0204632,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3627,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0204632,
+ "duration_ms": 3693,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X02:\n  [CHG-1] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the System MUST take the identical copy out of the trash again.\n    terms: immich/identical-copy, immich/trash, immich/upload, immich/user\n  [CHG-2] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the photo MUST be back in the timeline.\n    terms: immich/identical-copy, immich/photo, immich/timeline, immich/trash, immich/upload, immich/user\n\nCANDIDATE UNITS (unchanged)\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-030.n1] Checksum-based duplicate detection on upload IS OBSERVED NOT TO exclude trashed assets.\n  terms: immich/checksum-based-duplicate-detection, immich/trashed-asset, immich/upload\n[IMM-030.n3] WHEN an actual upload hits the checksum constraint, the System IS OBSERVED TO answer with status \"duplicate\" and the existing (possibly trashed) asset id.\n  terms: immich/asset-id, immich/checksum-constraint, immich/upload\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich/count, immich/user\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-028.n3] WHEN a timeline request that includes other users is made, IF isTrashed is requested, the System MUST reject the timeline request with 400.\n  terms: immich/istrashed, immich/timeline-request, immich/user\n[IMM-015.n3] BY DEFAULT, trash MUST be enabled.\n  terms: immich/trash\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-018.n4] WHEN trash.days is changed OR trash.enabled is toggled, the change IS OBSERVED TO apply retroactively to assets already in the trash.\n  terms: immich/asset, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-032.n1] External-library scan and the trash MUST share the deletedAt column.\n  terms: immich/deletedat, immich/external-library-scan, immich/trash\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-032.n6] WHEN the file comes back, the scan MUST set isOffline = false [[- unless the asset's status is 'trashed']].\n  terms: immich/asset, immich/external-library-scan, immich/isoffline\n[IMM-012.n5] WHEN POST /trash/empty is called, the System MUST EVENTUALLY perform physical removal (DB row, original file on disk).\n  terms: immich/original-file, immich/physical-removal\n[IMM-035.n1] UNKNOWN: what makes a file from a read-only external library \"re-appear in the main timeline\" after the trash is emptied, as the FAQ claims?\n  terms: immich/empty-trash, immich/read-only-external-library\n[IMM-030.n4] The re-upload IS OBSERVED NOT TO restore the trashed asset.\n  terms: immich/re-upload, immich/trashed-asset\n[IMM-013.n1] The AssetEmptyTrash background job IS OBSERVED NOT TO be scoped to the user who triggered the AssetEmptyTrash background job.\n  terms: immich/assetemptytrash, immich/user\n[IMM-036.n1] UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?\n  terms: immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-030.n2] WHEN the bulk upload check finds a matching trashed asset, the bulk upload check IS OBSERVED TO report the matching trashed asset as REJECT/duplicate with isTrashed: true.\n  terms: immich/bulk-upload-check, immich/istrashed, immich/trashed-asset\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich/background-job, immich/permanent-deletion, immich/user\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich/client, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-025.n2] WHEN a live photo is permanently deleted, a shared motion asset MUST survive.\n  terms: immich/live-photo, immich/permanent-deletion, immich/shared-motion-asset\n[IMM-036.n4] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO still soft-delete (feature flag trash = true).\n  terms: immich/client, immich/soft-delete, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-032.n3] WHEN a library file disappears (or becomes excluded), deletedAt MUST EQUAL COALESCE(existing deletedAt, scan start).\n  terms: immich/deletedat, immich/library-file, immich/scan-start\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-023.n7] IN read-only external libraries, the file IS OBSERVED TO \"re-appear in the main timeline\".\n  terms: immich/read-only-external-library\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-025.n1] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n  terms: immich/asset, immich/deleteondisk, immich/live-photo, immich/motion-video-asset, immich/permanent-deletion\n[IMM-031.n4] WHEN an already-trashed asset is soft-deleted, the retention window of the already-trashed asset IS OBSERVED TO restart.\n  terms: immich/retention-window, immich/soft-delete, immich/trashed-asset\n[IMM-031.n5] WHEN a non-force delete is applied to an asset already in status \"deleted\" (pending background removal), the System IS OBSERVED TO set the asset back to \"trashed\".\n  terms: immich/asset, immich/non-force-delete, immich/status=deleted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

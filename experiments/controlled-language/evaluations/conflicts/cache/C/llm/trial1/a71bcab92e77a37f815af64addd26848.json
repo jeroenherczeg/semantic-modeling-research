@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a generator dependency with plain Depends(dep) and no scope has exit code run after the response is sent. Per the glossary, a yield dependency with no explicit scope has computed scope \\\"request\\\", and FA-009.n3 says request-scope exit runs after the response. FA-029.n4 says that in versions 0.106.0-0.117.x exit code runs before the response is sent, but CHG-1 does not name a version, so it need not apply in that range. The two statements are about different version ranges and can both be true of one system at a given version. No concrete situation forces incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3208,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 219,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3208,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 219,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3208,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3208
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 219,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3208,
+   "webSearchRequests": 0,
+   "costUSD": 0.0152072,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3208,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0152072,
+ "duration_ms": 2150,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X04:\n  [CHG-1] IF a generator dependency is declared as plain `Depends(dep)`, with no scope argument, the System MUST execute the code after yield of the generator dependency AFTER the response has been sent.\n    terms: fastapi:dependencies:DependencyDeclaration, fastapi:dependencies:DependencyScope, fastapi:dependencies:ExitCode, fastapi:dependencies:YieldDependency\n\nCANDIDATE UNITS (unchanged)\n[FA-007.n1] IF a dependency is NOT a generator (plain return), the computed scope of the dependency IS OBSERVED TO EQUAL the explicit scope or nothing.\n  terms: fastapi:dependencies:ComputedScope, fastapi:dependencies:DependencyScope, fastapi:dependencies:NonYieldDependency, fastapi:dependencies:YieldDependency\n[FA-029.n1] IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi:dependencies:ExitBeforeResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:YieldDependency\n[FA-029.n5] IN version [[0.118.0]], the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi:dependencies:ExitAfterResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:YieldDependency\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:ScopeRequest, fastapi:dependencies:SendResponse\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:ScopeFunction, fastapi:dependencies:SendResponse\n[FA-007.n3] IF a dependency callable f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same HTTP request, the dependency callable f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi:dependencies:CacheKey, fastapi:dependencies:DependencyCallable, fastapi:dependencies:DependencyDeclaration, fastapi:dependencies:HttpRequest, fastapi:dependencies:NonYieldDependency, fastapi:dependencies:ScopeFunction, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency\n[FA-007.n2] IF a dependency callable f is NOT a generator (plain return), `Depends(f)` (key component '') and `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` (key component 'function'/'request') ARE OBSERVED TO have different cache keys.\n  terms: fastapi:dependencies:DependencyCallable, fastapi:dependencies:DependencyDeclaration, fastapi:dependencies:NonYieldDependency, fastapi:dependencies:ScopeFunction, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:CacheKeyComponent\n[FA-029.n4] IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run BEFORE the response is sent.\n  terms: fastapi:dependencies:ExitBeforeResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:SendResponse, fastapi:dependencies:YieldDependency\n[FA-008.n2] IF a dependency is without yield AND has no explicit scope, the dependency IS OBSERVED TO have no computed scope.\n  terms: fastapi:dependencies:ComputedScope, fastapi:dependencies:DependencyScope, fastapi:dependencies:NonYieldDependency, fastapi:dependencies:YieldDependency\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:ScopeFunction\n\nGLOSSARY\n- fastapi:dependencies:CacheKey: The key under which a dependency value is stored in and read from the dependency cache. Declarations with the same key are called once per request. One component is the computed scope (or an empty string).\n- fastapi:dependencies:ComputedScope: The effective scope of a declaration: the explicit scope if given; otherwise \"request\" if the callable is a generator or async generator; otherwise nothing. It is a component of the cache key.\n- fastapi:dependencies:DependencyCallable: The function (or other callable) that the framework calls to produce a dependency value.\n- fastapi:dependencies:DependencyDeclaration: One use of Depends(...) naming a dependency callable, on a parameter of a path operation function or of another dependency, or in a dependencies= list. It carries use_cache, scope and max_concurrency.\n- fastapi:dependencies:DependencyScope: Parameter of Depends that selects when a yield dependency's exit code runs: \"function\", \"request\" or \"lifespan\". May be left unspecified.\n- fastapi:dependencies:ExitAfterResponseVersion: The FastAPI version from which exit code of yield dependencies again runs after the response is sent.\n- fastapi:dependencies:ExitBeforeResponseVersion: The FastAPI version from which exit code of yield dependencies ran after the path operation returns but before the response is sent.\n- fastapi:dependencies:ExitCode: The code of a yield dependency after its yield; the framework runs it when the dependency's scope ends, in reverse order of setup within one scope stack.\n- fastapi:dependencies:HttpRequest: One incoming request handled by the application; the lifetime of the dependency cache and the unit of \"once per request\". FA-001 detail extends this to one WebSocket connection handler invocation.\n- fastapi:dependencies:NonYieldDependency: A dependency whose callable is not a generator (plain return). It has no exit code; without an explicit scope it has no computed scope.\n- fastapi:dependencies:PathOperationFunction: The application function that handles a request for a path operation; its return is the reference point for function-scoped exit code.\n- fastapi:dependencies:ScopeFunction: Scope value \"function\": the exit code runs after the path operation function returns but before the response is sent.\n- fastapi:dependencies:ScopeRequest: Scope value \"request\": the exit code runs after the response is sent (and after background tasks). It is the computed scope of a yield dependency with no explicit scope.\n- fastapi:dependencies:SendResponse: Transmission of the response to the client; the reference point that separates function-scope exit (before) from request-scope exit (after).\n- fastapi:dependencies:YieldDependency: A dependency whose callable is a generator or async generator: the code before yield is its setup, the yielded value is the dependency value, the code after yield is its exit code.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

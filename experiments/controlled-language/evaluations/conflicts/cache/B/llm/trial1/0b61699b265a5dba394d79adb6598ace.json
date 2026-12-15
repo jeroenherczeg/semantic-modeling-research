@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says an upload of an identical file in trash is answered as duplicate pointing at the trashed copy. This matches IMM-030.n3 (duplicate with existing, possibly trashed asset id), IMM-030.n1 (trashed assets not excluded) and IMM-030.n2. CHG-2 says the trashed copy stays in trash, which matches IMM-030.n4 (re-upload does not restore the trashed asset). Neither change contradicts the candidates, and CHG-1 and CHG-2 are consistent with each other.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3508,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 207,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3508,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 207,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3508,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3508
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 207,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3508,
+   "webSearchRequests": 0,
+   "costUSD": 0.016287199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3508,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.016287199999999998,
+ "duration_ms": 2068,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X10:\n  [CHG-1] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the System MUST answer the upload as a duplicate that points at the trashed copy.\n    terms: immich/duplicate, immich/identical-copy, immich/trash, immich/upload, immich/user\n  [CHG-2] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the identical copy MUST stay in the trash.\n    terms: immich/identical-copy, immich/trash, immich/upload, immich/user\n\nCANDIDATE UNITS (unchanged)\n[IMM-030.n3] WHEN an actual upload hits the checksum constraint, the System IS OBSERVED TO answer with status \"duplicate\" and the existing (possibly trashed) asset id.\n  terms: immich/asset-id, immich/checksum-constraint, immich/upload\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-030.n1] Checksum-based duplicate detection on upload IS OBSERVED NOT TO exclude trashed assets.\n  terms: immich/checksum-based-duplicate-detection, immich/trashed-asset, immich/upload\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich/count, immich/user\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-018.n4] WHEN trash.days is changed OR trash.enabled is toggled, the change IS OBSERVED TO apply retroactively to assets already in the trash.\n  terms: immich/asset, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-032.n1] External-library scan and the trash MUST share the deletedAt column.\n  terms: immich/deletedat, immich/external-library-scan, immich/trash\n[IMM-030.n2] WHEN the bulk upload check finds a matching trashed asset, the bulk upload check IS OBSERVED TO report the matching trashed asset as REJECT/duplicate with isTrashed: true.\n  terms: immich/bulk-upload-check, immich/istrashed, immich/trashed-asset\n[IMM-015.n3] BY DEFAULT, trash MUST be enabled.\n  terms: immich/trash\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich/client, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-032.n6] WHEN the file comes back, the scan MUST set isOffline = false [[- unless the asset's status is 'trashed']].\n  terms: immich/asset, immich/external-library-scan, immich/isoffline\n[IMM-036.n1] UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?\n  terms: immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-030.n4] The re-upload IS OBSERVED NOT TO restore the trashed asset.\n  terms: immich/re-upload, immich/trashed-asset\n[IMM-012.n5] WHEN POST /trash/empty is called, the System MUST EVENTUALLY perform physical removal (DB row, original file on disk).\n  terms: immich/original-file, immich/physical-removal\n[IMM-013.n1] The AssetEmptyTrash background job IS OBSERVED NOT TO be scoped to the user who triggered the AssetEmptyTrash background job.\n  terms: immich/assetemptytrash, immich/user\n[IMM-028.n3] WHEN a timeline request that includes other users is made, IF isTrashed is requested, the System MUST reject the timeline request with 400.\n  terms: immich/istrashed, immich/timeline-request, immich/user\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich/background-job, immich/permanent-deletion, immich/user\n[IMM-036.n4] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO still soft-delete (feature flag trash = true).\n  terms: immich/client, immich/soft-delete, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-020.n4] IN the duplicate-resolution path, WHILE trash is disabled, the server IS OBSERVED TO set status \"deleted\".\n  terms: immich/duplicate-resolution-path, immich/server, immich/status=deleted, immich/trash-disabled\n[IMM-035.n1] UNKNOWN: what makes a file from a read-only external library \"re-appear in the main timeline\" after the trash is emptied, as the FAQ claims?\n  terms: immich/empty-trash, immich/read-only-external-library\n[IMM-032.n3] WHEN a library file disappears (or becomes excluded), deletedAt MUST EQUAL COALESCE(existing deletedAt, scan start).\n  terms: immich/deletedat, immich/library-file, immich/scan-start\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-032.n2] WHEN a library file disappears (or becomes excluded), the scan MUST set isOffline = true.\n  terms: immich/external-library-scan, immich/isoffline, immich/library-file\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich/offline-asset, immich/trash-restore-endpoint, immich/trashed-offline\n[IMM-027.n5] WHEN the primary of a stack is permanently deleted, IF the other members have status Trashed, the code IS OBSERVED TO promote a (trashed) asset to primary.\n  terms: immich/permanent-deletion, immich/primary, immich/stack, immich/stack-member, immich/status=trashed, immich/trashed-asset\n[IMM-032.n4] WHEN a library file disappears (or becomes excluded), the scan MUST NOT change status.\n  terms: immich/external-library-scan, immich/library-file, immich/status\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

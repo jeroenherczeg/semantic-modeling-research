@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 changes 'set budgets to zero' so that it skips hidden categories and categories in hidden groups. CHG-2 asserts that in an envelope budget the month's total budgeted is 0 after the action, whatever was budgeted before. ACT-027 says hidden categories still count in envelope totals. A hidden category with a non-zero budget therefore keeps it after the action, so the total is not 0.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"sets every non-deleted, visible category to 0\",\"CHG-2\":\"the month's total budgeted is 0 immediately after 'set budgets to zero' has run for that month, whatever was budgeted before\"},\"explanation\":\"If an envelope month has a hidden category budgeted at 50, the zeroing now leaves it untouched. The total budgeted then stays non-zero (hidden categories count in envelope totals), contradicting the claim that it is 0 whatever was budgeted before.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5296,
+  "output_tokens": 573,
+  "output_tokens_details": {
+   "thinking_tokens": 212
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 573,
+    "cache_read_input_tokens": 5296,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 573,
+   "cacheReadInputTokens": 5296,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0062636,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 212,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0062636,
+ "duration_ms": 4539,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation ACT-028:\n  [CHG-1] Bulk 'set budgets to zero' for a month sets every non-deleted, visible category to 0 (income categories are skipped in envelope mode); like the copy-last-month and average bulk actions it skips hidden categories and categories in hidden groups.\n  replaces (old text, no longer part of the specification, not quotable):\n    - Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\nUncertainty: Whether setZero touching hidden categories is deliberate is not stated; no test of setZero with hidden categories was found. `v_categories` was assumed not to filter hidden rows (view definition not read).\nSource conflicts: Sibling bulk actions disagree on whether hidden categories are in scope.\n\n- Branch b ADDS observation ACT-X07:\n  [CHG-2] In an envelope budget, the month's total budgeted is 0 immediately after 'set budgets to zero' has run for that month, whatever was budgeted before.\n\nCANDIDATE UNITS (unchanged)\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\nUncertainty: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test.\nSource conflicts: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'.\n[ACT-032] The month immediately before the first existing budget month is a fixed blank sheet: To Budget 0, hold 0, and for every category balance 0 and rollover flag off. All rollover chains therefore start from zero at that boundary.\n[ACT-037] OPEN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step? All budget actions are registered as `mutator(undoable(...))` and perform their per-category writes inside one batch, but several issue the writes without awaiting them (`void setBudget(...)`), and I did not establish what unit the undo system groups by.\nUncertainty: server/undo.ts and the mutator wrapper were not read. A test title 'sets a bulk 6 month average before resolving' suggests completion-before-return was a past concern, but it says nothing about undo grouping.\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\nUncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\nUncertainty: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared.\n[ACT-016] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n[ACT-027] A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.\n[ACT-004] To Budget for a month = available funds + last month's overspending (a non-positive number) + total budgeted (stored negated, i.e. non-positive when budgets are positive) - the selected hold for next month. Available funds = this month's total income + the amount coming from last month.\n[ACT-030] Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.\nUncertainty: The budget transfer is skipped for income categories even in tracking mode (acknowledged TODO), so budgeted income of a deleted income category is not moved. Deleting without a transfer target drops the budgeted amounts from totals.\n[ACT-002] By default (rollover flag off), overspending in an expense category does not stay in the category: next month the category balance restarts from zero and the negative balance is instead subtracted from next month's To Budget via the `last-month-overspent` cell, which sums min(0, previous-month balance) over all expense categories whose previous-month rollover flag is not set.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\nUncertainty: Docs describe only the positive case (unbudgeted income rolls over). Negative rollover is derived from the absence of a clamp in the formula. A test fixture corroborates it indirectly: January budgets of 100, -20 and 10 with no income, nothing budgeted in February, and February's To Budget is asserted to be -90 (which also requires the -20 category, flagged for rollover, to be excluded from last-month-overspent, cf. ACT-003). No test names the rule.\n[ACT-012] Choosing 'Hold for next month' in the To Budget menu also clears the auto-hold flag of every income category for that single month. The menu item is offered only when To Budget > 0 and the automatic hold is 0. 'Disable current auto hold' clears the same flags for that month only, leaving later months' auto hold in place.\nUncertainty: Auto hold can be 0 while flags are set (flagged income category with no income yet), which is presumably why the manual-hold path still clears the flags; this rationale is my interpretation.\n[ACT-001] In an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) is budgeted + spent + the amount carried in from the previous month, where 'spent' is the signed sum of the category's transactions (spending is negative). The carried-in amount is the previous month's full balance if the previous month's rollover flag for that category is set, otherwise only the previous month's balance floored at zero. Money left over in a category therefore rolls into the same category next month.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

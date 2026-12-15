@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a repeated request after a worker rejection returns the stored rejection and the worker is not asked again. TMP-004 says rejected Updates are not stored anywhere, so a repeated request after a rejection can be shipped to the worker again, and PollWorkflowExecutionUpdate returns NotFound. Both describe the same situation (same Update ID repeated after a rejection) with incompatible outcomes. TMP-001 (no trace in history) is not contradicted by itself, since the rejection could be stored elsewhere, but TMP-004 directly conflicts.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-004\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"in which case the stored rejection is returned and the worker is not asked again\", \"TMP-004\": \"a repeated request with the same Update ID after a rejection can be shipped to the worker again\"}, \"explanation\": \"After a worker rejection, a repeat request with the same Update ID either returns the stored rejection without asking the worker (CHG-1) or is shipped to the worker again because rejections are not stored (TMP-004); both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2373,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 404,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2373,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 404,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2373,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2373
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 404,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2373,
+   "webSearchRequests": 0,
+   "costUSD": 0.0137172,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2373,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0137172,
+ "duration_ms": 2900,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV04:\n  [CHG-1] Repeating UpdateWorkflowExecution with the same Update ID always returns the result of the first attempt; this also holds when the worker rejected the Update, in which case the stored rejection is returned and the worker is not asked again.\n\nCANDIDATE UNITS (unchanged)\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-004] Rejected Updates are not stored anywhere and therefore cannot be deduplicated: a repeated request with the same Update ID after a rejection can be shipped to the worker again, and PollWorkflowExecutionUpdate for a rejected Update returns a NotFound error instead of the rejection failure.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\n[TMP-005] Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.\n[TMP-002] The original Update request payload is held only in server memory until the worker accepts it; it is first persisted inside the WorkflowExecutionUpdateAccepted event. The Update outcome (success or failure) is stored in the WorkflowExecutionUpdateCompleted event. A failure outcome is distinct from a rejection. If the in-registry Update has no request payload (because a WorkflowExecutionUpdateAdmitted event already holds it, e.g. after reset), the Accepted event is written without the request payload.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\n[TMP-007] If the target Workflow is not running and no Update with the requested ID exists, UpdateWorkflowExecution fails with NotFound 'workflow execution already completed'. If the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, it fails with NotFound 'workflow execution not found'.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

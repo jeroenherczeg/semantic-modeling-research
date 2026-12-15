@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 asserts the OTP attempt limit is enforced even when rate limits are disabled and for superuser requests. PB-009 states 5 per 180 s per (record, IP), and its uncertainty note says the same thing about the exemptions, so it is consistent. PB-036 says configurable rate limits are skipped when disabled or for superusers, but that concerns the configurable rules, and PB-036 itself notes the OTP limiter is separate and hard-coded. PB-036's skip rule covers only the configurable rules, so there is no contradiction. PB-019 concerns the AuthRule, not rate limits. No other candidate conflicts.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3159,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 239,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3159,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 239,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3159,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3159
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 239,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3159,
+   "webSearchRequests": 0,
+   "costUSD": 0.0152112,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3159,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0152112,
+ "duration_ms": 2476,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X11:\n  [CHG-1] The limit of 5 auth-with-otp attempts per 180 seconds is enforced even when rate limits are disabled in the settings and even for requests authenticated as a superuser.\n\nCANDIDATE UNITS (unchanged)\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\nUncertainty: Rule precedence among several matching labels (FindRateLimitRule) and audience handling were not examined in depth. Counters are in-memory per process, fixed-window, keyed by client IP (see PB-009) - so they reset on restart (inferred).\nSource conflicts: Contrast with the hard-coded OTP attempt limiter (PB-009), which appears not to honor the enabled flag / superuser / excluded-IP exemptions.\n[PB-009] Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.\nUncertainty: Per-IP keying is inferred from checkRateLimit using RealIP as the client key; consequently attempts from different IPs get separate budgets (not tested). This hard-coded check calls checkRateLimit directly, so it appears to apply even when the configurable rate-limit settings are disabled and for superuser-authenticated callers (the test does not enable RateLimits) - inferred. If RealIP is empty the check is skipped with a warning.\nSource conflicts: Message says to retry 'with a new OTP', but a new OTP for the same record is subject to the same exhausted counter until the 180 s window resets (the test shows otpB rejected after otpA exhausted the budget).\n[PB-006] OTP configuration constraints, applied only when OTP is enabled for the collection: duration is required and must be between 10 and 86400 seconds; length is required and must be at least 4 (no upper bound in the validator). Defaults for a new auth collection: OTP disabled, duration 180 s, length 8.\nUncertainty: auth-with-otp limits the submitted password to 71 characters, so a configured length above 71 would produce codes that can never be submitted; no validator prevents that combination (inferred, untested).\n[PB-034] Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.\nUncertainty: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers.\n[PB-021] When the authenticating record is a superuser and the SuperuserIPs setting is non-empty, the auth response is refused with 403 unless the client IP is in the list (individual IPs or subnets). The check precedes the AuthRule and MFA checks.\nUncertainty: Only the login gate was examined; whether already-issued superuser tokens are also IP-checked on ordinary requests is outside what I read.\n[PB-037] Public HTTP API documentation for these auth flows is not part of this repository (it lives on the external documentation site); inside the repo the stated intent comes only from changelog entries, Go doc comments, and API tests. I could not find any in-repo document specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\nUncertainty: The external docs were deliberately not consulted (repository-only extraction). The ui/ directory may contain embedded API previews; I searched changelogs and Go sources, not the UI bundle.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\nUncertainty: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it.\n[PB-019] AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.\nUncertainty: Derived by composing two code facts; I found no test or doc that states the bypass for auth endpoints. The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers.\nSource conflicts: Doc comment on AuthRule ('disallow authentication altogether') vs. CanAccessRecord superuser short-circuit used by the same gate. Related: PB-018, PB-034.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\nUncertainty: The source flags the invariant as possibly to be relaxed because custom auth methods cannot be detected. The invariant counts enabled methods on the collection, not methods a given user can actually use (e.g. a user with no OAuth2 link and no password) - so a user may be unable to complete MFA; inferred, not stated.\n[PB-030] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

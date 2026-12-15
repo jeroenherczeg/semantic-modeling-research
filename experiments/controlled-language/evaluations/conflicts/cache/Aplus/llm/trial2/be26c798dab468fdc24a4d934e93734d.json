@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that 'Set to 3-month average' applied to the current calendar month averages the current month so far plus the two prior months. ACT-025 says the averaging window never includes the current calendar month or later, and for a future target month it ends at the month before the current month. For a target month equal to the current month, ACT-025 excludes the current month, while CHG-1 includes it. These cannot both be true.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-025\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"averages the category's activity of the current month so far and of the two months before it\", \"ACT-025\": \"The window never includes the current calendar month or later\"}, \"explanation\": \"When 'Set to 3-month average' is applied to the current month, CHG-1 includes the current month's activity in the average while ACT-025 says the window never includes the current calendar month, so the results differ.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4528,
+  "output_tokens": 316,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 316,
+    "cache_read_input_tokens": 4528,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 316,
+   "cacheReadInputTokens": 4528,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0036168,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0036168,
+ "duration_ms": 2445,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X03:\n  [CHG-1] 'Set to 3-month average' applied to the current calendar month averages the category's activity of the current month so far and of the two months before it.\n\nCANDIDATE UNITS (unchanged)\n[ACT-025] 'Set to N-month average' budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month. The window never includes the current calendar month or later (for a future target month it ends at the month before the current month), and it is cut off at the category's first month of activity (first stored budget row or first on-budget transaction), so months before the category was in use do not dilute the average. The mean is rounded to an integer with Math.round and its sign is flipped for expense categories. If no month qualifies the result is 0.\nUncertainty: Rounding happens before the sign flip, on the signed spending sum (negative for expenses); Math.round rounds halves toward +infinity, so an exact half rounds toward the smaller absolute budget for expenses. No test pins the half case. The docs (envelope-budgeting.md) only recommend averaging, they do not specify the window.\n[ACT-016] Budget months exist from 3 months before the earliest transaction's month (or the current month if there are no transactions) to at least 12 months after the current month. If the latest month with a non-zero budget amount (in the active budget type, for a non-deleted category; negative amounts count) plus 3 months lies beyond that, the range extends to it, capped at 60 months after the current month.\n[ACT-011] Enabling auto hold on an income category from the UI first resets the manual hold of the viewed month, then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget. Docs describe the span as the current month and the following 12 months.\nUncertainty: '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month).\nSource conflicts: Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent.\n[ACT-003] When 'Rollover overspending' is enabled for an expense category, a negative balance stays in the category in following months and is not deducted from the next month's To Budget. The flag that governs the transition from month M to M+1 is the flag stored on month M (the previous month), for both the category balance and the last-month-overspent aggregate.\nUncertainty: That it is the previous month's flag (not the current month's) is read from the dependency lists; no test or doc states which month's flag applies.\nSource conflicts: ACT-015 (the flag is only written up to the latest created month, so 'all future months' is bounded).\n[ACT-027] A category's monthly activity (`sum-amount`) counts only live transactions dated within the month whose account is on-budget. In an envelope budget hidden categories and hidden category groups still count in group and month totals; in a tracking budget they are excluded from totals.\n[ACT-023] 'Copy last month's budget' for a whole month copies only categories that have a stored budget row in the previous month, skipping income categories (in envelope mode) and hidden categories or categories in hidden groups; categories without a previous-month row keep their current amount. The per-group variant instead reads each visible category's previous-month value from the sheet (0 if none) and overwrites the current month, so a category with nothing budgeted last month is set to 0.\nUncertainty: The group behaviour is tested. The whole-month behaviour for categories with no previous-month row is inferred from the query (it iterates rows of the previous month's budget table); there is no whole-month test.\nSource conflicts: Whole-month copy vs group copy treat 'nothing budgeted last month' differently (leave unchanged vs overwrite with 0). Docs say only 'use the same budget as last month'.\n[ACT-024] 'Copy until year end' copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting whatever is there (including zero); the selected month, earlier months and months in later years are untouched. It works in both envelope and tracking budgets. The group variant applies this to every visible category of the group.\nUncertainty: Unlike the other group bulk actions, copyGroupUntilYearEnd has no income-category skip; whether that is deliberate is unknown. In the docs this feature is described only on the tracking-budget page although the code is shared.\n[ACT-028] Bulk 'set budgets to zero' for a month sets every non-deleted category to 0, including hidden ones (income categories are skipped in envelope mode), whereas the copy-last-month and average bulk actions skip hidden categories and categories in hidden groups.\nUncertainty: Whether setZero touching hidden categories is deliberate is not stated; no test of setZero with hidden categories was found. `v_categories` was assumed not to filter hidden rows (view definition not read).\nSource conflicts: Sibling bulk actions disagree on whether hidden categories are in scope.\n[ACT-037] OPEN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step? All budget actions are registered as `mutator(undoable(...))` and perform their per-category writes inside one batch, but several issue the writes without awaiting them (`void setBudget(...)`), and I did not establish what unit the undo system groups by.\nUncertainty: server/undo.ts and the mutator wrapper were not read. A test title 'sets a bulk 6 month average before resolving' suggests completion-before-return was a past concern, but it says nothing about undo grouping.\n[ACT-022] Each category-to-category transfer, cover-overspending and cover-overbudgeted action appends a line to that budget month's notes: '- Reassigned <amount> from <source> → <target> on <Month dd>', using the wall-clock current date formatted in the user's language and the passed currency code. Existing notes are kept and the new line is added after a newline. transferAvailable (To Budget → category) does not write such a note.\nUncertainty: Not verified how `db.update('notes', ...)` behaves when no notes row exists yet for the month (whether it upserts). No test or doc for the note text was found.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

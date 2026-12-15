@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 returns first and last existing budget month, consistent with the range definition. CHG-2 caps the last month at 60 months after current month. ACT-016.n3 caps the last month at min(..., 60 months after current), and the glossary says capped at 60. ACT-016.n2 requires at least 12 months after current, which is below 60. No unit permits a last month beyond 60 months. ACT-017.n2 says extra months remain reachable but stays within the range cap. No contradiction found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5505,
+  "output_tokens": 187,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 187,
+    "cache_read_input_tokens": 5505,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 187,
+   "cacheReadInputTokens": 5505,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024245,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024245,
+ "duration_ms": 1987,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N54:\n  [CHG-1] WHEN 'get budget bounds' is called, the System MUST return the first and last existing budget month.\n    terms: actual:budget:BudgetMonth, new:actual:budget:GetBudgetBounds\n  [CHG-2] The last existing budget month that a 'get budget bounds' call returns MUST NEVER be MORE THAN 60 months after the current month.\n    terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth, actual:budget:MaxMonthsAfterCurrent, new:actual:budget:GetBudgetBounds\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth, actual:budget:Transaction\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual:budget:BudgetMonth, actual:budget:BudgetedAmount, actual:budget:CurrentMonth\n[ACT-024.n1] WHEN 'Copy until year end' is applied to a category, the System MUST copy the selected month's budgeted amount for the category to EACH later existing month of the same calendar year.\n  terms: actual:budget:BudgetMonth, actual:budget:BudgetedAmount, actual:budget:Category, actual:budget:CopyUntilYearEnd, new:actual:budget:SelectedMonth\n[ACT-032.n1] The month immediately before the first existing budget month IS OBSERVED TO be a fixed blank sheet: To Budget 0, hold 0, and for EACH category balance 0 and rollover flag off.\n  terms: actual:budget:BlankPriorMonth, actual:budget:BudgetMonth, actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:RolloverOverspending, actual:envelope:ToBudget\n[ACT-017.n2] WHILE a budget file is open, WHEN the allocation that extended the budget month range is cleared, the extra months MUST remain reachable for the rest of the session.\n  terms: actual:budget:BudgetFile, actual:budget:BudgetMonth, actual:budget:BudgetMonthRange, actual:budget:BudgetedAmount, new:actual:budget:Session\n[ACT-015.n1] WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').\n  terms: actual:budget:BudgetMonth, actual:budget:CarryoverFlag, actual:budget:SetCarryover, actual:budget:StartMonth\n[ACT-032.n2] ALL rollover chains ARE OBSERVED TO start from zero at the boundary immediately before the first existing budget month.\n  terms: actual:budget:BudgetMonth\n[ACT-025.n2] IN 'Set to N-month average', the window MUST NEVER include the current calendar month or later.\n  terms: actual:budget:CurrentMonth, actual:budget:SetAverage, new:actual:budget:AverageWindow\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual:budget:BudgetMonth, actual:budget:Client, actual:budget:IncomeCategory, actual:budget:StartMonth, actual:envelope:AutoHoldFlag\n[ACT-030.n1] WHEN an expense category is deleted with a transfer target, the System MUST add the deleted category's budgeted amount to the target's budgeted amount in EACH existing month.\n  terms: actual:budget:BudgetMonth, actual:budget:BudgetedAmount, actual:budget:DeleteCategory, actual:budget:DeletedCategory, actual:budget:ExpenseCategory, actual:budget:TransferTarget\n[ACT-035.n3] WHEN an account's on/off-budget status is changed, the System MUST recompute the activity cells of EACH category used in the account across ALL existing months.\n  terms: actual:budget:Account, actual:budget:Activity, actual:budget:BudgetMonth, actual:budget:Category, actual:budget:OnBudgetAccount\n\nGLOSSARY\n- actual:budget:Account: An account holding transactions.\n- actual:budget:Activity: A category's signed sum of live transactions dated within the month in on-budget accounts (spending negative).\n- actual:budget:BlankPriorMonth: The synthetic month immediately before the first existing budget month: To Budget 0, hold 0, every category balance 0, rollover flag off.\n- actual:budget:BudgetFile: The unit that is opened in a session and holds the budget data and the budget type preference.\n- actual:budget:BudgetMonth: A calendar month for which the budget has computed cells. Only months inside the budget month range exist.\n- actual:budget:BudgetMonthRange: The span of budget months that exist: from 3 months before the earliest transaction's month (or the current month) to at least 12 months after the current month, extended to the latest non-zero budgeted month plus 3, capped at 60 months after the current month. Grows during a session and shrinks only on the next load.\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:CarryoverFlag: The stored per-month, per-category boolean field. Its meaning depends on the category kind and budget type; absent means off.\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:Client: The UI layer that asks the server questions and issues mutations; it enforces some obligations the server does not.\n- actual:budget:CopyUntilYearEnd: Copies the selected month's budgeted amount for a category to every later existing month of the same calendar year, overwriting. Works in both budget types; a group variant exists.\n- actual:budget:CurrentMonth: The calendar month of the wall-clock date.\n- actual:budget:DeleteCategory: Deletes a category; with a transfer target it adds the category's budgeted amounts to the target in every existing month and re-points its transactions.\n- actual:budget:DeletedCategory: A category that has been deleted. Non-deleted categories are the ones considered by the range rule and by set-to-zero.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:MaxMonthsAfterCurrent: Cap on how far after the current month the budget month range can extend.\n- actual:budget:OnBudgetAccount: An account whose transactions count toward category activity.\n- actual:budget:SetAverage: Budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month, never including the current month or later, cut off at the category's first month of activity.\n- actual:budget:SetCarryover: A: sets the carryover flag for a category for all future months (docs; for auto hold: the current month and the following 12 months). B: writes the flag for each month from the start month through the latest month existing at that moment; later-created months default to off (code, test).\n- actual:budget:StartMonth: The month from which a flag-setting action is applied forward; in the UI the month being viewed.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n- actual:budget:TransferTarget: The category chosen to receive a deleted category's budgeted amounts and transactions.\n- actual:envelope:AutoHoldFlag: Per income category and month: when on for month m, that category's received amount in month m is held automatically.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:RolloverOverspending: Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

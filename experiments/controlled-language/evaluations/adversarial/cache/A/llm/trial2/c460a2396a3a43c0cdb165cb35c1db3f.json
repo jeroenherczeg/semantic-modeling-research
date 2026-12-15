@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when the primary of a three-asset stack is permanently deleted while the other two members are already marked 'deleted', the first of them is promoted and the stack is kept. IMM-027 counts only members with status other than 'deleted' as remaining, so with both others already 'deleted' nothing remains and the stack is dissolved. IMM-026 agrees: fewer than 2 remaining means dissolution. IMM-027 even states that permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack. The two outcomes for the same situation are incompatible.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-027\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the first of those two is promoted to primary and the stack is kept\", \"IMM-027\": \"So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\"}, \"explanation\": \"When the primary is permanently deleted and both other members are already 'deleted', IMM-027 says the stack is dissolved, while CHG-1 says one is promoted and the stack is kept.\"}, {\"units\": [\"CHG-1\", \"IMM-026\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the first of those two is promoted to primary and the stack is kept\", \"IMM-026\": \"if fewer than 2 assets would remain, the stack is dissolved\"}, \"explanation\": \"With both other members already 'deleted', fewer than 2 assets remain under IMM-027's counting, so IMM-026 dissolves the stack, contradicting CHG-1's keeping it.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3637,
+  "output_tokens": 567,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 567,
+    "cache_read_input_tokens": 3637,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 567,
+   "cacheReadInputTokens": 3637,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006037699999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006037699999999999,
+ "duration_ms": 3729,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV04:\n  [CHG-1] When the primary of a three-asset stack is permanently deleted while the two other members are already marked 'deleted', the first of those two is promoted to primary and the stack is kept.\n\nCANDIDATE UNITS (unchanged)\n[IMM-026] Deleting a stacked asset repairs the stack: if fewer than 2 assets would remain, the stack is dissolved; if the deleted asset was the primary and at least 2 remain, the first remaining asset is promoted to primary; if a non-primary is deleted and the primary plus at least one other remain, the stack is untouched.\n[IMM-027] When counting what 'remains' in a stack during deletion, only non-primary members with timeline visibility and status other than 'deleted' are counted; members that are merely 'trashed' still count as remaining, members already marked 'deleted' do not. So permanently deleting the primary of a stack whose other members are all pending deletion dissolves the stack.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-004] Only the asset owner can trash, force-delete or restore an asset: Permission.AssetDelete is evaluated purely as an ownership check. Partners, album members/editors and shared-link holders get no delete or restore right through that relationship.\n[IMM-020] Whether a user 'delete' goes to trash or is permanent is NOT decided by the server from trash.enabled for DELETE /assets: the server obeys the client-supplied force flag. The web client derives force from the server feature flag (force = requested || !features.trash). By contrast, the duplicate-resolution path does consult the setting server-side (trash disabled => status 'deleted'), and integrity-report deletion always trashes regardless of the setting.\n[IMM-023] File removal is best-effort and decoupled from record removal: the asset row is deleted first, then a FileDelete job unlinks each path; an unlink failure is only logged as a warning and the job still reports success. For read-only external libraries the FAQ says the file cannot be deleted and 'will re-appear in the main timeline'.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-025] When a live photo is permanently deleted, its motion-video asset is also queued for deletion (inheriting the effective deleteOnDisk) - but only if no other asset still references that motion asset; a shared motion asset survives.\n[IMM-033] A library scan leaves an offline asset alone when it is already pending permanent deletion (status 'deleted'): it is not brought back online even if its file is present on disk.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

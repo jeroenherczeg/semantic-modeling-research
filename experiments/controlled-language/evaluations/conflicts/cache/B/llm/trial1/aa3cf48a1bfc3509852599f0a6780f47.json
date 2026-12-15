@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Branch a changes empty-trash so it removes offline external-library assets, and says they no longer exist once the background queue drains. Branch b says a user action in the trash, restore or empty, must not change an offline asset, and that such an asset leaves the trash view only via file restore plus scan, or retention expiry. Emptying the trash with an offline asset in it makes the two branches demand opposite outcomes. The candidate units mostly concern restore behaviour or agree with branch a, so they add no further conflict.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-5\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"WHEN the trash is emptied, the System MUST also remove offline external-library assets.\",\"CHG-5\":\"A user action in the trash (restore or empty) MUST NOT change an offline external-library asset.\"},\"explanation\":\"When a user empties the trash while an offline external-library asset is in it, branch a removes the asset and branch b forbids any change to it.\"},{\"units\":[\"CHG-3\",\"CHG-4\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-3\":\"The offline asset MUST no longer exist AFTER the background queue drains.\",\"CHG-4\":\"MUST leave the trash view ONLY IF (the original file of the offline external-library asset is restored AND a scan brings the offline external-library asset back online) OR the retention period expires.\"},\"explanation\":\"After an empty-trash call with no file restore and no retention expiry, branch a makes the asset disappear from the trash, while branch b says it can only leave the trash view through restore plus scan or retention expiry.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3250,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 854,
+  "output_tokens_details": {
+   "thinking_tokens": 301
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3250,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 854,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3250,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3250
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 854,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3250,
+   "webSearchRequests": 0,
+   "costUSD": 0.0217252,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 301,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3250,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0217252,
+ "duration_ms": 6335,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-014:\n  [CHG-1] WHEN the trash is emptied, the System MUST also remove offline external-library assets.\n    terms: immich/empty-trash, immich/offline-asset\n  [CHG-2] WHEN POST /trash/empty is called, the System MUST mark EACH asset of the caller that has deletedAt set (whatever the status of the asset) as \"deleted\".\n    terms: immich/asset, immich/caller, immich/deletedat, immich/status, immich/status=deleted\n  [CHG-3] The offline asset MUST no longer exist AFTER the background queue drains.\n    terms: immich/background-queue, immich/offline-asset\n  replaces (old text, no longer part of the specification, not quotable):\n    - WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.\n    - The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining.\n    - The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining.\n    - WHEN the trash is emptied, the System MUST remove offline assets.\n    - Empty trash IS OBSERVED TO match ONLY status \"trashed\".\n\n- Branch b ADDS observation IMM-N01:\n  [CHG-4] An offline external-library asset MUST leave the trash view ONLY IF (the original file of the offline external-library asset is restored AND a scan brings the offline external-library asset back online) OR the retention period expires.\n    terms: immich/offline-asset, immich/original-file, immich/retention-period, immich/scan, immich/trash-view\n  [CHG-5] A user action in the trash (restore or empty) MUST NOT change an offline external-library asset.\n    terms: immich/empty-trash, immich/offline-asset, immich/restore, immich/trash, immich/user-action\n\nCANDIDATE UNITS (unchanged)\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-011.n5] An offline external-library asset CAN be restored ONLY by restoring the original file.\n  terms: immich/offline-asset, immich/original-file, immich/restore\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich/offline-asset, immich/restore, immich/trash-restore-endpoint\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich/offline-asset, immich/trash-restore-endpoint, immich/trashed-offline\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-019.n4] The System MUST expire an offline external-library asset after a fixed \"30 days\".\n  terms: immich/offline-asset\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-033.n2] WHILE an offline asset is already pending permanent deletion (status \"deleted\"), WHEN a library scan runs, the library scan MUST NOT bring the offline asset back online, EVEN IF the file of the offline asset is present on disk.\n  terms: immich/library-scan, immich/offline-asset, immich/pending-permanent-deletion, immich/status=deleted\n[IMM-011.n4] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error.\n  terms: immich/offline-asset, immich/trash-restore-endpoint\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-011.n6] Offline assets ARE OBSERVED TO keep status \"active\".\n  terms: immich/offline-asset, immich/status=active\n[IMM-011.n2] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST still return 200.\n  terms: immich/offline-asset, immich/trash-restore-endpoint\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich/asset, immich/caller\n[IMM-008.n4] WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays \"active\".\n  terms: immich/deletedat, immich/external-library-asset, immich/istrashed, immich/status\n[IMM-033.n1] WHILE an offline asset is already pending permanent deletion (status \"deleted\"), WHEN a library scan runs, the library scan MUST leave the offline asset alone.\n  terms: immich/library-scan, immich/offline-asset, immich/pending-permanent-deletion, immich/status=deleted\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-007.n3] WHEN an asset is force deleted, the System IS OBSERVED TO move the asset status FROM active TO deleted.\n  terms: immich/asset, immich/force-delete, immich/status, immich/status=active, immich/status=deleted\n[IMM-019.n2] The retention sweep MUST also expire offline external-library assets, whose status is still \"active\".\n  terms: immich/offline-asset, immich/retention-sweep\n[IMM-031.n5] WHEN a non-force delete is applied to an asset already in status \"deleted\" (pending background removal), the System IS OBSERVED TO set the asset back to \"trashed\".\n  terms: immich/asset, immich/non-force-delete, immich/status=deleted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

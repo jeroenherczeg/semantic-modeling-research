@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say a category balance of 9,007,199,254,740,991 (2^53-1) minor units is valid, stored and displayed like any other amount. The candidates say budget arithmetic is done on integers in minor currency units; this value is an integer, so it is consistent. Nothing in the candidates sets an upper bound on balances or conflicts with the three added units, and the rules about covering, transfers and rollover do not concern this magnitude. The three added units are also consistent with each other.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5849,
+  "output_tokens": 181,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 181,
+    "cache_read_input_tokens": 5849,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 181,
+   "cacheReadInputTokens": 5849,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023989000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023989000000000003,
+ "duration_ms": 1899,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X01:\n  [CHG-1] The System MUST treat a computed category balance of 9,007,199,254,740,991 minor currency units as valid.\n    terms: actual:budget:MinorCurrencyUnit\n  [CHG-2] The System MUST store a computed category balance of 9,007,199,254,740,991 minor currency units like any other amount.\n    terms: actual:budget:MinorCurrencyUnit\n  [CHG-3] The System MUST display a computed category balance of 9,007,199,254,740,991 minor currency units like any other amount.\n    terms: actual:budget:MinorCurrencyUnit\n\nCANDIDATE UNITS (unchanged)\n[ACT-026.n1] ALL budget arithmetic IS OBSERVED TO be done on integers (minor currency units).\n  terms: actual:budget:MinorCurrencyUnit, new:actual:budget:BudgetArithmetic\n[ACT-021.n6] WHEN a month is covered from a category, IF the category balance is <= 0, the System MUST do nothing.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual:budget:BudgetedAmount, actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n[ACT-021.n3] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, the category's balance MUST go to 0.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n[ACT-003.n3] The System IS OBSERVED TO apply the 'Rollover overspending' flag stored on month M (the previous month) to the transition from month M to M+1, for both the category balance and the last-month-overspent aggregate.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:LastMonthOverspent, actual:envelope:RolloverOverspending\n[ACT-022.n3] WHEN a category-to-category transfer action OR a cover-overspending action OR a cover-overbudgeted action runs, the appended line IS OBSERVED TO use the passed currency code.\n  terms: actual:envelope:CoverOverbudgeted, actual:envelope:CoverOverspending, actual:envelope:MovementNote, actual:envelope:TransferCategory, new:actual:envelope:CurrencyCode\n[ACT-034.n2] WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.\n  terms: actual:budget:Category, actual:tracking:CategoryBalance, actual:tracking:RolloverOverspending, actual:tracking:TrackingBudget\n[ACT-029.n1] Budget amounts, goals and rollover flags MUST be stored separately PER budget type (envelope vs tracking).\n  terms: actual:budget:BudgetType, actual:budget:BudgetedAmount, new:actual:budget:Goal\n[ACT-034.n3] WHILE the budget is a tracking budget, the balance of an income category MUST EQUAL budgeted minus received.\n  terms: actual:budget:BudgetedAmount, actual:budget:IncomeCategory, actual:budget:ReceivedAmount, actual:tracking:CategoryBalance, actual:tracking:TrackingBudget\n[ACT-019.n2] WHEN money is moved between two categories (transferCategory), the System IS OBSERVED NOT TO check the amount against the source's balance.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:TransferCategory, new:actual:envelope:MoveSource\n[ACT-001.n1] WHILE the budget is an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) MUST EQUAL budgeted + spent + the amount carried in from the previous month, WHERE spent = the signed sum of the category's transactions (spending is negative).\n  terms: actual:budget:Activity, actual:budget:BudgetedAmount, actual:budget:Category, actual:budget:ExpenseCategory, actual:budget:Transaction, actual:envelope:CarriedInAmount, actual:envelope:CategoryBalance, actual:envelope:EnvelopeBudget\n[ACT-003.n1] WHILE 'Rollover overspending' is enabled for an expense category, a negative balance MUST stay in the expense category in following months.\n  terms: actual:budget:ExpenseCategory, actual:envelope:Overspending, actual:envelope:RolloverOverspending\n[ACT-021.n4] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, To Budget MUST stay negative by the remainder.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n[ACT-019.n5] WHEN money is moved between two categories (transferCategory), the category-to-category transfer CAN drive the source budgeted amount and balance negative.\n  terms: actual:budget:BudgetedAmount, actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:TransferCategory\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n[ACT-008.n7] WHEN a custom amount to hold is entered, the System MUST set the hold to the entered amount.\n  terms: new:actual:envelope:CustomAmountToHold\n\nGLOSSARY\n- actual:budget:Activity: A category's signed sum of live transactions dated within the month in on-budget accounts (spending negative).\n- actual:budget:BudgetType: File-level preference selecting which budgeting rules apply: envelope or tracking. Amounts, goals and carryover flags are stored separately per type; only the active type's values are applied.\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:MinorCurrencyUnit: The unit of all budget arithmetic: integer minor currency units.\n- actual:budget:ReceivedAmount: The amount received in an income category in a month.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n- actual:envelope:CarriedInAmount: What a category receives from the previous month: the previous balance in full if the previous month's rollover-overspending flag is set, else the previous balance floored at zero.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:CoverOverbudgeted: Lowers a category's budgeted amount by min(|To Budget| or the given amount, the category's balance) to bring a negative To Budget toward 0.\n- actual:envelope:CoverOverspending: Moves min(|amount to cover|, source's available) from a category or To Budget into an overspent category.\n- actual:envelope:EnvelopeBudget: A budget whose budget type is envelope.\n- actual:envelope:LastMonthOverspent: Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.\n- actual:envelope:MovementNote: A line appended to the budget month's notes by category transfers and cover actions: '- Reassigned <amount> from <source> → <target> on <Month dd>'.\n- actual:envelope:OverBudgeted: A month whose To Budget is negative.\n- actual:envelope:Overspending: A negative category balance of an expense category (the category is 'overspent').\n- actual:envelope:RolloverOverspending: Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TransferCategory: Subtracts the amount from the source category's budgeted amount and adds it to the target's, without a check on balance or sign; when the target is To Budget only the source is lowered.\n- actual:tracking:CategoryBalance: Tracking budget: nothing carries over by default; income category balance is budgeted minus received.\n- actual:tracking:RolloverOverspending: Per category and month (tracking): when on, the previous month's whole balance, positive or negative, is added to the category.\n- actual:tracking:TrackingBudget: A budget whose budget type is tracking.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

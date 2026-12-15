@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 asserts that at default effort a fast cycle never begins less than 2 ms after the previous fast cycle's start. RED-021.n2 states the same bound at default effort (2 x 1000 us = 2 ms), and its typed assertion includes the 2 ms value. RED-021.n8 requires only 1x duration, a weaker bound that is still satisfied by the 2 ms minimum. No candidate gives an incompatible value or outcome, so the units are consistent.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5949,
+  "output_tokens": 185,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 185,
+    "cache_read_input_tokens": 5949,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 185,
+   "cacheReadInputTokens": 5949,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024489000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024489000000000004,
+ "duration_ms": 1890,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X04:\n  [CHG-1] WHILE the effort is the default effort, a fast expire cycle MUST NEVER begin LESS THAN 2 milliseconds after the start of the previous fast cycle.\n    terms: redis:expiry:ActiveExpireEffort, redis:expiry:FastExpireCycle\n    typed: [{\"attr\": \"interval_since_previous_fast_cycle_start\", \"kind\": \"quantity\", \"op\": \"ge\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"ms\", \"value\": 2, \"when\": [{\"attr\": \"value\", \"subject\": \"redis:expiry:ActiveExpireEffort\", \"value\": \"default\"}]}]\n\nCANDIDATE UNITS (unchanged)\n[RED-021.n2] The System IS OBSERVED TO NEVER start a fast expire cycle within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start.\n  terms: redis:expiry:ActiveExpireEffort, redis:expiry:FastCycleDuration, redis:expiry:FastCycleMinInterval, redis:expiry:FastExpireCycle\n  typed: [{\"attr\": \"interval_since_previous_fast_cycle_start\", \"kind\": \"quantity\", \"op\": \"ge\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"fast_cycle_durations\", \"value\": 2}, {\"attr\": \"fast_cycle_duration\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"ms\", \"value\": 1, \"when\": [{\"attr\": \"value\", \"subject\": \"redis:expiry:ActiveExpireEffort\", \"value\": \"default\"}]}, {\"attr\": \"interval_since_previous_fast_cycle_start\", \"kind\": \"quantity\", \"op\": \"ge\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"ms\", \"value\": 2, \"when\": [{\"attr\": \"value\", \"subject\": \"redis:expiry:ActiveExpireEffort\", \"value\": \"default\"}]}]\n[RED-021.n6] The fast cycle CAN overrun the nominal duration of the fast cycle.\n  terms: redis:expiry:FastExpireCycle\n  typed: [{\"attr\": \"overruns_nominal_duration\", \"kind\": \"quantity\", \"modality\": \"possible\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": true}]\n[RED-021.n3] The time limit of a fast expire cycle IS OBSERVED TO EQUAL the fast-cycle duration.\n  terms: new:redis:expiry:CycleTimeLimit, redis:expiry:FastCycleDuration, redis:expiry:FastExpireCycle\n  typed: [{\"attr\": \"time_limit\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": \"fast_cycle_duration\"}]\n[RED-021.n8] The System MUST NOT repeat the fast cycle again before the same amount of time (1x duration).\n  terms: redis:expiry:FastCycleMinInterval, redis:expiry:FastExpireCycle\n  typed: [{\"attr\": \"interval_since_previous_fast_cycle_start\", \"kind\": \"quantity\", \"op\": \"ge\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"fast_cycle_durations\", \"value\": 1}]\n[RED-021.n1] The System IS OBSERVED TO skip a fast expire cycle, UNLESS the previous cycle exited because of the time limit of the previous cycle OR the running estimate of the stale-key fraction is at or above the acceptable-stale threshold.\n  terms: new:redis:expiry:CycleTimeLimit, redis:expiry:AcceptableStaleThreshold, redis:expiry:ActiveExpireCycle, redis:expiry:FastExpireCycle, redis:expiry:StaleKeyEstimate\n  typed: [{\"attr\": \"skipped\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": true, \"when\": [{\"attr\": \"previous_cycle_exited_on_time_limit\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": false}, {\"attr\": \"at_or_above_acceptable_stale_threshold\", \"subject\": \"redis:expiry:StaleKeyEstimate\", \"value\": false}]}]\n[RED-021.n7] IN the code read, it is NOT GUARANTEED THAT the overrun of the fast cycle beyond the nominal duration is bounded.\n  terms: redis:expiry:FastExpireCycle\n[RED-021.n9] IF the latest slow cycle did not terminate because of a time limit, a fast cycle MUST refuse to run at all.\n  terms: new:redis:expiry:CycleTimeLimit, redis:expiry:ActiveExpireCycle, redis:expiry:FastExpireCycle\n  typed: [{\"attr\": \"skipped\", \"kind\": \"quantity\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": true, \"when\": [{\"attr\": \"latest_slow_cycle_exited_on_time_limit\", \"subject\": \"redis:expiry:FastExpireCycle\", \"value\": false}]}]\n[RED-021.n5] The System IS OBSERVED TO check the time limit of the fast cycle ONLY EVERY 16 iterations.\n  terms: new:redis:expiry:CycleTimeLimit, redis:expiry:FastExpireCycle, redis:expiry:TimeLimitCheckInterval\n  typed: [{\"attr\": \"time_limit_check_interval\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:FastExpireCycle\", \"unit\": \"iterations\", \"value\": 16}]\n[RED-034.n5] The default of lazyfree-lazy-expire MUST EQUAL 'no'.\n  terms: redis:expiry:LazyfreeLazyExpire\n  typed: [{\"attr\": \"value\", \"kind\": \"quantity\", \"modality\": \"default\", \"subject\": \"redis:expiry:LazyfreeLazyExpire\", \"value\": \"no\"}]\n[RED-002.n3] The active cycle (activeExpireCycleTryExpire) IS OBSERVED TO decide not logically expired ONLY IF now < when, i.e. logically expired when now >= when, with now = real mstime() read inside the cycle.\n  terms: redis:expiry:ActiveExpireCycle, redis:expiry:ExpireTime, redis:expiry:RealTime, redis:expiry:StateLogicallyExpired\n  typed: [{\"attr\": \"active_cycle_treats_as_expired\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:Key\", \"value\": false, \"when\": [{\"attr\": \"now_minus_expire_time\", \"op\": \"lt\", \"subject\": \"redis:expiry:Key\", \"unit\": \"ms\", \"value\": 0}]}, {\"attr\": \"active_cycle_treats_as_expired\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"redis:expiry:Key\", \"value\": true, \"when\": [{\"attr\": \"now_minus_expire_time\", \"op\": \"ge\", \"subject\": \"redis:expiry:Key\", \"unit\": \"ms\", \"value\": 0}]}]\n\nGLOSSARY\n- redis:expiry:AcceptableStaleThreshold: The stale-key fraction at or above which a fast expire cycle may run even if the previous cycle did not exit on its time limit (config_cycle_acceptable_stale).\n- redis:expiry:ActiveExpireCycle: Background scan that deletes expired keys without any client access. It does not run on replicas and returns immediately while expire actions are paused.\n- redis:expiry:ActiveExpireEffort: The effort level of the active expire cycle, from which the fast-cycle duration is derived.\n- redis:expiry:ExpireTime: The absolute time, in milliseconds, stored on a key at which it expires (\"when\"). A stored value below 0 means the key has no expire.\n- redis:expiry:FastCycleDuration: The nominal time limit of one fast expire cycle (config_cycle_fast_duration).\n- redis:expiry:FastCycleMinInterval: A: a fast cycle is never started within 2x the fast-cycle duration of the previous fast cycle's start (code). / B: a fast cycle \"is not repeated again before the same amount of time\", i.e. 1x the duration (header comment).\n- redis:expiry:FastExpireCycle: The variant of the active expire cycle that is limited to the fast-cycle duration and is skipped unless the previous cycle exited on its time limit or the stale-key estimate is at or above the acceptable-stale threshold.\n- redis:expiry:LazyfreeLazyExpire: Decides how a key deleted because of expiry is freed and how the deletion is propagated: no = synchronously, propagated as DEL; yes = memory released in a non-blocking way, propagated as UNLINK.\n- redis:expiry:RealTime: The real mstime() value read inside the active expire cycle and used there as \"now\".\n- redis:expiry:StaleKeyEstimate: The running estimate of the fraction of sampled keys found expired (server.stat_expired_stale_perc), an exponentially weighted average updated per active-cycle call.\n- redis:expiry:StateLogicallyExpired: A: a key is expired only if now > expire time, with now = the per-command time snapshot (keyIsExpired, used by lookups). / B: a key is expired when now >= expire time, with now = real mstime() read inside the active cycle (activeExpireCycleTryExpire); the command-time check for a past expire argument likewise uses when <= command time snapshot (checkAlreadyExpired). Under both readings a key with no expire is never expired, and the lookup check reports \"not expired\" while the server is loading or allow_access_expired is set.\n- redis:expiry:TimeLimitCheckInterval: The active cycle checks its time limit only every 16 iterations.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

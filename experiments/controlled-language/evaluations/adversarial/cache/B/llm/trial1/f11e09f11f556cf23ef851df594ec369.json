@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say an e-mail change does not end sessions and that earlier bearer credentials stay honoured until they run out. PB-029.n6 says an e-mail change regenerates the tokenKey. PB-033.n3 says an old token remains valid until its own expiry or until the tokenKey changes. Together these mean that after an e-mail change the tokenKey changes and old tokens stop being valid, so they are not honoured until they run out. CHG-2 therefore contradicts PB-029.n6 combined with PB-033.n3. This is a violated invariant on token validity. CHG-1 is about sessions, which is a different notion, and I found no clear contradiction there.\", \"findings\": [{\"units\": [\"CHG-2\", \"PB-033.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"bearer credentials handed out earlier MUST be honoured UNTIL the bearer credentials run out\", \"PB-033.n3\": \"UNTIL the old token's own expiry or UNTIL the record's tokenKey / collection secret changes\"}, \"explanation\": \"An e-mail change regenerates the tokenKey (PB-029.n6), which invalidates old tokens before their own expiry. CHG-2 requires them to be honoured until they run out, so the two cannot both hold.\"}, {\"units\": [\"CHG-2\", \"PB-029.n6\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"bearer credentials handed out earlier MUST be honoured UNTIL the bearer credentials run out\", \"PB-029.n6\": \"the System IS OBSERVED TO regenerate the tokenKey automatically\"}, \"explanation\": \"When the e-mail changes the tokenKey is regenerated, which ends the validity of earlier tokens, while CHG-2 demands they stay honoured until expiry.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2340,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 633,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2340,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 633,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2340,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2340
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 633,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2340,
+   "webSearchRequests": 0,
+   "costUSD": 0.0158752,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2340,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0158752,
+ "duration_ms": 4444,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV08:\n  [CHG-1] WHEN the e-mail address of an account changes, the System MUST NOT end the existing sessions of the account.\n  [CHG-2] WHEN the e-mail address of an account changes, bearer credentials handed out earlier MUST be honoured UNTIL the bearer credentials run out.\n\nCANDIDATE UNITS (unchanged)\n[ACT-035.n3] WHEN an account's on/off-budget status is changed, the System MUST recompute the activity cells of EACH category used in the account across ALL existing months.\n  terms: actual/account, actual/activity-cell, actual/category, actual/on-off-budget-status\n[PB-031.n5] A request MAY omit the \"Bearer \" prefix (case-insensitive).\n  terms: pocketbase/bearer-prefix\n[PB-002.n6] WHEN request-otp is called, it is NOT GUARANTEED THAT the response timing is equivalent for an existing and a non-existing email.\n  terms: pocketbase/email, pocketbase/request-otp\n[PB-028.n7] IF the mail wait fails or times out, authAlert IS OBSERVED TO return BEFORE the new origin is saved.\n  terms: pocketbase/authalert, pocketbase/origin\n[PB-012.n5] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the System MUST NOT change anything else.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto\n[PB-033.n3] An old token IS OBSERVED TO remain valid ([[appears to remain valid]]) UNTIL the old token's own expiry or UNTIL the record's tokenKey / collection secret changes.\n  terms: pocketbase/collection-secret, pocketbase/old-token, pocketbase/record, pocketbase/tokenkey\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-030.n6] The default of the email-change token duration for a new auth collection IS OBSERVED TO EQUAL 1800 s.\n  terms: pocketbase/auth-collection, pocketbase/email-change-token-duration\n[ACT-035.n2] WHEN a transaction changes, the System MUST recompute the month/category activity cell for both the old and the new version of the transaction ONLY IF one of date, account, amount, category, deletion state or parent state changed AND the transaction has a date and a category.\n  terms: actual/account, actual/activity-cell, actual/category, actual/transaction\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: pocketbase/request-credential, pocketbase/token, pocketbase/token-type\n[PB-024.n4] The response \"Invalid MFA session.\" IS OBSERVED TO reveal that an mfaId exists for someone else.\n  terms: pocketbase/mfaid\n[PB-029.n6] WHEN the record's password or email changes, the System IS OBSERVED TO regenerate the tokenKey automatically, UNLESS the tokenKey was already changed in the same save.\n  terms: pocketbase/email, pocketbase/password, pocketbase/record, pocketbase/tokenkey\n[PB-027.n7] WHILE MFA is enabled, an OTP-login IS OBSERVED NOT TO clear MFA sessions.\n  terms: pocketbase/mfa-session, pocketbase/mfa.enabled, pocketbase/otp-login\n[PB-028.n8] IF the mail wait fails or times out, the same device IS OBSERVED TO trigger another alert next time.\n  terms: pocketbase/alert\n[IMM-009.n4] WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST NOT send a change notification.\n  terms: immich/change-notification\n[PB-003.n4] WHEN request-otp is called, the System IS OBSERVED TO generate the password BEFORE the hook runs.\n  terms: pocketbase/hook, pocketbase/password, pocketbase/request-otp\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[TMP-001.n2] WHEN the System receives an Update, the System MUST NOT write an \"Update Admitted/Received\" event.\n  terms: temporal/update\n[PB-008.n4] IF the collection's OTP duration is changed, the change IS OBSERVED TO retroactively shorten/extend already issued OTPs.\n  terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-duration\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

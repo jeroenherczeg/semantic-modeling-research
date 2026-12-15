@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 asserts impersonation never yields a token for a record the AuthRule rejects, whoever the caller is. PB-019 states that a request carrying a superuser token (the only permitted impersonate caller per PB-034) bypasses the AuthRule, so it can impersonate a record the rule would reject, even with a nil rule. These are directly incompatible. PB-018 is consistent with CHG-1 in isolation, but PB-019 contradicts it.\",\"findings\":[{\"units\":[\"CHG-1\",\"PB-019\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"Impersonation never yields a token for a record that the collection's AuthRule rejects\",\"PB-019\":\"a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject\"},\"explanation\":\"A superuser calling impersonate on a record the AuthRule rejects gets a token per PB-019 but, per CHG-1, never gets one regardless of caller.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3946,
+  "output_tokens": 360,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 360,
+    "cache_read_input_tokens": 3946,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 360,
+   "cacheReadInputTokens": 3946,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.003998600000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.003998600000000001,
+ "duration_ms": 2886,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV04:\n  [CHG-1] Impersonation never yields a token for a record that the collection's AuthRule rejects: the shared AuthRule gate applies to impersonate exactly as it does to a normal login, whoever the caller is.\n\nCANDIDATE UNITS (unchanged)\n[PB-018] Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'. Example: unverified record on a collection whose rule requires verified -> 403 even with correct password, and also on refresh of a still-valid token.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\n[PB-034] Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.\n[PB-019] AuthRule bypass by request context: the AuthRule check is evaluated with the ORIGINAL request's auth context, and the rule engine short-circuits to 'allowed' when that request is already authenticated as a superuser. Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-021] When the authenticating record is a superuser and the SuperuserIPs setting is non-empty, the auth response is refused with 403 unless the client IP is in the list (individual IPs or subnets). The check precedes the AuthRule and MFA checks.\n[PB-014] auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.\n[PB-020] Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

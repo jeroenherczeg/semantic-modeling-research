@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say DELETE /assets skips ids the caller does not own, trashes the caller's own assets in the same request, and lists the skipped ids in the response. Existing units IMM-003.n1, n2 and n3 say that if any id is not found or not owned, the whole request fails with 400 and nothing is trashed. In a request mixing owned and unowned ids, CHG-2 and CHG-3 demand a partial success, while those units demand a 400 with nothing trashed. CHG-4 also conflicts with the indistinguishability rule (IMM-003.n4) and with the 204-no-body response (IMM-001.n3), since listing skipped ids requires a response body.\", \"findings\": [{\"units\": [\"CHG-3\", \"IMM-003.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"the System MUST trash the caller's own assets in the same request\", \"IMM-003.n3\": \"IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\"}, \"explanation\": \"A request with one owned and one unowned id must trash the owned asset under CHG-3 but trash nothing under IMM-003.n3.\"}, {\"units\": [\"CHG-2\", \"IMM-003.n2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the System MUST skip ids the caller does not own\", \"IMM-003.n2\": \"the System MUST fail the whole request with 400 \\\"Not found or no asset.delete access\\\"\"}, \"explanation\": \"An unowned id is skipped and the request goes on under CHG-2, but the whole request fails with 400 under IMM-003.n2.\"}, {\"units\": [\"CHG-1\", \"IMM-003.n1\"], \"kind\": \"violated-invariant\", \"quotes\": {\"CHG-1\": \"DELETE /assets MUST be best-effort.\", \"IMM-003.n1\": \"the System MUST be all-or-nothing with respect to authorization.\"}, \"explanation\": \"Best-effort partial processing contradicts the all-or-nothing authorization requirement.\"}, {\"units\": [\"CHG-4\", \"IMM-001.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-4\": \"the response MUST list the skipped ids.\", \"IMM-001.n3\": \"the System MUST respond 204 with no body.\"}, \"explanation\": \"A soft-delete request that skips ids must return a body listing them, but IMM-001.n3 requires 204 with no body.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4547,
+  "output_tokens": 844,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 844,
+    "cache_read_input_tokens": 4547,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 844,
+   "cacheReadInputTokens": 4547,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0088987,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0088987,
+ "duration_ms": 5301,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N51:\n  [CHG-1] DELETE /assets MUST be best-effort.\n    terms: immich/best-effort\n  [CHG-2] WHEN DELETE /assets is called, the System MUST skip ids the caller does not own.\n    terms: immich/caller\n  [CHG-3] WHEN DELETE /assets is called, IF ids the caller does not own are skipped, the System MUST trash the caller's own assets in the same request.\n    terms: immich/asset, immich/caller\n  [CHG-4] WHEN DELETE /assets is called, the response MUST list the skipped ids.\n    terms: immich/skipped-id\n\nCANDIDATE UNITS (unchanged)\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich/asset-id, immich/soft-delete\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich/asset, immich/caller\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-023.n1] File removal IS OBSERVED TO be best-effort and decoupled from record removal.\n  terms: immich/file-removal, immich/record-removal\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/caller\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich/asset-id\n[IMM-006.n2] The System MUST require the API permission asset.delete for EACH of the three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and for DELETE /assets.\n  terms: immich/asset.delete, immich/trash-endpoint\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich/asset, immich/asset-id, immich/owner\n[IMM-001.n4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  terms: immich/asset-id, immich/deletion-job\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-010.n3] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400.\n  terms: immich/id-list\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-003.n4] WHEN a request to delete assets is made, \"not found\" and \"no access\" MUST be indistinguishable.\n  terms: immich/asset\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n[IMM-010.n1] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }.\n  terms: immich/count, immich/id-list\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich/access-check, immich/id-list\n[IMM-020.n7] WHILE trash is disabled, WHEN an API client calls DELETE /assets with force=false, the System IS OBSERVED TO soft delete the asset.\n  terms: immich/api-client, immich/asset, immich/soft-delete, immich/trash-disabled\n[IMM-003.n1] WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization.\n  terms: immich/asset, immich/authorization\n[IMM-010.n5] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored.\n  terms: immich/number-actually-restored, immich/returned-count\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit specifies a four-line hover breakdown for To Budget: available funds, overspent in previous month, budgeted, held for next month. This matches the components in ACT-004.n1 (available funds + last month's overspending + total budgeted - selected hold). No candidate describes a different hover breakdown or forbids one. The other candidates cover carryover, hold clamping, and covering overspending, which concern different behaviours. No concrete situation yields incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3609,
+  "output_tokens": 180,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 180,
+    "cache_read_input_tokens": 3609,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 180,
+   "cacheReadInputTokens": 3609,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021649000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021649000000000004,
+ "duration_ms": 1823,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N55:\n  [CHG-1] WHEN the To Budget amount is hovered, the System MUST show a breakdown with four lines: available funds, overspent in the previous month, budgeted, and held for next month.\n    terms: actual/available-funds, actual/breakdown, actual/budgeted, actual/held-for-next-month, actual/overspent-in-previous-month, actual/to-budget\n\nCANDIDATE UNITS (unchanged)\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual/available-funds, actual/deficit, actual/over-budgeted-month, actual/to-budget\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-008.n3] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO clamp the requested amount to AT MOST the current To Budget and AT LEAST minus the amount already held.\n  terms: actual/amount-already-held, actual/holding-for-next-month, actual/requested-amount, actual/to-budget\n[ACT-005.n1] The amount coming from last month IS OBSERVED TO EQUAL the previous month's To Budget plus the previous month's selected hold.\n  terms: actual/amount-coming-from-last-month, actual/selected-hold, actual/to-budget\n[ACT-004.n2] Available funds for a month IS OBSERVED TO EQUAL the month's total income + the amount coming from last month.\n  terms: actual/amount-coming-from-last-month, actual/available-funds, actual/total-income\n[ACT-030.n6] WHEN a category is deleted, next month's last-month-overspent and To Budget MUST be unchanged by the deletion.\n  terms: actual/category, actual/last-month-overspent, actual/to-budget\n[ACT-005.n4] Unbudgeted income of a month MUST carry the surplus of the month into the next month's available funds.\n  terms: actual/available-funds, actual/surplus, actual/unbudgeted-income\n[ACT-005.n2] IN the amount coming from last month, the System IS OBSERVED NOT TO clamp the previous month's To Budget at zero.\n  terms: actual/amount-coming-from-last-month, actual/to-budget\n[ACT-008.n1] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the System IS OBSERVED TO write nothing.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-020.n1] WHEN an overspent category is covered from another category or from To Budget, the moved amount IS OBSERVED TO EQUAL min(|amount to cover|, source's available).\n  terms: actual/amount-to-cover, actual/category, actual/cover-overspending, actual/moved-amount, actual/overspent-category, actual/source, actual/to-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

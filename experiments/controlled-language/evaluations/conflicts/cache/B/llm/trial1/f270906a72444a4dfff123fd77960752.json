@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that under the default configuration, an asset whose deletedAt is 720 hours (30 days) or more in the past is queued for permanent deletion at the nightly check. IMM-015.n2 queues each asset whose deletedAt is at or before now minus trash.days. If the default trash.days is 30, the two agree. No unit states a different default retention value. IMM-016.n2 covers trash disabled, a different condition. IMM-018.n5 and IMM-019.n3 describe other aspects, so I found no concrete conflict.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1726,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 355,
+  "output_tokens_details": {
+   "thinking_tokens": 152
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1726,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 355,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1726,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1726
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 355,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1726,
+   "webSearchRequests": 0,
+   "costUSD": 0.010639200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 152,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1726,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.010639200000000001,
+ "duration_ms": 3180,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X09:\n  [CHG-1] WHILE the default configuration applies, the next nightly retention check MUST queue an asset whose deletedAt lies 720 hours or more in the past for permanent deletion.\n    terms: immich/asset, immich/default-configuration, immich/deletedat, immich/nightly-retention-check, immich/permanent-deletion\n\nCANDIDATE UNITS (unchanged)\n[IMM-016.n2] WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value.\n  terms: immich/asset, immich/deletedat, immich/deletion-check, immich/trash-disabled, immich/trash.days, immich/trash.enabled\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for deletion.\n  terms: immich/asset, immich/generated-file, immich/permanent-deletion\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue AssetDelete (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich/asset, immich/assetdelete, immich/assetdeletecheck, immich/deletedat, immich/deleteondisk, immich/trash.days\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich/permanent-deletion, immich/retention-period, immich/trashed-asset\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-018.n2] The System IS OBSERVED TO compare the retention cutoff with the stored deletedAt of EACH asset.\n  terms: immich/asset, immich/deletedat, immich/retention-cutoff\n[IMM-019.n3] The retention sweep MUST also expire assets left in status \"deleted\".\n  terms: immich/asset, immich/retention-sweep, immich/status=deleted\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

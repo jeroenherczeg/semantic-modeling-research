@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 states that waiting on stage ADMITTED is rejected with PermissionDenied, which matches TMP-031.n6. CHG-2 says that on soft timeout with requested stage COMPLETED, the call can succeed with stage ADMITTED and an empty outcome, which matches TMP-011.n2 and TMP-012.n1 to n3. CHG-2 concerns the reached stage rather than the requested stage, so it does not clash with CHG-1. No contradiction found.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2195,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 189,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2195,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 189,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2195,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2195
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 189,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2195,
+   "webSearchRequests": 0,
+   "costUSD": 0.010855199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2195,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.010855199999999999,
+ "duration_ms": 2045,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV13:\n  [CHG-1] IF the requested wait stage is ADMITTED, the System MUST respond PermissionDenied.\n  [CHG-2] WHEN the server-side soft timeout expires, IF the requested wait stage is COMPLETED, the call CAN succeed with stage ADMITTED and an empty outcome.\n\nCANDIDATE UNITS (unchanged)\n[TMP-031.n6] IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied \"...waiting on update admitted is not supported.\".\n  terms: temporal/frontend-request-preparation, temporal/permissiondenied, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-011.n2] IF the server-side soft timeout expires first, the call MUST succeed with an empty outcome and the most advanced stage reached (ADMITTED, or ACCEPTED if already accepted).\n  terms: temporal/most-advanced-stage-reached, temporal/outcome, temporal/server-side-soft-timeout\n[TMP-012.n3] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the System CAN lose the Update.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/update\n[TMP-012.n2] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the Update IS OBSERVED NOT TO be persisted.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/update\n[TMP-012.n1] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the client SHOULD retry UpdateWorkflowExecution.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-031.n4] IN frontend request preparation for UpdateWorkflowExecution, IF the wait policy is missing, the System MUST default the wait policy.\n  terms: temporal/frontend-request-preparation, temporal/updateworkflowexecution, temporal/wait-policy\n[TMP-038.n4] WHEN an Update request is admitted, IF no event can be added, the System MUST seal the Update request by abort.\n  terms: temporal/update-request\n[TMP-011.n3] The server-side soft timeout MUST be set by history.longPollExpirationInterval PER namespace.\n  terms: temporal/history.longpollexpirationinterval, temporal/namespace, temporal/server-side-soft-timeout\n[TMP-012.n4] WHEN the client receives a soft-timeout response, IF the reached stage is ACCEPTED, the client SHOULD NOT retry.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=accepted\n[TMP-010.n4] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, a caller waiting only for stage ACCEPTED MUST receive stage COMPLETED together with the outcome.\n  terms: temporal/caller, temporal/outcome, temporal/stage=accepted, temporal/stage=completed, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-011.n1] IF the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call MUST fail with the context error of the caller.\n  terms: temporal/caller, temporal/context-deadline, temporal/context-error, temporal/requested-stage\n[TMP-012.n5] WHEN the client receives a soft-timeout response, IF the reached stage is ACCEPTED, the client SHOULD start polling with PollWorkflowExecutionUpdate.\n  terms: temporal/client, temporal/pollworkflowexecutionupdate, temporal/soft-timeout-response, temporal/stage=accepted\n[TMP-001.n2] WHEN the System receives an Update, the System MUST NOT write an \"Update Admitted/Received\" event.\n  terms: temporal/update\n[TMP-032.n3] WHEN Poll is called with an unspecified stage, the System IS OBSERVED TO return the current reached status immediately, EVEN IF the context is expired.\n  terms: temporal/current-reached-status, temporal/pollworkflowexecutionupdate\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

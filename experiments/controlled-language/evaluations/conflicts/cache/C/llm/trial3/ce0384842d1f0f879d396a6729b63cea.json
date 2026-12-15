@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when the 3-month average is applied to the current calendar month, the window includes the current month so far plus the two months before it. ACT-025.n2 says the window must never include the current calendar month or later. ACT-025.n1 requires complete months before the target month, and the current month is not complete. The SetAverage glossary entry also says it never includes the current month. These cannot both hold when the target is the current month.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-025.n2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the System MUST average the category's activity of the current month so far and of the two months before the current month\", \"ACT-025.n2\": \"the window MUST NEVER include the current calendar month or later\"}, \"explanation\": \"Applying the 3-month average to the current month, CHG-1 includes the current month in the window while ACT-025.n2 forbids the window from ever including it.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3919,
+  "output_tokens": 323,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 323,
+    "cache_read_input_tokens": 3919,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 323,
+   "cacheReadInputTokens": 3919,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0036259,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0036259,
+ "duration_ms": 2653,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X03:\n  [CHG-1] WHEN 'Set to 3-month average' is applied to the current calendar month, the System MUST average the category's activity of the current month so far and of the two months before the current month.\n    terms: actual:budget:Activity, actual:budget:Category, actual:budget:CurrentMonth, actual:budget:SetAverage\n\nCANDIDATE UNITS (unchanged)\n[ACT-025.n1] WHEN 'Set to N-month average' is applied to a category, the System MUST budget the category at the rounded mean of the monthly activity of the category over [[up to N complete months before the target month]].\n  terms: actual:budget:Activity, actual:budget:Category, actual:budget:SetAverage, new:actual:budget:ActivityMean, new:actual:budget:TargetMonth\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual:budget:CurrentMonth, actual:budget:SetAverage, new:actual:budget:AverageWindow, new:actual:budget:TargetMonth\n[ACT-025.n2] IN 'Set to N-month average', the window MUST NEVER include the current calendar month or later.\n  terms: actual:budget:CurrentMonth, actual:budget:SetAverage, new:actual:budget:AverageWindow\n[ACT-025.n6] IN 'Set to N-month average', IF the category is an expense category, the sign of the mean MUST be flipped.\n  terms: actual:budget:Category, actual:budget:ExpenseCategory, actual:budget:SetAverage, new:actual:budget:ActivityMean\n[ACT-025.n4] IN 'Set to N-month average', the window MUST be cut off at the first month of activity of the category (first stored budget row or first on-budget transaction).\n  terms: actual:budget:Category, actual:budget:OnBudgetAccount, actual:budget:SetAverage, new:actual:budget:AverageWindow, new:actual:budget:BudgetRow, new:actual:budget:FirstMonthOfActivity\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth, actual:budget:Transaction\n[ACT-025.n5] IN 'Set to N-month average', the mean MUST be rounded to an integer with Math.round.\n  terms: actual:budget:SetAverage, new:actual:budget:ActivityMean\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual:budget:BudgetMonth, actual:budget:CurrentMonth\n[ACT-027.n1] A category's monthly activity (`sum-amount`) MUST count ONLY live transactions dated within the month whose account is on-budget.\n  terms: actual:budget:Account, actual:budget:Activity, actual:budget:Category, actual:budget:OnBudgetAccount\n[ACT-025.n7] IN 'Set to N-month average', IF no month qualifies, the result MUST EQUAL 0.\n  terms: actual:budget:SetAverage\n\nGLOSSARY\n- actual:budget:Account: An account holding transactions.\n- actual:budget:Activity: A category's signed sum of live transactions dated within the month in on-budget accounts (spending negative).\n- actual:budget:BudgetMonth: A calendar month for which the budget has computed cells. Only months inside the budget month range exist.\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:CurrentMonth: The calendar month of the wall-clock date.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:OnBudgetAccount: An account whose transactions count toward category activity.\n- actual:budget:SetAverage: Budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month, never including the current month or later, cut off at the category's first month of activity.\n- actual:budget:Transaction: A dated, signed amount in an account, optionally assigned to a category. Spending is negative.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

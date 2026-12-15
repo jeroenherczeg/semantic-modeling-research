@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say that during a machine-learning outage no asset is flagged offline and nothing appears in any user's trash because of the outage. They are negative constraints on one specific cause. The candidates cover permanent deletion of offline assets, trash emptying, delete authorization, trash defaults and similar topics. None of them says that an ML outage flags assets offline or puts anything in trash, and none requires such behaviour. All are consistent with the additions.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4027,
+  "output_tokens": 168,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 168,
+    "cache_read_input_tokens": 4027,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 168,
+   "cacheReadInputTokens": 4027,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0020867,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0020867,
+ "duration_ms": 1982,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X12:\n  [CHG-1] WHILE the machine-learning service is offline, the System MUST NOT flag an asset as offline [[because of the outage]].\n    terms: immich/asset, immich/machine-learning-service, immich/offline\n  [CHG-2] WHILE the machine-learning service is offline, the System MUST NOT make anything appear in ANY user's trash because of the outage.\n    terms: immich/machine-learning-service, immich/outage, immich/trash, immich/user\n\nCANDIDATE UNITS (unchanged)\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-018.n3] The System IS OBSERVED NOT TO store an expiry date on the asset.\n  terms: immich/asset, immich/expiry-date\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich/count, immich/user\n[IMM-003.n4] WHEN a request to delete assets is made, \"not found\" and \"no access\" MUST be indistinguishable.\n  terms: immich/asset\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-003.n1] WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization.\n  terms: immich/asset, immich/authorization\n[IMM-015.n3] BY DEFAULT, trash MUST be enabled.\n  terms: immich/trash\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/caller\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich/asset, immich/caller\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich/client, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-029.n4] WHEN an asset is trashed, it is NOT GUARANTEED THAT the album membership row is removed.\n  terms: immich/album-membership-row, immich/asset\n[IMM-013.n1] The AssetEmptyTrash background job IS OBSERVED NOT TO be scoped to the user who triggered the AssetEmptyTrash background job.\n  terms: immich/assetemptytrash, immich/user\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich/background-job, immich/permanent-deletion, immich/user\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

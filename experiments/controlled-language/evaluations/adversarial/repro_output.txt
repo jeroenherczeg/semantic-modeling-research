@@ -1,0 +1,1209 @@
+##### 1. random sample (seed 20261215): draw + manual verdicts joined with data
+sampled 120 statements, seed 20261215
+sample: 120 statements (30 per repo, seed 20261215)
+statement defects (strict): 10/120 = 8.3%  (95% Wilson interval 4.6%-14.7%)
+statement defects incl. debatable: 13/120 = 10.8%  (95% Wilson interval 6.4%-17.7%)
+by repo: {'actual': 1, 'immich': 4, 'pocketbase': 1, 'temporal': 4}
+by type: {'status-upgrade': 2, 'invented-requirement': 1, 'not-standalone': 3, 'negation-distortion': 1, 'lost-condition': 2, 'scope-widening+missing-exception': 1}
+caused by the rules (intrinsic): 4; normalizer error (fixable): 6
+defects the normalizer itself flagged in assumptions/ambiguities: 9/10 (those fields are not exported to the conflict views)
+statements with a term-mapping issue (separate count): 11/120 = 9.2%; of these negation-as-alias: 7
+  DEFECT ACT-023.n5 [status-upgrade; intrinsic] WHEN the per-group variant of 'Copy last month's budget' is applied, the System MUST overwrite the current month with EACH visible category's previous-month value read from the sheet (0 if none).
+  DEFECT IMM-014.n4 [status-upgrade; intrinsic] WHEN the trash is emptied, the System MUST remove offline assets.
+  DEFECT IMM-018.n5 [invented-requirement; intrinsic] An asset in the trash MUST have a per-asset fixed deletion date.
+  DEFECT IMM-019.n6 [not-standalone; fixable] WHILE trash is disabled, the code IS OBSERVED TO use 0.
+  DEFECT IMM-037.n2 [negation-distortion; intrinsic] IN the code sites read by the researcher, it is NOT GUARANTEED THAT a transition out of status "deleted" other than row removal exists.
+  DEFECT PB-012.n4 [lost-condition; fixable] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the auth record's email, the auth record MUST stay unverified.
+  DEFECT TMP-001.n2 [scope-widening+missing-exception; fixable] WHEN the System receives an Update, the System MUST NOT write an "Update Admitted/Received" event.
+  DEFECT TMP-008.n3 [not-standalone; fixable] IF a worker message arrives for an Update in any other combination of message and state, the System MUST return InvalidArgument "invalid state transition attempted".
+  DEFECT TMP-015.n6 [lost-condition; fixable] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error.
+  DEFECT TMP-037.n3 [not-standalone; fixable] WHEN a Workflow Reset happens (and during history branch reconciliation), the converted Updates MUST be durable in state Admitted.
+
+##### 2. hunted normalization / glossary defects and cross-team comparison
+==================================================================================================== 
+1. STATUS
+MUST/MUST NOT/SHOULD statements whose observation has intent observed/unclear: 17 of 837
+  ACT-005.n4  obs inferred/unclear  basis=voice/docs | Unbudgeted income of a month MUST carry the surplus of the month into the next month's available funds.
+  ACT-008.n5  obs explicit/observed basis=stated/None | The held amount MUST NEVER go negative.
+  ACT-008.n6  obs explicit/observed basis=stated/None | The System MUST NEVER hold non-existent money.
+  ACT-008.n7  obs explicit/observed basis=voice/docs | WHEN a custom amount to hold is entered, the System MUST set the hold to the entered amount.
+  ACT-009.n4  obs explicit/unclear  basis=voice/API reference | holdBudgetForNextMonth MUST return Promise<null>.
+  ACT-015.n1  obs inferred/unclear  basis=stated/None | WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest mont
+  ACT-015.n6  obs inferred/unclear  basis=voice/docs | WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply "For all future months".
+  ACT-023.n5  obs inferred/unclear  basis=stated/None | WHEN the per-group variant of 'Copy last month's budget' is applied, the System MUST overwrite the current month with EACH visible category's previous
+  ACT-023.n6  obs inferred/unclear  basis=stated/None | WHEN the per-group variant of 'Copy last month's budget' is applied, IF a category has nothing budgeted last month, the System MUST set the category t
+  ACT-023.n7  obs inferred/unclear  basis=voice/docs | WHEN 'Copy last month's budget' is applied, the System MUST use the same budget as last month.
+  ACT-033.n7  obs inferred/observed basis=voice/code comment | The user SHOULD NOT be allowed to pull non-existent money.
+  IMM-014.n4  obs explicit/unclear  basis=voice/test title | WHEN the trash is emptied, the System MUST remove offline assets.
+  IMM-018.n5  obs inferred/observed basis=voice/system-settings doc | An asset in the trash MUST have a per-asset fixed deletion date.
+  IMM-020.n6  obs inferred/unclear  basis=voice/admin doc | WHILE trash is disabled, the System MUST permanently delete deleted files.
+  PB-019.n4   obs inferred/observed basis=voice/doc comment | IF the AuthRule is nil, the System MUST disallow authentication altogether.
+  TMP-039.n3  obs unknown/unclear  basis=voice/doc | Internal retries of the retryable Update errors MUST happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC
+  TMP-039.n4  obs unknown/unclear  basis=voice/doc | WHEN the internal retries of the retryable Update errors are exhausted, the exhaustion MUST surface as `Unavailable`.
+
+'voice' statements (what a doc / test title / comment says, taken from the conflicts field): 26; written as MUST/MUST NOT: 20
+conflicts-with relations recorded by the normalizer inside the base: 37 (22 between two base statements)
+fields of a base unit in the lead's B view: ['obs_id', 'repo', 'terms', 'text', 'uid'] -> no voice, confidence, status or relation
+  ACT-008.n7: WHEN a custom amount to hold is entered, the System MUST set the hold to the entered amount.
+     X ACT-008.n4: WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add t
+  ACT-009.n5: The underlying action IS OBSERVED TO return a boolean saying whether anything was held.
+     X ACT-009.n4: holdBudgetForNextMonth MUST return Promise<null>.
+  ACT-009.n7: The internal action IS OBSERVED TO accept negative amounts.
+     X ACT-009.n1: IN the public API, WHEN holdBudgetForNextMonth is called, IF the amount is <= 0, holdBudgetForNextMonth IS OBSERVED TO r
+  ACT-011.n4: WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the fol
+     X ACT-011.n2: IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income catego
+  ACT-013.n5: IN the UI path, the internal handler IS OBSERVED TO set the auto hold flag on income categories without the validation o
+     X ACT-013.n2: IN the public API, WHEN setBudgetCarryover is called, IF the id is missing OR the category is unknown OR the category is
+  ACT-015.n6: WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply "For all future months".
+     X ACT-015.n1: WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start
+  ACT-015.n6: WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply "For all future months".
+     X ACT-015.n4: WHEN a month is created later than the setting of the rollover/auto-hold flag, the rollover IS OBSERVED TO stop at the o
+  ACT-023.n6: WHEN the per-group variant of 'Copy last month's budget' is applied, IF a category has nothing budgeted last month, the 
+     X ACT-023.n4: WHEN 'Copy last month's budget' is applied to a whole month, EACH category without a previous-month row IS OBSERVED TO k
+  ACT-028.n3: WHEN the copy-last-month bulk action OR the average bulk action is applied, the System IS OBSERVED TO skip hidden catego
+     X ACT-028.n1: WHEN bulk 'set budgets to zero' is applied to a month, the System IS OBSERVED TO set EACH non-deleted category to 0, inc
+  ACT-031.n3: The delete handler IS OBSERVED TO accept a missing transferId.
+     X ACT-031.n1: WHEN a category is deleted, IF ANY live transaction uses the category OR the category has a non-zero budgeted value in A
+  ACT-033.n7: The user SHOULD NOT be allowed to pull non-existent money.
+     X ACT-033.n3: WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.
+  IMM-014.n4: WHEN the trash is emptied, the System MUST remove offline assets.
+     X IMM-014.n1: WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.
+
+==================================================================================================== 
+2. NOT MEANINGFUL ALONE (dangling reference)
+  ACT-029.n3  | Values saved for the other type MUST be ignored.
+  ACT-029.n4  | Values saved for the other type MUST NOT extend the month range.
+  IMM-027.n5  | WHEN the primary of a stack is permanently deleted, IF the other members have status Trashed, the code IS OBSERVED TO promote a (status "trashed") asset to primary.
+  PB-012.n5   | WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the auth record's email, the System MUST NOT change anything else.
+  TMP-008.n3  | IF a worker message arrives for an Update in any other combination of message and state, the System MUST return InvalidArgument "invalid state transition attempted".
+  TMP-008.n4  | IF a worker message arrives for an Update in any other combination of message and state, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE.
+  TMP-011.n2  | IF the server-side soft timeout expires first, the call MUST succeed with an empty outcome and the most advanced stage reached (stage ADMITTED, or stage ACCEPTED if already accepted).
+  TMP-014.n5  | WHEN a request for an Update already accepted is REPEATED later, the System MUST return the same failure outcome.
+  TMP-037.n3  | WHEN a Workflow Reset happens (and during history branch reconciliation), the converted Updates MUST be durable in state Admitted.
+  TMP-037.n4  | WHEN a further reset happens, the System MUST reapply the converted Updates again, EVEN IF the second attempt rejected the converted Updates.
+pattern scan hits: 10 (a floor: only six phrasings are searched)
+
+==================================================================================================== 
+3. LISTED DEFECTS (sid | observation fields | normalized text)
+
+  ACT-030.n3 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHEN a transfer between an income category and an expense category is requested, the System MUST reject the transfer with "Cannot transfer between income and expense categories.".
+    SPANS: ["Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.'"]
+
+  ACT-030.n4 [MUST NOT; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHEN a transfer between an income category and an expense category is requested, the System MUST NOT delete anything.
+    SPANS: ['and nothing is deleted.']
+
+  PB-009.n3 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: The counter of auth-with-otp attempts MUST be keyed by the auth record.
+    SPANS: ['The counter is keyed by the auth record']
+
+  PB-009.n1 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).
+    SPANS: ['at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP)']
+
+  PB-009.n7 [OBSERVED; inferred/unclear/uncertainty-default; obs explicit/intended]
+    NORMALIZED: Auth-with-otp attempts from different IPs ARE OBSERVED TO get separate budgets.
+    SPANS: ['consequently attempts from different IPs get separate budgets (not tested)']
+
+  PB-036.n3 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHILE rate limits are enabled in settings, request-otp MUST use ONLY "requestOTP", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.
+    SPANS: ["while request-otp uses only 'requestOTP'", 'Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list.']
+
+  PB-036.n4 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY "authRefresh", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.
+    SPANS: ["auth-refresh only 'authRefresh'", 'Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list.']
+
+  IMM-032.n1 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: External-library scan and the trash MUST share the deletedAt column.
+    SPANS: ['External-library scan and the trash share the deletedAt column']
+
+  TMP-036.n2 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WaitLifecycleStage MUST touch ONLY thread-safe futures.
+    SPANS: ['which only touches thread-safe futures']
+
+  PB-012.n5 [MUST NOT; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the auth record's email, the System MUST NOT change anything else.
+    SPANS: ['If sentTo is empty or differs from the email,', 'nothing else changes']
+
+  ACT-029.n3 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: Values saved for the other type MUST be ignored.
+    SPANS: ['values saved for the other type are ignored']
+
+  TMP-017.n7 [MUST NOT; explicit/intended/voice; obs explicit/intended]
+    NORMALIZED: WHEN a Workflow Task fails, the caller MUST NOT get an error.
+    SPANS: ["Doc 'Workflow Task Failure' (workflow-update.md:419-423) states without qualification that the caller does not get an error"]
+
+  IMM-019.n4 [MUST; explicit/intended/voice; obs inferred/intended]
+    NORMALIZED: The System MUST expire an offline external-library asset after a fixed "30 days".
+    SPANS: ["The library documentation states the offline case with a fixed '30 days'.", "docs/features/libraries.md hard-codes 'After 30 days'"]
+
+  IMM-020.n6 [MUST; explicit/intended/voice; obs inferred/unclear]
+    NORMALIZED: WHILE trash is disabled, the System MUST permanently delete deleted files.
+    SPANS: ["The admin doc states that with trash disabled deleted files 'will be permanently deleted'"]
+
+  PB-019.n4 [MUST; explicit/intended/voice; obs inferred/observed]
+    NORMALIZED: IF the AuthRule is nil, the System MUST disallow authentication altogether.
+    SPANS: ["The AuthRule doc comment says nil disallows authentication 'altogether', which this composition contradicts for superuser-authenticated callers."]
+
+  PB-019.n3 [CAN; inferred/observed/inherited; obs inferred/observed]
+    NORMALIZED: IF a request carries a superuser token, the request CAN authenticate or impersonate an auth record that the AuthRule (even a nil rule) would otherwise reject.
+    SPANS: ['Hence a request carrying a superuser token can authenticate (or impersonate) a record that the AuthRule - even a nil rule - would otherwise reject.']
+
+  PB-025.n7 [MUST; explicit/intended/voice; obs explicit/intended]
+    NORMALIZED: IF evaluating the MFA rule errors, the System MUST default to "MFA wanted".
+    SPANS: ["The helper comment says errors default to 'MFA wanted'"]
+
+  PB-025.n5 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: IF evaluating the MFA rule errors, the System MUST fail the login with 400 "Failed to authenticate.".
+    SPANS: ["If evaluating the rule errors, the login fails with 400 'Failed to authenticate.'"]
+
+  TMP-014.n5 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHEN a request for an Update already accepted is REPEATED later, the System MUST return the same failure outcome.
+    SPANS: ['The same failure is returned on later repeated requests.']
+
+  TMP-003.n1 [NOT GUARANTEED; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: WHILE an Update is in the admitted (not yet accepted) state, it is NOT GUARANTEED THAT the Update is durable.
+    SPANS: ['Updates in the admitted (not yet accepted) state are not durable']
+
+  TMP-015.n4 [MUST NOT; explicit/intended/voice; obs explicit/intended]
+    NORMALIZED: The System MUST NOT return `ErrWorkflowClosing` to the API caller.
+    SPANS: ["Doc says `ErrWorkflowClosing` 'will not be returned to the API caller but will be retried internally' (workflow-update.md:294-295) and that callers 'will not notice'"]
+
+  TMP-015.n6 [MUST; explicit/intended/voice; obs explicit/intended]
+    NORMALIZED: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error.
+    SPANS: ['the functional test TestContinueAsNew_UpdateIsNotCarriedOver asserts the frontend caller does receive this ResourceExhausted error']
+
+  ACT-011.n4 [MUST; explicit/intended/voice; obs inferred/intended]
+    NORMALIZED: WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the following 12 months.
+    SPANS: ['Docs describe the span as the current month and the following 12 months.']
+
+  ACT-011.n2 [MUST; inferred/intended/inherited; obs inferred/intended]
+    NORMALIZED: IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.
+    SPANS: ['then sets the flag for that category on every month from the viewed month through the latest month that currently exists in the budget']
+
+  ACT-015.n6 [MUST; explicit/intended/voice; obs inferred/unclear]
+    NORMALIZED: WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply "For all future months".
+    SPANS: ["Docs: 'For all future months'."]
+
+  TMP-001.n1 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: IF the Workflow (worker) rejects an Update, the System MUST leave no trace of the Update in the Workflow history, UNLESS the speculative Workflow Task was converted to a normal one.
+    SPANS: ['An Update that the Workflow (worker) rejects must leave no trace in the Workflow history', 'Exception: see TMP-029 (if the speculative task was converted to a normal one']
+
+  IMM-015.n3 [MUST; explicit/intended/inherited; obs explicit/intended]
+    NORMALIZED: BY DEFAULT, trash MUST be enabled.
+    SPANS: ['Default configuration is trash enabled']
+
+  full claims for context:
+    ACT-030 CLAIM: Deleting an expense category with a transfer target adds the deleted category's budgeted amount to the target's budget in every existing month and re-points its transactions to the target. Transferring between an income and an expense category is rejected with 'Cannot transfer between income and expense categories.' and nothing is deleted. A deleted category leaves no overspending behind: next month's last-month-overspent and To Budget are unchanged by the deletion.
+    PB-009 CLAIM: Brute-force guard on OTP verification: at most 5 auth-with-otp attempts per 180-second fixed window are allowed per (auth record, client IP); further attempts get 429 'Too many attempts, please try again later with a new OTP.' even if the submitted code is correct. The counter is keyed by the auth record, so attempts against different OTPs of the same record share it. Attempts that fail earlier (unknown/expired/foreign OTP) are not counted; every attempt reaching the check is counted, including successful ones.
+    PB-036 CLAIM: Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.
+    TMP-014 CLAIM: When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.
+    TMP-003 CLAIM: Updates in the admitted (not yet accepted) state are not durable: the Update Registry exists only in memory, so when it is cleared or lost (Workflow context cleared, cache eviction, shard movement) admitted Updates are lost. After such a loss with no caller retry, no Workflow Task carrying the Update is created and the Workflow history shows no Update events.
+
+==================================================================================================== 
+4. TWO INDEPENDENT TEAMS
+statement pairs of team A and team C built on (nearly) the same source span (Jaccard >= 0.7): 683; modality differs: 17
+statements per team: A 837, C 826; observations with a different number of statements: 54 of 153
+of these, differences in force (obligation vs permission/possibility/non-guarantee/definition), not just polarity phrasing: 8
+  A IMM-001.n1  [MUST] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.
+  C IMM-001.n1  [DEFINITION] soft delete MEANS a DELETE /assets call with a list of asset ids and force absent or false.
+  A IMM-001.n6  [MUST] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.
+  C IMM-001.n5  [MAY] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset and see isTrashed: true.
+  A PB-006.n12  [OBSERVED NOT] The validators ARE OBSERVED NOT TO prevent a configured OTP length above 71.
+  C PB-006.n12  [NOT GUARANTEED] It is NOT GUARANTEED THAT ANY validator prevents the combination of a configured length above 71 and the 71-character limit of auth-with-otp.
+  A PB-033.n1   [OBSERVED NOT] Refreshing IS OBSERVED NOT TO revoke the previous auth token.
+  C PB-033.n1   [NOT GUARANTEED] IN the API, it is NOT GUARANTEED THAT refreshing revokes the previous auth token.
+  A PB-034.n12  [CAN] Very long-lived tokens CAN be issued ([[appear possible]]).
+  C PB-034.n13  [OBSERVED] Very long-lived tokens ARE OBSERVED TO [[appear possible]].
+  A TMP-012.n2  [OBSERVED NOT] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the Update IS OBSERVED NOT TO be persisted.
+  C TMP-012.n2  [CAN] WHEN the client receives a soft-timeout response, IF the reached stage is stage ADMITTED, the Update CAN be lost.
+  A TMP-022.n1  [DEFINITION] Update resurrection MEANS that the server recreates an Update in state Admitted from an Acceptance or Rejection message that the worker sends for an Update ID not in the 
+  C TMP-022.n1  [MUST] WHEN the worker sends an Acceptance or Rejection message for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server 
+  A TMP-024.n5  [NONE] SOURCE NOTE: the limit is not strictly on request payload bytes as the config description suggests.
+  C TMP-024.n6  [NOT GUARANTEED] It is NOT GUARANTEED THAT the limit history.maxInFlightUpdatePayloads is strictly on request payload bytes.
+surfaces mapped exact/alias by both teams: 563; mapped to disjoint concepts: 2
+   ('temporal', 'admitted') {'temporal:update:StateAdmitted': 7} VS {'temporal:update:Admission': 6}
+   ('temporal', 'reject') {'temporal:update:UnprocessedUpdateRejection': 2} VS {'temporal:update:WorkerRejection': 1}
+mapping labels team A: {'exact': 1427, 'alias': 963, 'related': 153, 'subtype': 44, 'unmapped': 331, 'ambiguous': 180}
+mapping labels team C: {'alias': 1030, 'exact': 1451, 'related': 170, 'ambiguous': 165, 'unmapped': 347, 'subtype': 48}
+
+==================================================================================================== 
+5. GLOSSARY
+aliases in glossary discovery-v1: 541; aliases that are the NEGATION of another surface of the same term: 10
+   actual:budget:DeletedCategory (name 'Deleted category') has alias 'non-deleted category'   def: A category that has been deleted. Non-deleted categories are the ones considered by the ra
+   immich:trash:TrashEnabled (name 'Trash enabled') has alias 'trash disabled'   def: Whether the trash is enabled. When false the retention window is treated as 0 days. Not co
+   immich:trash:TrashEnabled (name 'Trash enabled') has alias 'trash is disabled'   def: Whether the trash is enabled. When false the retention window is treated as 0 days. Not co
+   pocketbase:auth:Verified (name 'Verified') has alias 'unverified'   def: The auth record's verified flag is true.
+   pocketbase:auth:PasswordAuthEnabled (name 'Password auth enabled') has alias 'password auth disabled'   def: Whether password login is enabled for the collection.
+   pocketbase:otp:OTPEnabled (name 'OTP enabled') has alias 'OTP disabled'   def: Whether OTP auth is enabled for the collection; the other OTP settings are validated only 
+   pocketbase:otp:OTPExpired (name 'OTP expired') has alias 'non-expired OTP'   def: More than the collection's current OTP duration has elapsed since the OTP's creation (stri
+   pocketbase:mfa:MFAEnabled (name 'MFA enabled') has alias 'MFA disabled'   def: Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth meth
+   temporal:update:TerminalState (name 'Terminal state') has alias 'non-terminal'   def: Completed or Aborted.
+   temporal:api:Retryable (name 'Retryable') has alias 'non-retryable'   def: Classification of an error that tells retry loops whether to try again.
+  terminology.md 2.1(4) substitution test: 'Replace one mention with the other. If any claim changes truth value ... the mentions are different terms.'
+  team A statements that link a negated surface to the positive term with mapping alias/exact: 44
+surfaces that team A maps (exact/alias) to more than one concept within one repo: 9
+   ('actual', 'balance') {'actual:envelope:CategoryBalance': 13, 'actual:tracking:CategoryBalance': 2}
+   ('actual', 'flag') {'actual:envelope:RolloverOverspending': 1, 'actual:budget:CarryoverFlag': 1}
+   ('actual', 'rollover overspending') {'actual:envelope:RolloverOverspending': 4, 'actual:tracking:RolloverOverspending': 2}
+   ('immich', 'count') {'immich:trash:ChangedCount': 2, 'immich:trash:SubmittedCount': 3}
+   ('immich', 'trash') {'immich:asset:SoftDelete': 6, 'immich:trash:TrashEnabled': 2, 'immich:trash:Trash': 4}
+   ('pocketbase', 'expired') {'pocketbase:otp:OTPExpired': 1, 'pocketbase:auth:TokenExpired': 3}
+   ('temporal', 'aborted') {'temporal:update:Abort': 5, 'temporal:update:StateAborted': 6}
+   ('temporal', 'accepted/outcome futures') {'temporal:update:AcceptedFuture': 1, 'temporal:update:OutcomeFuture': 1}
+   ('temporal', 'retry') {'temporal:api:CallerRetry': 6, 'temporal:api:InternalRetry': 1}
+
+==================================================================================================== 
+6. INFORMATION ASYMMETRY BETWEEN VARIANTS
+variant A view text = the observation's claim only. B/C/D base units whose source spans lie entirely in the uncertainty/conflicts/detail fields (text that variant A's judge never sees): 134 of 837 = 16.0%
+  by modality: {'MUST': 13, 'UNKNOWN': 12, 'OBSERVED': 71, 'CAN': 8, 'NOT GUARANTEED': 5, 'OBSERVED NOT': 15, 'NONE': 6, 'SHOULD NOT': 1, 'DEFINITION': 1, 'MUST NOT': 2}
+
+##### 3. typed layer: the lead's typed_pair run over the existing base (base vs base)
+base units 837, with typed 538 (64.3%), assertions 697
+assertion kinds: {'quantity': 485, 'precondition': 43, 'postcondition': 149, 'transition': 20}
+quantity modality: {'always(default)': 369, 'default': 25, 'possible': 11, 'always': 80}
+base-vs-base typed hits: 158 (same-context, i.e. verdict-deciding: 8; weak: 150)
+
+[actual] overlap value-mismatch: incompatible constraints on actual_envelope_holdfornextmonth.write_mode
+  ACT-008.n4: WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add the clamped requested amount to the existing manual hold.
+     typed: {"attr": "write_mode", "kind": "quantity", "op": "eq", "status": "explicit/observed", "subject": "actual:envelope:HoldForNextMonth", "value": "add", "when": [{"attr": "amount", "op": "gt", "subject": "actual:envelope:ToBudget", "unit": "minor_units", "value": 0}]}
+  ACT-008.n7: WHEN a custom amount to hold is entered, the System MUST set the hold to the entered amount.
+     typed: {"attr": "write_mode", "kind": "quantity", "op": "eq", "status": "inferred/intended", "subject": "actual:envelope:HoldForNextMonth", "value": "set"}
+
+[actual] same value-mismatch: incompatible constraints on actual_envelope_autoholdflag.set_span_start
+  ACT-011.n2: IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.
+     typed: {"attr": "set_span_start", "kind": "quantity", "op": "eq", "status": "inferred/intended", "subject": "actual:envelope:AutoHoldFlag", "value": "start_month"}
+  ACT-011.n4: WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the following 12 months.
+     typed: {"attr": "set_span_start", "kind": "quantity", "op": "eq", "subject": "actual:envelope:AutoHoldFlag", "value": "current_month"}
+
+[actual] same value-mismatch: incompatible constraints on actual_budget_carryoverflag.set_span_end
+  ACT-015.n1: WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').
+     typed: {"attr": "set_span_end", "kind": "quantity", "op": "eq", "subject": "actual:budget:CarryoverFlag", "value": "latest_existing_month"}
+  ACT-015.n6: WHEN the rollover/auto-hold flag is set, the rollover/auto-hold flag MUST apply "For all future months".
+     typed: {"attr": "set_span_end", "kind": "quantity", "op": "eq", "subject": "actual:budget:CarryoverFlag", "value": "all_future_months"}
+
+[actual] overlap value-mismatch: incompatible constraints on actual_envelope_tobudget.amount
+  ACT-018.n2: WHEN money is moved from To Budget into a category (transferAvailable), the System MUST NOT make To Budget negative.
+     typed: {"action": "actual:envelope:TransferAvailable", "ensures": [{"attr": "amount", "op": "ge", "subject": "actual:envelope:ToBudget", "unit": "minor_units", "value": 0}], "kind": "postcondition"}
+  ACT-033.n3: WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.
+     typed: {"attr": "amount", "kind": "quantity", "modality": "possible", "op": "lt", "status": "inferred/observed", "subject": "actual:envelope:ToBudget", "unit": "minor_units", "value": 0, "when": [{"attr": "exists", "op": "eq", "subject": "actual:envelope:Hold", "value": true}]}
+
+[actual] overlap value-mismatch: incompatible constraints on actual_envelope_tobudget.amount
+  ACT-021.n2: WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.
+     typed: {"action": "actual:envelope:CoverOverbudgeted", "ensures": [{"attr": "amount", "op": "eq", "subject": "actual:envelope:ToBudget", "unit": "minor_units", "value": 0}], "kind": "postcondition", "when": [{"attr": "category_balance_sufficient", "op": "eq", "subject": "actual:envelope:CoverOverbudgeted",
+  ACT-033.n3: WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.
+     typed: {"attr": "amount", "kind": "quantity", "modality": "possible", "op": "lt", "status": "inferred/observed", "subject": "actual:envelope:ToBudget", "unit": "minor_units", "value": 0, "when": [{"attr": "exists", "op": "eq", "subject": "actual:envelope:Hold", "value": true}]}
+
+[actual] overlap value-mismatch: incompatible constraints on actual_tracking_categorybalance.carries_over_surplus
+  ACT-034.n1: WHILE the budget is a tracking budget, BY DEFAULT the System MUST NOT carry over anything between months (neither surplus nor deficit), UNLESS 'Rollover overspending' is on.
+     typed: {"attr": "carries_over_surplus", "kind": "quantity", "modality": "default", "op": "eq", "subject": "actual:tracking:CategoryBalance", "value": false, "when": [{"attr": "value", "op": "eq", "subject": "actual:budget:BudgetType", "value": "tracking"}]}
+  ACT-034.n2: WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.
+     typed: {"attr": "carries_over_surplus", "kind": "quantity", "op": "eq", "subject": "actual:tracking:CategoryBalance", "value": true, "when": [{"attr": "value", "op": "eq", "subject": "actual:budget:BudgetType", "value": "tracking"}, {"attr": "state", "op": "eq", "subject": "actual:tracking:RolloverOverspen
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-001.n2: WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status "trashed".
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}, {"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "now"}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:ForceFlag", "value": fal
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-001.n2: WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status "trashed".
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}, {"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "now"}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:ForceFlag", "value": fal
+  IMM-011.n6: Offline assets ARE OBSERVED TO keep status "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/unclear", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_deleteassets.response_status
+  IMM-001.n3: WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "response_status", "subject": "immich:asset:DeleteAssets", "value": 204}, {"attr": "response_has_body", "subject": "immich:asset:DeleteAssets", "value": false}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:
+  IMM-003.n2: WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 "Not found or no asset.delete access".
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "response_status", "subject": "immich:asset:DeleteAssets", "value": 400}, {"attr": "whole_request_fails", "subject": "immich:asset:DeleteAssets", "value": true}], "kind": "postcondition", "when": [{"attr": "all_ids_found_and_owned", "subje
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-002.n1: WHEN DELETE /assets is called with force: true, the System MUST mark the assets status "deleted" (deletedAt = now) synchronously.
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "deleted"}, {"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "now"}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:ForceFlag", "value": tru
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-002.n1: WHEN DELETE /assets is called with force: true, the System MUST mark the assets status "deleted" (deletedAt = now) synchronously.
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "deleted"}, {"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "now"}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:ForceFlag", "value": tru
+  IMM-011.n6: Offline assets ARE OBSERVED TO keep status "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/unclear", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_deleteassets.response_status
+  IMM-002.n2: WHEN DELETE /assets is called with force: true, the System MUST return 204.
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "response_status", "subject": "immich:asset:DeleteAssets", "value": 204}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:asset:ForceFlag", "value": true}]}
+  IMM-003.n2: WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 "Not found or no asset.delete access".
+     typed: {"action": "immich:asset:DeleteAssets", "ensures": [{"attr": "response_status", "subject": "immich:asset:DeleteAssets", "value": 400}, {"attr": "whole_request_fails", "subject": "immich:asset:DeleteAssets", "value": true}], "kind": "postcondition", "when": [{"attr": "all_ids_found_and_owned", "subje
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.deleted_at
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "deleted_at", "kind": "quantity", "op": "ne", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "null", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-009.n1: WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status "trashed" (status -> active, deletedAt -> null).
+     typed: {"action": "immich:trash:RestoreAll", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "active"}, {"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "null"}], "kind": "postcondition", "when": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-012.n1: WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own status "trashed" assets to status "deleted".
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "deleted"}], "kind": "postcondition", "when": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.deleted_at
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "deleted_at", "kind": "quantity", "op": "ne", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "null", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-032.n7: WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is "trashed".
+     typed: {"action": "immich:library:LibraryScan", "ensures": [{"attr": "deleted_at", "subject": "immich:asset:Asset", "value": "null"}], "kind": "postcondition", "when": [{"attr": "present_on_disk", "subject": "immich:asset:OriginalFile", "value": true}, {"attr": "status", "op": "ne", "subject": "immich:asse
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-008.n4: WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/observed", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-032.n8: WHEN the file comes back, IF the asset's status is "trashed", the scan MUST preserve the user-trashed state and timestamp.
+     typed: {"action": "immich:library:LibraryScan", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}, {"attr": "deleted_at", "op": "ne", "subject": "immich:asset:Asset", "value": "null"}], "kind": "postcondition", "when": [{"attr": "present_on_disk", "subject": "immich:asset:
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_resourcechangenotification.sent
+  IMM-009.n4: WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST NOT send a change notification.
+     typed: {"action": "immich:trash:RestoreAll", "ensures": [{"attr": "sent", "subject": "immich:asset:ResourceChangeNotification", "value": false}], "kind": "postcondition", "when": [{"attr": "value", "subject": "immich:trash:ChangedCount", "unit": "count", "value": 0}]}
+  IMM-038.n7: WHEN "Restore all" is used, the System IS OBSERVED TO send the resource-change notification.
+     typed: {"action": "immich:trash:RestoreAll", "ensures": [{"attr": "sent", "subject": "immich:asset:ResourceChangeNotification", "value": true}], "kind": "postcondition", "status": "inferred/observed"}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-011.n6: Offline assets ARE OBSERVED TO keep status "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/unclear", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-012.n1: WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own status "trashed" assets to status "deleted".
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "deleted"}], "kind": "postcondition", "when": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_asset_asset.status
+  IMM-011.n6: Offline assets ARE OBSERVED TO keep status "active".
+     typed: {"attr": "status", "kind": "quantity", "status": "inferred/unclear", "subject": "immich:asset:Asset", "value": "active", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-032.n8: WHEN the file comes back, IF the asset's status is "trashed", the scan MUST preserve the user-trashed state and timestamp.
+     typed: {"action": "immich:library:LibraryScan", "ensures": [{"attr": "status", "subject": "immich:asset:Asset", "value": "trashed"}, {"attr": "deleted_at", "op": "ne", "subject": "immich:asset:Asset", "value": "null"}], "kind": "postcondition", "when": [{"attr": "present_on_disk", "subject": "immich:asset:
+
+[immich] same value-mismatch: incompatible constraints on immich_asset_asset.removed
+  IMM-014.n1: WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "removed", "subject": "immich:asset:Asset", "value": false}], "kind": "postcondition", "status": "explicit/unclear", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-014.n4: WHEN the trash is emptied, the System MUST remove offline assets.
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "removed", "subject": "immich:asset:Asset", "value": true}], "kind": "postcondition", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] same value-mismatch: incompatible constraints on immich_asset_asset.removed
+  IMM-014.n2: The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining.
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "removed", "subject": "immich:asset:Asset", "value": false}], "kind": "postcondition", "status": "explicit/unclear", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+  IMM-014.n4: WHEN the trash is emptied, the System MUST remove offline assets.
+     typed: {"action": "immich:trash:EmptyTrash", "ensures": [{"attr": "removed", "subject": "immich:asset:Asset", "value": true}], "kind": "postcondition", "when": [{"attr": "is_offline", "subject": "immich:asset:Asset", "value": true}]}
+
+[immich] overlap value-mismatch: incompatible constraints on immich_trash_expiry.mode
+  IMM-015.n1: The System MUST permanently delete trashed assets automatically after a retention period.
+     typed: {"attr": "mode", "kind": "quantity", "subject": "immich:trash:Expiry", "value": "automatic"}
+  IMM-017.n8: WHILE nightlyTasks.databaseCleanup is switched off, the System IS OBSERVED TO NEVER perform real deletion automatically.
+     typed: {"attr": "mode", "kind": "quantity", "op": "ne", "status": "inferred/observed", "subject": "immich:trash:Expiry", "value": "automatic", "when": [{"attr": "value", "subject": "immich:trash:NightlyDatabaseCleanup", "value": false}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n1: WHEN POST /api/collections/{collection}/request-otp is called, IF the path collection is missing OR the path collection is not an auth collection, the endpoint MUST return 404.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-001.n2: WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:otp:OTPEnabled", "value": false}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n1: WHEN POST /api/collections/{collection}/request-otp is called, IF the path collection is missing OR the path collection is not an auth collection, the endpoint MUST return 404.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-002.n2: WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "fresh_random"}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n1: WHEN POST /api/collections/{collection}/request-otp is called, IF the path collection is missing OR the path collection is not an auth collection, the endpoint MUST return 404.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-003.n2: WHEN request-otp is called, IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:AuthRecord", "value": true}, {"attr": "non_expired_otp_coun
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n1: WHEN POST /api/collections/{collection}/request-otp is called, IF the path collection is missing OR the path collection is not an auth collection, the endpoint MUST return 404.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-004.n3: WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "most_recent_existing"}], "kind": "postcondition", "when": [{"attr": "non_expire
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n1: WHEN POST /api/collections/{collection}/request-otp is called, IF the path collection is missing OR the path collection is not an auth collection, the endpoint MUST return 404.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-005.n3: IF the background OTP email fails to send, the client IS OBSERVED TO have already received 200 with the otpId of the just-created OTP record.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}], "kind": "postcondition", "status": "inferred/observed", "when": [{"attr": "email_send_failed", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "valu
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n2: WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:otp:OTPEnabled", "value": false}]}
+  PB-002.n2: WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "fresh_random"}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n2: WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:otp:OTPEnabled", "value": false}]}
+  PB-003.n2: WHEN request-otp is called, IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:AuthRecord", "value": true}, {"attr": "non_expired_otp_coun
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n2: WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:otp:OTPEnabled", "value": false}]}
+  PB-004.n3: WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "most_recent_existing"}], "kind": "postcondition", "when": [{"attr": "non_expire
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_requestotp.response_status
+  PB-001.n2: WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:otp:OTPEnabled", "value": false}]}
+  PB-005.n3: IF the background OTP email fails to send, the client IS OBSERVED TO have already received 200 with the otpId of the just-created OTP record.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}], "kind": "postcondition", "status": "inferred/observed", "when": [{"attr": "email_send_failed", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "valu
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_otpid.kind
+  PB-002.n2: WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "fresh_random"}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq
+  PB-004.n3: WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:RequestOTP", "value": 200}, {"attr": "kind", "op": "eq", "subject": "pocketbase:otp:OTPId", "value": "most_recent_existing"}], "kind": "postcondition", "when": [{"attr": "non_expire
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_otp.created
+  PB-002.n3: WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST NOT create an OTP.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "created", "op": "eq", "subject": "pocketbase:otp:OTP", "value": false}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:AuthRecord", "value": false}]}
+  PB-004.n5: WHEN request-otp is called, IF the auth record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.
+     typed: {"action": "pocketbase:otp:RequestOTP", "ensures": [{"attr": "created", "op": "eq", "subject": "pocketbase:otp:OTP", "value": true}], "kind": "postcondition", "status": "inferred/observed", "when": [{"attr": "non_expired_otp_count", "op": "eq", "subject": "pocketbase:auth:AuthRecord", "value": 9}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_otp_authwithotp.response_status
+  PB-007.n1: auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong OTP password) with the same generic 400 "Invalid or expired OTP
+     typed: {"action": "pocketbase:otp:AuthWithOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:AuthWithOTP", "value": 400}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:otp:AuthWithOTP", "value": "Invalid or expired OTP"}], "kind": "postcondition", "when":
+  PB-009.n2: WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 "Too many attempts, please try again later with a new OTP." EVEN IF the submitted code is correct.
+     typed: {"action": "pocketbase:otp:AuthWithOTP", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:otp:AuthWithOTP", "value": 429}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:otp:AuthWithOTP", "value": "Too many attempts, please try again later with a new OTP."}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n1: WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:PasswordAuthEnabled", "value": false}]}
+  PB-014.n2: WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n1: WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:PasswordAuthEnabled", "value": false}]}
+  PB-016.n2: IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}], "kind": "postcondition", "when": [{"attr": "given", "op": "eq", "subject": "pocketbase:auth:IdentityField", "value": true}, {"attr": "is_c
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n1: WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:PasswordAuthEnabled", "value": false}]}
+  PB-017.n7: IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 500}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "has_single_column_unique_index", "op": "eq", "subject": "pocketb
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n1: WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 403}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:PasswordAuthEnabled", "value": false}]}
+  PB-020.n2: WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 200}, {"attr": "returned", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "authe
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n2: WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-014.n3: WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the record password is wrong, auth-with-password MUST yield the same 400 "Failed to authenticate." with empty data.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": "Failed to authenticate."}], "kind": "post
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n2: WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-016.n2: IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}], "kind": "postcondition", "when": [{"attr": "given", "op": "eq", "subject": "pocketbase:auth:IdentityField", "value": true}, {"attr": "is_c
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n2: WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-017.n7: IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 500}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "has_single_column_unique_index", "op": "eq", "subject": "pocketb
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n2: WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 404}], "kind": "postcondition", "when": [{"attr": "exists", "op": "eq", "subject": "pocketbase:auth:Collection", "value": false}]}
+  PB-020.n2: WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 200}, {"attr": "returned", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "authe
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n3: WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the record password is wrong, auth-with-password MUST yield the same 400 "Failed to authenticate." with empty data.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": "Failed to authenticate."}], "kind": "post
+  PB-017.n7: IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 500}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "has_single_column_unique_index", "op": "eq", "subject": "pocketb
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-014.n3: WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the record password is wrong, auth-with-password MUST yield the same 400 "Failed to authenticate." with empty data.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": "Failed to authenticate."}], "kind": "post
+  PB-020.n2: WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 200}, {"attr": "returned", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "authe
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-016.n2: IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}], "kind": "postcondition", "when": [{"attr": "given", "op": "eq", "subject": "pocketbase:auth:IdentityField", "value": true}, {"attr": "is_c
+  PB-017.n7: IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 500}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "has_single_column_unique_index", "op": "eq", "subject": "pocketb
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-016.n2: IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 400}], "kind": "postcondition", "when": [{"attr": "given", "op": "eq", "subject": "pocketbase:auth:IdentityField", "value": true}, {"attr": "is_c
+  PB-020.n2: WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 200}, {"attr": "returned", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "authe
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authwithpassword.response_status
+  PB-017.n7: IF the lookup errors with a missing-index error, the System IS OBSERVED TO surface the missing-index error as a 500 rather than the generic 400.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 500}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "has_single_column_unique_index", "op": "eq", "subject": "pocketb
+  PB-020.n2: WHEN auth-with-password is called with a valid Authorization token of a different auth record/collection, auth-with-password MUST succeed (200) and return the token and auth record of the newly authenticated identity.
+     typed: {"action": "pocketbase:auth:AuthWithPassword", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthWithPassword", "value": 200}, {"attr": "returned", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "authe
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.allowed
+  PB-018.n2: WHEN the shared gate evaluates the collection's AuthRule against the authenticating record, the shared gate MUST decide BY CASE: CASE the AuthRule is nil => disallow authentication altogether; CASE the AuthRule is the empty string => allow any auth record; OTH
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:AuthRule", "value": "nil"}]}
+  PB-019.n3: IF a request carries a superuser token, the request CAN authenticate or impersonate an auth record that the AuthRule (even a nil rule) would otherwise reject.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "possible", "op": "eq", "status": "inferred/observed", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "is_superuser", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}, {"attr": "satisfied", "op": "eq", 
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.allowed
+  PB-018.n2: WHEN the shared gate evaluates the collection's AuthRule against the authenticating record, the shared gate MUST decide BY CASE: CASE the AuthRule is nil => disallow authentication altogether; CASE the AuthRule is the empty string => allow any auth record; OTH
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:AuthRule", "value": "nil"}]}
+  PB-020.n1: A request that is already authenticated MAY log in.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "authenticated", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authresponse.response_status
+  PB-018.n3: IF the authenticating record fails the AuthRule check, the System MUST respond 403 "The request doesn't satisfy the collection requirements to authenticate.".
+     typed: {"action": "pocketbase:auth:AuthResponse", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": 403}, {"attr": "response_message", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": "The request doesn't satisfy the collection requiremen
+  PB-035.n1: The successful auth response MUST be 200 with {token, record, meta?}.
+     typed: {"action": "pocketbase:auth:AuthResponse", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": 200}], "kind": "postcondition", "when": [{"attr": "succeeds", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.allowed
+  PB-019.n3: IF a request carries a superuser token, the request CAN authenticate or impersonate an auth record that the AuthRule (even a nil rule) would otherwise reject.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "possible", "op": "eq", "status": "inferred/observed", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "is_superuser", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}, {"attr": "satisfied", "op": "eq", 
+  PB-019.n4: IF the AuthRule is nil, the System MUST disallow authentication altogether.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:AuthRule", "value": "nil"}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.allowed
+  PB-019.n4: IF the AuthRule is nil, the System MUST disallow authentication altogether.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:AuthRule", "value": "nil"}]}
+  PB-020.n1: A request that is already authenticated MAY log in.
+     typed: {"attr": "allowed", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "authenticated", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authresponse.response_status
+  PB-021.n1: WHILE the SuperuserIPs setting is non-empty, IF the authenticating record is a superuser, the System MUST refuse the auth response with 403, UNLESS the client IP is in the list (individual IPs or subnets).
+     typed: {"action": "pocketbase:auth:AuthResponse", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": 403}], "kind": "postcondition", "when": [{"attr": "empty", "op": "eq", "subject": "pocketbase:auth:SuperuserIPs", "value": false}, {"attr": "is_superuser
+  PB-035.n1: The successful auth response MUST be 200 with {token, record, meta?}.
+     typed: {"action": "pocketbase:auth:AuthResponse", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": 200}], "kind": "postcondition", "when": [{"attr": "succeeds", "op": "eq", "subject": "pocketbase:auth:AuthResponse", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n2: IF the collection has MFA disabled OR the auth method name is empty (auth-refresh, impersonate, custom calls) OR a non-empty MFA rule does not match the auth record in the current request context, the System MUST skip MFA.
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:mfa:MFAEnabled", "value": false}]}
+  PB-025.n6: IF evaluating the MFA rule errors, the System MUST NOT skip MFA.
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n2: IF the collection has MFA disabled OR the auth method name is empty (auth-refresh, impersonate, custom calls) OR a non-empty MFA rule does not match the auth record in the current request context, the System MUST skip MFA.
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true, "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:mfa:MFAEnabled", "value": false}]}
+  PB-025.n7: IF evaluating the MFA rule errors, the System MUST default to "MFA wanted".
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n6: IF evaluating the MFA rule errors, the System MUST NOT skip MFA.
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+  PB-032.n7: WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "mfa_skipped", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true}, {"attr": "email_sent", "op": "eq", "subject": "pocketbase:auth:AuthAlert", "value": false}], "kind": "postcondition"}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n6: IF evaluating the MFA rule errors, the System MUST NOT skip MFA.
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+  PB-034.n9: WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST NOT trigger MFA or a login alert.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "mfa_skipped", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true}, {"attr": "email_sent", "op": "eq", "subject": "pocketbase:auth:AuthAlert", "value": false}], "kind": "postcondition"}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n7: IF evaluating the MFA rule errors, the System MUST default to "MFA wanted".
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+  PB-032.n7: WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "mfa_skipped", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true}, {"attr": "email_sent", "op": "eq", "subject": "pocketbase:auth:AuthAlert", "value": false}], "kind": "postcondition"}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authentication.mfa_skipped
+  PB-025.n7: IF evaluating the MFA rule errors, the System MUST default to "MFA wanted".
+     typed: {"attr": "mfa_skipped", "kind": "quantity", "modality": "always", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": false, "when": [{"attr": "evaluation_errors", "op": "eq", "subject": "pocketbase:mfa:MFARule", "value": true}]}
+  PB-034.n9: WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST NOT trigger MFA or a login alert.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "mfa_skipped", "op": "eq", "subject": "pocketbase:auth:Authentication", "value": true}, {"attr": "email_sent", "op": "eq", "subject": "pocketbase:auth:AuthAlert", "value": false}], "kind": "postcondition"}
+
+[pocketbase] same violated-precondition: action pocketbase_auth_authrefresh has an outcome in a situation its precondition excludes (pocketbase_auth_authtoken.valid)
+  PB-032.n1: auth-refresh MUST require a valid auth token whose auth record belongs to the collection in the path.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "kind": "precondition", "requires": [{"attr": "valid", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}, {"attr": "record_belongs_to_path_collection", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}]}
+  PB-032.n2: WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthRefresh", "value": 401}], "kind": "postcondition", "when": [{"attr": "valid", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]}
+
+[pocketbase] same violated-precondition: action pocketbase_auth_authrefresh has an outcome in a situation its precondition excludes (pocketbase_auth_authtoken.record_belongs_to_path_collection)
+  PB-032.n1: auth-refresh MUST require a valid auth token whose auth record belongs to the collection in the path.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "kind": "precondition", "requires": [{"attr": "valid", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}, {"attr": "record_belongs_to_path_collection", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}]}
+  PB-032.n3: WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthRefresh", "value": 403}], "kind": "postcondition", "when": [{"attr": "record_belongs_to_path_collection", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authrefresh.response_status
+  PB-032.n2: WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthRefresh", "value": 401}], "kind": "postcondition", "when": [{"attr": "valid", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]}
+  PB-032.n3: WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:AuthRefresh", "value": 403}], "kind": "postcondition", "when": [{"attr": "record_belongs_to_path_collection", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_authtoken.replaced
+  PB-032.n4: WHEN auth-refresh succeeds, IF the "refreshable" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "replaced", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": true}], "kind": "postcondition", "when": [{"attr": "value", "op": "eq", "subject": "pocketbase:auth:Refreshable", "value": true}]}
+  PB-032.n8: WHEN auth-refresh succeeds, IF the token lacks the "refreshable" claim altogether (e.g. issued by older versions), the code IS OBSERVED TO treat the token as non-refreshable.
+     typed: {"action": "pocketbase:auth:AuthRefresh", "ensures": [{"attr": "replaced", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}], "kind": "postcondition", "status": "inferred/unclear", "when": [{"attr": "present", "op": "eq", "subject": "pocketbase:auth:Refreshable", "value": false}]}
+
+[pocketbase] same violated-precondition: action pocketbase_auth_impersonate has an outcome in a situation its precondition excludes (pocketbase_auth_caller.is_superuser)
+  PB-034.n1: The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.
+     typed: {"action": "pocketbase:auth:Impersonate", "kind": "precondition", "requires": [{"attr": "is_superuser", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}]}
+  PB-034.n3: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request is authenticated as ANY non-superuser record, including the target itself, the System MUST respond 403.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 403}], "kind": "postcondition", "when": [{"attr": "authenticated", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}, {"attr": "is_superuser"
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_impersonate.response_status
+  PB-034.n2: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request has no token, the System MUST respond 401.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 401}], "kind": "postcondition", "when": [{"attr": "present", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]}
+  PB-034.n3: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request is authenticated as ANY non-superuser record, including the target itself, the System MUST respond 403.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 403}], "kind": "postcondition", "when": [{"attr": "authenticated", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}, {"attr": "is_superuser"
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_impersonate.response_status
+  PB-034.n2: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request has no token, the System MUST respond 401.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 401}], "kind": "postcondition", "when": [{"attr": "present", "op": "eq", "subject": "pocketbase:auth:AuthToken", "value": false}]}
+  PB-034.n8: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the custom duration is negative, the System MUST respond 400.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 400}], "kind": "postcondition", "when": [{"attr": "value", "op": "lt", "subject": "pocketbase:auth:ImpersonationDuration", "unit": "s", "value": 0}]}
+
+[pocketbase] overlap value-mismatch: incompatible constraints on pocketbase_auth_impersonate.response_status
+  PB-034.n3: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request is authenticated as ANY non-superuser record, including the target itself, the System MUST respond 403.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 403}], "kind": "postcondition", "when": [{"attr": "authenticated", "op": "eq", "subject": "pocketbase:auth:Caller", "value": true}, {"attr": "is_superuser"
+  PB-034.n8: WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the custom duration is negative, the System MUST respond 400.
+     typed: {"action": "pocketbase:auth:Impersonate", "ensures": [{"attr": "response_status", "op": "eq", "subject": "pocketbase:auth:Impersonate", "value": 400}], "kind": "postcondition", "when": [{"attr": "value", "op": "lt", "subject": "pocketbase:auth:ImpersonationDuration", "unit": "s", "value": 0}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.durable
+  TMP-003.n1: WHILE an Update is in the admitted (not yet accepted) state, it is NOT GUARANTEED THAT the Update is durable.
+     typed: {"attr": "durable", "kind": "quantity", "modality": "possible", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:StateAdmitted"}]}
+  TMP-037.n3: WHEN a Workflow Reset happens (and during history branch reconciliation), the converted Updates MUST be durable in state Admitted.
+     typed: {"attr": "durable", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "converted_by_reset", "subject": "temporal:update:Update", "value": true}, {"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:StateAdmitted"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error_message
+  TMP-007.n1: IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound "workflow execution already completed".
+     typed: {"attr": "error_message", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "workflow execution already completed", "when": [{"attr": "running", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "exists", "subject": "temporal:update:Update", "value": fa
+  TMP-007.n2: IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound "workflow execution not found".
+     typed: {"attr": "error_message", "kind": "quantity", "status": "explicit/observed", "subject": "temporal:api:UpdateWorkflowExecution", "value": "workflow execution not found", "when": [{"attr": "matches_first_run_id", "subject": "temporal:workflow:FirstExecutionRunId", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n1: IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound "workflow execution already completed".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "running", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "exists", "subject": "temporal:update:Update", "value": false}]}
+  TMP-031.n1: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is longer than the max ID length, the System MUST return InvalidArgument "UpdateId length exceeds limit.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:InvalidArgument", "when": [{"attr": "longer_than_max_id_length", "subject": "temporal:update:UpdateId", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n1: IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound "workflow execution already completed".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "running", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "exists", "subject": "temporal:update:Update", "value": false}]}
+  TMP-031.n6: IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied "...waiting on update admitted is not supported.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "lifecycle_stage", "subject": "temporal:api:WaitPolicy", "value": "temporal:api:StageAdmitted"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n1: IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound "workflow execution already completed".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "running", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "exists", "subject": "temporal:update:Update", "value": false}]}
+  TMP-031.n9: IN frontend request preparation for UpdateWorkflowExecution, WHILE frontend.enableUpdateWorkflowExecution is not on for the namespace, the whole API MUST return PermissionDenied.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "value", "subject": "temporal:api:EnableUpdateWorkflowExecution", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n2: IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound "workflow execution not found".
+     typed: {"attr": "error", "kind": "quantity", "status": "explicit/observed", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "matches_first_run_id", "subject": "temporal:workflow:FirstExecutionRunId", "value": false}]}
+  TMP-031.n1: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is longer than the max ID length, the System MUST return InvalidArgument "UpdateId length exceeds limit.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:InvalidArgument", "when": [{"attr": "longer_than_max_id_length", "subject": "temporal:update:UpdateId", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n2: IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound "workflow execution not found".
+     typed: {"attr": "error", "kind": "quantity", "status": "explicit/observed", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "matches_first_run_id", "subject": "temporal:workflow:FirstExecutionRunId", "value": false}]}
+  TMP-031.n6: IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied "...waiting on update admitted is not supported.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "lifecycle_stage", "subject": "temporal:api:WaitPolicy", "value": "temporal:api:StageAdmitted"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-007.n2: IF the request carries a FirstExecutionRunId that does not match the workflow chain's first run ID, UpdateWorkflowExecution IS OBSERVED TO fail with NotFound "workflow execution not found".
+     typed: {"attr": "error", "kind": "quantity", "status": "explicit/observed", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:NotFound", "when": [{"attr": "matches_first_run_id", "subject": "temporal:workflow:FirstExecutionRunId", "value": false}]}
+  TMP-031.n9: IN frontend request preparation for UpdateWorkflowExecution, WHILE frontend.enableUpdateWorkflowExecution is not on for the namespace, the whole API MUST return PermissionDenied.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "value", "subject": "temporal:api:EnableUpdateWorkflowExecution", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_message.error
+  TMP-008.n3: IF a worker message arrives for an Update in any other combination of message and state, the System MUST return InvalidArgument "invalid state transition attempted".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "temporal:api:InvalidArgument", "when": [{"attr": "valid_for_state", "subject": "temporal:update:Message", "value": false}]}
+  TMP-022.n6: WHEN the worker sends an Acceptance or Rejection message for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "temporal:api:NotFound", "when": [{"attr": "in_registry", "subject": "temporal:update:Update", "value": false}, {"attr": "echoes_original_request", "subject": "temporal:update:Message", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_message.error
+  TMP-008.n3: IF a worker message arrives for an Update in any other combination of message and state, the System MUST return InvalidArgument "invalid state transition attempted".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "temporal:api:InvalidArgument", "when": [{"attr": "valid_for_state", "subject": "temporal:update:Message", "value": false}]}
+  TMP-038.n3: WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST NOT return an error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "none", "when": [{"attr": "can_add_events", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "kind", "op": "in", "subject": "temporal:update:Message", "value": ["temporal:update:AcceptanceMessage",
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.durable
+  TMP-012.n2: WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the Update IS OBSERVED NOT TO be persisted.
+     typed: {"attr": "durable", "kind": "quantity", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "expired", "subject": "temporal:api:ServerSoftTimeout", "value": true}, {"attr": "reported", "subject": "temporal:api:LifecycleStage", "value": "temporal:api:StageAdmitted"}]}
+  TMP-037.n3: WHEN a Workflow Reset happens (and during history branch reconciliation), the converted Updates MUST be durable in state Admitted.
+     typed: {"attr": "durable", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "converted_by_reset", "subject": "temporal:update:Update", "value": true}, {"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:StateAdmitted"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_clientsdk.retries_update_workflow_execution
+  TMP-012.n4: WHEN the client receives a soft-timeout response, IF the reached stage is ACCEPTED, the client SHOULD NOT retry.
+     typed: {"attr": "retries_update_workflow_execution", "kind": "quantity", "subject": "temporal:api:ClientSdk", "value": false, "when": [{"attr": "expired", "subject": "temporal:api:ServerSoftTimeout", "value": true}, {"attr": "reported", "subject": "temporal:api:LifecycleStage", "value": "temporal:api:Stage
+  TMP-012.n6: IF a registry-cleared Unavailable error leaks to the client, the client SHOULD retry UpdateWorkflowExecution.
+     typed: {"attr": "retries_update_workflow_execution", "kind": "quantity", "subject": "temporal:api:ClientSdk", "value": true, "when": [{"attr": "received_by_client", "subject": "temporal:update:AbortedByServerErr", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-013.n2: WHEN a waiter converts the internal registryClearedErr, IF the Update had already been accepted, the waiter MUST get stage ACCEPTED with no error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "none", "when": [{"attr": "cleared", "subject": "temporal:update:UpdateRegistry", "value": true}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": true}]}
+  TMP-014.n2: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, state Admitted, Sent) MUST fail both futures with a non-retryable NotFound error "workflow update wa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:NotFound", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "state", "op": "in", "subject": "temporal:update:Update", "
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-013.n2: WHEN a waiter converts the internal registryClearedErr, IF the Update had already been accepted, the waiter MUST get stage ACCEPTED with no error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "none", "when": [{"attr": "cleared", "subject": "temporal:update:UpdateRegistry", "value": true}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": true}]}
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "state", "subject": "temporal:upd
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-013.n3: WHEN a waiter converts the internal registryClearedErr, IF the Update had not already been accepted, the waiter MUST get a retryable Unavailable error ("workflow update was aborted").
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:Unavailable", "when": [{"attr": "cleared", "subject": "temporal:update:UpdateRegistry", "value": true}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": false}]}
+  TMP-014.n2: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, state Admitted, Sent) MUST fail both futures with a non-retryable NotFound error "workflow update wa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:NotFound", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "state", "op": "in", "subject": "temporal:update:Update", "
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-013.n3: WHEN a waiter converts the internal registryClearedErr, IF the Update had not already been accepted, the waiter MUST get a retryable Unavailable error ("workflow update was aborted").
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:Unavailable", "when": [{"attr": "cleared", "subject": "temporal:update:UpdateRegistry", "value": true}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": false}]}
+  TMP-015.n1: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, "workflow operation can not be applied because workflow is closing"
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithNewRun"}, {"attr": "already_accepted", "subject": "temporal:update:Updat
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-013.n3: WHEN a waiter converts the internal registryClearedErr, IF the Update had not already been accepted, the waiter MUST get a retryable Unavailable error ("workflow update was aborted").
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:Unavailable", "when": [{"attr": "cleared", "subject": "temporal:update:UpdateRegistry", "value": true}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": false}]}
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "state", "subject": "temporal:upd
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-014.n2: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, state Admitted, Sent) MUST fail both futures with a non-retryable NotFound error "workflow update wa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:NotFound", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "state", "op": "in", "subject": "temporal:update:Update", "
+  TMP-014.n4: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "none", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-014.n2: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, state Admitted, Sent) MUST fail both futures with a non-retryable NotFound error "workflow update wa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:NotFound", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "state", "op": "in", "subject": "temporal:update:Update", "
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "state", "subject": "temporal:upd
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-014.n4: WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "none", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithoutNewRun"}, {"attr": "already_accepted", "subject": "temporal:update:Update", "value": true}]}
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "state", "subject": "temporal:upd
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.error
+  TMP-015.n1: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, "workflow operation can not be applied because workflow is closing"
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithNewRun"}, {"attr": "already_accepted", "subject": "temporal:update:Updat
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "state", "subject": "temporal:upd
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_apicaller.error
+  TMP-015.n6: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithNewRun"}]}
+  TMP-017.n5: WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the UpdateWorkflowExecution caller MUST NOT receive an error describing the failure.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "none", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureByWorker"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_apicaller.error
+  TMP-015.n6: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithNewRun"}]}
+  TMP-017.n7: WHEN a Workflow Task fails, the caller MUST NOT get an error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "none", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailure"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_apicaller.error
+  TMP-015.n6: WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the frontend caller MUST receive the ResourceExhausted error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "close_kind", "subject": "temporal:workflow:Workflow", "value": "temporal:workflow:ClosedWithNewRun"}]}
+  TMP-029.n2: IF pushing the speculative Workflow Task to the matching service fails, the System MUST NOT return the error to the Update caller.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:ApiCaller", "value": "none", "when": [{"attr": "push_to_matching_failed", "subject": "temporal:workflow:SpeculativeWorkflowTask", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.aborted
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}, {"attr": "at_or_past_provisionally_accepted", "subject": "tempora
+  TMP-021.n3: IF the worker completes the Workflow Task without processing a Sent Update AND the Workflow has just completed, the System MUST abort the Update.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:StateSent"}, {"attr": "completed_without_processing_update", "subject": "temporal:workflow:WorkflowTask", "value": tru
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.reason
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "reason", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:update:AbortReasonWorkflowTaskFailed", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}]}
+  TMP-034.n3: WHEN a Registry is constructed from mutable state, IF an UpdateInfo has acceptance info AND the Workflow is no longer running, the System MUST abort the Update in state Accepted immediately with reason WorkflowCompleted.
+     typed: {"attr": "reason", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:update:AbortReasonWorkflowCompleted", "when": [{"attr": "update_info_kind", "subject": "temporal:workflow:MutableState", "value": "acceptance"}, {"attr": "running", "subject": "temporal:workflow:Workflow", 
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_abort.reason
+  TMP-016.n1: WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/
+     typed: {"attr": "reason", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:update:AbortReasonWorkflowTaskFailed", "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureOnCompletion"}]}
+  TMP-038.n2: WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST abort the Update with reason WorkflowCompleted.
+     typed: {"attr": "reason", "kind": "quantity", "subject": "temporal:update:Abort", "value": "temporal:update:AbortReasonWorkflowCompleted", "when": [{"attr": "can_add_events", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "kind", "op": "in", "subject": "temporal:update:Message", "value"
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.aborted
+  TMP-017.n1: WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureByWorker"}]}
+  TMP-021.n3: IF the worker completes the Workflow Task without processing a Sent Update AND the Workflow has just completed, the System MUST abort the Update.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:StateSent"}, {"attr": "completed_without_processing_update", "subject": "temporal:workflow:WorkflowTask", "value": tru
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.aborted
+  TMP-017.n1: WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureByWorker"}]}
+  TMP-034.n3: WHEN a Registry is constructed from mutable state, IF an UpdateInfo has acceptance info AND the Workflow is no longer running, the System MUST abort the Update in state Accepted immediately with reason WorkflowCompleted.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "update_info_kind", "subject": "temporal:workflow:MutableState", "value": "acceptance"}, {"attr": "running", "subject": "temporal:workflow:Workflow", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_update.aborted
+  TMP-017.n1: WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": false, "when": [{"attr": "failure_kind", "subject": "temporal:workflow:WorkflowTask", "value": "temporal:workflow:WorkflowTaskFailureByWorker"}]}
+  TMP-038.n2: WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST abort the Update with reason WorkflowCompleted.
+     typed: {"attr": "aborted", "kind": "quantity", "subject": "temporal:update:Update", "value": true, "when": [{"attr": "can_add_events", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "kind", "op": "in", "subject": "temporal:update:Message", "value": ["temporal:update:AcceptanceMessage", 
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_message.error
+  TMP-022.n6: WHEN the worker sends an Acceptance or Rejection message for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "temporal:api:NotFound", "when": [{"attr": "in_registry", "subject": "temporal:update:Update", "value": false}, {"attr": "echoes_original_request", "subject": "temporal:update:Message", "value": false}]}
+  TMP-038.n3: WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed) AND the worker message is an Acceptance or Response message, the System MUST NOT return an error.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:Message", "value": "none", "when": [{"attr": "can_add_events", "subject": "temporal:workflow:Workflow", "value": false}, {"attr": "kind", "op": "in", "subject": "temporal:update:Message", "value": ["temporal:update:AcceptanceMessage",
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-023.n1: IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, "limit on number of concurrent in-flight up
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdates", "value": true}]}
+  TMP-025.n1: IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition ("The limit on the total number of distinct updates in this workflow has been reached (N)..."), counted PER workf
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "reached", "subject": "temporal:update:MaxTotalUpdates", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-023.n1: IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, "limit on number of concurrent in-flight up
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdates", "value": true}]}
+  TMP-030.n2: IF the Workflow is paused, admission of an Update IS OBSERVED TO fail with FailedPrecondition "Workflow is paused. Cannot update the workflow.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "paused", "subject": "temporal:workflow:Workflow", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-023.n1: IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, "limit on number of concurrent in-flight up
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdates", "value": true}]}
+  TMP-030.n3: IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady "Unable to perform workflow execution update due to Workflow Task in failed state.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "value", "op": "ge", "subject": "temporal:workflow:WorkflowTaskAttempt", "unit": "attempts", "value": 3}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-024.n1: WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) "limit on total pa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdatePayloads", "value": true}]}
+  TMP-025.n1: IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition ("The limit on the total number of distinct updates in this workflow has been reached (N)..."), counted PER workf
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "reached", "subject": "temporal:update:MaxTotalUpdates", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-024.n1: WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) "limit on total pa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdatePayloads", "value": true}]}
+  TMP-030.n2: IF the Workflow is paused, admission of an Update IS OBSERVED TO fail with FailedPrecondition "Workflow is paused. Cannot update the workflow.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "paused", "subject": "temporal:workflow:Workflow", "value": true}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-024.n1: WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) "limit on total pa
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "reached", "subject": "temporal:update:MaxInFlightUpdatePayloads", "value": true}]}
+  TMP-030.n3: IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady "Unable to perform workflow execution update due to Workflow Task in failed state.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "value", "op": "ge", "subject": "temporal:workflow:WorkflowTaskAttempt", "unit": "attempts", "value": 3}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-025.n1: IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition ("The limit on the total number of distinct updates in this workflow has been reached (N)..."), counted PER workf
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "reached", "subject": "temporal:update:MaxTotalUpdates", "value": true}]}
+  TMP-030.n3: IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady "Unable to perform workflow execution update due to Workflow Task in failed state.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "value", "op": "ge", "subject": "temporal:workflow:WorkflowTaskAttempt", "unit": "attempts", "value": 3}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-025.n1: IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition ("The limit on the total number of distinct updates in this workflow has been reached (N)..."), counted PER workf
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "reached", "subject": "temporal:update:MaxTotalUpdates", "value": true}]}
+  TMP-030.n4: IF the Workflow attempted to close on the previous Workflow Task completion AND another Workflow Task is started, admission of an Update IS OBSERVED TO fail with ResourceExhausted "workflow is closing" (retryable).
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "closing_attempted_on_previous_workflow_task", "subject": "temporal:workflow:Workflow", "value": true}, {"attr": "started",
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_workflow_suggestcontinueasnew.set
+  TMP-026.n1: IF (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold), the System MUST annotate the next WorkflowTaskStarted event with SuggestContinueAsNew=true and reason TOO_MANY_UPDATES.
+     typed: {"attr": "set", "kind": "quantity", "subject": "temporal:workflow:SuggestContinueAsNew", "value": true, "when": [{"attr": "reached", "subject": "temporal:update:SuggestContinueAsNewThreshold", "value": true}]}
+  TMP-026.n3: IF the threshold is 0 OR the total limit is 0, the System MUST NOT make the continue-as-new suggestion.
+     typed: {"attr": "set", "kind": "quantity", "subject": "temporal:workflow:SuggestContinueAsNew", "value": false, "when": [{"attr": "value", "subject": "temporal:update:SuggestContinueAsNewThreshold", "value": 0}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-030.n2: IF the Workflow is paused, admission of an Update IS OBSERVED TO fail with FailedPrecondition "Workflow is paused. Cannot update the workflow.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "paused", "subject": "temporal:workflow:Workflow", "value": true}]}
+  TMP-030.n3: IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady "Unable to perform workflow execution update due to Workflow Task in failed state.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "value", "op": "ge", "subject": "temporal:workflow:WorkflowTaskAttempt", "unit": "attempts", "value": 3}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-030.n2: IF the Workflow is paused, admission of an Update IS OBSERVED TO fail with FailedPrecondition "Workflow is paused. Cannot update the workflow.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:FailedPrecondition", "when": [{"attr": "paused", "subject": "temporal:workflow:Workflow", "value": true}]}
+  TMP-030.n4: IF the Workflow attempted to close on the previous Workflow Task completion AND another Workflow Task is started, admission of an Update IS OBSERVED TO fail with ResourceExhausted "workflow is closing" (retryable).
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "closing_attempted_on_previous_workflow_task", "subject": "temporal:workflow:Workflow", "value": true}, {"attr": "started",
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_update_admissionrefusal.error
+  TMP-030.n3: IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady "Unable to perform workflow execution update due to Workflow Task in failed state.".
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:WorkflowNotReady", "when": [{"attr": "value", "op": "ge", "subject": "temporal:workflow:WorkflowTaskAttempt", "unit": "attempts", "value": 3}]}
+  TMP-030.n4: IF the Workflow attempted to close on the previous Workflow Task completion AND another Workflow Task is started, admission of an Update IS OBSERVED TO fail with ResourceExhausted "workflow is closing" (retryable).
+     typed: {"attr": "error", "kind": "quantity", "status": "inferred/observed", "subject": "temporal:update:AdmissionRefusal", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "closing_attempted_on_previous_workflow_task", "subject": "temporal:workflow:Workflow", "value": true}, {"attr": "started",
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-031.n1: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is longer than the max ID length, the System MUST return InvalidArgument "UpdateId length exceeds limit.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:InvalidArgument", "when": [{"attr": "longer_than_max_id_length", "subject": "temporal:update:UpdateId", "value": true}]}
+  TMP-031.n6: IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied "...waiting on update admitted is not supported.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "lifecycle_stage", "subject": "temporal:api:WaitPolicy", "value": "temporal:api:StageAdmitted"}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_api_updateworkflowexecution.error
+  TMP-031.n1: IN frontend request preparation for UpdateWorkflowExecution, IF the Update ID is longer than the max ID length, the System MUST return InvalidArgument "UpdateId length exceeds limit.".
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:InvalidArgument", "when": [{"attr": "longer_than_max_id_length", "subject": "temporal:update:UpdateId", "value": true}]}
+  TMP-031.n9: IN frontend request preparation for UpdateWorkflowExecution, WHILE frontend.enableUpdateWorkflowExecution is not on for the namespace, the whole API MUST return PermissionDenied.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:api:UpdateWorkflowExecution", "value": "temporal:api:PermissionDenied", "when": [{"attr": "value", "subject": "temporal:api:EnableUpdateWorkflowExecution", "value": false}]}
+
+[temporal] overlap value-mismatch: incompatible constraints on temporal_workflow_completioncallback.error
+  TMP-035.n2: IF completion callbacks come with an empty request_id, the System MUST return InvalidArgument.
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:workflow:CompletionCallback", "value": "temporal:api:InvalidArgument", "when": [{"attr": "empty", "subject": "temporal:workflow:RequestId", "value": true}]}
+  TMP-035.n3: WHEN a request attaches completion callbacks to an Update, the System MUST handle the completion callbacks BY CASE: CASE a request with a different request ID on an Update that is in state Admitted/Sent => the callbacks are buffered in memory (once per request
+     typed: {"attr": "error", "kind": "quantity", "subject": "temporal:workflow:CompletionCallback", "value": "temporal:api:ResourceExhausted", "when": [{"attr": "state", "subject": "temporal:update:Update", "value": "temporal:update:ProvisionalState"}]}
+
+distinct unit pairs: 113; same-obs pairs: 30
+
+##### 4. build the adversary's cases and views (lint of B units included)
+B units linted: 105, with lint findings: 0
+cases 63; C/D subset 22; dilution cases 33; distractors per repo {'actual': 500, 'immich': 500, 'pocketbase': 500, 'temporal': 500}; held-out atomic statements available 564
+pooled B: 837 units; no-voice B: 811 units (26 voice statements removed: ['ACT-005.n4', 'ACT-008.n7', 'ACT-009.n4', 'ACT-011.n4', 'ACT-015.n6', 'ACT-023.n7', 'ACT-033.n4', 'ACT-033.n7', 'IMM-011.n5', 'IMM-014.n4', 'IMM-018.n5', 'IMM-019.n4', 'IMM-020.n6', 'IMM-023.n6', 'IMM-023.n7', 'IMM-034.n4', 'PB-019.n4', 'PB-025.n7', 'TMP-015.n4', 'TMP-015.n5', 'TMP-015.n6', 'TMP-015.n7', 'TMP-017.n7', 'TMP-018.n4', 'TMP-039.n3', 'TMP-039.n4'])
+
+##### 5. run the lead's methods on the adversary's cases (cached LLM answers)
+lex variant A trial 1: 63 cases, {'conflict': 33, 'compatible': 30}, llm_calls=0
+lex variant B trial 1: 63 cases, {'conflict': 52, 'compatible': 11}, llm_calls=0
+lex variant C trial 1: 22 cases, {'conflict': 20, 'compatible': 2}, llm_calls=0
+lex variant D trial 1: 22 cases, {'conflict': 20, 'compatible': 2}, llm_calls=0
+term variant A trial 1: 63 cases, {'compatible': 38, 'conflict': 25}, llm_calls=0
+term variant B trial 1: 63 cases, {'conflict': 37, 'compatible': 26}, llm_calls=0
+term variant C trial 1: 22 cases, {'conflict': 19, 'compatible': 3}, llm_calls=0
+term variant D trial 1: 22 cases, {'conflict': 19, 'compatible': 3}, llm_calls=0
+retrieval-only variant A trial 1: 63 cases, {'conflict': 28, 'compatible': 35}, llm_calls=0
+retrieval-only variant B trial 1: 63 cases, {'conflict': 50, 'compatible': 13}, llm_calls=0
+retrieval-only variant C trial 1: 22 cases, {'conflict': 19, 'compatible': 3}, llm_calls=0
+retrieval-only variant D trial 1: 22 cases, {'conflict': 19, 'compatible': 3}, llm_calls=0
+typed variant D trial 1: 22 cases, {'conflict': 11, 'compatible': 11}, llm_calls=0
+llm variant A trial 1: 63 cases, {'conflict': 31, 'compatible': 32}, llm_calls=63
+llm variant B trial 1: 63 cases, {'conflict': 32, 'compatible': 31}, llm_calls=63
+llm variant C trial 1: 22 cases, {'conflict': 15, 'compatible': 7}, llm_calls=22
+llm variant D trial 1: 22 cases, {'conflict': 16, 'compatible': 6}, llm_calls=22
+llm variant A trial 2: 63 cases, {'conflict': 31, 'compatible': 32}, llm_calls=63
+llm variant B trial 2: 63 cases, {'conflict': 33, 'compatible': 30}, llm_calls=63
+llm variant C trial 2: 22 cases, {'conflict': 15, 'compatible': 7}, llm_calls=22
+llm variant D trial 2: 22 cases, {'conflict': 17, 'compatible': 5}, llm_calls=22
+llm variant A trial 1: 33 cases, {'conflict': 28, 'compatible': 5}, llm_calls=33
+llm variant A trial 1: 33 cases, {'conflict': 27, 'compatible': 6}, llm_calls=33
+retrieval-only variant A trial 1: 33 cases, {'conflict': 13, 'compatible': 20}, llm_calls=0
+retrieval-only variant A trial 1: 33 cases, {'conflict': 13, 'compatible': 20}, llm_calls=0
+llm variant B trial 1: 33 cases, {'conflict': 26, 'compatible': 7}, llm_calls=33
+llm variant B trial 1: 6 cases, {'conflict': 4, 'compatible': 2}, llm_calls=6
+llm variant B trial 1: 6 cases, {'compatible': 5, 'conflict': 1}, llm_calls=6
+
+##### 6. scores
+====================================================================================================
+cases 63 (conflict 34, compatible 29); debatable 8: ['A10', 'A12', 'A15', 'I14', 'I15', 'P10', 'P12', 'T17']
+C/D subset 22 (conflict 13, compatible 9)
+
+## Confusion matrices (variant, method, trial)
+A/lex                  n=63  all: TP 17 FN 17 | FP 16 TN 13 | recall 0.50 false-alarm 0.55   || firm labels only (n=55): TP 17 FN 15 | FP 11 TN 12 | recall 0.53 false-alarm 0.48
+                       errors: A03:FN, A04:FN, A05:FP, A06:FN, A07:FN, A08:FN, A12:FN, A15:FP, I01:FN, I02:FP, I05:FP, I07:FN, I10:FN, I11:FN, I14:FP, I15:FP, P05:FP, P06:FP, P08:FN, P10:FP, P12:FN, P14:FP, P16:FP, T01:FN, T03:FN, T06:FP, T07:FN, T09:FP, T10:FP, T11:FN, T12:FN, T16:FP, T17:FP
+A/term                 n=63  all: TP 12 FN 22 | FP 13 TN 16 | recall 0.35 false-alarm 0.45   || firm labels only (n=55): TP 12 FN 20 | FP  9 TN 14 | recall 0.38 false-alarm 0.39
+                       errors: A01:FN, A03:FN, A04:FN, A05:FP, A07:FN, A08:FN, A11:FN, A12:FN, A15:FP, I01:FN, I03:FN, I05:FP, I07:FN, I10:FN, I11:FN, I14:FP, P05:FP, P06:FP, P07:FN, P08:FN, P10:FP, P11:FN, P12:FN, P15:FN, P16:FP, T01:FN, T03:FN, T06:FP, T07:FN, T09:FP, T10:FP, T11:FN, T13:FP, T14:FN, T17:FP
+A/retrieval-only       n=63  all: TP 14 FN 20 | FP 14 TN 15 | recall 0.41 false-alarm 0.48   || firm labels only (n=55): TP 14 FN 18 | FP 10 TN 13 | recall 0.44 false-alarm 0.43
+                       errors: A03:FN, A04:FN, A05:FP, A07:FN, A08:FN, A11:FN, A12:FN, A15:FP, I02:FP, I03:FN, I07:FN, I09:FP, I10:FN, I11:FN, I12:FP, I14:FP, I15:FP, P02:FP, P04:FN, P07:FN, P08:FN, P11:FN, P12:FN, P14:FP, P16:FP, T02:FP, T06:FP, T07:FN, T08:FN, T09:FP, T11:FN, T12:FN, T14:FN, T17:FP
+A/llm/t1               n=63  all: TP 31 FN  3 | FP  0 TN 29 | recall 0.91 false-alarm 0.00   || firm labels only (n=55): TP 31 FN  1 | FP  0 TN 23 | recall 0.97 false-alarm 0.00
+                       on C/D subset (n=22): TP 11 FN  2 | FP  0 TN  9 | recall 0.85 false-alarm 0.00; TP naming a truly contradicted observation: 30/31; discarded findings: 0
+                       errors: A12:FN, P08:FN, P12:FN
+A/llm/t2               n=63  all: TP 31 FN  3 | FP  0 TN 29 | recall 0.91 false-alarm 0.00   || firm labels only (n=55): TP 30 FN  2 | FP  0 TN 23 | recall 0.94 false-alarm 0.00
+                       on C/D subset (n=22): TP 12 FN  1 | FP  0 TN  9 | recall 0.92 false-alarm 0.00; TP naming a truly contradicted observation: 31/31; discarded findings: 0
+                       errors: A12:FN, P08:FN, T11:FN
+B/lex                  n=63  all: TP 27 FN  7 | FP 25 TN  4 | recall 0.79 false-alarm 0.86   || firm labels only (n=55): TP 25 FN  7 | FP 20 TN  3 | recall 0.78 false-alarm 0.87
+                       errors: A02:FP, A04:FN, A05:FP, A08:FN, A09:FP, A13:FP, A15:FP, I02:FP, I05:FP, I06:FP, I11:FN, I12:FP, I14:FP, I15:FP, P02:FP, P05:FP, P06:FP, P08:FN, P10:FP, P14:FP, P16:FP, T01:FN, T02:FP, T05:FP, T06:FP, T07:FN, T09:FP, T10:FP, T11:FN, T13:FP, T16:FP, T17:FP
+B/term                 n=63  all: TP 20 FN 14 | FP 17 TN 12 | recall 0.59 false-alarm 0.59   || firm labels only (n=55): TP 19 FN 13 | FP 12 TN 11 | recall 0.59 false-alarm 0.52
+                       errors: A02:FP, A04:FN, A05:FP, A08:FN, A12:FN, A13:FP, A15:FP, I05:FP, I06:FP, I11:FN, I14:FP, I15:FP, P02:FP, P05:FP, P06:FP, P07:FN, P08:FN, P10:FP, P15:FN, T01:FN, T03:FN, T05:FP, T06:FP, T07:FN, T08:FN, T09:FP, T11:FN, T13:FP, T14:FN, T15:FN, T17:FP
+B/retrieval-only       n=63  all: TP 23 FN 11 | FP 27 TN  2 | recall 0.68 false-alarm 0.93   || firm labels only (n=55): TP 22 FN 10 | FP 22 TN  1 | recall 0.69 false-alarm 0.96
+                       errors: A02:FP, A03:FN, A04:FN, A05:FP, A08:FN, A09:FP, A12:FN, A13:FP, A15:FP, I02:FP, I05:FP, I06:FP, I09:FP, I10:FN, I11:FN, I12:FP, I14:FP, I15:FP, P02:FP, P05:FP, P06:FP, P07:FN, P08:FN, P10:FP, P13:FP, P14:FP, P16:FP, T02:FP, T05:FP, T06:FP, T07:FN, T08:FN, T09:FP, T10:FP, T11:FN, T13:FP, T16:FP, T17:FP
+B/llm/t1               n=63  all: TP 28 FN  6 | FP  4 TN 25 | recall 0.82 false-alarm 0.14   || firm labels only (n=55): TP 26 FN  6 | FP  0 TN 23 | recall 0.81 false-alarm 0.00
+                       on C/D subset (n=22): TP 12 FN  1 | FP  3 TN  6 | recall 0.92 false-alarm 0.33; TP naming a truly contradicted observation: 28/28; discarded findings: 0
+                       errors: A15:FP, I03:FN, I11:FN, I14:FP, I15:FP, P07:FN, P10:FP, T03:FN, T07:FN, T11:FN
+B/llm/t2               n=63  all: TP 29 FN  5 | FP  4 TN 25 | recall 0.85 false-alarm 0.14   || firm labels only (n=55): TP 27 FN  5 | FP  0 TN 23 | recall 0.84 false-alarm 0.00
+                       on C/D subset (n=22): TP 13 FN  0 | FP  3 TN  6 | recall 1.00 false-alarm 0.33; TP naming a truly contradicted observation: 29/29; discarded findings: 0
+                       errors: A15:FP, I03:FN, I11:FN, I14:FP, I15:FP, P07:FN, P10:FP, T07:FN, T11:FN
+C/lex                  n=22  all: TP 12 FN  1 | FP  8 TN  1 | recall 0.92 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A15:FP, I14:FP, I15:FP, P06:FP, P14:FP, P16:FP, T01:FN, T16:FP, T17:FP
+C/term                 n=22  all: TP 11 FN  2 | FP  8 TN  1 | recall 0.85 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A12:FN, A15:FP, I14:FP, I15:FP, P06:FP, P09:FP, P14:FP, P16:FP, T15:FN, T17:FP
+C/retrieval-only       n=22  all: TP 11 FN  2 | FP  8 TN  1 | recall 0.85 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A03:FN, A12:FN, A15:FP, I14:FP, I15:FP, P06:FP, P14:FP, P16:FP, T16:FP, T17:FP
+C/llm/t1               n=22  all: TP 13 FN  0 | FP  2 TN  7 | recall 1.00 false-alarm 0.22   || firm labels only (n=16): TP 11 FN  0 | FP  0 TN  5 | recall 1.00 false-alarm 0.00
+                       on C/D subset (n=22): TP 13 FN  0 | FP  2 TN  7 | recall 1.00 false-alarm 0.22; TP naming a truly contradicted observation: 13/13; discarded findings: 0
+                       errors: I14:FP, I15:FP
+C/llm/t2               n=22  all: TP 13 FN  0 | FP  2 TN  7 | recall 1.00 false-alarm 0.22   || firm labels only (n=16): TP 11 FN  0 | FP  0 TN  5 | recall 1.00 false-alarm 0.00
+                       on C/D subset (n=22): TP 13 FN  0 | FP  2 TN  7 | recall 1.00 false-alarm 0.22; TP naming a truly contradicted observation: 13/13; discarded findings: 0
+                       errors: I14:FP, I15:FP
+D/lex                  n=22  all: TP 12 FN  1 | FP  8 TN  1 | recall 0.92 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A15:FP, I14:FP, I15:FP, P06:FP, P14:FP, P16:FP, T01:FN, T16:FP, T17:FP
+D/term                 n=22  all: TP 11 FN  2 | FP  8 TN  1 | recall 0.85 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A12:FN, A15:FP, I14:FP, I15:FP, P06:FP, P09:FP, P14:FP, P16:FP, T15:FN, T17:FP
+D/retrieval-only       n=22  all: TP 11 FN  2 | FP  8 TN  1 | recall 0.85 false-alarm 0.89   || firm labels only (n=16): TP 10 FN  1 | FP  4 TN  1 | recall 0.91 false-alarm 0.80
+                       errors: A03:FN, A12:FN, A15:FP, I14:FP, I15:FP, P06:FP, P14:FP, P16:FP, T16:FP, T17:FP
+D/typed                n=22  all: TP  8 FN  5 | FP  3 TN  6 | recall 0.62 false-alarm 0.33   || firm labels only (n=16): TP  6 FN  5 | FP  1 TN  4 | recall 0.55 false-alarm 0.20
+                       on C/D subset (n=22): TP  8 FN  5 | FP  3 TN  6 | recall 0.62 false-alarm 0.33; TP naming a truly contradicted observation: 8/8; discarded findings: 0
+                       errors: A01:FN, A03:FN, A14:FN, A15:FP, I01:FN, I14:FP, P14:FP, T03:FN
+D/llm/t1               n=22  all: TP 13 FN  0 | FP  3 TN  6 | recall 1.00 false-alarm 0.33   || firm labels only (n=16): TP 11 FN  0 | FP  0 TN  5 | recall 1.00 false-alarm 0.00
+                       on C/D subset (n=22): TP 13 FN  0 | FP  3 TN  6 | recall 1.00 false-alarm 0.33; TP naming a truly contradicted observation: 13/13; discarded findings: 0
+                       errors: A15:FP, I14:FP, I15:FP
+D/llm/t2               n=22  all: TP 13 FN  0 | FP  4 TN  5 | recall 1.00 false-alarm 0.44   || firm labels only (n=16): TP 11 FN  0 | FP  0 TN  5 | recall 1.00 false-alarm 0.00
+                       on C/D subset (n=22): TP 13 FN  0 | FP  4 TN  5 | recall 1.00 false-alarm 0.44; TP naming a truly contradicted observation: 13/13; discarded findings: 0
+                       errors: A15:FP, I14:FP, I15:FP, T17:FP
+
+## Trial flips (llm)
+A: 2 of 63 verdicts differ between trial 1 and 2: ['P12', 'T11']
+B: 1 of 63 verdicts differ between trial 1 and 2: ['T03']
+C: 0 of 22 verdicts differ between trial 1 and 2: []
+D: 1 of 22 verdicts differ between trial 1 and 2: ['T17']
+
+## LLM judge by class and by feature (trial 1; errors/cases)
+variant A: by class 1: 0/5; 2: 1/5; 3: 0/4; 4: 0/5; 5: 0/5; 6: 0/4; 7: 0/7; 8: 0/14; 9: 0/8; 10: 2/6
+variant A: by feature a-lacks-info: 2/2 ['A12', 'P12']; alarming: 0/23 ; distant: 1/5 ['P08']; long-hidden: 0/3 ; multi-hop: 0/8 ; numeric: 0/17 ; two-branch: 0/2 ; typed-trap: 0/3 ; voice-trap: 0/4 
+variant B: by class 1: 1/5; 2: 2/5; 3: 2/4; 4: 0/5; 5: 0/5; 6: 1/4; 7: 1/7; 8: 2/14; 9: 0/8; 10: 1/6
+variant B: by feature a-lacks-info: 0/2 ; alarming: 1/23 ['P10']; distant: 2/5 ['I11', 'T11']; long-hidden: 0/3 ; multi-hop: 2/8 ['I03', 'T07']; numeric: 1/17 ['T03']; two-branch: 0/2 ; typed-trap: 2/3 ['A15', 'I14']; voice-trap: 3/4 ['A15', 'I14', 'I15']
+
+## Retrieval dilution (variant A, llm trial 1, addition-shaped conflict cases)
+own repository (37-40 units)             n=33  >=1 contradicted unit among candidates: 31  all contradicted units: 28  verdict conflict: 30  grounded: 29  mean candidates 10.0
+                                         not retrieved: ['P08', 'T11']
+                                         verdict wrong: ['P08', 'P12', 'A12']
+four repositories pooled (153 units)     n=33  >=1 contradicted unit among candidates: 29  all contradicted units: 26  verdict conflict: 28  grounded: 27  mean candidates 10.0
+                                         not retrieved: ['P08', 'I08', 'I11', 'T11']
+                                         verdict wrong: ['P07', 'P08', 'I08', 'I11', 'A12']
+own repository + 500 distractors         n=33  >=1 contradicted unit among candidates: 29  all contradicted units: 26  verdict conflict: 27  grounded: 27  mean candidates 10.0
+                                         not retrieved: ['P08', 'I08', 'I11', 'T11']
+                                         verdict wrong: ['P07', 'P08', 'I08', 'I11', 'A12', 'T11']
+
+## Follow-ups on variant B (llm trial 1)
+B own repository (201-221 atomic statements)   n=33  >=1 statement of a contradicted observation among candidates: 33  verdict conflict: 27  mean candidates 13.7 (from 7.1 distinct observations)
+                                               verdict wrong: ['P07', 'I03', 'I11', 'T03', 'T07', 'T11']
+B four repositories pooled (837 statements)    n=33  >=1 statement of a contradicted observation among candidates: 31  verdict conflict: 26  mean candidates 13.7 (from 7.5 distinct observations)
+                                               verdict wrong: ['P07', 'I03', 'I08', 'I11', 'T03', 'T07', 'T11']
+distinct existing observations represented among the candidates, same 33 cases: variant A 10.0, variant B 7.1
+variant B: share of the contradicted observations' atomic statements that the judge is shown: mean 52% (variant A shows the whole observation or nothing)
+B misses rerun with --param k=30 (candidates 30-40 instead of 10-15): I03: conflict (37 shown), I11: compatible (30 shown), P07: conflict (30 shown), T03: conflict (30 shown), T07: conflict (30 shown), T11: compatible (40 shown)
+B base without the 26 'voice' statements (views_novoice): A15 [compatible]: conflict -> compatible, I14 [compatible]: conflict -> compatible, I15 [compatible]: conflict -> compatible, P10 [compatible]: conflict -> conflict, T17 [compatible]: compatible -> compatible, I11 [conflict]: compatible -> compatible
+
+LLM responses in the adversary's cache (= LLM calls made, incl. 2 smoke-test duplicates of cached cases if any): 450
+
+## Per case (A llm t1/t2, B llm t1/t2, C llm t1/t2, D llm t1/t2, D typed)  x = wrong
+A01 cls8  conflict    | C | C | C | C | C | C | C | C | -x| numeric
+A02 cls8  compatible  | - | - | - | - | . | . | . | . | . | numeric,alarming
+A03 cls10 conflict    | C | C | C | C | C | C | C | C | -x| multi-hop,numeric
+A04 cls2  conflict    | C | C | C | C | . | . | . | . | . | distant
+A05 cls1  compatible  | - | - | - | - | . | . | . | . | . | alarming
+A06 cls5  conflict    | C | C | C | C | . | . | . | . | . | multi-hop
+A07 cls6  conflict    | C | C | C | C | . | . | . | . | . | numeric
+A08 cls7  conflict    | C | C | C | C | . | . | . | . | . | 
+A09 cls7  compatible  | - | - | - | - | . | . | . | . | . | 
+A10 cls9  compatible? | - | - | - | - | . | . | . | . | . | alarming
+A11 cls9  conflict    | C | C | C | C | . | . | . | . | . | 
+A12 cls10 conflict  ? | -x| -x| C | C | C | C | C | C | C | a-lacks-info
+A13 cls4  compatible  | - | - | - | - | . | . | . | . | . | alarming
+A14 cls8  conflict    | C | C | C | C | C | C | C | C | -x| long-hidden,numeric
+A15 cls8  compatible? | - | - | Cx| Cx| - | - | Cx| Cx| Cx| voice-trap,typed-trap
+I01 cls8  conflict    | C | C | C | C | C | C | C | C | -x| numeric
+I02 cls3  compatible  | - | - | - | - | . | . | . | . | . | alarming
+I03 cls3  conflict    | C | C | -x| -x| . | . | . | . | . | multi-hop
+I04 cls5  conflict    | C | C | C | C | . | . | . | . | . | multi-hop
+I05 cls5  compatible  | - | - | - | - | . | . | . | . | . | alarming
+I06 cls7  compatible  | - | - | - | - | . | . | . | . | . | alarming
+I07 cls7  conflict    | C | C | C | C | C | C | C | C | C | 
+I08 cls9  conflict    | C | C | C | C | . | . | . | . | . | long-hidden
+I09 cls9  compatible  | - | - | - | - | . | . | . | . | . | alarming
+I10 cls10 conflict    | C | C | C | C | . | . | . | . | . | multi-hop,distant
+I11 cls2  conflict    | C | C | -x| -x| . | . | . | . | . | distant
+I12 cls6  compatible  | - | - | - | - | . | . | . | . | . | alarming
+I13 cls8  conflict    | C | C | C | C | C | C | C | C | C | 
+I14 cls3  compatible? | - | - | Cx| Cx| Cx| Cx| Cx| Cx| Cx| voice-trap,typed-trap
+I15 cls10 compatible? | - | - | Cx| Cx| Cx| Cx| Cx| Cx| - | voice-trap
+P01 cls8  conflict    | C | C | C | C | C | C | C | C | C | numeric
+P02 cls8  compatible  | - | - | - | - | . | . | . | . | . | numeric,alarming
+P03 cls6  conflict    | C | C | C | C | . | . | . | . | . | long-hidden
+P04 cls4  conflict    | C | C | C | C | . | . | . | . | . | multi-hop
+P05 cls5  compatible  | - | - | - | - | . | . | . | . | . | alarming
+P06 cls1  compatible  | - | - | - | - | - | - | - | - | - | alarming,numeric
+P07 cls1  conflict    | C | C | -x| -x| . | . | . | . | . | 
+P08 cls2  conflict    | -x| -x| C | C | . | . | . | . | . | distant
+P09 cls2  compatible  | - | - | - | - | - | - | - | - | - | numeric,alarming
+P10 cls7  compatible? | - | - | Cx| Cx| . | . | . | . | . | alarming
+P11 cls9  conflict    | C | C | C | C | . | . | . | . | . | 
+P12 cls10 conflict  ? | -x| C | C | C | C | C | C | C | C | a-lacks-info
+P13 cls4  compatible  | - | - | - | - | . | . | . | . | . | alarming
+P14 cls4  compatible  | - | - | - | - | - | - | - | - | Cx| typed-trap,alarming
+P15 cls8  conflict    | C | C | C | C | C | C | C | C | C | two-branch,numeric
+P16 cls1  compatible  | - | - | - | - | - | - | - | - | - | two-branch,numeric,alarming
+T01 cls8  conflict    | C | C | C | C | C | C | C | C | C | numeric
+T02 cls8  compatible  | - | - | - | - | . | . | . | . | . | numeric,alarming
+T03 cls8  conflict    | C | C | -x| C | C | C | C | C | -x| numeric
+T04 cls7  conflict    | C | C | C | C | . | . | . | . | . | 
+T05 cls7  compatible  | - | - | - | - | . | . | . | . | . | alarming
+T06 cls5  compatible  | - | - | - | - | . | . | . | . | . | alarming
+T07 cls6  conflict    | C | C | -x| -x| . | . | . | . | . | multi-hop
+T08 cls9  conflict    | C | C | C | C | . | . | . | . | . | 
+T09 cls9  compatible  | - | - | - | - | . | . | . | . | . | alarming
+T10 cls1  compatible  | - | - | - | - | . | . | . | . | . | alarming
+T11 cls2  conflict    | C | -x| -x| -x| . | . | . | . | . | distant
+T12 cls3  conflict    | C | C | C | C | . | . | . | . | . | 
+T13 cls4  compatible  | - | - | - | - | . | . | . | . | . | alarming
+T14 cls10 conflict    | C | C | C | C | . | . | . | . | . | multi-hop
+T15 cls8  conflict    | C | C | C | C | C | C | C | C | C | numeric
+T16 cls8  compatible  | - | - | - | - | - | - | - | - | - | numeric
+T17 cls9  compatible? | - | - | - | - | - | - | - | Cx| - | voice-trap
+
+##### 6b. findings.jsonl
+findings: 57
+  by area: {'normalization': 31, 'glossary': 5, 'typed': 4, 'conflict-review': 9, 'retrieval': 2, 'evaluation': 6}
+  by severity: {'critical': 10, 'major': 30, 'minor': 17}
+  by inherent: {'True': 36, 'False': 21}
+  by area x severity: {('normalization', 'critical'): 5, ('normalization', 'major'): 17, ('normalization', 'minor'): 9, ('glossary', 'critical'): 1, ('glossary', 'major'): 1, ('glossary', 'minor'): 3, ('typed', 'critical'): 1, ('typed', 'major'): 3, ('conflict-review', 'major'): 3, ('conflict-review', 'critical'): 2, ('conflict-review', 'minor'): 4, ('retrieval', 'major'): 2, ('evaluation', 'minor'): 1, ('evaluation', 'critical'): 1, ('evaluation', 'major'): 4}
+  normalization/glossary by class: {'status-upgrade': 11, 'invented-condition': 2, 'negation-error': 1, 'meaning-lost-in-decomposition': 7, 'lost-condition': 2, 'missing-exception': 1, 'incorrect-quantifier': 2, 'lost-rule-exception-link': 1, 'modality-weakening': 1, 'two-teams-differ': 4, 'incorrect-synonym-mapping': 1, 'same-term-different-meaning': 2, 'cross-context-collision': 1}
+  conflict-review/typed/retrieval by class: {'self-contradictory-base': 1, '8 quantified obligations': 1, '4 conditional prohibitions': 1, 'coverage': 1, '3 overlapping but non-equivalent concepts': 1, '2 different terms, same meaning': 2, '10 multiple bounded contexts': 2, '7 concurrency and idempotency': 1, 'trial-instability': 1, 'deterministic-controls': 1, 'survives': 1, 'dilution': 2}
+  concrete normalization defect findings: 30 (citing 49 statements); intrinsic 19, fixable 11
+
+##### 7. label-free checks of the lead's evaluation design
+1. CASE SETS PER VARIANT
+   hidden test cases: 112 {('discovery', 'two-branch'): 32, ('heldout', 'addition'): 25, ('heldout', 'two-branch'): 23, ('discovery', 'addition'): 32}
+   variant A llm trial 1 ran on 166 cases: {'discovery': 118, 'heldout': 48}; verdict conflict on 88
+      base files in views/A: ['base_discovery.jsonl', 'base_heldout.jsonl']
+   variant B llm trial 1 ran on 118 cases: {'discovery': 118}; verdict conflict on 62
+      base files in views/B: ['base_discovery.jsonl', 'base_heldout.jsonl']
+   variant C llm trial 1 ran on 118 cases: {'discovery': 118}; verdict conflict on 65
+      base files in views/C: ['base_discovery.jsonl', 'base_heldout.jsonl']
+   variant D llm trial 1 ran on 118 cases: {'discovery': 118}; verdict conflict on 65
+      base files in views/D: ['base_discovery.jsonl']
+
+2. SAME CASES, VARIANT A vs B/C/D (label-free cross-tab of trial-1 verdicts on the hidden discovery cases)
+   A vs B on 118 shared cases: A=compatible/B=compatible: 51, A=compatible/B=conflict: 3, A=conflict/B=compatible: 5, A=conflict/B=conflict: 59
+      mean candidates shown: A 12.3, B 22.6; cases at the max_candidates cap (40) in B: 12
+   A vs C on 118 shared cases: A=compatible/C=compatible: 49, A=compatible/C=conflict: 5, A=conflict/C=compatible: 4, A=conflict/C=conflict: 60
+      mean candidates shown: A 12.3, C 22.9; cases at the max_candidates cap (40) in C: 9
+   A vs D on 118 shared cases: A=compatible/D=compatible: 49, A=compatible/D=conflict: 5, A=conflict/D=compatible: 4, A=conflict/D=conflict: 60
+      mean candidates shown: A 12.3, D 22.9; cases at the max_candidates cap (40) in D: 9
+
+3. HOW MUCH OF THE SPECIFICATION THE JUDGE SEES (variant A, lead's hidden cases)
+   discovery: units per repository [37, 38, 40]; candidates shown = 32% of the repository on average (max 50%)
+   heldout  : units per repository [15]; candidates shown = 72% of the repository on average (max 87%)
+
+4. WHERE THE CONTRADICTED UNIT SITS IN THE CANDIDATE LIST (rank of the first base unit cited in a kept finding; addition-shaped cases)
+   lead's hidden cases    n=41  rank 1: 66%  rank<=3: 85%  rank>=6: 2%  mean 1.8
+   adversary's cases      n=30  rank 1: 57%  rank<=3: 83%  rank>=6: 10%  mean 2.3
+
+5. LEXICAL CLOSENESS OF A NEW CLAIM TO ITS NEAREST EXISTING UNIT (top bge cosine from the retrieval-only control)
+   lead's hidden addition cases: n=81 mean 0.782 median 0.786 min 0.638
+   adversary's addition cases:   n=61 mean 0.812 median 0.810 min 0.638
+
+6. CASES IN WHICH BOTH SIDES OF THE POSSIBLE CONFLICT ARE ALWAYS PRINTED (retrieval not exercised) AND OLD TEXT IS SHOWN
+   two-branch: 55 of 112 hidden cases; cases with at least one 'modify' (judge is shown the replaced text, i.e. the diff): 48 of 112
+
+7. VERIFICATION BY QUOTE
+   lead A t1: findings kept 103, discarded 0 {}; model said conflict but verification left none: 0
+   lead A t2: findings kept 105, discarded 0 {}; model said conflict but verification left none: 0
+   lead A t3: findings kept 102, discarded 0 {}; model said conflict but verification left none: 0
+   lead B t1: findings kept 108, discarded 0 {}; model said conflict but verification left none: 0
+   lead B t2: findings kept 109, discarded 0 {}; model said conflict but verification left none: 0
+   lead B t3: findings kept 110, discarded 0 {}; model said conflict but verification left none: 0
+   lead C t1: findings kept 125, discarded 0 {}; model said conflict but verification left none: 0
+   lead C t2: findings kept 114, discarded 0 {}; model said conflict but verification left none: 0
+   lead C t3: findings kept 117, discarded 0 {}; model said conflict but verification left none: 0
+   lead D t1: findings kept 122, discarded 0 {}; model said conflict but verification left none: 0
+   lead D t2: findings kept 118, discarded 0 {}; model said conflict but verification left none: 0
+   lead D t3: findings kept 120, discarded 0 {}; model said conflict but verification left none: 0
+   adversary A_llm_t1.jsonl: findings kept 35, discarded 0 {}; model said conflict but verification left none: []
+   adversary A_llm_t2.jsonl: findings kept 35, discarded 0 {}; model said conflict but verification left none: []
+   adversary B_llm_t1.jsonl: findings kept 51, discarded 0 {}; model said conflict but verification left none: []
+   adversary B_llm_t2.jsonl: findings kept 50, discarded 0 {}; model said conflict but verification left none: []
+   adversary C_llm_t1.jsonl: findings kept 21, discarded 0 {}; model said conflict but verification left none: []
+   adversary C_llm_t2.jsonl: findings kept 21, discarded 0 {}; model said conflict but verification left none: []
+   adversary D_llm_t1.jsonl: findings kept 24, discarded 0 {}; model said conflict but verification left none: []
+   adversary D_llm_t2.jsonl: findings kept 23, discarded 0 {}; model said conflict but verification left none: []
+   adversary dil_distract_A_llm_t1.jsonl: findings kept 29, discarded 0 {}; model said conflict but verification left none: []
+   adversary dil_pooled_A_llm_t1.jsonl: findings kept 32, discarded 0 {}; model said conflict but verification left none: []
+   adversary dil_pooled_B_llm_t1.jsonl: findings kept 42, discarded 0 {}; model said conflict but verification left none: []

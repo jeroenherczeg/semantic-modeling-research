@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Branch a changes the maximum token duration from 94670856 s (~3 years) to 31536000 s (365 days). Branch b adds that an auth collection MAY be configured so auth tokens stay valid for two years. Two years is about 63072000 s, which exceeds the new 365-day maximum that CHG-2 requires for each token duration. Under the old bound (~3 years) two years was allowed, but after the change it is not. The two branches cannot both hold.\", \"findings\": [{\"units\": [\"CHG-2\", \"CHG-9\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"The System MUST require EACH token duration to be [[between 10 seconds and 31536000 seconds (365 days)]].\", \"CHG-9\": \"An auth collection MAY be configured so that the auth tokens of the auth collection stay valid for two years.\"}, \"explanation\": \"Setting an auth token duration to two years (about 63072000 s) is rejected under CHG-2's 365-day maximum, so CHG-9's permission to configure it cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 6151,
+  "output_tokens": 371,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 371,
+    "cache_read_input_tokens": 6151,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 371,
+   "cacheReadInputTokens": 6151,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004329100000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004329100000000001,
+ "duration_ms": 7525,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation PB-030:\n  [CHG-1] Token lifetimes MUST be PER collection and PER token type.\n    terms: pocketbase/collection, pocketbase/token-lifetime, pocketbase/token-type\n  [CHG-2] The System MUST require EACH token duration to be [[between 10 seconds and 31536000 seconds (365 days)]].\n    terms: pocketbase/token-duration\n  [CHG-3] The System MUST require EACH token secret to be [[30..255 chars]].\n    terms: pocketbase/token-secret\n  [CHG-4] The default of the auth token duration for a new auth collection MUST EQUAL 432000 s (comment says 5 days).\n    terms: pocketbase/auth-collection, pocketbase/auth-token-duration\n  [CHG-5] The default of the password-reset token duration for a new auth collection MUST EQUAL 1800 s.\n    terms: pocketbase/auth-collection, pocketbase/password-reset-token-duration\n  [CHG-6] The default of the email-change token duration for a new auth collection MUST EQUAL 1800 s.\n    terms: pocketbase/auth-collection, pocketbase/email-change-token-duration\n  [CHG-7] The default of the verification token duration for a new auth collection MUST EQUAL 86400 s.\n    terms: pocketbase/auth-collection, pocketbase/verification-token-duration\n  [CHG-8] The default of the file token duration for a new auth collection MUST EQUAL 180 s.\n    terms: pocketbase/auth-collection, pocketbase/file-token-duration\n  replaces (old text, no longer part of the specification, not quotable):\n    - Token lifetimes ARE OBSERVED TO be PER collection and PER token type.\n    - The System IS OBSERVED TO require EACH token duration to be [[between 10 seconds and 94670856 seconds (~3 years)]].\n    - The System IS OBSERVED TO require EACH token secret to be [[30..255 chars]].\n    - The default of the auth token duration for a new auth collection IS OBSERVED TO EQUAL 432000 s (comment says 5 days).\n    - The default of the password-reset token duration for a new auth collection IS OBSERVED TO EQUAL 1800 s.\n    - The default of the email-change token duration for a new auth collection IS OBSERVED TO EQUAL 1800 s.\n    - The default of the verification token duration for a new auth collection IS OBSERVED TO EQUAL 86400 s.\n    - The default of the file token duration for a new auth collection IS OBSERVED TO EQUAL 180 s.\n\n- Branch b ADDS observation PB-X05:\n  [CHG-9] An auth collection MAY be configured so that the auth tokens of the auth collection stay valid for two years.\n    terms: pocketbase/auth-collection, pocketbase/auth-token\n\nCANDIDATE UNITS (unchanged)\n[PB-029.n5] WHEN a collection's token secret for a token type is rotated, the tokens of the token type ARE OBSERVED TO be invalidated for ALL records.\n  terms: pocketbase/collection, pocketbase/token, pocketbase/token-secret, pocketbase/token-type\n[PB-006.n3] WHILE OTP is enabled for the collection, the System IS OBSERVED TO require the OTP duration to be [[between 10 and 86400 seconds]].\n  terms: pocketbase/collection, pocketbase/otp-duration, pocketbase/otp.enabled\n[PB-006.n8] The default of the OTP duration for a new auth collection IS OBSERVED TO EQUAL 180 s.\n  terms: pocketbase/auth-collection, pocketbase/otp-duration\n[PB-032.n1] auth-refresh MUST require a valid auth token whose record belongs to the collection in the path.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/collection-in-the-path, pocketbase/record\n[PB-034.n7] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the custom duration is 0 or omitted, the duration of the returned auth token MUST EQUAL the collection's auth token duration.\n  terms: pocketbase/auth-token, pocketbase/auth-token-duration, pocketbase/collection, pocketbase/custom-duration\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: pocketbase/request-credential, pocketbase/token, pocketbase/token-type\n[PB-006.n7] The default of OTP for a new auth collection IS OBSERVED TO EQUAL disabled.\n  terms: pocketbase/auth-collection, pocketbase/otp.enabled\n[PB-034.n5] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the returned auth token MUST have a custom duration in seconds.\n  terms: pocketbase/auth-token, pocketbase/custom-duration\n[PB-006.n2] WHILE OTP is enabled for the collection, the System IS OBSERVED TO require the OTP duration.\n  terms: pocketbase/collection, pocketbase/otp-duration, pocketbase/otp.enabled\n[PB-006.n5] WHILE OTP is enabled for the collection, the System IS OBSERVED TO require the OTP length to be AT LEAST 4.\n  terms: pocketbase/collection, pocketbase/otp-length, pocketbase/otp.enabled\n[PB-006.n9] The default of the OTP length for a new auth collection IS OBSERVED TO EQUAL 8.\n  terms: pocketbase/auth-collection, pocketbase/otp-length\n[PB-032.n3] WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\n  terms: pocketbase/auth-refresh, pocketbase/collection, pocketbase/non-superuser-collection, pocketbase/superuser-token, pocketbase/token\n[PB-006.n4] WHILE OTP is enabled for the collection, the System IS OBSERVED TO require the OTP length.\n  terms: pocketbase/collection, pocketbase/otp-length, pocketbase/otp.enabled\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/token\n[PB-029.n4] WHEN the record's tokenKey is rotated, EACH outstanding token of EACH type for the record IS OBSERVED TO be invalidated.\n  terms: pocketbase/record, pocketbase/token, pocketbase/token-type, pocketbase/tokenkey\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n[PB-014.n3] WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the password is wrong, auth-with-password MUST yield the same 400 \"Failed to authenticate.\" with empty data.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/identity, pocketbase/password, pocketbase/password-auth\n[PB-008.n4] IF the collection's OTP duration is changed, the change IS OBSERVED TO retroactively shorten/extend already issued OTPs.\n  terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-duration\n[PB-001.n2] WHILE the auth collection has OTP disabled, WHEN POST /api/collections/{collection}/request-otp is called, the endpoint MUST return 403.\n  terms: pocketbase/auth-collection, pocketbase/otp.enabled\n[PB-014.n2] WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.\n  terms: pocketbase/auth-with-password, pocketbase/collection\n[PB-014.n1] WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/password-auth\n[PB-033.n1] Refreshing IS OBSERVED NOT TO revoke the previous auth token.\n  terms: pocketbase/auth-token, pocketbase/refreshing\n[PB-013.n2] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the rotation of the record's tokenKey MUST invalidate EACH previously issued token for the record.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/record, pocketbase/token, pocketbase/tokenkey, pocketbase/verified=false\n[PB-008.n2] The System IS OBSERVED TO evaluate expiry of an OTP at use time against the collection's current duration setting (not a value stored on the OTP).\n  terms: pocketbase/collection, pocketbase/duration-setting, pocketbase/otp\n[PB-013.n1] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the random password reset MUST rotate the record's tokenKey.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/random-password-reset, pocketbase/record, pocketbase/tokenkey, pocketbase/verified=false\n[PB-034.n4] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the System MUST return an auth token for the target record that is non-refreshable.\n  terms: pocketbase/auth-token, pocketbase/target-record\n[PB-026.n3] WHILE MFA is enabled, the System IS OBSERVED TO require the MFA duration to be [[10..86400 seconds]].\n  terms: pocketbase/mfa-duration, pocketbase/mfa.enabled\n[PB-027.n3] The System IS OBSERVED TO purge expired MFA records hourly for ALL auth collections.\n  terms: pocketbase/auth-collection, pocketbase/mfa-record\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

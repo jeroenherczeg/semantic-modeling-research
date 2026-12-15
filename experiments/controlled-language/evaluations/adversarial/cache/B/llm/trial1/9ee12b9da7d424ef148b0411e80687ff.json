@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added units say that when workflow code rejects an Update in the validator, the server must keep the refusal and the client must be able to look it up by Update ID. TMP-001.n3 says the System MUST NOT write an 'Update Rejected' event, and TMP-001.n6 says no Update event is written even if the speculative Workflow Task was converted. TMP-001.n4 says the speculative Workflow Task is discarded. These do not directly forbid the server from keeping the refusal elsewhere, for instance in memory or in some other store, so keeping it is not necessarily the same as writing an event. TMP-004.n3 says a repeated request after a rejection can be shipped to the worker again, which is consistent with a stored refusal being retrievable. No unit says rejections are forgotten or unavailable for lookup. So no concrete contradiction can be named without assuming that keeping the refusal means writing an event.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2344,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 317,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2344,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 317,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2344,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2344
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 317,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2344,
+   "webSearchRequests": 0,
+   "costUSD": 0.012731200000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2344,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.012731200000000002,
+ "duration_ms": 3020,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV11:\n  [CHG-1] WHEN the workflow code turns a request down in the validator, the server MUST keep the refusal.\n  [CHG-2] WHEN the workflow code turns a request down in the validator, the client MUST be able to look up the refusal by the identifier of the request.\n\nCANDIDATE UNITS (unchanged)\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-012.n6] IF a registry-cleared Unavailable error leaks to the client, the client SHOULD retry UpdateWorkflowExecution.\n  terms: temporal/client, temporal/registry-cleared-unavailable-error, temporal/updateworkflowexecution\n[TMP-022.n3] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST continue processing.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/update-id, temporal/worker\n[TMP-038.n5] WHEN an Update request is admitted, IF no event can be added, the caller MUST get the WorkflowCompleted error.\n  terms: temporal/caller, temporal/update-request, temporal/workflowcompleted-error\n[TMP-022.n6] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound \"update ... wasn't found on the server\".\n  terms: temporal/acceptance, temporal/notfound, temporal/original-request, temporal/registry, temporal/rejection, temporal/update-id, temporal/worker, temporal/workflow-task\n[TMP-005.n7] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System IS OBSERVED TO ignore the payload of the second request without comparison to the first request.\n  terms: temporal/payload, temporal/update-id, temporal/updateworkflowexecution\n[TMP-001.n4] IF the Workflow (worker) rejects an Update, the System MUST discard the speculative Workflow Task that carried the rejected Update, UNLESS the speculative Workflow Task was converted to a normal one.\n  terms: temporal/rejected-update, temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-012.n1] WHEN the client receives a soft-timeout response, IF the reached stage is ADMITTED, the client SHOULD retry UpdateWorkflowExecution.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-017.n7] WHEN a Workflow Task fails, the caller MUST NOT get an error.\n  terms: temporal/caller, temporal/workflow-task\n[TMP-004.n3] WHEN a request is REPEATED with the same Update ID after a rejection, the System CAN ship the request to the worker again.\n  terms: temporal/rejection, temporal/update-id, temporal/worker\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-005.n1] The System MUST deduplicate Update requests by Update ID PER workflow run.\n  terms: temporal/update-id, temporal/update-request, temporal/workflow-run\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-012.n4] WHEN the client receives a soft-timeout response, IF the reached stage is ACCEPTED, the client SHOULD NOT retry.\n  terms: temporal/client, temporal/soft-timeout-response, temporal/stage=accepted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,35 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## SEN-010 [sentry]: 7 statement(s); normalizable: full
+
+1. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): A zero-valued condition such as ignoreCount=0 IS OBSERVED TO pass validation (min 0). [#SEN-010.n1]
+   - uncertainty (source): Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. [#SEN-010.n1]
+2. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Substatus inference IS OBSERVED TO count a zero-valued condition such as ignoreCount=0 as 'a condition is present' (not None). [#SEN-010.n2]
+   - uncertainty (source): Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. [#SEN-010.n2]
+   - sources disagree (source): SEN-004 vs SEN-007 treat zero differently. [#SEN-010.n2]
+3. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The snooze builder IS OBSERVED TO treat a zero-valued condition such as ignoreCount=0 as absent (falsy). [#SEN-010.n3]
+   - uncertainty (source): Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. [#SEN-010.n3]
+   - sources disagree (source): SEN-004 vs SEN-007 treat zero differently. [#SEN-010.n3]
+4. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): An issue with a zero-valued condition such as ignoreCount=0 IS OBSERVED TO be stored as IGNORED status/UNTIL_CONDITION_MET with no snooze row. [#SEN-010.n4]
+   - uncertainty (source): Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. [#SEN-010.n4]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the issue is one archived with a zero-valued condition; the sentence itself does not repeat the condition or name the trigger [#SEN-010.n4]
+   - relation: consequence-of SEN-010.n1: combined effect [#SEN-010.n4]
+   - relation: consequence-of SEN-010.n2: combined effect [#SEN-010.n4]
+   - relation: consequence-of SEN-010.n3: combined effect [#SEN-010.n4]
+5. Statement [OBSERVED; inferred, observed; normalizer confidence high] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Un-archiving on events IS OBSERVED TO require a snooze row. [#SEN-010.n5]
+6. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): An issue stored as IGNORED status/UNTIL_CONDITION_MET with no snooze row IS OBSERVED TO behave like archived-forever while being labelled 'until condition met'. [#SEN-010.n6]
+   - uncertainty (source): Derived by composing three functions; no test exercises ignoreCount=0 end to end and I did not execute anything. [#SEN-010.n6]
+   - ambiguity (unresolved): MODALITY: the source says 'would behave' (derived, nothing executed) [#SEN-010.n6]
+   - ambiguity (unresolved): SYNONYM: is the label 'until condition met' the substatus UNTIL_CONDITION_MET? [#SEN-010.n6]
+   - ambiguity (unresolved): TERM: 'archived-forever' is mapped `ambiguous` to sentry:issues:ArchivedForever: surface equals the name of the disambiguation entry; 'behave like archived-forever' could compare with the state IGNORED/FOREVER or with the result of the operation archive forever; the glossary definition itself cites this phrase for the state reading, the observation does not say (candidates sentry:issues:SubstatusForever, sentry:issues:HistoryArchivedForever, sentry:issues:ArchiveForever) [#SEN-010.n6]
+   - relation: consequence-of SEN-010.n5: since [#SEN-010.n6]
+   - relation: depends-on SEN-010.n4: such an issue [#SEN-010.n6]
+7. OPEN QUESTION, not established [UNKNOWN; unknown, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): UNKNOWN: is storing an issue as IGNORED status/UNTIL_CONDITION_MET with no snooze row for a zero-valued condition intended ('0 means no limit') or an accident? [#SEN-010.n7]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'this' = the combined effect of n4 [#SEN-010.n7]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: label that gives the status of the whole observation (already in epistemic/intent)) [#SEN-010.n1] [#SEN-010.n2] [#SEN-010.n3] [#SEN-010.n4] [#SEN-010.n5] [#SEN-010.n6] [#SEN-010.n7]
+
+- Evidence [code] src/sentry/issues/status_change.py:42-43 [#SEN-010.*]
+- Evidence [code] src/sentry/issues/ignored.py:119-130 [#SEN-010.*]
+- Evidence [code] src/sentry/tasks/post_process.py:941-943 [#SEN-010.*]
+- Evidence [api-schema] src/sentry/api/helpers/group_index/validators/status_details.py:68-72 [#SEN-010.*]

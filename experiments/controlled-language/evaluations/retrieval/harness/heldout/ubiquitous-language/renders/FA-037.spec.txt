@@ -1,0 +1,29 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## FA-037 [fastapi]: 6 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: IF Depends is both inside Annotated and the default value of the same parameter, the System MUST raise AssertionError AT declaration time. [#FA-037.n1]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'AT declaration time' is taken from the heading 'Declaration-time validity rules' [#FA-037.n1]
+   - ambiguity (unresolved): TERM: 'declaration time' is mapped `ambiguous` to fastapi:dependencies:RouteDeclaration: surface is a listed alias of a term with status ambiguous (undetermined; may mean fastapi:dependencies:DependencyRegistration): the observation does not say when 'declaration time' is [#FA-037.n1]
+2. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): IF Annotated carries several FastAPI markers, the LAST FastAPI marker IS OBSERVED TO decide. [#FA-037.n2]
+   - example (source): (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency) [#FA-037.n2]
+   - ambiguity (unresolved): BOUNDARY: 'LAST' presumably by position in the Annotated metadata; decides what (the kind of parameter) is given only by the example [#FA-037.n2]
+   - ambiguity (unresolved): STATUS: 'is code; the paramless test corroborates it for one case': written as observed although one case is tested [#FA-037.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: EACH item of a `dependencies=` list MUST be a Depends() or an Annotated type whose effective marker is Depends. [#FA-037.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: IF an item of a `dependencies=` list is not a Depends() AND is not an Annotated type whose effective marker is Depends, the System MUST raise TypeError AT declaration time. [#FA-037.n4]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'AT declaration time' is taken from the heading 'Declaration-time validity rules' [#FA-037.n4]
+   - ambiguity (unresolved): TERM: 'declaration time' is mapped `ambiguous` to fastapi:dependencies:RouteDeclaration: surface is a listed alias of a term with status ambiguous (undetermined; may mean fastapi:dependencies:DependencyRegistration): the observation does not say when 'declaration time' is [#FA-037.n4]
+   - relation: refines FA-037.n3: else [#FA-037.n4]
+5. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): [[Errors]] ARE OBSERVED TO be raised as AssertionError (assert statements). [#FA-037.n5]
+   - ambiguity (unresolved): QUANTIFIER: which errors? (c) raises TypeError per the claim; presumably the errors of (a) [#FA-037.n5]
+6. Statement [OBSERVED; inferred, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF python runs with -O, the assert statements that raise AssertionError ARE OBSERVED TO be stripped. [#FA-037.n6]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'under python -O' written as the condition 'IF python runs with -O' [#FA-037.n6]
+   - ambiguity (unresolved): MODALITY: the source says 'would be stripped' (prediction, not run) [#FA-037.n6]
+   - relation: consequence-of FA-037.n5: which would [#FA-037.n6]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading; timing carried as AT declaration time in n1 and n4) [#FA-037.n1] [#FA-037.n2] [#FA-037.n3] [#FA-037.n4] [#FA-037.n5] [#FA-037.n6]
+
+- Evidence [test] tests/test_ambiguous_params.py:41-50 (test_multiple_annotations) [#FA-037.*]
+- Evidence [code] fastapi/dependencies/utils.py:153-161 [#FA-037.*]
+- Evidence [test] tests/test_dependency_paramless.py:141-147 (test_invalid_parameterless_annotation) [#FA-037.*]
+- Evidence [code] fastapi/dependencies/utils.py:173-179 [#FA-037.*]

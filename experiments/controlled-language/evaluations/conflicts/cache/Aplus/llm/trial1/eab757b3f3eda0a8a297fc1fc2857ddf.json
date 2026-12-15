@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says an Update received before a Signal is handled by the worker before the Signal's event, even on the same Workflow Task. TMP-027 says all Update messages carry a sequencing event ID of WorkflowTaskStarted minus one, so all messages are processed after all events, and ordering relative to signals is explicitly not preserved. In a Workflow Task holding a Signal event and an earlier-admitted Update, the Signal's event is processed first under TMP-027, but CHG-1 requires the Update first. The two cannot both hold.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-027\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the worker handles that Update before it sees the Signal's event, even when both are delivered on the same Workflow Task\", \"TMP-027\": \"meaning all messages are processed after all events\"}, \"explanation\": \"When an Update arrives at the server before a Signal and both go on the same Workflow Task, CHG-1 has the worker handle the Update before the Signal's event. TMP-027 has all Update messages processed after all events, including the Signal's, so the orderings are incompatible.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3087,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 404,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3087,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 404,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3087,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3087
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 404,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3087,
+   "webSearchRequests": 0,
+   "costUSD": 0.0165732,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3087,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0165732,
+ "duration_ms": 3180,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X03:\n  [CHG-1] Signals and Updates reach the Workflow in arrival order: if the server received an Update before a Signal, the worker handles that Update before it sees the Signal's event, even when both are delivered on the same Workflow Task.\n\nCANDIDATE UNITS (unchanged)\n[TMP-027] Updates are delivered to the worker in the order they were admitted (stable sort by admission time), because Go map iteration is non-deterministic. All Update messages on a Workflow Task carry a sequencing event ID equal to the WorkflowTaskStarted event ID minus one, meaning all messages are processed after all events.\nUncertainty: Ordering relative to signals/other events is explicitly NOT preserved (messages always after events); doc marks this as a TODO limitation.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-010] When an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the outcome future is resolved before the accepted future, via the intermediate state ProvisionallyCompletedAfterAccepted and skipping state Accepted. Consequently a caller waiting only for stage ACCEPTED receives stage COMPLETED together with the outcome.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\nSource conflicts: TMP-029 shows a tested case where Workflow Task events stay in history although the Update was rejected.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\nUncertainty: The ordering/precedence is derived from code sequence only; no doc or test located (in the files surveyed) that states which error wins when several conditions hold. These guards are absent from the architecture doc's flowchart.\nSource conflicts: Doc flowchart 'Waiters' (workflow-update.md:239-251) shows only exists/running checks before waiting; paused, failing-WFT and closing guards are not documented there.\n[TMP-028] After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it. The task is speculative (not written to history/mutable state persistence) unless a Workflow Task is already pending: if one is scheduled but not started, the Update is attached to it when it starts; if one is already started, a new (speculative if possible) Workflow Task is created when the started one completes. For a duplicate Update ID no Workflow Task is created. If a normal task results although a speculative one was requested, the request fails with an inconsistent-state error.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\nUncertainty: Doc-only in this extraction; the reset/reapply implementation and tests (ndc/workflow_resetter, reset tests) were not read.\nSource conflicts: Qualifies TMP-001/TMP-003: in the reset path an 'Update Admitted' event IS written and admission IS durable, unlike the normal path.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\nSource conflicts: Doc 'Workflow Task Failure' (workflow-update.md:419-423) states without qualification that the caller does not get an error; TMP-016 (same doc, item 4 of 'Aborting an Update', and the test) shows the caller does get WorkflowNotReady when the failure arises inside RespondWorkflowTaskCompleted.\n[TMP-020] Update delivery across continue-as-new is not exactly-once: if a Workflow Task carries both an Update Response and a command that creates a new run, the Update can be delivered to both the old and the new run (e.g. history node dies after persisting but before the caller gets the result, so the frontend retry lands on the new run whose registry has no such completed Update ID; or the registry was cleared after send and the Update is resurrected and completed on the old run while the internal retry sends it to the second run).\nUncertainty: Documented as a known possibility (NOTE), not as desired behaviour; no test found that reproduces it.\nSource conflicts: Tension with TMP-005 (dedup by Update ID): dedup scope is a single run, so retries that cross a run boundary defeat it.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

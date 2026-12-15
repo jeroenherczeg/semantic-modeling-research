@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a new Update is refused only when count > limit, and is admitted when count equals the limit. TMP-023 says refusal happens when count >= limit. With count equal to the limit, TMP-023 refuses and CHG-1 admits. Same quantity, same situation, incompatible comparison operators.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-023\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"when the count equals the limit the Update is still admitted\", \"TMP-023\": \"is >= history.maxInFlightUpdates\"}, \"explanation\": \"When the Registry holds exactly history.maxInFlightUpdates Updates, CHG-1 admits a new Update while TMP-023 refuses it with ResourceExhausted.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4449,
+  "output_tokens": 283,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 283,
+    "cache_read_input_tokens": 4449,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 283,
+   "cacheReadInputTokens": 4449,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0032789000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0032789000000000004,
+ "duration_ms": 2233,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV01:\n  [CHG-1] A new Update is refused with ResourceExhausted only when the number of Updates already in the Registry is greater than history.maxInFlightUpdates; when the count equals the limit the Update is still admitted.\n\nCANDIDATE UNITS (unchanged)\n[TMP-023] In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.\n[TMP-024] In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 20*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\n[TMP-039] UNKNOWN: how many times, for how long and by which component the retryable Update errors (Unavailable 'workflow update was aborted'; ResourceExhausted 'workflow is closing') are retried inside the server, and what exactly the caller sees when those retries are exhausted. The doc says retries happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler, and that exhaustion surfaces as `Unavailable`; the retry policy/budget was not located in the update package or handler, and a functional test shows the ResourceExhausted error reaching the caller.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-015] When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\n[TMP-034] When a Registry is constructed from mutable state: an UpdateInfo with admission info becomes an Admitted Update without request payload (payload lives in the UpdateAdmitted event); one with acceptance info becomes an Accepted Update whose accepted future is already resolved, and if the Workflow is no longer running it is immediately aborted with reason WorkflowCompleted (so waiters get the 'workflow completed' failure outcome); one with completion info is not loaded but increments the completed count.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

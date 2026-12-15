@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 requires Updates and Signals to reach Workflow code in order of arrival at the server. TMP-027 orders Updates among themselves by admission time. Arrival and admission could differ only if admission is delayed, and no unit says that happens. Other candidates cover scheduling, rejection, resurrection, reset reapplication and completion. None of them sets an incompatible ordering or outcome. No concrete situation forces incompatible demands.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1741,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 385,
+  "output_tokens_details": {
+   "thinking_tokens": 214
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1741,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 385,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1741,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1741
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 385,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1741,
+   "webSearchRequests": 0,
+   "costUSD": 0.0109992,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 214,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1741,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0109992,
+ "duration_ms": 4219,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV07:\n  [CHG-1] The System MUST ALWAYS hand an Update and a Signal to the Workflow code in the order of arrival at the server.\n\nCANDIDATE UNITS (unchanged)\n[TMP-036.n1] ALL Update and Registry methods and fields MUST ALWAYS be accessed while holding the Workflow lock, UNLESS the method is WaitLifecycleStage.\n  terms: temporal/registry, temporal/update, temporal/waitlifecyclestage, temporal/workflow-lock\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-027.n1] The System MUST deliver Updates to the worker in the order the Updates were admitted (stable sort by admission time).\n  terms: temporal/admission-timestamp, temporal/stable-sort, temporal/update, temporal/worker\n[TMP-037.n1] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST reapply to the new run the Updates received by the original run after the reset point, like Signals.\n  terms: temporal/history-branch-reconciliation, temporal/new-run, temporal/original-run, temporal/reset-point, temporal/signal, temporal/update, temporal/workflow-reset\n[TMP-002.n1] The System MUST hold the original Update request payload ONLY in server memory UNTIL the worker accepts the Update.\n  terms: temporal/original-update-request-payload, temporal/server-memory, temporal/update, temporal/worker\n[TMP-030.n1] The System IS OBSERVED TO evaluate admission guards on a running Workflow in a fixed order BEFORE the Update is created.\n  terms: temporal/admission-guard, temporal/update, temporal/workflow\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-019.n2] A workflow completion command MUST succeed, EVEN IF Updates are admitted or accepted.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says choosing 'Hold for next month' must not change the auto-hold flag of any income category. ACT-012.n1 says the same action clears the auto-hold flag of each income category for the month. In a month where an income category is flagged, one unit requires the flag to be cleared and the other requires it to stay unchanged. CHG-2 does not contradict anything on its own, so it adds no separate finding.\",\"findings\":[{\"units\":[\"CHG-1\",\"ACT-012.n1\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"the System MUST NOT change the auto-hold flag of ANY income category\",\"ACT-012.n1\":\"the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu\"},\"explanation\":\"When 'Hold for next month' is chosen in a month with a flagged income category, the flag must be cleared according to ACT-012.n1 but left unchanged according to CHG-1.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2098,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 586,
+  "output_tokens_details": {
+   "thinking_tokens": 240
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2098,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 586,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2098,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2098
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 586,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2098,
+   "webSearchRequests": 0,
+   "costUSD": 0.0144372,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 240,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2098,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0144372,
+ "duration_ms": 4416,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV06:\n  [CHG-1] WHEN 'Hold for next month' is chosen in the To Budget menu, the System MUST NOT change the auto-hold flag of ANY income category.\n  [CHG-2] WHEN the manual hold of a month is reset, IF 'Hold for next month' was chosen in the month before the reset, the System MUST hold the income received in flagged income categories automatically again in the month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-012.n1] IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu.\n  terms: actual/auto-hold-flag, actual/hold-for-next-month, actual/income-category, actual/to-budget-menu\n[ACT-011.n1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month.\n  terms: actual/auto-hold, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-012.n2] IN the To Budget menu, the System IS OBSERVED TO offer the 'Hold for next month' menu item ONLY IF To Budget > 0 AND the automatic hold is 0.\n  terms: actual/automatic-hold, actual/hold-for-next-month, actual/to-budget, actual/to-budget-menu\n[ACT-011.n3] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the flag for the income category.\n  terms: actual/auto-hold, actual/flag, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-011.n2] IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget.\n  terms: actual/auto-hold, actual/flag, actual/income-category, actual/ui, actual/viewed-month\n[ACT-007.n1] The automatic hold for a month MUST EQUAL the sum of the month's received amounts of ALL income categories whose flag for the same month is set.\n  terms: actual/automatic-hold, actual/flag, actual/income-category, actual/received-amount\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-012.n3] WHEN 'Disable current auto hold' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for ONLY the single month.\n  terms: actual/auto-hold-flag, actual/disable-current-auto-hold, actual/income-category\n[ACT-029.n5] The hold-for-next-month amounts MUST be loaded ONLY IF the budget is not a tracking budget.\n  terms: actual/hold-for-next-month-amount, actual/tracking-budget\n[ACT-010.n6] UNPATTERNED: Holds across several months must be reset month by month.\n[ACT-006.n3] A manual hold for a month IS OBSERVED TO replace (not add to) the automatic hold for the month.\n  terms: actual/automatic-hold, actual/manual-hold\n[ACT-008.n1] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the System IS OBSERVED TO write nothing.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-015.n1] WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').\n  terms: actual/rollover/auto-hold-flag, actual/start-month\n[ACT-007.n4] IN an income category, the per-month, per-category `carryover` field MEANS 'auto hold'.\n  terms: actual/auto-hold, actual/carryover, actual/category, actual/income-category\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

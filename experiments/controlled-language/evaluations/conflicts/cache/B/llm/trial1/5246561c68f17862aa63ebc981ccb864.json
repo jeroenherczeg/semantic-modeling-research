@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Branch a requires request-otp response time not to depend on whether the email exists, with the same latency envelope. Branch b makes request-otp wait for the mail server to accept the message and respond 200 only after that, when the record exists. When the record does not exist, no email is sent (PB-002.n4), so the response returns immediately. Mail-server latency makes the existing-email case slower, so the timing differs. This conflicts with CHG-1 and CHG-2. PB-002.n6 (timing not guaranteed to be equivalent) also conflicts with CHG-1 and CHG-2 directly, since it is an unchanged unit stating no guarantee, but the requirement to be equal and the lack of a guarantee are incompatible.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-7\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the time the server takes to answer MUST NOT depend on whether the submitted email belongs to an existing auth record\", \"CHG-7\": \"request-otp MUST respond 200 {otpId} ONLY AFTER the mail server accepts the message\"}, \"explanation\": \"For an existing record the response waits for mail-server acceptance, while for a non-existing email no email is sent and the response is not delayed, so response time depends on email existence.\"}, {\"units\": [\"CHG-1\", \"PB-002.n6\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the time the server takes to answer MUST NOT depend on whether the submitted email belongs to an existing auth record\", \"PB-002.n6\": \"it is NOT GUARANTEED THAT the response timing is equivalent for an existing and a non-existing email\"}, \"explanation\": \"One unit requires timing independence of email existence, the other states no guarantee of equivalent timing for existing and non-existing emails.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4160,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 629,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 629,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 629,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4160,
+   "webSearchRequests": 0,
+   "costUSD": 0.0231152,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4160,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0231152,
+ "duration_ms": 4842,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N02:\n  [CHG-1] IN request-otp, the time the server takes to answer MUST NOT depend on whether the submitted email belongs to an existing auth record.\n    terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp, pocketbase/time-the-server-takes-to-answer\n  [CHG-2] IN request-otp, the case that the submitted email belongs to an existing auth record and the case that the submitted email does not belong to an existing auth record MUST complete [[within the same latency envelope]].\n    terms: pocketbase/auth-record, pocketbase/email, pocketbase/latency-envelope, pocketbase/request-otp\n\n- Branch b MODIFIES observation PB-003:\n  [CHG-3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length.\n    terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-length, pocketbase/otp-password, pocketbase/otp-record, pocketbase/record, pocketbase/request-otp\n  [CHG-4] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST hand the message to the mail server.\n    terms: pocketbase/mail-server, pocketbase/message, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n  [CHG-5] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST wait for the mail server to accept the message.\n    terms: pocketbase/mail-server, pocketbase/message, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n  [CHG-6] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n    terms: pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n  [CHG-7] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId} ONLY AFTER the mail server accepts the message.\n    terms: pocketbase/mail-server, pocketbase/message, pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n  [CHG-8] WHEN request-otp is called, IF a delivery failure occurs, the System MUST log the delivery failure.\n    terms: pocketbase/delivery-failure, pocketbase/request-otp\n  [CHG-9] WHEN request-otp is called, IF a delivery failure occurs, request-otp MUST respond 200 {otpId}.\n    terms: pocketbase/delivery-failure, pocketbase/otpid, pocketbase/request-otp\n  replaces (old text, no longer part of the specification, not quotable):\n    - WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length.\n    - WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n    - WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n    - WHEN request-otp is called, the System IS OBSERVED TO generate the password BEFORE the hook runs.\n    - WHEN request-otp is called, a hook CAN replace event.Password.\n\nCANDIDATE UNITS (unchanged)\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-004.n5] WHEN request-otp is called, IF the record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\n  terms: pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n2] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.\n  terms: pocketbase/email, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-004.n4] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST log a warning, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n6] WHEN request-otp is called, it is NOT GUARANTEED THAT the response timing is equivalent for an existing and a non-existing email.\n  terms: pocketbase/email, pocketbase/request-otp\n[PB-002.n4] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT send an email.\n  terms: pocketbase/email, pocketbase/record, pocketbase/request-otp\n[PB-004.n1] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n3] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n3] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-002.n5] WHEN request-otp is called, IF no record matches the submitted email, the System MUST trigger the OnRecordRequestOTPRequest hook with a nil record.\n  terms: pocketbase/email, pocketbase/onrecordrequestotprequest, pocketbase/record, pocketbase/request-otp\n[PB-002.n8] WHEN request-otp is called, IF no record matches the submitted email, the logging/hook-visible outcome IS OBSERVED TO differ from the wire outcome.\n  terms: pocketbase/email, pocketbase/record, pocketbase/request-otp\n[PB-002.n7] WHEN request-otp is called, IF no record matches the submitted email, the handler IS OBSERVED TO return an error internally AFTER the handler writes the 200.\n  terms: pocketbase/email, pocketbase/record, pocketbase/request-otp\n[PB-012.n3] WHILE MFA is NOT enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST replace the record's password with a random password.\n  terms: pocketbase/collection, pocketbase/email, pocketbase/mfa.enabled, pocketbase/otp, pocketbase/password, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-004.n6] Per-record OTP issuance cap MEANS the rule that request-otp issues no new OTP for a record that already has 10 or more non-expired OTPs.\n  terms: pocketbase/otp, pocketbase/per-record-otp-issuance-cap, pocketbase/record, pocketbase/request-otp\n[PB-012.n2] WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST mark the record verified BEFORE the login completes.\n  terms: pocketbase/email, pocketbase/login, pocketbase/otp, pocketbase/record, pocketbase/sentto, pocketbase/verified=false, pocketbase/verified=true\n[PB-012.n4] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the record MUST stay unverified.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when NEXT_PUBLIC_MINUTES_TO_BOOK is unset, a tRPC reserve hold is released 900 seconds (15 minutes) after creation. CAL-018.n1 says releaseAt = now + MINUTES_TO_BOOK minutes, and CAL-018.n2 says the default of MINUTES_TO_BOOK is 5, so with the variable unset the hold is released after 5 minutes (300 seconds). 15 minutes and 5 minutes cannot both hold. CAL-018.n4 (10 minutes, 'typically') is hedged and concerns the API reference text, so I don't treat it as a separate conflict.\", \"findings\": [{\"units\": [\"CHG-1\", \"CAL-018.n2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"WHILE NEXT_PUBLIC_MINUTES_TO_BOOK is not set, a slot hold created through the tRPC reserve handler MUST be released 900 seconds after the slot hold was created.\", \"CAL-018.n2\": \"The default of MINUTES_TO_BOOK IS OBSERVED TO EQUAL \\\"5\\\".\"}, \"explanation\": \"With the variable unset, the default of 5 minutes (300 s) applies via releaseAt = now + MINUTES_TO_BOOK, but CHG-1 requires release after 900 s (15 minutes).\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5022,
+  "output_tokens": 502,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 502,
+    "cache_read_input_tokens": 5022,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 502,
+   "cacheReadInputTokens": 5022,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.005526199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.005526199999999999,
+ "duration_ms": 3387,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X01:\n  [CHG-1] WHILE NEXT_PUBLIC_MINUTES_TO_BOOK is not set, a slot hold created through the tRPC reserve handler MUST be released 900 seconds after the slot hold was created.\n    terms: calcom:slots:MinutesToBook, calcom:slots:Reservation, calcom:slots:ReserveSlot\n\nCANDIDATE UNITS (unchanged)\n[CAL-018.n1] IN the tRPC reserve handler, releaseAt IS OBSERVED TO EQUAL now + MINUTES_TO_BOOK minutes, WHERE MINUTES_TO_BOOK = env NEXT_PUBLIC_MINUTES_TO_BOOK.\n  terms: calcom:slots:MinutesToBook, calcom:slots:ReleaseAt, calcom:slots:ReserveSlot\n[CAL-018.n4] Reservations MUST [['typically' expire after 10 minutes]].\n  terms: calcom:slots:Reservation, calcom:slots:ReservationLifetime\n[CAL-018.n2] The default of MINUTES_TO_BOOK IS OBSERVED TO EQUAL \"5\".\n  terms: calcom:slots:MinutesToBook\n[CAL-009.n2] The slot grid MUST re-anchor after each busy block instead of staying on a fixed grid.\n  terms: calcom:slots:BusyTime, new:calcom:slots:FixedGrid, new:calcom:slots:SlotGrid\n[CAL-003.n2] IF none of [60, 30, 20, 15, 10, 5] divides `frequency`, the alignment interval IS OBSERVED TO EQUAL [[env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding)]].\n  terms: calcom:slots:AlignmentInterval, calcom:slots:AlignmentIntervalTable, calcom:slots:AvailabilityScheduleInterval\n[CAL-018.n3] IN API v2 (2024-09-04), the default reservation duration IS OBSERVED TO EQUAL 5 minutes.\n  terms: calcom:slots:ApiV2ReservationDuration, new:calcom:slots:ApiV2\n[CAL-040.n4] WHILE useBookerTimezone is not set, IF the restriction schedule's zone is missing, the restriction logic of the slots service IS OBSERVED TO error.\n  terms: calcom:slots:RestrictionSchedule, calcom:slots:RestrictionScheduleTimeZone, calcom:slots:SlotListing, calcom:slots:UseBookerTimezone, new:calcom:slots:RestrictionLogic\n[CAL-015.n7] UNKNOWN: where (or whether) is a slot whose seats are all taken removed from the slots response?\n  terms: calcom:slots:Slot, calcom:slots:StateFull\n[CAL-015.n1] IF a booking has seat references on the SAME event type being queried AND the count of bookings that have seat references on the SAME event type being queried at the exact start/end of the booking is below seatsPerTimeSlot, the booking IS OBSERVED NOT TO block the time slot of the booking.\n  terms: calcom:slots:Booking, calcom:slots:RequestedEventType, calcom:slots:SeatedBooking, calcom:slots:SeatsPerTimeSlot, calcom:slots:Slot, new:calcom:slots:SeatReference\n[CAL-040.n3] WHILE useBookerTimezone is not set, the restriction logic of the slots service IS OBSERVED TO use the restriction schedule's zone, UNLESS the restriction schedule's zone is missing.\n  terms: calcom:slots:RestrictionSchedule, calcom:slots:RestrictionScheduleTimeZone, calcom:slots:SlotListing, calcom:slots:UseBookerTimezone, new:calcom:slots:RestrictionLogic\n\nGLOSSARY\n- calcom:slots:AlignmentInterval: The number of minutes to whose multiples (counted from the start of the hour) a range's first possible slot start is rounded up: the first of [60, 30, 20, 15, 10, 5] that divides frequency, else the availability schedule interval setting, else 1 (no rounding).\n- calcom:slots:AlignmentIntervalTable: The ordered list of candidate alignment intervals tried against frequency.\n- calcom:slots:ApiV2ReservationDuration: The default duration of a reservation made through API v2 (2024-09-04).\n- calcom:slots:AvailabilityScheduleInterval: Deployment environment variable used as the alignment interval when no table entry divides frequency.\n- calcom:slots:Booking: An existing Cal booking with an owner, attendees, a start and end and an event type; it makes its host busy.\n- calcom:slots:BusyTime: An interval during which a host cannot be booked; it is subtracted from the host's availability ranges before slots are generated.\n- calcom:slots:MinutesToBook: Deployment setting giving the lifetime of a reservation made through the tRPC reserve handler: releaseAt = now + MINUTES_TO_BOOK minutes.\n- calcom:slots:ReleaseAt: The stored instant at which a reservation is released.\n- calcom:slots:RequestedEventType: The event type for which slots are currently being queried, as opposed to the event type of an existing booking.\n- calcom:slots:Reservation: A temporary hold on a slot created by the reserve operation, with a releaseAt instant after which it expires.\n- calcom:slots:ReservationLifetime: A: a reservation is released MINUTES_TO_BOOK minutes after it was made, default 5 (code, tRPC handler and API v2 default). B: reservations 'typically' expire after 10 minutes (API reference text shipped in the repo).\n- calcom:slots:ReserveSlot: The tRPC operation that reserves a slot and sets releaseAt.\n- calcom:slots:RestrictionSchedule: A schedule of an event type such that only slots lying fully inside one of its ranges are kept (slot.start >= range.start and slot.end <= range.end).\n- calcom:slots:RestrictionScheduleTimeZone: The time zone of the restriction schedule, used unless useBookerTimezone; an error is raised if it is missing.\n- calcom:slots:SeatedBooking: A booking that has seat references. On the same event type it does not block its slot while the number of such bookings at that exact start/end is below seatsPerTimeSlot; for any other event type of the host it blocks normally.\n- calcom:slots:SeatsPerTimeSlot: The number of seated bookings at one exact start/end below which a seated booking does not block its slot on the same event type.\n- calcom:slots:Slot: A candidate start time (with the event's duration) offered to a booker; generated from availability ranges after busy time is removed, then filtered.\n- calcom:slots:SlotListing: The read path that returns bookable slots for an event type and window: ranges from working hours/overrides, minus busy times, aggregated across hosts, slots generated, reserved slots filtered, bounds filtered.\n- calcom:slots:StateFull: A seated slot whose seats are all taken.\n- calcom:slots:UseBookerTimezone: Flag: if set, the restriction schedule is evaluated in the booker's time zone, otherwise in the restriction schedule's own zone.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

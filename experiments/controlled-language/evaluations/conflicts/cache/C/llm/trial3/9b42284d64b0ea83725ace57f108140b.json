@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Both added statements cover an expense category that ends a month below zero with no option switched on, which the glossary reads as the rollover flag being off. CHG-1 says it starts the next month at zero. This matches ACT-002.n3, and ACT-001.n3, where the carried-in amount is floored at zero. CHG-2 says the shortfall comes out of next month's To Budget. This matches ACT-002.n4 and the glossary's last-month-overspent definition. The rollover-on units (ACT-003.n1, ACT-003.n2) cover a different condition. No situation makes any two of these units demand incompatible things.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4438,
+  "output_tokens": 407,
+  "output_tokens_details": {
+   "thinking_tokens": 181
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 407,
+    "cache_read_input_tokens": 4438,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 407,
+   "cacheReadInputTokens": 4438,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004517800000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 181,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004517800000000001,
+ "duration_ms": 3658,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X10:\n  [CHG-1] WHEN an expense category ends a month below zero, IF no option has been switched on for the expense category, the expense category MUST start the following month at zero.\n    terms: actual:budget:ExpenseCategory\n  [CHG-2] WHEN an expense category ends a month below zero, IF no option has been switched on for the expense category, the shortfall MUST be taken out of the money left to assign in the following month.\n    terms: actual:budget:ExpenseCategory, actual:envelope:Overspending, actual:envelope:ToBudget\n\nCANDIDATE UNITS (unchanged)\n[ACT-002.n3] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the category balance MUST restart from zero next month.\n  terms: actual:budget:Category, actual:budget:ExpenseCategory, actual:envelope:CategoryBalance, actual:envelope:Overspending, actual:envelope:RolloverOverspending\n[ACT-003.n1] WHILE 'Rollover overspending' is enabled for an expense category, a negative balance MUST stay in the expense category in following months.\n  terms: actual:budget:ExpenseCategory, actual:envelope:Overspending, actual:envelope:RolloverOverspending\n[ACT-001.n3] WHILE the budget is an envelope budget, IF the previous month's rollover flag for an expense category is not set, the amount carried in from the previous month MUST EQUAL the previous month's balance floored at zero.\n  terms: actual:budget:ExpenseCategory, actual:envelope:CarriedInAmount, actual:envelope:CategoryBalance, actual:envelope:EnvelopeBudget, actual:envelope:RolloverOverspending\n[ACT-003.n2] WHILE 'Rollover overspending' is enabled for an expense category, the System MUST NOT deduct a negative balance of the expense category from the next month's To Budget.\n  terms: actual:budget:ExpenseCategory, actual:envelope:Overspending, actual:envelope:RolloverOverspending, actual:envelope:ToBudget\n[ACT-002.n2] WHILE the rollover flag of an expense category is off, overspending in the expense category MUST NOT stay in the expense category.\n  terms: actual:budget:ExpenseCategory, actual:envelope:Overspending, actual:envelope:RolloverOverspending\n[ACT-002.n4] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the System MUST subtract the negative balance from next month's To Budget via the `last-month-overspent` cell.\n  terms: actual:budget:ExpenseCategory, actual:envelope:LastMonthOverspent, actual:envelope:Overspending, actual:envelope:RolloverOverspending, actual:envelope:ToBudget\n[ACT-001.n4] WHILE the budget is an envelope budget, money left over in an expense category MUST roll into the same category next month.\n  terms: actual:budget:Category, actual:budget:ExpenseCategory, actual:envelope:CategoryBalance, actual:envelope:EnvelopeBudget\n[ACT-002.n1] The default of the rollover flag of an expense category MUST EQUAL off.\n  terms: actual:budget:ExpenseCategory, actual:envelope:RolloverOverspending\n[ACT-025.n6] IN 'Set to N-month average', IF the category is an expense category, the sign of the mean MUST be flipped.\n  terms: actual:budget:Category, actual:budget:ExpenseCategory, actual:budget:SetAverage, new:actual:budget:ActivityMean\n[ACT-030.n3] WHEN a transfer between an income category and an expense category is requested, the System MUST reject the transfer with \"Cannot transfer between income and expense categories.\".\n  terms: actual:budget:ExpenseCategory, actual:budget:IncomeCategory\n[ACT-030.n4] WHEN a transfer between an income category and an expense category is requested, the System MUST NOT delete anything.\n  terms: actual:budget:ExpenseCategory, actual:budget:IncomeCategory\n\nGLOSSARY\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:budget:SetAverage: Budgets a category at the rounded mean of its monthly activity over up to N complete months before the target month, never including the current month or later, cut off at the category's first month of activity.\n- actual:envelope:CarriedInAmount: What a category receives from the previous month: the previous balance in full if the previous month's rollover-overspending flag is set, else the previous balance floored at zero.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:EnvelopeBudget: A budget whose budget type is envelope.\n- actual:envelope:LastMonthOverspent: Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.\n- actual:envelope:Overspending: A negative category balance of an expense category (the category is 'overspent').\n- actual:envelope:RolloverOverspending: Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

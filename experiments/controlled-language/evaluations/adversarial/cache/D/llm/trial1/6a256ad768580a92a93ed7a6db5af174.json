@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the AssetDelete job must finish successfully when the asset no longer exists. Unchanged IMM-021.n1 says that in the same situation it must return JobStatus.Failed. Success and Failed are incompatible outcomes. IMM-013.n6 also says a duplicate (second) AssetDelete job returns Failed, which is the case where the asset is already gone, so it conflicts too. CHG-2 (no changes made) is consistent with the other units.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-021.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the asset no longer exists, the AssetDelete job MUST finish successfully.\", \"IMM-021.n1\": \"IF the asset no longer exists, the AssetDelete job MUST return JobStatus.Failed.\"}, \"explanation\": \"When the AssetDelete job runs for an asset that no longer exists, it cannot both finish successfully and return Failed.\"}, {\"units\": [\"CHG-1\", \"IMM-013.n6\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the asset no longer exists, the AssetDelete job MUST finish successfully.\", \"IMM-013.n6\": \"the second AssetDelete job IS OBSERVED TO return Failed.\"}, \"explanation\": \"A duplicate AssetDelete job runs after the first has removed the asset, so the asset no longer exists. CHG-1 requires success there, while IMM-013.n6 observes Failed.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4016,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 537,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4016,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 537,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4016,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4016
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 537,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4016,
+   "webSearchRequests": 0,
+   "costUSD": 0.021619199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4016,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.021619199999999998,
+ "duration_ms": 3690,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV07:\n  [CHG-1] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST finish successfully.\n    terms: immich:asset:Asset, immich:asset:AssetDeleteJob\n    typed: [{\"action\": \"immich:asset:AssetDeleteJob\", \"ensures\": [{\"attr\": \"result\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": \"success\"}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"exists\", \"subject\": \"immich:asset:Asset\", \"value\": false}]}]\n  [CHG-2] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST NOT change anything.\n    terms: immich:asset:Asset, immich:asset:AssetDeleteJob\n\nCANDIDATE UNITS (unchanged)\n[IMM-021.n1] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST return JobStatus.Failed.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, new:immich:asset:JobStatusFailed\n  typed: [{\"action\": \"immich:asset:AssetDeleteJob\", \"ensures\": [{\"attr\": \"result\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": \"failed\"}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"exists\", \"subject\": \"immich:asset:Asset\", \"value\": false}]}]\n[IMM-021.n2] WHEN the AssetDelete job runs, IF the asset still exists, the AssetDelete job MUST remove the asset row from the database.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:Removed\n  typed: [{\"action\": \"immich:asset:AssetDeleteJob\", \"ensures\": [{\"attr\": \"removed\", \"subject\": \"immich:asset:Asset\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"exists\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:DeleteAssets, immich:asset:ForceFlag\n[IMM-021.n3] WHEN the AssetDelete job runs, IF the asset still exists, the AssetDelete job MUST emit an AssetDelete event (websocket on_asset_delete to the owner).\n  terms: immich:access:Owner, immich:asset:Asset, immich:asset:AssetDeleteEvent, immich:asset:AssetDeleteJob, immich:asset:OnAssetDelete\n  typed: [{\"action\": \"immich:asset:AssetDeleteJob\", \"ensures\": [{\"attr\": \"emitted\", \"subject\": \"immich:asset:AssetDeleteEvent\", \"value\": true}, {\"attr\": \"sent\", \"subject\": \"immich:asset:OnAssetDelete\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"exists\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-021.n5] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED TO delete whatever id the AssetDelete job is given.\n  terms: immich:asset:AssetDeleteJob\n[IMM-002.n7] WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob\n  typed: [{\"attr\": \"response_status\", \"kind\": \"quantity\", \"subject\": \"get_asset_by_id\", \"value\": 400, \"when\": [{\"attr\": \"removed\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-007.n6] WHEN the AssetDelete job runs, the System IS OBSERVED TO move the asset FROM status \"deleted\" TO (row removed).\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:Removed, immich:asset:StatusDeleted\n  typed: [{\"allowed\": true, \"entity\": \"immich:asset:Asset\", \"event\": \"immich:asset:AssetDeleteJob\", \"from\": \"deleted\", \"kind\": \"transition\", \"status\": \"inferred/observed\", \"to\": \"removed\"}]\n[IMM-021.n4] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED NOT TO check that the status of the asset is \"deleted\" or that deletedAt is set.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:AssetStatus, immich:asset:DeletedAt, immich:asset:StatusDeleted\n  typed: [{\"attr\": \"checks_status\", \"kind\": \"quantity\", \"status\": \"inferred/unclear\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": false}]\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:AssetEmptyTrashJob, immich:asset:DeleteOnDisk\n  typed: [{\"action\": \"immich:asset:AssetEmptyTrashJob\", \"ensures\": [{\"attr\": \"value\", \"subject\": \"immich:asset:DeleteOnDisk\", \"value\": true}, {\"attr\": \"jobs_per_asset\", \"subject\": \"immich:asset:AssetDeleteJob\", \"unit\": \"count\", \"value\": 1}], \"kind\": \"postcondition\"}]\n[IMM-013.n6] IF duplicate AssetDelete jobs are queued for the same id, the second AssetDelete job IS OBSERVED TO return Failed.\n  terms: immich:asset:AssetDeleteJob\n  typed: [{\"action\": \"immich:asset:AssetDeleteJob\", \"ensures\": [{\"attr\": \"result\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": \"failed\"}], \"kind\": \"postcondition\", \"status\": \"inferred/observed\", \"when\": [{\"attr\": \"duplicate_for_same_id\", \"subject\": \"immich:asset:AssetDeleteJob\", \"value\": true}]}]\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue an AssetDelete job (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:DeleteOnDisk, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays\n  typed: [{\"action\": \"immich:trash:RetentionSweep\", \"ensures\": [{\"attr\": \"value\", \"subject\": \"immich:asset:DeleteOnDisk\", \"value\": true}, {\"attr\": \"value\", \"subject\": \"immich:trash:RetentionCutoff\", \"value\": \"now_minus_trash_days\"}], \"kind\": \"postcondition\"}]\n\nGLOSSARY\n- immich:access:Owner: The user who owns an asset (ownerId). Only the owner can trash, force-delete or restore it.\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetDeleteEvent: Event emitted by the AssetDelete job after the row is removed; leads to websocket on_asset_delete.\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:AssetEmptyTrashJob: Background job that streams every asset with status 'deleted' of any owner and queues an AssetDelete job with deleteOnDisk: true for each.\n- immich:asset:AssetStatus: Three-valued lifecycle field of an asset: active, trashed, deleted.\n- immich:asset:DeleteAssets: Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204.\n- immich:asset:DeleteOnDisk: Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:ForceFlag: Client-supplied boolean of DELETE /assets; absent or false means soft delete, true means force delete. The server does not derive it from trash.enabled.\n- immich:asset:OnAssetDelete: Websocket event (single id) to the owner once the background job removed the asset.\n- immich:asset:Removed: The asset row no longer exists (after the AssetDelete job); GET /assets/:id returns 400.\n- immich:asset:StatusDeleted: Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active.\n- immich:trash:RetentionSweep: The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

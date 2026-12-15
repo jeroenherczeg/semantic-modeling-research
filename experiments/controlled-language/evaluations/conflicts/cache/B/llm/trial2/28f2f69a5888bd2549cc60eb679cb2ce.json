@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added unit says an emailed sign-in code is consumed only after a successful sign-in, and that it stays valid while a second factor is outstanding. PB-010.n3 says the OTP record is deleted as soon as the password matches, even when the response is 401 because MFA is required. Reading the emailed sign-in code as the OTP, the code is deleted while the second factor is still outstanding. That contradicts the new units. The link between the two is an inference, since the terms differ (emailed-sign-in-code versus otp-record), but it is the only plausible clash.\",\"findings\":[{\"units\":[\"CHG-2\",\"PB-010.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"IF a second factor is still outstanding, the same emailed sign-in code MUST stay valid UNTIL the emailed sign-in code expires.\",\"PB-010.n3\":\"The System MUST delete the OTP record as soon as the password matches, EVEN IF the response is 401 (MFA second factor required).\"},\"explanation\":\"When the credential matches but MFA is still required (401), PB-010.n3 deletes the OTP record. CHG-2 requires the same emailed code to stay valid until it expires, so both cannot hold.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4691,
+  "output_tokens": 708,
+  "output_tokens_details": {
+   "thinking_tokens": 285
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 708,
+    "cache_read_input_tokens": 4691,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 708,
+   "cacheReadInputTokens": 4691,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.007553099999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 285,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.007553099999999999,
+ "duration_ms": 5394,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X03:\n  [CHG-1] An emailed sign-in code MUST be used up ONLY IF the sign-in has finished successfully.\n    terms: pocketbase/emailed-sign-in-code, pocketbase/sign-in\n  [CHG-2] IF a second factor is still outstanding, the same emailed sign-in code MUST stay valid UNTIL the emailed sign-in code expires.\n    terms: pocketbase/emailed-sign-in-code, pocketbase/second-factor\n  [CHG-3] IF a second factor is still outstanding, the same emailed sign-in code MAY be presented again UNTIL the emailed sign-in code expires.\n    terms: pocketbase/emailed-sign-in-code, pocketbase/second-factor\n\nCANDIDATE UNITS (unchanged)\n[PB-031.n3] IF the Authorization token is missing, malformed, expired or wrongly-signed, the System MUST reject the request ONLY IF the endpoint requires auth.\n  terms: pocketbase/authorization-token\n[PB-003.n3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-033.n3] An old token IS OBSERVED TO remain valid ([[appears to remain valid]]) UNTIL the old token's own expiry or UNTIL the record's tokenKey / collection secret changes.\n  terms: pocketbase/collection-secret, pocketbase/old-token, pocketbase/record, pocketbase/tokenkey\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase/key, pocketbase/token\n[PB-031.n1] A missing, malformed, expired or wrongly-signed Authorization token MUST NEVER produce an error by itself.\n  terms: pocketbase/authorization-token\n[PB-035.n3] IN the successful auth response, the System MUST ALWAYS include the authenticated record's own email regardless of the emailVisibility flag of the authenticated record.\n  terms: pocketbase/email, pocketbase/emailvisibility, pocketbase/record, pocketbase/successful-auth-response\n[PB-012.n4] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the record MUST stay unverified.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-004.n5] WHEN request-otp is called, IF the record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\n  terms: pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-035.n7] IN the successful auth response, IF an expand fails, the System MUST ONLY log the expand failure.\n  terms: pocketbase/expand-failure, pocketbase/successful-auth-response\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-029.n3] Verification IS OBSERVED TO recompute the signing key from the current record.\n  terms: pocketbase/record, pocketbase/signing-key, pocketbase/verification\n[PB-031.n2] IF the Authorization token is missing, malformed, expired or wrongly-signed, the request MUST proceed as unauthenticated (guest).\n  terms: pocketbase/authorization-token, pocketbase/guest\n[PB-010.n3] The System MUST delete the OTP record as soon as the password matches, EVEN IF the response is 401 (MFA second factor required).\n  terms: pocketbase/mfa, pocketbase/otp-record, pocketbase/password\n[PB-011.n2] IN the auth-with-otp handler, WHEN two simultaneous auth-with-otp requests with the same otpId and correct code arrive, it is NOT GUARANTEED THAT AT MOST one request succeeds.\n  terms: pocketbase/auth-with-otp, pocketbase/auth-with-otp-attempt, pocketbase/otpid\n[PB-016.n4] IN identity resolution for password login, IF identityField is not given AND the submitted identity is not syntactically an email, the System MUST skip the email field.\n  terms: pocketbase/email, pocketbase/email-field, pocketbase/identity, pocketbase/identity-resolution, pocketbase/identityfield\n[PB-012.n1] WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST mark the record verified, EVEN IF the login then does not complete (e.g. MFA still pending).\n  terms: pocketbase/email, pocketbase/login, pocketbase/mfa, pocketbase/otp, pocketbase/record, pocketbase/sentto, pocketbase/verified=false, pocketbase/verified=true\n[PB-032.n8] WHEN auth-refresh succeeds, IF the token lacks the \"refreshable\" claim altogether (e.g. issued by older versions), the code IS OBSERVED TO treat the token as non-refreshable.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-028.n2] WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the System MUST send an alert email ONLY IF the fingerprint is new for the record AND the record already has AT LEAST one stored origin AND the record has an email.\n  terms: pocketbase/alert, pocketbase/auth-method, pocketbase/authalert, pocketbase/client-fingerprint, pocketbase/email, pocketbase/login, pocketbase/origin, pocketbase/record\n[PB-035.n2] IN the successful auth response, IF meta is nil, the System MUST omit meta.\n  terms: pocketbase/meta, pocketbase/successful-auth-response\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

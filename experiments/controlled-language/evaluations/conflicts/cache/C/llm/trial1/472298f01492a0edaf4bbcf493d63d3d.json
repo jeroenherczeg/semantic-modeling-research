@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 requires every Update rejected by the Workflow to be recorded in history as a WorkflowExecutionUpdateRejected event. TMP-001.n3 says a worker rejection must not write an \\\"Update Rejected\\\" event. TMP-001.n6 says no Update event is written on worker rejection, and TMP-001.n1 says no trace of the Update is left in history unless the speculative Workflow Task was converted. The glossary says WorkerRejection writes nothing to history. A worker-rejected Update is a Workflow-rejected Update, so the units demand opposite outcomes. TMP-004.n4 (Poll returns NotFound instead of the rejection failure) is consistent with the rejection not being stored and is not needed as a separate finding.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-001.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The System MUST record EACH Update that the Workflow rejects in the Workflow history as a WorkflowExecutionUpdateRejected event\", \"TMP-001.n3\": \"IF the Workflow (worker) rejects an Update, the System MUST NOT write an \\\"Update Rejected\\\" event.\"}, \"explanation\": \"When the worker rejects an Update, CHG-1 requires an UpdateRejected event in history while TMP-001.n3 forbids writing one.\"}, {\"units\": [\"CHG-1\", \"TMP-001.n6\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"record EACH Update that the Workflow rejects in the Workflow history as a WorkflowExecutionUpdateRejected event\", \"TMP-001.n6\": \"the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\"}, \"explanation\": \"A worker-rejected Update must be written as an event under CHG-1 but no Update event may be written under TMP-001.n6, even when the speculative Workflow Task became normal.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3370,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 688,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3370,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 688,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3370,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3370
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 688,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3370,
+   "webSearchRequests": 0,
+   "costUSD": 0.0205452,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3370,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0205452,
+ "duration_ms": 4369,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N52:\n  [CHG-1] The System MUST record EACH Update that the Workflow rejects in the Workflow history as a WorkflowExecutionUpdateRejected event carrying the rejection failure.\n    terms: new:temporal:update:RejectionFailure, new:temporal:update:UpdateRejectedEvent, temporal:update:Update, temporal:workflow:Workflow, temporal:workflow:WorkflowHistory\n\nCANDIDATE UNITS (unchanged)\n[TMP-029.n9] IF pushing the speculative Workflow Task to the matching service fails, the System MUST write the timed-out and the new normal Workflow Task events to history, EVEN IF the Update is subsequently rejected.\n  terms: temporal:update:Update, temporal:workflow:HistoryEvent, temporal:workflow:MatchingService, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:WorkflowHistory\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal:api:ApiCaller, temporal:api:CallerRetry, temporal:update:Update, temporal:workflow:WorkflowHistory\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:HistoryEvent, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker, temporal:workflow:WorkflowHistory\n[TMP-001.n1] IF the Workflow (worker) rejects an Update, the System MUST leave no trace of the Update in the Workflow history, UNLESS the speculative Workflow Task was converted to a normal one.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker, temporal:workflow:WorkflowHistory\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:Worker\n[TMP-037.n2] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST convert accepted and completed Updates after the reset event to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history.\n  terms: new:temporal:workflow:HistoryBranchReconciliation, new:temporal:workflow:ResetEvent, temporal:update:Update, temporal:update:UpdateAdmittedEvent, temporal:update:UpdateRequest, temporal:workflow:WorkflowHistory, temporal:workflow:WorkflowReset\n[TMP-038.n1] WHEN a worker message for an Update is processed, IF no new events can be added to the Workflow (e.g. the Workflow is completed), the System MUST process normally ONLY Rejection messages.\n  terms: temporal:update:Message, temporal:update:RejectionMessage, temporal:update:Update, temporal:workflow:Workflow\n[TMP-004.n4] WHEN PollWorkflowExecutionUpdate is called for a rejected Update, the System IS OBSERVED TO return a NotFound error instead of the rejection failure.\n  terms: new:temporal:update:RejectionFailure, temporal:api:NotFound, temporal:api:PollWorkflowExecutionUpdate, temporal:update:WorkerRejection\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker\n[TMP-028.n2] WHEN a new Update is admitted to a running Workflow, the Workflow Task that delivers the Update MUST be speculative (not written to history/mutable state persistence), UNLESS a Workflow Task is already pending.\n  terms: temporal:update:Admission, temporal:update:Delivery, temporal:update:Update, temporal:workflow:MutableState, temporal:workflow:Workflow, temporal:workflow:WorkflowHistory, temporal:workflow:WorkflowRunning, temporal:workflow:WorkflowTask\n\nGLOSSARY\n- temporal:api:ApiCaller: Whoever issued an UpdateWorkflowExecution or PollWorkflowExecutionUpdate call and waits for its response.\n- temporal:api:CallerRetry: The caller or SDK repeats UpdateWorkflowExecution with the same Update ID.\n- temporal:api:NotFound: Error type. Used for: workflow closed and Update ID unknown; FirstExecutionRunId mismatch; unknown Update ID on Poll (including rejected Updates); pre-accepted Update aborted by closing workflow; worker message for an unknown Update.\n- temporal:api:PollWorkflowExecutionUpdate: API reading the status/outcome of an existing Update (get); with no wait stage it returns the current status immediately.\n- temporal:update:Admission: Creating an Update in the Registry for a new Update ID after the guards and limits pass; under the workflow lock on the owning history host.\n- temporal:update:Delivery: Sending an admitted Update to the worker on a Workflow Task, in admission-time order.\n- temporal:update:Message: A protocol message between server and worker about an Update; not a history event.\n- temporal:update:RejectionMessage: Worker message rejecting an Update; allowed in state Sent or Admitted; creates no events.\n- temporal:update:Update: A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.\n- temporal:update:UpdateAdmittedEvent: History event carrying the original request; written only by reset/reapply, not on normal receipt.\n- temporal:update:UpdateRequest: The request payload of an Update; held only in memory until acceptance, then stored in the UpdateAccepted event (or an earlier UpdateAdmitted event).\n- temporal:update:WorkerRejection: The worker rejects the Update: nothing is written to history, the Update is not stored, a later request with the same ID is not deduplicated, Poll returns NotFound.\n- temporal:workflow:HistoryEvent: One durable event in the Workflow history.\n- temporal:workflow:MatchingService: The server service Workflow Tasks are pushed to for dispatch to workers.\n- temporal:workflow:MutableState: The persisted summary state of a run; holds an UpdateInfo map pointing to the Update events.\n- temporal:workflow:SpeculativeWorkflowTask: A Workflow Task not written to history or mutable-state persistence; used to deliver an Update; discarded if the Update is rejected.\n- temporal:workflow:Worker: The process that polls Workflow Tasks, runs Workflow code, and answers with commands and Update messages.\n- temporal:workflow:Workflow: A workflow execution addressed by workflow ID; may consist of a chain of runs.\n- temporal:workflow:WorkflowHistory: The durable sequence of events of a run.\n- temporal:workflow:WorkflowReset: Creating a new run from an earlier point of history; Updates after the reset point are reapplied.\n- temporal:workflow:WorkflowRunning: The Workflow has not closed.\n- temporal:workflow:WorkflowTask: A unit of work sent to a worker carrying events and Update messages.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

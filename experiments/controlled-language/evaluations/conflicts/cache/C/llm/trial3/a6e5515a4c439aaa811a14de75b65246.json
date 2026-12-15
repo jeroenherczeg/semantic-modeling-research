@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 covers function-scoped yield dependencies raising a non-HTTPException with no handler, giving a 500. FA-027.n1 covers HTTPException in function scope, which is a different case. CHG-2 and CHG-3 cover request scope with HTTPException(503): the client keeps the 200 and the exception appears only in the server log. These agree with FA-027.n2 and FA-027.n4. FA-009.n3 puts request-scope exit after the response, which is consistent with keeping the 200. No pair of units demands incompatible outcomes in the same situation.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5668,
+  "output_tokens": 216,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 216,
+    "cache_read_input_tokens": 5668,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 216,
+   "cacheReadInputTokens": 5668,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0027308000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0027308000000000002,
+ "duration_ms": 2269,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b ADDS observation FA-X09:\n  [CHG-1] WHEN the exit code of a function-scoped yield dependency raises an exception that is not an HTTPException and has no registered handler, the client MUST receive a 500 response.\n    terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeFunction, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:ExceptionHandler\n\n- Branch a ADDS observation FA-X08:\n  [CHG-2] WHEN the exit code of a request-scoped yield dependency raises HTTPException(503), the client MUST keep the 200 response that was already sent.\n    terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency\n  [CHG-3] WHEN the exit code of a request-scoped yield dependency raises HTTPException(503), the HTTPException(503) MUST appear ONLY in the server log.\n    terms: fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:ServerLog\n\nCANDIDATE UNITS (unchanged)\n[FA-027.n1] IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result.\n  terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeFunction, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:ErrorResponse, new:fastapi:dependencies:PathOperationResult\n[FA-027.n2] IF the exit code of a yield dependency with scope=\"request\" raises HTTPException, the System MUST leave the client with the 200 result.\n  terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency\n[FA-027.n3] IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result.\n  terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeFunction, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:Application, new:fastapi:dependencies:ErrorResponse, new:fastapi:dependencies:IncludeRouter, new:fastapi:dependencies:PathOperationResult\n[FA-027.n4] IF the exit code of a yield dependency with scope=\"request\" declared on include_router or on the FastAPI app raises HTTPException, the System MUST leave the client with the 200 result.\n  terms: fastapi:dependencies:Client, fastapi:dependencies:ExitCode, fastapi:dependencies:HttpException, fastapi:dependencies:ScopeRequest, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:Application, new:fastapi:dependencies:IncludeRouter\n[FA-024.n5] WHEN the path operation function raises an exception (including HTTPException), IF the yield dependency re-raises, the client MUST get the normal handling of the original exception (e.g. the 400 of the HTTPException).\n  terms: fastapi:dependencies:Client, fastapi:dependencies:HttpException, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:NormalExceptionHandling, new:fastapi:dependencies:OriginalException\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:ScopeRequest, fastapi:dependencies:SendResponse\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:ScopeFunction, fastapi:dependencies:SendResponse\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi:dependencies:ExitCode, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:ScopeFunction\n[FA-029.n5] IN version [[0.118.0]], the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi:dependencies:ExitAfterResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:YieldDependency\n[FA-024.n2] WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency matching the exception MUST run.\n  terms: fastapi:dependencies:HttpException, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:Setup, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:ExceptBlock\n[FA-029.n1] IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi:dependencies:ExitBeforeResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:YieldDependency\n[FA-024.n1] WHEN the path operation function raises an exception (including HTTPException), the System MUST throw the exception into EACH entered yield dependency at the yield point of the yield dependency.\n  terms: fastapi:dependencies:HttpException, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:Setup, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:YieldPoint\n[FA-029.n4] IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run BEFORE the response is sent.\n  terms: fastapi:dependencies:ExitBeforeResponseVersion, fastapi:dependencies:ExitCode, fastapi:dependencies:SendResponse, fastapi:dependencies:YieldDependency\n[FA-024.n4] WHEN the path operation function raises an exception (including HTTPException), `finally` of an entered yield dependency MUST always run.\n  terms: fastapi:dependencies:HttpException, fastapi:dependencies:PathOperationFunction, fastapi:dependencies:Setup, fastapi:dependencies:YieldDependency, new:fastapi:dependencies:FinallyBlock\n\nGLOSSARY\n- fastapi:dependencies:Client: The party that sends an HTTP request (or opens a WebSocket) and receives the response.\n- fastapi:dependencies:ExitAfterResponseVersion: The FastAPI version from which exit code of yield dependencies again runs after the response is sent.\n- fastapi:dependencies:ExitBeforeResponseVersion: The FastAPI version from which exit code of yield dependencies ran after the path operation returns but before the response is sent.\n- fastapi:dependencies:ExitCode: The code of a yield dependency after its yield; the framework runs it when the dependency's scope ends, in reverse order of setup within one scope stack.\n- fastapi:dependencies:HttpException: An exception that the framework turns into an HTTP error response for the client. Raised by a path operation function it is thrown into each entered yield dependency; raised by function-scoped exit code it replaces the path operation's result.\n- fastapi:dependencies:PathOperationFunction: The application function that handles a request for a path operation; its return is the reference point for function-scoped exit code.\n- fastapi:dependencies:ScopeFunction: Scope value \"function\": the exit code runs after the path operation function returns but before the response is sent.\n- fastapi:dependencies:ScopeRequest: Scope value \"request\": the exit code runs after the response is sent (and after background tasks). It is the computed scope of a yield dependency with no explicit scope.\n- fastapi:dependencies:SendResponse: Transmission of the response to the client; the reference point that separates function-scope exit (before) from request-scope exit (after).\n- fastapi:dependencies:Setup: Running a yield dependency up to its yield (entering it), which produces the dependency value.\n- fastapi:dependencies:YieldDependency: A dependency whose callable is a generator or async generator: the code before yield is its setup, the yielded value is the dependency value, the code after yield is its exit code.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

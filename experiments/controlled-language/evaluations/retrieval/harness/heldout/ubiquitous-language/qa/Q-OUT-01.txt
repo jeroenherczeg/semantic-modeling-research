@@ -1,0 +1,30 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## OUT-014 [outline]: 7 statement(s); normalizable: full
+>> STATEMENT (MAY; explicit, intended; normalizer confidence high): Archive and delete operation requests MAY include a 'reason'. [#OUT-014.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete operation request is made, the System MUST trim the 'reason'. [#OUT-014.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'It' = the 'reason' [#OUT-014.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete operation request is made, the System MUST limit the 'reason' to 2000 characters. [#OUT-014.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'It' = the 'reason' [#OUT-014.n3]
+     ambiguity (unresolved): TIME: whether the 2000-character limit is measured before or after trimming is not stated [#OUT-014.n3]
+     ambiguity (unresolved): BOUNDARY: 'limited to 2000 characters' - exactly 2000 is presumably accepted ('longer than the limit is rejected'); not converted to a comparator [#OUT-014.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN an archive or delete operation request is made, IF the 'reason' is undefined, the System MUST leave the stored reason untouched. [#OUT-014.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete operation request is made, IF the 'reason' is null, empty or whitespace-only, the System MUST store null. [#OUT-014.n5]
+     ambiguity (unresolved): ELSE: what is stored for a non-blank value is not stated [#OUT-014.n5]
+     relation: alternative-of OUT-014.n4: undefined / null, empty or whitespace-only [#OUT-014.n5]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete operation request is made, IF the 'reason' is longer than the limit (2000 characters), the System MUST reject the request with 400. [#OUT-014.n6]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the limit' = 2000 characters (n3) [#OUT-014.n6]
+     relation: depends-on OUT-014.n3: the limit [#OUT-014.n6]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete operation request is made, IF the 'reason' is longer than the limit (2000 characters), the System MUST reject the request BEFORE any state change. [#OUT-014.n7]
+     example (source): (the document stays active and its reason stays null) [#OUT-014.n7]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the limit' = 2000 characters (n3) [#OUT-014.n7]
+     relation: refines OUT-014.n6 [#OUT-014.n7]
+
+## Terms used above (glossary heldout-v1:404a2c7d2b497ec2d6bb9658b30ef53d71d5302e191a6acba4df97cf5cd0c525; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- outline:documents:DeprecatedReason = reason (attribute): Optional text stored with an archived or deleted document saying why; trimmed; null, empty or whitespace-only store null; undefined leaves it untouched. Aliases: deprecatedReason. Written above as: 'reason'. [#OUT-014.n1] [#OUT-014.n2] [#OUT-014.n3] [#OUT-014.n4] [#OUT-014.n5] [#OUT-014.n6] [#OUT-014.n7]
+- outline:documents:OpArchive = archive operation (operation): The request that archives a document; accepts an optional reason. Written above as: 'Archive and delete operation', 'archive or delete operation'. [#OUT-014.n1] [#OUT-014.n2] [#OUT-014.n3] [#OUT-014.n4] [#OUT-014.n5] [#OUT-014.n6] [#OUT-014.n7]
+- outline:documents:OpDelete = delete operation (operation): Deleting a document: a soft delete that sets deletedAt, records the actor, records a 'delete' event, removes pins, and under conditions removes the document from the collection structure and soft-deletes all descendants deepest first. Accepts an optional reason. Aliases: soft delete. Written above as: 'delete operation'. [#OUT-014.n1] [#OUT-014.n2] [#OUT-014.n3] [#OUT-014.n4] [#OUT-014.n5] [#OUT-014.n6] [#OUT-014.n7]
+- outline:documents:Outcome400 = 400 rejection (outcome): The request is rejected with HTTP 400 before any state change because the reason exceeds the length limit. Aliases: 400. Written above as: '400'. [#OUT-014.n6]
+- outline:documents:ReasonMaxLength = reason length limit (constant): Maximum length of the reason accepted by archive and delete requests, after trimming; a longer reason is rejected with 400 before any state change. Aliases: max_length. Written above as: '2000 characters', 'limit (2000 characters)'. Mapping: related. Mapping note: added-by-mapper; states the value of the constant 'reason length limit'; the phrase is not a listed surface [#OUT-014.n3] [#OUT-014.n6] [#OUT-014.n7]

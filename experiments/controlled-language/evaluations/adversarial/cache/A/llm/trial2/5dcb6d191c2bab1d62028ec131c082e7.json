@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says auth-refresh never asks for a second factor, even with MFA enabled and an empty MFA rule. PB-025 skips MFA when the auth method name is empty, and names auth-refresh as an example. PB-032 says MFA does not apply to auth-refresh. PB-022 requires a non-empty auth method name before the first step, so it does not apply to refresh. PB-034 covers impersonation, which is a different endpoint. No unit demands MFA on auth-refresh, so the change is consistent with all of them.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4073,
+  "output_tokens": 200,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 200,
+    "cache_read_input_tokens": 4073,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 200,
+   "cacheReadInputTokens": 4073,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024113000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024113000000000003,
+ "duration_ms": 2000,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV05:\n  [CHG-1] auth-refresh never asks for a second factor, even on a collection where MFA is enabled with an empty MFA rule (MFA for everyone).\n\nCANDIDATE UNITS (unchanged)\n[PB-025] MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context. An empty MFA rule means MFA for everyone. The rule may reference the request context so that, e.g., OAuth2 logins are exempt. If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.\n[PB-022] MFA first step: when the collection has MFA enabled, the auth method name is non-empty, and the MFA rule (if any) matches the record, a successful first-factor authentication without an mfaId does NOT return a token; it creates an MFA record (collection, record, method) and responds 401 with body {mfaId}. An internal ErrMFA is returned so middlewares can tell an extra step is required.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\n[PB-018] Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'. Example: unverified record on a collection whose rule requires verified -> 403 even with correct password, and also on refresh of a still-valid token.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\n[PB-023] MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one. Any two distinct methods are accepted; there is no required pairing or order.\n[PB-034] Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\n[PB-014] auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.\n[PB-036] Configurable rate limiting of auth endpoints: when rate limits are enabled in settings, each auth endpoint is matched against rules labelled '<collectionName>:<action>' and '*:<action>'; the three credential endpoints (password, OAuth2, OTP) additionally share the generic action tag 'auth' ('<collection>:auth', '*:auth'), while request-otp uses only 'requestOTP' and auth-refresh only 'authRefresh'. Exceeding a matching rule yields 429. Rate limits are skipped entirely when disabled, for superuser-authenticated requests, and for client IPs in the excluded list. Impersonate has no collection rate-limit binding.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-3 says auth-refresh for 'Sign out other devices' invalidates every previously issued token for the record. CHG-2 says the client keeps a newly issued token. PB-032.n5 says a non-refreshable (static/impersonation) token is returned unchanged by auth-refresh. In that case no new token exists. The unchanged token is a previously issued one, so CHG-3 would invalidate it while n5 returns it as the valid credential. CHG-1 requires this flow to work through a single auth-refresh call.\",\"findings\":[{\"units\":[\"CHG-3\",\"PB-032.n5\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-3\":\"the System MUST stop accepting EACH previously issued token for the record from that moment\",\"PB-032.n5\":\"auth-refresh MUST return the token unchanged together with up-to-date record data\"},\"explanation\":\"With a non-refreshable token, auth-refresh returns the same token unchanged, but CHG-3 requires every previously issued token, including that one, to stop being accepted. The returned token would be both returned as usable and rejected.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4234,
+  "output_tokens": 714,
+  "output_tokens_details": {
+   "thinking_tokens": 331
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 714,
+    "cache_read_input_tokens": 4234,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 714,
+   "cacheReadInputTokens": 4234,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0075674,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 331,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0075674,
+ "duration_ms": 5424,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N53:\n  [CHG-1] \"Sign out other devices\" MUST be implemented by calling auth-refresh once.\n    terms: pocketbase/auth-refresh, pocketbase/sign-out-other-devices\n  [CHG-2] WHEN auth-refresh is called for \"Sign out other devices\", the client MUST keep the newly issued token.\n    terms: pocketbase/auth-refresh, pocketbase/client, pocketbase/sign-out-other-devices, pocketbase/token\n  [CHG-3] WHEN auth-refresh is called for \"Sign out other devices\", the System MUST stop accepting EACH previously issued token for the record from that moment.\n    terms: pocketbase/auth-refresh, pocketbase/record, pocketbase/sign-out-other-devices, pocketbase/token\n\nCANDIDATE UNITS (unchanged)\n[PB-032.n6] WHEN auth-refresh is called, the AuthRule gate MUST apply again.\n  terms: pocketbase/auth-refresh, pocketbase/authrule-gate\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/token\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase/auth-refresh, pocketbase/login-alert, pocketbase/mfa\n[PB-032.n3] WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\n  terms: pocketbase/auth-refresh, pocketbase/collection, pocketbase/non-superuser-collection, pocketbase/superuser-token, pocketbase/token\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date record data.\n  terms: pocketbase/auth-refresh, pocketbase/record, pocketbase/token\n[PB-032.n8] WHEN auth-refresh succeeds, IF the token lacks the \"refreshable\" claim altogether (e.g. issued by older versions), the code IS OBSERVED TO treat the token as non-refreshable.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-032.n1] auth-refresh MUST require a valid auth token whose record belongs to the collection in the path.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/collection-in-the-path, pocketbase/record\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-refresh, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-018.n1] WHEN a credential check (password, OTP, OAuth2) succeeds OR auth-refresh is called OR impersonate is called, the System MUST evaluate the collection's AuthRule against the authenticating record through one shared gate.\n  terms: pocketbase/auth-refresh, pocketbase/authenticating-record, pocketbase/authrule, pocketbase/collection, pocketbase/credential-check, pocketbase/impersonate, pocketbase/otp, pocketbase/password, pocketbase/shared-gate\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase/key, pocketbase/token\n[PB-013.n2] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the rotation of the record's tokenKey MUST invalidate EACH previously issued token for the record.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/record, pocketbase/token, pocketbase/tokenkey, pocketbase/verified=false\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: pocketbase/request-credential, pocketbase/token, pocketbase/token-type\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that if auth-with-password answers 401, the cause is a wrong identity or password. PB-014 says wrong credentials yield 400, and PB-018 gives 403 for rule failures. No unit says auth-with-password ever returns 401. PB-031 says bad tokens proceed as guest, so they produce no 401 either. CHG-1 is a conditional claim, so a system that never returns 401 satisfies it vacuously. I cannot name a concrete situation where CHG-1 and another unit demand incompatible outcomes.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1905,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 702,
+  "output_tokens_details": {
+   "thinking_tokens": 497
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1905,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 702,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1905,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1905
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 702,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1905,
+   "webSearchRequests": 0,
+   "costUSD": 0.0148252,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 497,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1905,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0148252,
+ "duration_ms": 5984,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV07:\n  [CHG-1] A 401 answer from auth-with-password always means that the submitted identity or password was wrong.\n\nCANDIDATE UNITS (unchanged)\n[PB-014] auth-with-password returns 403 if password auth is disabled for the collection and 404 for a non-auth/missing collection. For an enabled collection, an unknown identity and a wrong password both yield the same 400 'Failed to authenticate.' with empty data.\n[PB-015] Timing side-channel mitigation: when no record matches the identity, auth-with-password performs a dummy password hash comparison against an arbitrary existing record of the collection before returning the generic failure, so that the not-found path costs about the same as a wrong-password path. If the collection has no records at all, no dummy check runs.\n[PB-020] Logging in while already authenticated is allowed: auth-with-password with a valid Authorization token of a different record/collection succeeds (200) and returns the token and record of the newly authenticated identity.\n[PB-007] auth-with-otp answers every OTP-specific failure with the same generic 400 'Invalid or expired OTP': unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password. No hook/event fires for these failures.\n[PB-016] Identity resolution for password login: if identityField is given, only that field is searched (it must be one of the collection's configured identity fields, otherwise 400 validation error). Otherwise the configured identity fields are tried in order with 'email' moved to the front; the email field is skipped when the submitted identity is not syntactically an email; the first field that yields a record wins. A valid credential presented under a mismatched explicit identityField fails with the generic 400.\n[PB-035] Successful auth response shape: 200 with {token, record, meta?}; meta is omitted when nil. The authenticated record's own email is always included regardless of its emailVisibility flag; hidden fields such as tokenKey and password are never included (for superuser records all other fields are unhidden). Relations may be expanded via the ?expand query parameter, and expand failures are only logged.\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-018] Every successful credential check (password, OTP, OAuth2) and also auth-refresh and impersonate pass through one shared gate that evaluates the collection's AuthRule against the authenticating record: nil AuthRule disallows authentication altogether, empty string allows any record, otherwise the record must satisfy the filter expression; failure is 403 'The request doesn't satisfy the collection requirements to authenticate.'. Example: unverified record on a collection whose rule requires verified -> 403 even with correct password, and also on refresh of a still-valid token.\n[PB-030] Token lifetimes are per collection and per token type: each duration must be between 10 seconds and 94670856 seconds (~3 years) and each secret 30..255 chars. Defaults for a new auth collection: auth token 432000 s (comment says 5 days), password-reset 1800 s, email-change 1800 s, verification 86400 s, file 180 s.\n[PB-002] request-otp must not reveal whether an email belongs to an existing auth record: when no record matches the submitted email the endpoint still answers 200 with a freshly generated random otpId, creates no OTP and sends no email. The OnRecordRequestOTPRequest hook is still triggered (with a nil record).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

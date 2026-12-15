@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 moves an aborted entry from Aborted to Admitted on a repeated request. TMP-018.n3 says an aborted Update MUST stay Aborted in the Registry, and TMP-018.n4 says aborted Updates MUST remain even when the registry is reconstructed from history. CHG-1 says an Update aborted after a Workflow Task failure must not be final, which is also in tension with those units. CHG-2 and TMP-018.n3 cannot both hold: after a repeated request, the entry either stays Aborted or becomes Admitted. Other candidates, such as TMP-004.n3 and TMP-017, concern different situations and do not conflict.\",\"findings\":[{\"units\":[\"CHG-2\",\"TMP-018.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"the System MUST move the aborted entry in the Registry FROM Aborted TO Admitted.\",\"TMP-018.n3\":\"An aborted Update MUST stay Aborted in the Registry.\"},\"explanation\":\"When the caller repeats the request for an Update aborted after a Workflow Task failure, CHG-2 moves the entry to Admitted, while TMP-018.n3 requires an aborted Update to stay Aborted in the Registry.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3873,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 440,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3873,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 440,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3873,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3873
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 440,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3873,
+   "webSearchRequests": 0,
+   "costUSD": 0.0200772,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3873,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0200772,
+ "duration_ms": 3415,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X04:\n  [CHG-1] An Update that was aborted after a Workflow Task failure MUST NOT be final.\n    terms: temporal/update, temporal/workflow-task-failure\n  [CHG-2] WHEN the caller sends the request again with the same Update ID, IF the Update was aborted after a Workflow Task failure, the System MUST move the aborted entry in the Registry FROM Aborted TO Admitted.\n    terms: temporal/aborted-entry, temporal/caller, temporal/registry, temporal/state=aborted, temporal/state=admitted, temporal/update, temporal/update-id, temporal/workflow-task-failure\n  [CHG-3] WHEN the caller sends the request again with the same Update ID, IF the Update was aborted after a Workflow Task failure, the System MUST deliver the aborted entry in the Registry to the worker once more.\n    terms: temporal/aborted-entry, temporal/caller, temporal/registry, temporal/update, temporal/update-id, temporal/worker, temporal/workflow-task-failure\n\nCANDIDATE UNITS (unchanged)\n[TMP-017.n1] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-022.n2] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST recreate the Update in state Admitted.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/worker\n[TMP-022.n6] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST fail the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound \"update ... wasn't found on the server\".\n  terms: temporal/acceptance, temporal/notfound, temporal/original-request, temporal/registry, temporal/rejection, temporal/update-id, temporal/worker, temporal/workflow-task\n[TMP-010.n3] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST skip state Accepted.\n  terms: temporal/state=accepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-018.n3] An aborted Update MUST stay Aborted in the Registry.\n  terms: temporal/registry, temporal/state=aborted\n[TMP-022.n5] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST NOT resurrect the Update.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/update, temporal/update-id, temporal/worker\n[TMP-021.n3] IF the worker completes the Workflow Task without processing a Sent Update AND the Workflow has just completed, the System MUST abort the Update.\n  terms: temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-019.n3] WHEN a workflow completion command succeeds, IF Updates are admitted or accepted, the System MUST EVENTUALLY abort the admitted or accepted Updates.\n  terms: temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/workflow-completion-command\n[TMP-004.n3] WHEN a request is REPEATED with the same Update ID after a rejection, the System CAN ship the request to the worker again.\n  terms: temporal/rejection, temporal/update-id, temporal/worker\n[TMP-016.n1] WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) => get the retryable registry-cleared error; CASE Updates already sent to the worker (Sent) => get a non-retryable WorkflowNotReady error \"Unable to perform workflow execution update due to unexpected workflow task failure.\"; CASE Updates at or past ProvisionallyAccepted => are not aborted.\n  terms: temporal/reason=workflowtaskfailed, temporal/registry-cleared-error, temporal/respondworkflowtaskcompleted, temporal/server, temporal/state=admitted, temporal/state=created, temporal/state=provisionallyaccepted, temporal/state=provisionallyadmitted, temporal/state=sent, temporal/update, temporal/update-message, temporal/worker, temporal/workflow, temporal/workflow-task, temporal/workflownotready\n[TMP-022.n3] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST continue processing.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/update-id, temporal/worker\n[TMP-010.n2] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, the Update MUST pass via the intermediate state ProvisionallyCompletedAfterAccepted.\n  terms: temporal/state=provisionallycompletedafteraccepted, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-010.n4] WHEN an Update is accepted and completed (or accepted and aborted because the Workflow closed) in the same Workflow Task, a caller waiting only for stage ACCEPTED MUST receive stage COMPLETED together with the outcome.\n  terms: temporal/caller, temporal/outcome, temporal/stage=accepted, temporal/stage=completed, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-018.n6] NewRegistry IS OBSERVED TO re-abort accepted Updates of closed workflows.\n  terms: temporal/newregistry, temporal/update\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-005.n4] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update.\n  terms: temporal/caller, temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-017.n4] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST deliver the Update again on the next (transient) Workflow Task.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-014.n5] WHEN a request for an Update already accepted is REPEATED later, the System MUST return the same failure.\n  terms: temporal/update\n[TMP-023.n6] The Registry IS OBSERVED TO hold Aborted updates.\n  terms: temporal/registry, temporal/state=aborted\n[TMP-017.n3] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update MUST stay in the registry.\n  terms: temporal/registry, temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-006.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-018.n4] Aborted Updates MUST [[remain]] EVEN IF the Update Registry is reconstructed from the history.\n  terms: temporal/state=aborted, temporal/update, temporal/update-registry, temporal/workflow-history\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

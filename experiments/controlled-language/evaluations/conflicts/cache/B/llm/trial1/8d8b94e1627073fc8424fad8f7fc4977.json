@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 say a plain Depends(dep) value computed in one request is kept and handed to following requests, and the function is not rerun for following requests. FA-001.n4 says that when a second request is handled, the framework MUST call the dependency again. These are directly incompatible for a second request. Per-request caching in FA-001.n2 and FA-002.n1 is within one request, so it is consistent. FA-014.n2 covers lifespan scope only, which is a different case.\", \"findings\": [{\"units\": [\"CHG-2\", \"FA-001.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the System MUST NOT run the dependency function again for the following requests\", \"FA-001.n4\": \"WHEN a second request is handled, the framework MUST call the dependency again.\"}, \"explanation\": \"When a second request arrives, a plain Depends(dep) must not be re-run per CHG-2, but FA-001.n4 requires the dependency to be called again for it.\"}, {\"units\": [\"CHG-1\", \"FA-001.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the System MUST keep the value and hand the value to the following requests\", \"FA-001.n4\": \"WHEN a second request is handled, the framework MUST call the dependency again.\"}, \"explanation\": \"CHG-1 reuses the stored value for later requests, while FA-001.n4 requires a fresh call for the second request, so both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2278,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 511,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2278,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 511,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2278,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2278
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 511,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2278,
+   "webSearchRequests": 0,
+   "costUSD": 0.0144072,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2278,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0144072,
+ "duration_ms": 8311,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X01:\n  [CHG-1] WHEN a dependency declared with a plain `Depends(dep)` has returned a value while handling one HTTP request, the System MUST keep the value and hand the value to the following requests.\n    terms: fastapi/dependency, fastapi/depends, fastapi/http-request\n  [CHG-2] WHEN a dependency declared with a plain `Depends(dep)` has returned a value while handling one HTTP request, the System MUST NOT run the dependency function again for the following requests.\n    terms: fastapi/dependency, fastapi/dependency-function, fastapi/depends, fastapi/http-request\n\nCANDIDATE UNITS (unchanged)\n[FA-002.n1] IF a dependency is declared with `Depends(dep, use_cache=False)`, the framework MUST call the dependency again for the declaration instead of using the value cached earlier in the same request.\n  terms: fastapi/declaration, fastapi/dependency, fastapi/depends, fastapi/framework\n[FA-007.n3] IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi/dependency, fastapi/depends, fastapi/distinct-key, fastapi/generator, fastapi/scope=function, fastapi/scope=request\n[FA-007.n2] IF a dependency f is NOT a generator (plain return), `Depends(f)` (key component '') and `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` (key component 'function'/'request') ARE OBSERVED TO have different cache keys.\n  terms: fastapi/cache-key, fastapi/dependency, fastapi/depends, fastapi/generator, fastapi/key-component, fastapi/scope=function, fastapi/scope=request\n[FA-001.n4] WHEN a second request is handled, the framework MUST call the dependency again.\n  terms: fastapi/dependency, fastapi/framework\n[FA-012.n2] WHEN a dependency declared with scope=\"lifespan\" is registered, IF the dependency has ANY parameter that is not a dependency with scope=\"lifespan\" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError.\n  terms: fastapi/dependency, fastapi/dependencyscopeerror, fastapi/depends, fastapi/parameter, fastapi/request-derived-parameter, fastapi/scope=lifespan\n[FA-029.n6] IN version [[0.121.0]], `Depends(scope=\"function\")` MAY be used to opt in to early exit PER dependency.\n  terms: fastapi/dependency, fastapi/depends, fastapi/early-exit, fastapi/scope=function\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=function\n[FA-001.n2] IF the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework MUST pass the saved value to EACH dependant in the request.\n  terms: fastapi/dependant, fastapi/dependency, fastapi/framework, fastapi/path-operation, fastapi/saved-value, fastapi/sub-dependency\n[FA-012.n3] WHEN a dependency declared with scope=\"lifespan\" is registered, the condition IS OBSERVED TO reject EACH parameter for which no Depends is found, which includes query/header/body parameters.\n  terms: fastapi/condition, fastapi/dependency, fastapi/depends, fastapi/parameter, fastapi/scope=lifespan\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/path-operation-function, fastapi/scope=function\n[FA-014.n2] The value of a lifespan-scoped dependency MUST be shared by ALL requests (HTTP and WebSocket) during the lifespan.\n  terms: fastapi/dependency, fastapi/lifespan, fastapi/scope=lifespan, fastapi/websocket\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,22 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## OUT-014 [outline]: 7 statement(s); normalizable: full
+>> STATEMENT (MAY; explicit, intended; normalizer confidence high): Archive and delete requests MAY include a 'reason'. [#OUT-014.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete request is made, the System MUST trim the 'reason'. [#OUT-014.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'It' = the 'reason' [#OUT-014.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete request is made, the System MUST limit the 'reason' to 2000 characters. [#OUT-014.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'It' = the 'reason' [#OUT-014.n3]
+     ambiguity (unresolved): TIME: whether the 2000-character limit is measured before or after trimming is not stated [#OUT-014.n3]
+     ambiguity (unresolved): BOUNDARY: 'limited to 2000 characters' - exactly 2000 is presumably accepted ('longer than the limit is rejected'); not converted to a comparator [#OUT-014.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN an archive or delete request is made, IF the 'reason' is undefined, the System MUST leave the stored reason untouched. [#OUT-014.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete request is made, IF the 'reason' is null, empty or whitespace-only, the System MUST store null. [#OUT-014.n5]
+     ambiguity (unresolved): ELSE: what is stored for a non-blank value is not stated [#OUT-014.n5]
+     relation: alternative-of OUT-014.n4: undefined / null, empty or whitespace-only [#OUT-014.n5]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete request is made, IF the 'reason' is longer than the limit (2000 characters), the System MUST reject the request with 400. [#OUT-014.n6]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the limit' = 2000 characters (n3) [#OUT-014.n6]
+     relation: depends-on OUT-014.n3: the limit [#OUT-014.n6]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN an archive or delete request is made, IF the 'reason' is longer than the limit (2000 characters), the System MUST reject the request BEFORE any state change. [#OUT-014.n7]
+     example (source): (the document stays active and its reason stays null) [#OUT-014.n7]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the limit' = 2000 characters (n3) [#OUT-014.n7]
+     relation: refines OUT-014.n6 [#OUT-014.n7]

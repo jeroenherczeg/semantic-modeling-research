@@ -1,0 +1,43 @@
+=== variant B (syntax-only), set heldout
+--- 1. harness2 (scenarios/contradictions need encoded edits and are expected to be null)
+{"core": {"units": 564, "load_seconds": 0.034, "store_bytes": 2478080, "data_file_bytes": 1657060, "fingerprint_reproducible": true, "exact_get_deterministic": [564, 564], "units_with_provenance": [564, 564], "check_seconds": 0.092, "baseline_check_findings": 102, "baseline_check_non_info": 86}, "retrieval": {"answerable": 36, "unanswerable": 18, "hit_at_1": [25, 36], "hit_at_3": [28, 36], "hit_at_5": [30, 36], "hit_at_10": [31, 36], "paraphrased_hit_at_3": [15, 21], "paraphrased_hit_at_5": [16, 21], "multi_gold_all_found_at_10": [3, 6], "unanswerable_empty_result": [0, 18], "mean_search_ms": 68.85, "mean_context_chars": 8754}, "scenarios": null, "contradictions": null}
+--- 3+4. qa contexts, fidelity renders, retrieval over distinct observations
+=== variant C (ubiquitous-language), set heldout
+--- 1. harness2 (scenarios/contradictions need encoded edits and are expected to be null)
+{"core": {"units": 564, "load_seconds": 0.046, "store_bytes": 3301376, "data_file_bytes": 2790468, "fingerprint_reproducible": true, "exact_get_deterministic": [564, 564], "units_with_provenance": [564, 564], "check_seconds": 0.105, "baseline_check_findings": 92, "baseline_check_non_info": 76}, "retrieval": {"answerable": 36, "unanswerable": 18, "hit_at_1": [24, 36], "hit_at_3": [27, 36], "hit_at_5": [30, 36], "hit_at_10": [31, 36], "paraphrased_hit_at_3": [14, 21], "paraphrased_hit_at_5": [15, 21], "multi_gold_all_found_at_10": [3, 6], "unanswerable_empty_result": [0, 18], "mean_search_ms": 74.52, "mean_context_chars": 17760}, "scenarios": null, "contradictions": null}
+--- 3+4. qa contexts, fidelity renders, retrieval over distinct observations
+=== variant D (typed-extensions), set heldout
+--- 1. harness2 (scenarios/contradictions need encoded edits and are expected to be null)
+{"core": {"units": 564, "load_seconds": 0.047, "store_bytes": 3411968, "data_file_bytes": 2921594, "fingerprint_reproducible": true, "exact_get_deterministic": [564, 564], "units_with_provenance": [564, 564], "check_seconds": 0.1, "baseline_check_findings": 92, "baseline_check_non_info": 76}, "retrieval": {"answerable": 36, "unanswerable": 18, "hit_at_1": [24, 36], "hit_at_3": [27, 36], "hit_at_5": [30, 36], "hit_at_10": [31, 36], "paraphrased_hit_at_3": [14, 21], "paraphrased_hit_at_5": [15, 21], "multi_gold_all_found_at_10": [3, 6], "unanswerable_empty_result": [0, 18], "mean_search_ms": 73.3, "mean_context_chars": 20189}, "scenarios": null, "contradictions": null}
+--- 3+4. qa contexts, fidelity renders, retrieval over distinct observations
+=== natural-language model measured the same way (read-only)
+=== 2. shared-retriever control
+surface                            docs    bm25:1    bm25:3    bm25:5   embed:1   embed:3   embed:5     rrf:1     rrf:3     rrf:5   | paraphrased rrf 1/3/5
+a.raw-claim                          90     19/36     23/36     28/36     24/36     33/36     35/36     24/36     32/36     33/36   | 10/17/18 of 21
+b.natural-language.render-spec       90     23/36     25/36     29/36     23/36     29/36     34/36     24/36     30/36     31/36   | 9/15/16 of 21
+c.B.statements                      564     12/36     21/36     22/36     17/36     27/36     30/36     20/36     25/36     28/36   | 7/11/13 of 21
+c.B.concat                           90     16/36     21/36     24/36     22/36     31/36     31/36     21/36     27/36     30/36   | 7/13/16 of 21
+c.B.render-spec                      90     21/36     27/36     28/36     18/36     23/36     27/36     22/36     25/36     30/36   | 9/11/15 of 21
+d.C.statements                      564     12/36     21/36     21/36     18/36     25/36     30/36     19/36     25/36     28/36   | 6/11/13 of 21
+d.C.concat                           90     16/36     21/36     23/36     23/36     31/36     31/36     21/36     27/36     30/36   | 7/13/16 of 21
+e.C+alias-expansion.statements      564     14/36     19/36     23/36     21/36     25/36     28/36     20/36     27/36     29/36   | 7/13/14 of 21
+e.C+alias-expansion.concat           90     17/36     23/36     25/36     25/36     31/36     31/36     23/36     26/36     28/36   | 9/12/14 of 21
+d.C.render-spec                      90     21/36     26/36     28/36     16/36     23/36     27/36     18/36     26/36     30/36   | 6/11/15 of 21
+f.D.statements                      564     13/36     21/36     24/36     22/36     29/36     30/36     20/36     25/36     27/36   | 7/11/13 of 21
+f.D.concat                           90     20/36     24/36     25/36     24/36     29/36     31/36     21/36     28/36     30/36   | 7/14/16 of 21
+f.D-text-only.statements            564     12/36     21/36     21/36     18/36     25/36     30/36     19/36     25/36     28/36   | 6/11/13 of 21
+f.D-text-only.concat                 90     16/36     21/36     23/36     23/36     31/36     31/36     21/36     27/36     30/36   | 7/13/16 of 21
+f.D.render-spec                      90     21/36     26/36     29/36     19/36     23/36     26/36     20/36     25/36     29/36   | 8/12/15 of 21
+=== summary
+model | units | data bytes | store bytes | store+vectors | load s | 1st search s | units hit@1/3/5/10 | obs hit@1/3/5/10 | obs paraphrased | ctx top5 units | ctx top5 obs | check non-info
+natural-language | 224 | 287103 | 507904 | 688128 | 0.033 | 3.25 | 26/36 32/36 32/36 34/36 | 26/36 32/36 32/36 34/36 | 11/21 17/21 17/21 19/21 | 5517 | 6220 | 5
+syntax-only | 564 | 1657060 | 2478080 | 3608576 | 0.034 | 3.66 | 25/36 28/36 30/36 31/36 | 25/36 29/36 30/36 33/36 | 12/21 15/21 16/21 18/21 | 8754 | 17533 | 86
+ubiquitous-language | 564 | 2790468 | 3301376 | 4431872 | 0.046 | 3.56 | 24/36 27/36 30/36 31/36 | 24/36 28/36 31/36 32/36 | 11/21 14/21 16/21 17/21 | 17760 | 35112 | 76
+typed-extensions | 564 | 2921594 | 3411968 | 4542464 | 0.047 | 3.56 | 24/36 27/36 30/36 31/36 | 24/36 28/36 31/36 32/36 | 11/21 14/21 16/21 17/21 | 20189 | 40438 | 76
+  ubiquitous-language expansion_off: units 24/36 27/36 30/36 32/36 | obs 24/36 28/36 31/36 33/36
+  ubiquitous-language expansion_bm25_only: units 24/36 27/36 31/36 32/36 | obs 24/36 30/36 31/36 33/36
+  ubiquitous-language expansion_dense_only: units 24/36 27/36 29/36 31/36 | obs 24/36 28/36 29/36 32/36
+  typed-extensions expansion_off: units 24/36 27/36 30/36 32/36 | obs 24/36 28/36 31/36 33/36
+  typed-extensions expansion_bm25_only: units 24/36 27/36 31/36 32/36 | obs 24/36 30/36 31/36 33/36
+  typed-extensions expansion_dense_only: units 24/36 27/36 29/36 31/36 | obs 24/36 28/36 29/36 32/36
+built: B C D   skipped (input missing): none

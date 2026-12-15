@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says a 'pending' webhook is dropped by the subscriber regardless of whether an order exists. MED-037 lists pending among the actions the subscriber drops before the workflow runs, so the two agree. MED-035 and MED-027 concern the 'captured' action and deferred authorization, which are different situations. No candidate contradicts CHG-1.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3156,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 145,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3156,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 145,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3156,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3156
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 145,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3156,
+   "webSearchRequests": 0,
+   "costUSD": 0.0142592,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3156,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0142592,
+ "duration_ms": 1646,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X07:\n  [CHG-1] A webhook whose action is 'pending' is dropped by the subscriber regardless of whether an order with status 'pending' already exists for that cart.\n\nCANDIDATE UNITS (unchanged)\n[MED-037] Which webhook actions may lead to cart completion is decided in two layers. The subscriber drops webhooks without a session id and those whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending before the workflow runs ('Intermediate events … must not trigger the workflow's cart completion'). The workflow's own completion condition, however, does not look at the action at all (only session id, cart and absence of order), so invoking processPaymentWorkflow directly with any action for a cart without an order reaches the completion step.\nUncertainty: The layered reading is my inference from the two files; the test (title only read, plus its completed_at null assertions in the listing) goes through the HTTP webhook, i.e. through the subscriber. Whether direct invocation with other actions is considered supported is not stated.\n[MED-035] Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.\nUncertainty: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it.\n[MED-027] Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes. The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization. The payment is created later by a provider webhook or an admin-triggered re-check.\n[MED-015] The created order copies from the cart snapshot: region, customer, sales channel, email, currency, locale, metadata, items (unit price, tax-inclusivity, custom-price flag, tax lines, adjustments), shipping methods (using raw_amount when present), credit lines, and shipping/billing addresses with their ids removed (so new address records are created). It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).\nUncertainty: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id.\n[MED-007] A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).\n[MED-016] After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation.\nUncertainty: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator.\n[MED-025] Promotion usage registration is serialized against concurrent registrations: it must run inside a database transaction (otherwise it throws UNEXPECTED_STATE), locks the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order, bounds the wait for those row locks with lock_timeout = 3s, and re-reads usage totals under the lock before applying the limit guards. A per-promotion usage limit counts +1 per registration (per order), and a usage-type budget counts +1 per promotion code per registration, regardless of how many adjustments carry the code.\nUncertainty: Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. What the caller sees when the 3 s lock timeout fires (error type/HTTP status) was not established.\n[MED-028] Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors). On success it answers 200 with { type: 'order', order }. Clients must therefore discriminate on the body's type field, not on HTTP status.\nUncertainty: Only errors[0] is inspected by the route (code-only).\n[MED-029] Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200.\nUncertainty: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping.\nSource conflicts: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved.\n[MED-011] NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.\nUncertainty: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

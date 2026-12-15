@@ -1,0 +1,66 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## FA-037 [fastapi]: 6 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF Depends is both inside Annotated and the default value of the same parameter, the System MUST raise AssertionError AT declaration time. [#FA-037.n1]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'AT declaration time' is taken from the heading 'Declaration-time validity rules' [#FA-037.n1]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): IF Annotated carries several FastAPI markers, the LAST FastAPI marker IS OBSERVED TO decide. [#FA-037.n2]
+     example (source): (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency) [#FA-037.n2]
+     ambiguity (unresolved): BOUNDARY: 'LAST' presumably by position in the Annotated metadata; decides what (the kind of parameter) is given only by the example [#FA-037.n2]
+     ambiguity (unresolved): STATUS: 'is code; the paramless test corroborates it for one case': written as observed although one case is tested [#FA-037.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): EACH item of a `dependencies=` list MUST be a Depends() or an Annotated type whose effective marker is Depends. [#FA-037.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF an item of a `dependencies=` list is not a Depends() AND is not an Annotated type whose effective marker is Depends, the System MUST raise TypeError AT declaration time. [#FA-037.n4]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'AT declaration time' is taken from the heading 'Declaration-time validity rules' [#FA-037.n4]
+     relation: refines FA-037.n3: else [#FA-037.n4]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): [[Errors]] ARE OBSERVED TO be raised as AssertionError (assert statements). [#FA-037.n5]
+     ambiguity (unresolved): QUANTIFIER: which errors? (c) raises TypeError per the claim; presumably the errors of (a) [#FA-037.n5]
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF python runs with -O, the assert statements that raise AssertionError ARE OBSERVED TO be stripped. [#FA-037.n6]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'under python -O' written as the condition 'IF python runs with -O' [#FA-037.n6]
+     ambiguity (unresolved): MODALITY: the source says 'would be stripped' (prediction, not run) [#FA-037.n6]
+     relation: consequence-of FA-037.n5: which would [#FA-037.n6]
+  not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading; timing carried as AT declaration time in n1 and n4) [#FA-037.n1] [#FA-037.n2] [#FA-037.n3] [#FA-037.n4] [#FA-037.n5] [#FA-037.n6]
+
+## FA-012 [fastapi]: 3 statement(s); normalizable: full
+>> STATEMENT (MAY; explicit, intended; normalizer confidence medium): A dependency declared with scope="lifespan" MAY have ONLY parameters that are dependencies with scope="lifespan". [#FA-012.n1]
+     ambiguity (unresolved): MODALITY: 'may only' is a restriction (anything else is rejected, see n2), written with MAY + ONLY; it is not an optional permission [#FA-012.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN a dependency declared with scope="lifespan" is registered, IF the dependency has ANY parameter that is not a dependency with scope="lifespan" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError. [#FA-012.n2]
+     uncertainty (source): 'Any other parameter' is from the code: the condition rejects every parameter for which no Depends is found, which includes query/header/body parameters, not only Request (only Request and a non-lifespan Depends are tested). [#FA-012.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'Any other parameter' = a parameter that is not a dependency with scope="lifespan" [#FA-012.n2]
+     ambiguity (unresolved): STATUS: 'any other parameter' is from the code; only Request and a non-lifespan Depends are tested [#FA-012.n2]
+     relation: refines FA-012.n1 [#FA-012.n2]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): WHEN a dependency declared with scope="lifespan" is registered, the condition IS OBSERVED TO reject EACH parameter for which no Depends is found, which includes query/header/body parameters. [#FA-012.n3]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: the trigger (registration) is taken from the claim; the uncertainty sentence does not repeat it [#FA-012.n3]
+     relation: refines FA-012.n2 [#FA-012.n3]
+
+## FA-024 [fastapi]: 5 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), the System MUST throw the exception into EACH entered yield dependency at the yield point of the yield dependency. [#FA-024.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency matching the exception MUST run. [#FA-024.n2]
+     relation: part-of FA-024.n1 [#FA-024.n2]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency not matching the exception MUST NOT run. [#FA-024.n3]
+     relation: part-of FA-024.n1 [#FA-024.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the path operation function raises an exception (including HTTPException), `finally` of an entered yield dependency MUST always run. [#FA-024.n4]
+     assumption (added by the normalizer, not stated by the source): QUANTIFIER: 'always' is read as 'whether or not an except block matches' [#FA-024.n4]
+     relation: part-of FA-024.n1 [#FA-024.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the path operation function raises an exception (including HTTPException), IF the yield dependency re-raises, the client MUST get the normal handling of the original exception (e.g. the 400 of the HTTPException). [#FA-024.n5]
+     ambiguity (unresolved): ELSE: what the client gets if the dependency does not re-raise is not stated [#FA-024.n5]
+     ambiguity (unresolved): MODALITY: 'if ... still gets' could mean EVEN IF (same outcome either way) rather than a sufficient condition [#FA-024.n5]
+
+## FA-002 [fastapi]: 1 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF a dependency is declared with `Depends(dep, use_cache=False)`, the framework MUST call the dependency again for the declaration instead of using the value cached earlier in the same request. [#FA-002.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'it' = the dependency; 'that declaration' = the declaration with use_cache=False [#FA-002.n1]
+
+## FA-007 [fastapi]: 4 statement(s); normalizable: full
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF a dependency is NOT a generator (plain return), the computed scope of the dependency IS OBSERVED TO EQUAL the explicit scope or nothing. [#FA-007.n1]
+     uncertainty (source): Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended. [#FA-007.n1]
+     ambiguity (unresolved): ELSE: 'or nothing' presumably applies when no explicit scope is given; the observation does not say so [#FA-007.n1]
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF a dependency f is NOT a generator (plain return), `Depends(f)` (key component '') and `Depends(f, scope="function")` or `Depends(f, scope="request")` (key component 'function'/'request') ARE OBSERVED TO have different cache keys. [#FA-007.n2]
+     uncertainty (source): Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended. [#FA-007.n2]
+     ambiguity (unresolved): QUANTIFIER: 'and ... or ...': are all three declarations pairwise different in cache key, or only the scope-less one versus each scoped one? The key components suggest pairwise [#FA-007.n2]
+     relation: consequence-of FA-007.n1: So [#FA-007.n2]
+>> STATEMENT (OBSERVED; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope="function")` or `Depends(f, scope="request")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key. [#FA-007.n3]
+     uncertainty (source): Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended. [#FA-007.n3]
+     ambiguity (unresolved): MODALITY: the source says 'would be called' (derived prediction, not executed) [#FA-007.n3]
+     ambiguity (unresolved): SYNONYM: 'distinct key' is presumably the cache key of n2 [#FA-007.n3]
+     relation: consequence-of FA-007.n2: and ... would [#FA-007.n3]
+   STATEMENT (OBSERVED NOT; inferred, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): Scope IS OBSERVED NOT TO have a lifetime effect on a non-yield dependency. [#FA-007.n4]
+     ambiguity (unresolved): SYNONYM: 'non-yield dependency' and 'a dependency that is NOT a generator (plain return)' appear to be the same thing; the observation does not equate them [#FA-007.n4]

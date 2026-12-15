@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds a server hint to continue-as-new at 90% of the Update allowance, which it equates with 1800 Updates, implying an allowance of 2000. TMP-025.n1 refuses new Updates at history.maxTotalUpdates but states no default value, so there is no value mismatch. The continue-as-new closing rules (TMP-015.*) and the Workflow Task scheduling rule (TMP-028.n1) cover different behaviour from a advisory hint. No unit states a concrete situation that is incompatible with the new advice.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5799,
+  "output_tokens": 318,
+  "output_tokens_details": {
+   "thinking_tokens": 111
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 318,
+    "cache_read_input_tokens": 5799,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 318,
+   "cacheReadInputTokens": 5799,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0037638999999999997,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 111,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0037638999999999997,
+ "duration_ms": 2776,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X09:\n  [CHG-1] WHILE default settings are in effect, the server MUST start advising a Workflow run to continue-as-new once the Workflow run has used 90 percent of the Update allowance of the Workflow run, that is from 1800 Updates on.\n    terms: new:temporal:update:UpdateAllowance, new:temporal:workflow:DefaultSettings, temporal:update:Update, temporal:workflow:ContinueAsNew, temporal:workflow:Server, temporal:workflow:WorkflowRun\n\nCANDIDATE UNITS (unchanged)\n[TMP-015.n2] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST NOT carry over Updates already accepted.\n  terms: new:temporal:workflow:WorkflowRetry, temporal:update:Update, temporal:workflow:ClosedWithNewRun, temporal:workflow:ContinueAsNew, temporal:workflow:Workflow, temporal:workflow:WorkflowRun\n[TMP-015.n3] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the \"Workflow completed before the Update completed\" failure outcome.\n  terms: new:temporal:workflow:WorkflowRetry, temporal:update:FailureOutcome, temporal:update:Update, temporal:workflow:ClosedWithNewRun, temporal:workflow:ContinueAsNew, temporal:workflow:Workflow, temporal:workflow:WorkflowRun\n[TMP-015.n1] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, \"workflow operation can not be applied because workflow is closing\").\n  terms: new:temporal:workflow:WorkflowRetry, temporal:api:ResourceExhausted, temporal:api:Retryable, temporal:update:Abort, temporal:update:PreAccepted, temporal:update:Update, temporal:workflow:ClosedWithNewRun, temporal:workflow:ContinueAsNew, temporal:workflow:Workflow, temporal:workflow:WorkflowRun\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal:update:Update, temporal:workflow:ClosedWithoutNewRun, temporal:workflow:Workflow, temporal:workflow:WorkflowRun\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal:update:Admission, temporal:update:Delivery, temporal:update:Update, temporal:workflow:Server, temporal:workflow:Workflow, temporal:workflow:WorkflowRunning, temporal:workflow:WorkflowTask\n[TMP-025.n1] IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition (\"The limit on the total number of distinct updates in this workflow has been reached (N)...\"), counted PER workflow run, UNLESS history.maxTotalUpdates is 0.\n  terms: temporal:api:FailedPrecondition, temporal:update:AdmissionRefusal, temporal:update:CompletedCount, temporal:update:MaxTotalUpdates, temporal:update:Update, temporal:workflow:Namespace, temporal:workflow:WorkflowRun\n[TMP-014.n3] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update already accepted MUST get a server-generated failure outcome (type \"AcceptedUpdateCompletedWorkflow\", non-retryable, message \"Workflow Update failed because the Workflow completed before the Update completed.\") on the completed future ONLY.\n  terms: temporal:api:Retryable, temporal:update:FailureOutcome, temporal:update:Update, temporal:workflow:ClosedWithoutNewRun, temporal:workflow:Workflow, temporal:workflow:WorkflowRun\n[TMP-037.n1] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST reapply to the new run the Updates received by the original run after the reset point, like Signals.\n  terms: new:temporal:workflow:HistoryBranchReconciliation, new:temporal:workflow:ResetPoint, temporal:update:Reapply, temporal:update:Update, temporal:workflow:Signal, temporal:workflow:WorkflowReset, temporal:workflow:WorkflowRun\n[TMP-020.n2] IF a Workflow Task carries both an Update Response and a command that creates a new run, the System CAN deliver the Update to both the old and the new run.\n  terms: temporal:update:Delivery, temporal:update:ResponseMessage, temporal:update:Update, temporal:workflow:Command, temporal:workflow:WorkflowRun, temporal:workflow:WorkflowTask\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal:update:Delivery, temporal:update:Resurrection, temporal:update:Update, temporal:workflow:NormalWorkflowTask, temporal:workflow:Server\n\nGLOSSARY\n- temporal:api:FailedPrecondition: Error type for the total Updates limit and for a paused Workflow; signals non-retryability.\n- temporal:api:ResourceExhausted: Error type with a cause: BUSY_WORKFLOW ('workflow is closing', provisional state) or CONCURRENT_LIMIT (in-flight limits).\n- temporal:api:Retryable: Classification of an error that tells retry loops whether to try again.\n- temporal:update:Abort: The server ends an in-flight Update for an abort reason; what waiters receive depends on (reason x state). No-op for Completed, ProvisionallyAborted and Aborted.\n- temporal:update:Admission: Creating an Update in the Registry for a new Update ID after the guards and limits pass; under the workflow lock on the owning history host.\n- temporal:update:AdmissionRefusal: The server refuses to create a new Update (paused workflow, failing Workflow Task, closing workflow, limits); the worker never sees it.\n- temporal:update:CompletedCount: Number of Updates of the run that have an accepted event and completed; reset on Registry clear and re-derived from mutable state.\n- temporal:update:Delivery: Sending an admitted Update to the worker on a Workflow Task, in admission-time order.\n- temporal:update:FailureOutcome: An outcome that is a failure. Either from the worker or server-generated (e.g. type 'AcceptedUpdateCompletedWorkflow' when the Workflow closed before the Update completed).\n- temporal:update:MaxTotalUpdates: A new Update is refused with FailedPrecondition when in-Registry + completed count >= this, per run. Rejected Updates do not count.\n- temporal:update:PreAccepted: Created, ProvisionallyAdmitted, Admitted or Sent (TMP-014). TMP-016 splits this group further (Sent treated separately).\n- temporal:update:Reapply: After Workflow Reset or history branch reconciliation, Updates after the reset point are written as UpdateAdmitted events in the new run.\n- temporal:update:ResponseMessage: Worker message carrying the outcome; allowed in ProvisionallyAccepted or Accepted.\n- temporal:update:Resurrection: Recreating an Update in state Admitted from the original request echoed in a worker Acceptance or Rejection, when the Update is not in the Registry.\n- temporal:update:Update: A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.\n- temporal:workflow:ClosedWithNewRun: The Workflow closed by creating a new run: continue-as-new, retry, cron.\n- temporal:workflow:ClosedWithoutNewRun: The Workflow closed (completes, fails, is terminated, times out) and no new run was created.\n- temporal:workflow:Command: A worker instruction in a Workflow Task completion; every Command produces an event.\n- temporal:workflow:ContinueAsNew: Closing a run by starting a new run of the same Workflow.\n- temporal:workflow:Namespace: The scope at which the dynamic-config limits and feature flags of this area are set.\n- temporal:workflow:NormalWorkflowTask: A Workflow Task whose events are persisted.\n- temporal:workflow:Server: The Temporal server as a whole, when no service is singled out.\n- temporal:workflow:Signal: Another kind of input to a Workflow; Updates are not ordered relative to Signals.\n- temporal:workflow:Workflow: A workflow execution addressed by workflow ID; may consist of a chain of runs.\n- temporal:workflow:WorkflowReset: Creating a new run from an earlier point of history; Updates after the reset point are reapplied.\n- temporal:workflow:WorkflowRun: One run of a Workflow. Update dedup and the total-Updates limit are scoped to a run.\n- temporal:workflow:WorkflowRunning: The Workflow has not closed.\n- temporal:workflow:WorkflowTask: A unit of work sent to a worker carrying events and Update messages.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

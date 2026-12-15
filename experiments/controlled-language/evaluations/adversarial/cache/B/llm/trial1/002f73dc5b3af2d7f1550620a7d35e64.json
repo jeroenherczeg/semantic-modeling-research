@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says two concurrent auth-with-otp requests with the same otpId and correct code CAN both succeed. PB-010.n1 states a correctly presented OTP MUST be single-use, so a second success with the same OTP would break single-use. PB-011.n2 says it is not guaranteed that at most one succeeds, which is consistent with CHG-1. PB-011.n1 is unknown/open. Other candidates are unrelated.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-010.n1\"], \"kind\": \"violated-invariant\", \"quotes\": {\"CHG-1\": \"both requests CAN succeed\", \"PB-010.n1\": \"A correctly presented OTP MUST be single-use.\"}, \"explanation\": \"If two concurrent requests with the same otpId and correct code both succeed, the same OTP is used twice, which violates the rule that a correctly presented OTP must be single-use.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1847,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 321,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1847,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 321,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1847,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1847
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 321,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1847,
+   "webSearchRequests": 0,
+   "costUSD": 0.0107832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1847,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0107832,
+ "duration_ms": 2858,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV10:\n  [CHG-1] WHEN two auth-with-otp requests with the same otpId and the correct code arrive CONCURRENTLY, both requests CAN succeed.\n\nCANDIDATE UNITS (unchanged)\n[PB-011.n1] UNKNOWN: Can two simultaneous auth-with-otp requests with the same otpId and correct code both succeed?\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/otpid\n[PB-011.n2] IN the auth-with-otp handler, WHEN two simultaneous auth-with-otp requests with the same otpId and correct code arrive, it is NOT GUARANTEED THAT AT MOST one request succeeds.\n  terms: pocketbase/auth-with-otp, pocketbase/auth-with-otp-attempt, pocketbase/otpid\n[PB-002.n2] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.\n  terms: pocketbase/email, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-003.n2] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n  terms: pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-010.n1] A correctly presented OTP MUST be single-use.\n  terms: pocketbase/otp\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-003.n3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-003.n5] WHEN request-otp is called, a hook CAN replace event.Password.\n  terms: pocketbase/event.password, pocketbase/hook, pocketbase/request-otp\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

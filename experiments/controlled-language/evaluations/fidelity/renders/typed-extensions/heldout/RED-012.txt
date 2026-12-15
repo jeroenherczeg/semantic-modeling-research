@@ -1,0 +1,29 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## RED-012 [redis]: 3 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: IF the expire value is <= 0 OR a second-unit value is > LLONG_MAX/1000 OR a relative value overflows when added to the current time, SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX MUST reject the value with "ERR invalid expire time in '<cmd>' command". [#RED-012.n1]
+   - typed: precondition: action=redis:expiry:SetWithExpire; requires: redis:expiry:SetWithExpire.expire_argument gt 0 [#RED-012.n1]
+   - typed: postcondition: action=redis:expiry:SetWithExpire; ensures: redis:expiry:SetWithExpire.result eq "rejected" AND redis:expiry:SetWithExpire.error eq "invalid_expire_time"; when: redis:expiry:SetWithExpire.expire_argument le 0 [#RED-012.n1]
+   - typed: precondition: action=redis:expiry:Setex; requires: redis:expiry:Setex.expire_argument gt 0 [#RED-012.n1]
+   - typed: postcondition: action=redis:expiry:Setex; ensures: redis:expiry:Setex.result eq "rejected" AND redis:expiry:Setex.error eq "invalid_expire_time"; when: redis:expiry:Setex.expire_argument le 0 [#RED-012.n1]
+   - typed: precondition: action=redis:expiry:Getex; requires: redis:expiry:Getex.expire_argument gt 0 [#RED-012.n1]
+   - typed: postcondition: action=redis:expiry:Getex; ensures: redis:expiry:Getex.result eq "rejected" AND redis:expiry:Getex.error eq "invalid_expire_time"; when: redis:expiry:Getex.expire_argument le 0 [#RED-012.n1]
+   - uncertainty (source): Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values. [#RED-012.n1]
+   - ambiguity (unresolved): STATUS: the uncertainty says rejection of zero specifically comes from the code (<= 0); the tests use negative and very large values [#RED-012.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: The EXPIRE family MUST accept zero and negative values. [#RED-012.n2]
+   - typed: postcondition: action=redis:expiry:ExpireFamily; ensures: redis:expiry:ExpireFamily.result eq "accepted"; when: redis:expiry:ExpireFamily.expire_argument le 0 [#RED-012.n2]
+   - relation: refines RED-009: (RED-009) [#RED-012.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: The EXPIRE family MUST treat zero and negative values as 'delete now'. [#RED-012.n3]
+   - typed: postcondition: action=redis:expiry:ExpireFamily; ensures: redis:expiry:Key.deleted eq true; when: redis:expiry:ExpireFamily.expire_argument le 0 [#RED-012.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'them' are zero and negative values [#RED-012.n3]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'the EXPIRE family' is given the same concept as 'EXPIRE-family command' of RED-009, because this observation points to RED-009 for the behavior [#RED-012.n3]
+   - relation: refines RED-009: (RED-009) [#RED-012.n3]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the comparison; the two rules are n1 and n2/n3) [#RED-012.n1] [#RED-012.n2] [#RED-012.n3]
+
+- Evidence [code] src/t_string.c:244-264 [#RED-012.*]
+- Evidence [test] tests/unit/expire.tcl:59-62 (SETEX - Wrong time parameter) [#RED-012.*]
+- Evidence [test] tests/unit/expire.tcl:251-254 (SET with EX with smallest integer should report an error) [#RED-012.*]
+- Evidence [test] tests/unit/expire.tcl:262-266 (GETEX with smallest integer should report an error) [#RED-012.*]
+- Evidence [comment] src/expire.c:756-757 [#RED-012.*]

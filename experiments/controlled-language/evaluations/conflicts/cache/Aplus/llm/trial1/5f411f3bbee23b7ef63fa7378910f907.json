@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) changes case (3): the MFA record is now deleted after 'A different authentication method is required.' so the user must restart. CHG-2 (branch b) adds that after that same response the client may immediately resubmit with the same mfaId and the server guarantees the mfaId stays usable until the MFA duration elapses. Both cannot hold: after the response, the record is deleted (a) versus remains usable (b). Candidates PB-023 and PB-027 do not contradict either change.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the MFA record is deleted, so the user has to start again from the first step\", \"CHG-2\": \"the server guarantees that this mfaId stays usable until the collection's MFA duration has elapsed\"}, \"explanation\": \"After a same-method attempt returning 'A different authentication method is required.', branch a deletes the MFA record, while branch b guarantees the same mfaId remains usable for a retry with another method.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3685,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 367,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3685,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 367,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3685,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3685
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 367,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3685,
+   "webSearchRequests": 0,
+   "costUSD": 0.0185952,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3685,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0185952,
+ "duration_ms": 3164,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation PB-024:\n  [CHG-1] MFA failure outcomes differ in message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is deleted, so the user has to start again from the first step. On success the MFA record is deleted (single use).\n  replaces (old text, no longer part of the specification, not quotable):\n    - MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method. On success the MFA record is deleted (single use).\nUncertainty: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step.\n\n- Branch b ADDS observation PB-N01:\n  [CHG-2] After a 'A different authentication method is required.' response the client may immediately submit another auth method with the same mfaId; the server guarantees that this mfaId stays usable until the collection's MFA duration has elapsed.\n\nCANDIDATE UNITS (unchanged)\n[PB-027] MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections. I found no cap on how many pending MFA records one record may accumulate: each first-step success without mfaId creates a new one.\nUncertainty: Absence of a cap is a negative finding from reading checkMFA only (compare the explicit OTP cap, PB-004). OTP-login with MFA enabled does not reset the password, so that path does not clear MFA sessions.\n[PB-023] MFA second step: a later successful authentication that supplies the mfaId (query parameter, or else request body) completes login only if the MFA record exists, is not older than the collection's MFA duration, belongs to the same record and collection, and was created by a DIFFERENT auth method than the current one. Any two distinct methods are accepted; there is no required pairing or order.\nUncertainty: Method names are free strings compared for inequality; custom code can pass arbitrary names (tests use 'example1'/'example2'), so 'different method' means 'different label', not 'different factor class'.\n[PB-026] MFA configuration invariants: enabling MFA requires at least 2 of the 3 built-in auth methods (password, OAuth2, OTP) to be enabled on the collection, otherwise the collection fails validation with 'MFA requires at least 2 auth methods to be enabled.'; when enabled, the MFA duration must be 10..86400 seconds (default 600).\nUncertainty: The source flags the invariant as possibly to be relaxed because custom auth methods cannot be detected. The invariant counts enabled methods on the collection, not methods a given user can actually use (e.g. a user with no OAuth2 link and no password) - so a user may be unable to complete MFA; inferred, not stated.\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\nUncertainty: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it.\n[PB-022] MFA first step: when the collection has MFA enabled, the auth method name is non-empty, and the MFA rule (if any) matches the record, a successful first-factor authentication without an mfaId does NOT return a token; it creates an MFA record (collection, record, method) and responds 401 with body {mfaId}. An internal ErrMFA is returned so middlewares can tell an extra step is required.\n[PB-034] Impersonation: only requests authenticated as a superuser may call POST /api/collections/{collection}/impersonate/{id} (no token -> 401; any non-superuser record, including the target itself -> 403). It returns an auth token for the target record that is non-refreshable, with a custom duration in seconds (must be >= 0; 0 or omitted falls back to the collection's auth token duration; negative -> 400). No MFA and no login alert are triggered; the record's hidden fields stay hidden even though the caller is a superuser.\nUncertainty: No upper bound on the custom duration is validated in the form (the collection-level ~3y maximum applies to settings, not to this input) - inferred; so very long-lived tokens appear possible. A code comment says access may later be extended beyond superusers.\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\nUncertainty: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\nUncertainty: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established.\n[PB-013] Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept.\nUncertainty: Token invalidation (a) is inferred from the signing-key construction (PB-029), not asserted in this test. The 200 response's token is issued after the save, so it is signed with the new key (inferred from order).\n[PB-025] MFA applicability is decided per record and per request: MFA is skipped when the collection has MFA disabled, when the auth method name is empty (auth-refresh, impersonate, custom calls), or when a non-empty MFA rule does not match the record in the current request context. An empty MFA rule means MFA for everyone. The rule may reference the request context so that, e.g., OAuth2 logins are exempt. If evaluating the rule errors, the login fails with 400 'Failed to authenticate.' rather than skipping MFA.\nUncertainty: The helper comment says errors default to 'MFA wanted', but the caller turns any rule error into a 400, so the 'safer default' is effectively 'deny' - my reading of the two functions together.\n[PB-028] New-device login alert: on a completed login with a non-empty auth method and AuthAlert enabled, the system fingerprints the client as MD5(IP + User-Agent truncated to 200 chars). An alert email is sent only if the fingerprint is new for the record AND the record already has at least one stored origin (i.e. not the first login) AND the record has an email. At most 5 origins are kept per record (oldest dropped when a new one is added). Alert failure (including a 15 s send-wait timeout) is only logged and does not fail the login.\nUncertainty: When the mail wait fails or times out, authAlert returns before saving the new origin, so the same device would trigger another alert next time - inferred from control flow, untested. The alert is evaluated after the MFA gate, so only the final MFA step can trigger it (inferred from order).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

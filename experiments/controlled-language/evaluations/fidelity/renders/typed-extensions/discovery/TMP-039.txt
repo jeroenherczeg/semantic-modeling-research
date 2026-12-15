@@ -1,0 +1,31 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## TMP-039 [temporal]: 6 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: how many times, for how long and by which component are the retryable Update errors (Unavailable "workflow update was aborted"; ResourceExhausted "workflow is closing") retried inside the server? [#TMP-039.n1]
+   - uncertainty (source): Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [#TMP-039.n1]
+   - sources disagree (source): See TMP-015. [#TMP-039.n1]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'retried inside the server' -> temporal:api:InternalRetry: the glossary term has two incompatible definitions; added-by-mapper; 'inside the server' selects the internal retry (paraphrase of the listed alias 'retried internally') [#TMP-039.n1]
+2. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: what exactly does the caller see when the internal retries of the retryable Update errors are exhausted? [#TMP-039.n2]
+   - uncertainty (source): Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [#TMP-039.n2]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'internal retries' -> temporal:api:InternalRetry: the glossary term has two incompatible definitions; added-by-mapper; the observation speaks of retries 'inside the server'; text rewritten from bare 'retries' (R7.3) [#TMP-039.n2]
+3. Statement [MUST; explicit, intended; voice of: doc; normalizer confidence medium]: Internal retries of the retryable Update errors MUST happen in the history gRPC handler, the history gRPC client in the frontend and the frontend gRPC handler. [#TMP-039.n3]
+   - ambiguity (unresolved): MODALITY: the doc's 'retries happen in' is written as MUST by the voice rule; it may be a description [#TMP-039.n3]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'internal retries' -> temporal:api:InternalRetry: the glossary term has two incompatible definitions; added-by-mapper; the observation speaks of retries 'inside the server'; text rewritten from bare 'retries' (R7.3) [#TMP-039.n3]
+   - relation: refines TMP-039.n1: the doc's partial answer: by which component [#TMP-039.n3]
+4. Statement [MUST; explicit, intended; voice of: doc; normalizer confidence medium]: WHEN the internal retries of the retryable Update errors are exhausted, the exhaustion MUST surface as `Unavailable`. [#TMP-039.n4]
+   - typed: quantity: temporal:api:InternalRetry.exhaustion_error eq "temporal:api:Unavailable" [#TMP-039.n4]
+   - ambiguity (unresolved): MODALITY: the doc's 'surfaces as' is written as MUST by the voice rule; it may be a description [#TMP-039.n4]
+   - ambiguity (unresolved): CONFLICT: a functional test shows the ResourceExhausted error reaching the caller (n5); the observation does not say whether that contradicts the doc [#TMP-039.n4]
+   - ambiguity (unresolved): TERM-CONFLICTING: (R7.2) 'internal retries' -> temporal:api:InternalRetry: the glossary term has two incompatible definitions; added-by-mapper; the observation speaks of retries 'inside the server'; text rewritten from bare 'retries' (R7.3) [#TMP-039.n4]
+   - relation: refines TMP-039.n2: the doc's answer [#TMP-039.n4]
+5. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The ResourceExhausted error IS OBSERVED TO reach the caller. [#TMP-039.n5]
+   - ambiguity (unresolved): STATUS: a test result inside an unknown observation; written as an observed fact (unknown-obs-fact), not as a test-voice MUST [#TMP-039.n5]
+   - ambiguity (unresolved): SCOPE: under which trigger the error reaches the caller is not stated here (the observation points to TMP-015) [#TMP-039.n5]
+6. OPEN QUESTION, not established [NONE; unknown, unclear; normalizer confidence high] (intent unclear): SOURCE NOTE: the retry policy/budget was not located in the update package or handler. [#TMP-039.n6]
+   - uncertainty (source): Would require reading the generic RPC retry interceptors/policies (common/rpc, client/history retryable client, docs/architecture/retry.md), outside the chosen boundary. [#TMP-039.n6]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'retry' -> temporal:api:Retry: added-by-mapper; 'the retry policy/budget': presumably of the internal retry (api:InternalRetry), the note does not say whose [#TMP-039.n6]
+
+- Evidence [doc] docs/architecture/workflow-update.md:147-151 [#TMP-039.*]
+- Evidence [doc] docs/architecture/workflow-update.md:171-172 [#TMP-039.*]
+- Evidence [test] tests/update_workflow_test.go:5034-5038 (WorkflowUpdateSuite/TestContinueAsNew_UpdateIsNotCarriedOver) [#TMP-039.*]

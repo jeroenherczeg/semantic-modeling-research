@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says documents in trash more than 336 hours (14 days) must be permanently removed by background cleanup. OUT-031.n2 says the cleanup destroys documents whose deletedAt is more than 30 days old, and TrashRetentionDays is a lower bound of 30 days. A document deleted 20 days ago (480h) must be removed per CHG-1, but is not yet eligible per the 30-day threshold, which is a lower bound. Both describe the same OpTrashCleanup, so they are incompatible.\",\"findings\":[{\"units\":[\"CHG-1\",\"OUT-031.n2\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"IF a document has spent MORE THAN 336 hours in the trash, the background cleanup MUST permanently remove the document.\",\"OUT-031.n2\":\"permanently destroy documents (published document or draft) whose deletedAt is MORE THAN 30 days old\"},\"explanation\":\"A document trashed 20 days ago must be removed by cleanup under the 336-hour (14-day) rule, but the 30-day retention threshold says cleanup only destroys documents older than 30 days.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5787,
+  "output_tokens": 402,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 402,
+    "cache_read_input_tokens": 5787,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 402,
+   "cacheReadInputTokens": 5787,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0046026999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0046026999999999995,
+ "duration_ms": 3183,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X01:\n  [CHG-1] IF a document has spent MORE THAN 336 hours in the trash, the background cleanup MUST permanently remove the document.\n    terms: outline:documents:Document, outline:documents:OpTrashCleanup, outline:documents:Trash\n    typed: [{\"action\": \"outline:documents:OpTrashCleanup\", \"ensures\": [{\"attr\": \"permanently_deleted\", \"subject\": \"outline:documents:Document\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"age\", \"op\": \"gt\", \"subject\": \"outline:documents:DeletedAt\", \"unit\": \"h\", \"value\": 336}]}]\n\nCANDIDATE UNITS (unchanged)\n[OUT-032.n13] The System MUST permanently delete ALL the documents in Trash.\n  terms: outline:documents:Document, outline:documents:OpEmptyTrash, outline:documents:StatePermanentlyDeleted, outline:documents:Trash\n  typed: [{\"action\": \"outline:documents:OpEmptyTrash\", \"ensures\": [{\"attr\": \"all_documents_permanently_deleted\", \"subject\": \"outline:documents:Trash\", \"value\": true}], \"kind\": \"postcondition\"}]\n[OUT-031.n2] An hourly background task MUST permanently destroy documents (published document or draft) whose deletedAt is MORE THAN 30 days old, up to a per-run limit, without any user action and without a policy check.\n  terms: outline:documents:CleanupPerRunLimit, outline:documents:DeletedAt, outline:documents:Document, outline:documents:OpTrashCleanup, outline:documents:StateDraft, outline:documents:StatePermanentlyDeleted, outline:documents:StatePublished, outline:documents:TrashRetentionDays\n  typed: [{\"action\": \"outline:documents:OpTrashCleanup\", \"kind\": \"precondition\", \"requires\": [{\"attr\": \"age\", \"op\": \"gt\", \"subject\": \"outline:documents:DeletedAt\", \"unit\": \"days\", \"value\": 30}]}, {\"action\": \"outline:documents:OpTrashCleanup\", \"ensures\": [{\"attr\": \"permanently_deleted\", \"subject\": \"outline:documents:Document\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"age\", \"op\": \"gt\", \"subject\": \"outline:documents:DeletedAt\", \"unit\": \"days\", \"value\": 30}]}, {\"attr\": \"policy_check_performed\", \"kind\": \"quantity\", \"subject\": \"outline:documents:OpTrashCleanup\", \"value\": false}]\n[OUT-031.n9] The hourly background task IS OBSERVED NOT TO create a documents.permanent_delete event.\n  terms: outline:documents:EventPermanentDelete, outline:documents:OpTrashCleanup\n  typed: [{\"attr\": \"creates_permanent_delete_event\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"outline:documents:OpTrashCleanup\", \"value\": false}]\n[OUT-032.n8] WHEN the empty trash operation is called, the System MUST EVENTUALLY permanently delete the kept documents.\n  terms: outline:documents:Document, outline:documents:OpEmptyTrash, outline:documents:StatePermanentlyDeleted\n[OUT-031.n4] The web client MUST tell the user the document \"will be permanently deleted in <N days> unless restored\".\n  terms: new:outline:documents:WebClient, outline:documents:Document, outline:documents:StatePermanentlyDeleted\n[OUT-030.n6] Attachments of a document just restored from trash CAN still be scheduled.\n  terms: outline:documents:Attachment, outline:documents:Document, outline:documents:OpRestoreDeleted\n[OUT-001.n9] Collection deletion IS OBSERVED TO trash archived documents.\n  terms: outline:documents:Document, outline:documents:OpCollectionDelete, outline:documents:StateArchived, outline:documents:StateDeleted\n  typed: [{\"allowed\": true, \"entity\": \"outline:documents:Document\", \"event\": \"outline:documents:OpCollectionDelete\", \"from\": \"outline:documents:StateArchived\", \"kind\": \"transition\", \"status\": \"inferred/unclear\", \"to\": \"outline:documents:StateDeleted\"}]\n[OUT-030.n2] WHEN documents are permanently deleted, the System MUST delete attachments referenced ONLY by documents within the same batch.\n  terms: new:outline:documents:PermanentDeleteBatch, outline:documents:Attachment, outline:documents:Document, outline:documents:StatePermanentlyDeleted\n  typed: [{\"action\": \"outline:documents:OpPermanentDelete\", \"ensures\": [{\"attr\": \"deleted\", \"subject\": \"outline:documents:Attachment\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"referenced_by_team_document_outside_batch\", \"subject\": \"outline:documents:Attachment\", \"value\": false}]}]\n[OUT-035.n1] WHEN the delete operation is applied to a document, the System IS OBSERVED TO remove the pins of the document.\n  terms: outline:documents:Document, outline:documents:OpDelete, outline:documents:Pin\n  typed: [{\"action\": \"outline:documents:OpDelete\", \"ensures\": [{\"attr\": \"removed\", \"subject\": \"outline:documents:Pin\", \"value\": true}], \"kind\": \"postcondition\", \"status\": \"explicit/observed\"}]\n[OUT-032.n7] WHEN the empty trash operation is called, the System MUST leave trashed documents in another user's personal collection in the trash EVEN IF the trashed documents are shared with the admin.\n  terms: outline:documents:Admin, outline:documents:Document, outline:documents:OpEmptyTrash, outline:documents:PersonalCollection, outline:documents:StateDeleted, outline:documents:Trash\n  typed: [{\"action\": \"outline:documents:OpEmptyTrash\", \"ensures\": [{\"attr\": \"permanently_deleted\", \"subject\": \"outline:documents:Document\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"is_soft_deleted\", \"subject\": \"outline:documents:Document\", \"value\": true}, {\"attr\": \"in_other_users_personal_collection\", \"subject\": \"outline:documents:Document\", \"value\": true}]}]\n\nGLOSSARY\n- outline:documents:Admin: The user role to which documents.empty_trash is restricted.\n- outline:documents:Attachment: A file uploaded to a document or referenced in its content, belonging to a team.\n- outline:documents:CleanupPerRunLimit: The maximum number of documents one run of the trash cleanup task destroys.\n- outline:documents:DeletedAt: Nullable timestamp of a document; set means deleted (soft delete). The trash cleanup compares it with now - 30 days.\n- outline:documents:Document: A piece of content in a team, optionally inside a collection and under a parent document; it has no stored lifecycle status, its state is derived from publishedAt, archivedAt and deletedAt.\n- outline:documents:EventPermanentDelete: The event created by the API permanent-delete path; the cleanup task does not create it (inferred).\n- outline:documents:OpCollectionDelete: Deleting a collection: trashes its documents (including archived ones) with a bulk update and removes the pins of its published documents itself.\n- outline:documents:OpDelete: Deleting a document: a soft delete that sets deletedAt, records the actor, records a 'delete' event, removes pins, and under conditions removes the document from the collection structure and soft-deletes all descendants deepest first. Accepts an optional reason.\n- outline:documents:OpEmptyTrash: A: permanently and immediately deletes all the documents in Trash (UI confirmation text). B: admin-only API operation that asynchronously permanently deletes only those soft-deleted documents the calling admin can access and may permanently delete; returns success and records an event even when nothing qualifies (server).\n- outline:documents:OpRestoreDeleted: Mode of documents.restore on a deleted document: un-deletes it; requires the restore ability. Only the requested document is un-deleted; its descendants stay in the trash and pins are not restored.\n- outline:documents:OpTrashCleanup: The hourly background task that permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, with no actor and no policy check.\n- outline:documents:PersonalCollection: A collection belonging to one user; documents in it cannot be unpublished, and trashed documents in another user's personal collection are not purged by an admin's empty-trash even when shared with the admin.\n- outline:documents:Pin: A pin of a document; removed (with one event per pin) before the document is soft-deleted.\n- outline:documents:StateArchived: A document whose archivedAt is set. Read-only: cannot be updated, given child documents, archived again, shared, moved or commented on.\n- outline:documents:StateDeleted: A document whose deletedAt is set; the row is kept and the document is in the trash.\n- outline:documents:StateDraft: A document whose publishedAt is empty.\n- outline:documents:StatePermanentlyDeleted: A document that has been destroyed for good by the trash cleanup task, empty trash or the permanent-delete API path; it can no longer be restored.\n- outline:documents:StatePublished: A document whose publishedAt is set (not a draft).\n- outline:documents:Trash: The set of soft-deleted documents of a team that have not been permanently deleted.\n- outline:documents:TrashRetentionDays: The age of deletedAt beyond which the cleanup task permanently destroys a document (strictly: deletedAt < now - 30 days). A lower bound only.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,24 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## CAL-018 [calcom]: 4 statement(s); normalizable: full
+
+1. Verify [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): IN the tRPC reserve handler, releaseAt IS OBSERVED TO EQUAL now + MINUTES_TO_BOOK minutes, WHERE MINUTES_TO_BOOK = env NEXT_PUBLIC_MINUTES_TO_BOOK. [#CAL-018.n1]
+2. Verify [OBSERVED; explicit, unclear; normalizer confidence medium] (intent unclear): The default of MINUTES_TO_BOOK IS OBSERVED TO EQUAL "5". [#CAL-018.n2]
+   - sources disagree (source): Doc (10 minutes) vs code default (5 minutes). [#CAL-018.n2]
+   - assumption (added by the normalizer, not stated by the source): UNIT: "5" is a string in the source; the unit (minutes) comes from n1 [#CAL-018.n2]
+   - relation: refines CAL-018.n1: default value [#CAL-018.n2]
+3. Verify [OBSERVED; explicit, unclear; normalizer confidence medium] (intent unclear): IN API v2 (2024-09-04), the default reservation duration IS OBSERVED TO EQUAL 5 minutes. [#CAL-018.n3]
+   - sources disagree (source): Doc (10 minutes) vs code default (5 minutes). [#CAL-018.n3]
+   - ambiguity (unresolved): SYNONYM: is the 'reservation duration' of API v2 the same quantity as MINUTES_TO_BOOK / releaseAt - now of the tRPC handler? [#CAL-018.n3]
+4. Verify [MUST; explicit, intended; voice of: API reference text shipped in the repo (doc); normalizer confidence low]: Reservations MUST [['typically' expire after 10 minutes]]. [#CAL-018.n4]
+   - uncertainty (source): The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10. [#CAL-018.n4]
+   - sources disagree (source): Doc (10 minutes) vs code default (5 minutes). [#CAL-018.n4]
+   - ambiguity (unresolved): BOUNDARY: 'typically' is a hedge, not a bound; the doc may describe a usual value, not a requirement [#CAL-018.n4]
+   - ambiguity (unresolved): MODALITY: a doc voice in a conflict is written with MUST by rule, but the doc sentence is descriptive [#CAL-018.n4]
+   - ambiguity (unresolved): CONFLICT: doc (10 minutes) vs code default (5 minutes); the observation does not say which is authoritative [#CAL-018.n4]
+   - ambiguity (unresolved): TERM-CONFLICT: 'expire after 10 minutes' refers to the conflicting glossary term calcom:slots:ReservationLifetime: added-by-mapper; reading B (documentation: 10 minutes) of the conflicting term 'reservation lifetime'; the statement does not use the term's name (the heading that names it was dropped by the normalizer) [#CAL-018.n4]
+   - relation: conflicts-with CAL-018.n2: doc 10 minutes vs code default "5" [#CAL-018.n4]
+   - relation: conflicts-with CAL-018.n3: doc 10 minutes vs API v2 default 5 minutes [#CAL-018.n4]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#CAL-018.n1] [#CAL-018.n2] [#CAL-018.n3] [#CAL-018.n4]

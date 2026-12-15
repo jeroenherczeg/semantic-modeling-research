@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that in a tracking budget with rollover on, a positive previous-month balance is added to the next month's category. ACT-034.n2 says the whole balance (positive or negative) is added. Positive balances are added under both, so CHG-1 is a subset of n2 and does not contradict it. ACT-034.n1 allows carry-over when rollover is on. The envelope-budget units cover a different budget type. No candidate is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3673,
+  "output_tokens": 172,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 172,
+    "cache_read_input_tokens": 3673,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 172,
+   "cacheReadInputTokens": 3673,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0020913000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0020913000000000004,
+ "duration_ms": 1764,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV05:\n  [CHG-1] WHILE the budget is a tracking budget, IF 'Rollover overspending' is on for a category, the System MUST add a positive previous-month balance of the category to the category in the next month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-034.n2] WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.\n  terms: actual/balance, actual/category, actual/rollover-overspending, actual/tracking-budget\n[ACT-003.n2] WHILE 'Rollover overspending' is enabled for an expense category, the System MUST NOT deduct a negative balance of the expense category from the next month's To Budget.\n  terms: actual/expense-category, actual/negative-balance, actual/rollover-overspending, actual/to-budget\n[ACT-001.n2] WHILE the budget is an envelope budget, IF the previous month's rollover flag for an expense category is set, the amount carried in from the previous month MUST EQUAL the previous month's full balance.\n  terms: actual/amount-carried-in, actual/balance, actual/envelope-budget, actual/expense-category, actual/rollover-flag\n[ACT-001.n3] WHILE the budget is an envelope budget, IF the previous month's rollover flag for an expense category is not set, the amount carried in from the previous month MUST EQUAL the previous month's balance floored at zero.\n  terms: actual/amount-carried-in, actual/balance, actual/envelope-budget, actual/expense-category, actual/rollover-flag\n[ACT-002.n4] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the System MUST subtract the negative balance from next month's To Budget via the `last-month-overspent` cell.\n  terms: actual/expense-category, actual/last-month-overspent, actual/negative-balance, actual/overspending, actual/rollover-flag, actual/to-budget\n[ACT-003.n1] WHILE 'Rollover overspending' is enabled for an expense category, a negative balance MUST stay in the expense category in following months.\n  terms: actual/expense-category, actual/negative-balance, actual/rollover-overspending\n[ACT-002.n3] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the category balance MUST restart from zero next month.\n  terms: actual/balance, actual/category, actual/expense-category, actual/overspending, actual/rollover-flag\n[ACT-034.n1] WHILE the budget is a tracking budget, BY DEFAULT the System MUST NOT carry over anything between months (neither surplus nor deficit), UNLESS 'Rollover overspending' is on.\n  terms: actual/deficit, actual/rollover-overspending, actual/surplus, actual/tracking-budget\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-034.n3] WHILE the budget is a tracking budget, the balance of an income category MUST EQUAL budgeted minus received.\n  terms: actual/balance, actual/budgeted, actual/income-category, actual/received, actual/tracking-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

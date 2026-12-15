@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 concerns carts of non-shipping items with zero total completing without a shipping method or payment collection. CHG-2 rejects adding a shipping method to an empty cart. These are different situations: CHG-1 does not involve adding shipping methods, and MED-007 already says an empty cart can't be completed. CHG-1's cart contains items, so MED-007 is not contradicted. MED-013 and MED-008 are consistent with CHG-1 (MED-008's code predicate admits zero total with credit_line_total 0). No incompatible demands found.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5347,
+  "output_tokens": 209,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 209,
+    "cache_read_input_tokens": 5347,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 209,
+   "cacheReadInputTokens": 5347,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0026287000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0026287000000000003,
+ "duration_ms": 2165,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X08:\n  [CHG-1] A cart that contains only items not requiring shipping and has a total of 0 with a credit_line_total of 0 can be completed with neither a shipping method nor a payment collection.\n\n- Branch b ADDS observation MED-X09:\n  [CHG-2] A shipping method cannot be added to a cart with no line items: the request is rejected with INVALID_DATA.\n\nCANDIDATE UNITS (unchanged)\n[MED-013] Shipping validation at first-time completion: if any cart item has requires_shipping and the cart has no shipping method, completion fails with INVALID_DATA 'No shipping method selected but the cart contains items that require shipping.'; and every shipping profile of the items requiring shipping must be matched by the shipping profile of at least one of the cart's shipping methods' options, else 'The cart items require shipping profiles that are not satisfied by the current shipping methods' (HTTP 400 in both cases). A cart whose items do not require shipping (digital products) completes without any shipping method; a cart spanning two profiles completes when each profile has a method.\nUncertainty: For the two passing tests I cite only the test titles; I did not read their bodies. Code-only detail: an item requiring shipping whose product has no shipping profile yields profile undefined, which is 'missing' unless some method's option is also unmapped — not tested as far as I saw.\n[MED-007] A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).\n[MED-008] Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection. A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection.\nUncertainty: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only.\nSource conflicts: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0).\n[MED-015] The created order copies from the cart snapshot: region, customer, sales channel, email, currency, locale, metadata, items (unit price, tax-inclusivity, custom-price flag, tax lines, adjustments), shipping methods (using raw_amount when present), credit lines, and shipping/billing addresses with their ids removed (so new address records are created). It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).\nUncertainty: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id.\n[MED-011] NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.\nUncertainty: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount.\n[MED-017] Placing an order through cart completion creates inventory reservations only for line items whose variant has manage_inventory = true; one reservation is created per inventory item linked to the variant (inventory kits), with quantity = required_quantity x line-item quantity, tied to the ORDER line item id. If no variant in the cart manages inventory, nothing is reserved. Example (tested): a '2-pack' and a '3-pack' variant sharing one inventory item with stock 10 produce reservations of 2 and 3 and reserved_quantity 5.\nSource conflicts: Doc says one reservation 'for each product variant'; code/test create one per (line item, inventory item) pair, so a kit variant yields several reservations.\n[MED-022] Sales-channel/stock-location precondition for managed-inventory variants: when the cart has a sales channel and a variant with manage_inventory = true is not stocked at any location linked to that sales channel, completion fails with INVALID_DATA — 'Variant <id> does not have any inventory items associated with it.' if the variant has no inventory items, otherwise 'Sales channel <id> is not associated with any stock location for variant <id>.' — unless the variant (or the item) allows backorder.\nUncertainty: Code-only in this area; in complete-cart this runs after the order is created (it is a transform fed by the created order's items), so a failure here also relies on compensation. For a backorder-allowed variant with no channel location the later fallback is 'all candidate locations', which is empty, giving location_id undefined — consequence not traced.\n[MED-028] Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors). On success it answers 200 with { type: 'order', order }. Clients must therefore discriminate on the body's type field, not on HTTP status.\nUncertainty: Only errors[0] is inspected by the route (code-only).\n[MED-016] After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation.\nUncertainty: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator.\n[MED-010] At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created.\nUncertainty: The 'only when region_id is set' clause is code-only.\n[MED-035] Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.\nUncertainty: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it.\n[MED-037] Which webhook actions may lead to cart completion is decided in two layers. The subscriber drops webhooks without a session id and those whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending before the workflow runs ('Intermediate events … must not trigger the workflow's cart completion'). The workflow's own completion condition, however, does not look at the action at all (only session id, cart and absence of order), so invoking processPaymentWorkflow directly with any action for a cart without an order reaches the completion step.\nUncertainty: The layered reading is my inference from the two files; the test (title only read, plus its completed_at null assertions in the listing) goes through the HTTP webhook, i.e. through the subscriber. Whether direct invocation with other actions is considered supported is not stated.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

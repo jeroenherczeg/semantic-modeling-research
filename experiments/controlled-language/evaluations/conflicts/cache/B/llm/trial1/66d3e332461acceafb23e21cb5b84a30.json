@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 adds a requirement to export two per-namespace gauges: the number of Updates in the Registry and the configured history.maxInFlightUpdates value. It only adds an observability behaviour. The candidate units describe limits, defaults, aborted-update retention and reapplied updates, and none of them forbids exporting metrics or gives a different meaning to those values. Nothing is contradicted.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1973,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 155,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1973,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 155,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1973,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1973
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 155,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1973,
+   "webSearchRequests": 0,
+   "costUSD": 0.009627199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1973,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.009627199999999999,
+ "duration_ms": 2126,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N54:\n  [CHG-1] The System MUST export the number of Updates currently in the Registry and the configured history.maxInFlightUpdates value as per-namespace gauges.\n    terms: temporal/history.maxinflightupdates, temporal/per-namespace-gauge, temporal/registry, temporal/update\n\nCANDIDATE UNITS (unchanged)\n[TMP-023.n1] IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, \"limit on number of concurrent in-flight updates has been reached (N)\"), UNLESS history.maxInFlightUpdates is 0 OR the request is for an already existing Update ID.\n  terms: temporal/history.maxinflightupdates, temporal/registry, temporal/resourceexhausted-error, temporal/update, temporal/update-id\n[TMP-023.n2] The default of history.maxInFlightUpdates MUST EQUAL 10.\n  terms: temporal/history.maxinflightupdates\n[TMP-037.n6] Reapplied Updates CAN exceed history.maxInFlightUpdates.\n  terms: temporal/history.maxinflightupdates, temporal/reapplied-update\n[TMP-023.n7] Aborted Updates ARE OBSERVED TO [[appear to keep counting as in-flight until the registry is rebuilt]].\n  terms: temporal/in-flight, temporal/registry, temporal/state=aborted, temporal/update\n[TMP-024.n2] WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST remove the just-created Update from the Registry immediately, UNLESS history.maxInFlightUpdatePayloads is 0.\n  terms: temporal/admission, temporal/history.maxinflightupdatepayloads, temporal/just-created-update, temporal/registry, temporal/registry-size\n[TMP-018.n3] An aborted Update MUST stay Aborted in the Registry.\n  terms: temporal/registry, temporal/state=aborted\n[TMP-025.n1] IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition (\"The limit on the total number of distinct updates in this workflow has been reached (N)...\"), counted PER workflow run, UNLESS history.maxTotalUpdates is 0.\n  terms: temporal/completedcount, temporal/failedprecondition, temporal/history.maxtotalupdates, temporal/in-registry-update, temporal/update, temporal/workflow-run\n[TMP-024.n1] WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) \"limit on total payload size of in-flight updates has been reached (N bytes)\", UNLESS history.maxInFlightUpdatePayloads is 0.\n  terms: temporal/admission, temporal/history.maxinflightupdatepayloads, temporal/registry-size, temporal/resourceexhausted-error, temporal/update\n[TMP-018.n4] Aborted Updates MUST [[remain]] EVEN IF the Update Registry is reconstructed from the history.\n  terms: temporal/state=aborted, temporal/update, temporal/update-registry, temporal/workflow-history\n[TMP-023.n6] The Registry IS OBSERVED TO hold Aborted updates.\n  terms: temporal/registry, temporal/state=aborted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

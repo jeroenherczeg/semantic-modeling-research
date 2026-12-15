@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Branch a requires asset.delete for POST /trash/empty and DELETE /assets, and asset.restore for the restore endpoints. Branch b only says an API key limited to asset.delete can move an asset to the trash and can empty the trash. Moving to the trash goes through DELETE /assets, which requires asset.delete, and emptying goes through POST /trash/empty, which requires asset.delete. Both are consistent. Branch a's restore change doesn't affect either statement. Candidate units about locked assets and ownership mention asset.delete access only in an error message and don't contradict anything.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5516,
+  "output_tokens": 218,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 218,
+    "cache_read_input_tokens": 5516,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 218,
+   "cacheReadInputTokens": 5516,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0027356000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0027356000000000004,
+ "duration_ms": 2185,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-006:\n  [CHG-1] The System MUST have a separate restore permission.\n    terms: immich/asset.restore\n  [CHG-2] The System MUST require the API permission asset.restore for EACH of POST /trash/restore and POST /trash/restore/assets.\n    terms: immich/asset.restore\n  [CHG-3] The System MUST require asset.delete for EACH of POST /trash/empty and DELETE /assets.\n    terms: immich/asset.delete\n  [CHG-4] Restoring MUST NOT require the delete permission.\n    terms: immich/asset.delete, immich/restore\n  replaces (old text, no longer part of the specification, not quotable):\n    - The System IS OBSERVED TO have no separate \"trash\" or \"restore\" permission.\n    - The System MUST require the API permission asset.delete for EACH of the three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and for DELETE /assets.\n    - Restoring MUST require the delete permission.\n\n- Branch b ADDS observation IMM-X16:\n  [CHG-5] The System MUST allow an API key limited to the asset.delete permission TO move an asset to the trash.\n    terms: immich/api-key, immich/asset, immich/asset.delete, immich/trash\n  [CHG-6] The System MUST allow an API key limited to the asset.delete permission TO empty the trash.\n    terms: immich/api-key, immich/asset.delete, immich/empty-trash\n\nCANDIDATE UNITS (unchanged)\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich/offline-asset, immich/restore, immich/trash-restore-endpoint\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-014.n4] WHEN the trash is emptied, the System MUST remove offline assets.\n  terms: immich/empty-trash, immich/offline-asset\n[IMM-011.n5] An offline external-library asset CAN be restored ONLY by restoring the original file.\n  terms: immich/offline-asset, immich/original-file, immich/restore\n[IMM-011.n7] Restore IS OBSERVED TO match ONLY status \"trashed\".\n  terms: immich/restore, immich/status=trashed\n[IMM-005.n1] WHILE an asset has visibility \"locked\", the System IS OBSERVED TO allow the owner of the asset TO trash/delete/restore the asset ONLY IF the session has elevated permission.\n  terms: immich/asset, immich/elevated-permission, immich/owner, immich/session, immich/visibility=locked\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-007.n5] WHEN an asset is restored, the System IS OBSERVED TO move the asset status FROM trashed TO active.\n  terms: immich/asset, immich/restore, immich/status, immich/status=active, immich/status=trashed\n[IMM-005.n3] WHILE an asset has visibility \"locked\", WHEN a request to trash/delete/restore the asset is made, IF the session does not have elevated permission, the System IS OBSERVED TO fail the whole request as \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/elevated-permission, immich/session, immich/visibility=locked\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-029.n5] WHEN an asset is restored, the asset IS OBSERVED TO reappear in the albums of the asset.\n  terms: immich/album, immich/asset, immich/restore\n[IMM-004.n1] The System IS OBSERVED TO allow ONLY the asset owner TO trash, force-delete or restore an asset.\n  terms: immich/asset, immich/asset-owner, immich/force-delete\n[IMM-014.n5] Empty trash IS OBSERVED TO match ONLY status \"trashed\".\n  terms: immich/empty-trash, immich/status=trashed\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich/asset-id, immich/soft-delete\n[IMM-020.n7] WHILE trash is disabled, WHEN an API client calls DELETE /assets with force=false, the System IS OBSERVED TO soft delete the asset.\n  terms: immich/api-client, immich/asset, immich/soft-delete, immich/trash-disabled\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-005.n2] WHILE an asset has visibility \"locked\", WHEN a request to trash/delete/restore the asset is made, IF the session does not have elevated permission, the ownership check IS OBSERVED NOT TO return the id of the asset.\n  terms: immich/asset, immich/elevated-permission, immich/ownership-check, immich/session, immich/visibility=locked\n[IMM-003.n1] WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization.\n  terms: immich/asset, immich/authorization\n[IMM-029.n2] The album-based and shared-link-based asset access checks ARE OBSERVED TO require asset.deletedAt to be null.\n  terms: immich/asset-access-check, immich/asset.deletedat\n[IMM-003.n2] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 \"Not found or no asset.delete access\".\n  terms: immich/asset, immich/caller\n[IMM-009.n3] WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST return { count: 0 }.\n  terms: immich/count\n[IMM-012.n4] WHEN POST /trash/empty is called, the System MUST queue the AssetEmptyTrash job ONLY IF count > 0.\n  terms: immich/assetemptytrash, immich/count\n[IMM-030.n4] The re-upload IS OBSERVED NOT TO restore the trashed asset.\n  terms: immich/re-upload, immich/trashed-asset\n[IMM-003.n4] WHEN a request to delete assets is made, \"not found\" and \"no access\" MUST be indistinguishable.\n  terms: immich/asset\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-010.n5] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored.\n  terms: immich/number-actually-restored, immich/returned-count\n[IMM-034.n2] SOURCE NOTE: the requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded.\n  terms: immich/expiry, immich/offline-asset, immich/original-file\n[IMM-007.n7] IN the API, the System IS OBSERVED NOT TO move the asset status FROM deleted TO active.\n  terms: immich/status, immich/status=active, immich/status=deleted\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich/asset-id\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

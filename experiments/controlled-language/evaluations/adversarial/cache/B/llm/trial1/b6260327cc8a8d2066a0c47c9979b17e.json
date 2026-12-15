@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 together say that after POST /trash/restore, every asset the API reports as isTrashed: true is restored and none is reported as trashed. IMM-009.n1 restores all assets with status \\\"trashed\\\" and does not exclude others, so it is consistent. IMM-008.n3 says isTrashed and status can disagree, but it names no concrete case where restore must leave isTrashed true. IMM-030.n2, IMM-001.n6 and the count and notification units concern other endpoints or other situations. I found no situation where two units demand incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1980,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 735,
+  "output_tokens_details": {
+   "thinking_tokens": 517
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1980,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 735,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1980,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1980
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 735,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1980,
+   "webSearchRequests": 0,
+   "costUSD": 0.015455199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 517,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1980,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.015455199999999999,
+ "duration_ms": 5983,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV03:\n  [CHG-1] WHEN POST /trash/restore is called, the System MUST restore EACH asset of the caller that the API reports with isTrashed: true.\n  [CHG-2] WHEN POST /trash/restore returns, the API MUST report NO asset of the caller with isTrashed: true.\n\nCANDIDATE UNITS (unchanged)\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-010.n5] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored.\n  terms: immich/number-actually-restored, immich/returned-count\n[IMM-010.n6] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO emit the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) EVEN IF zero rows changed.\n  terms: immich/assetrestoreall, immich/on_asset_restore\n[IMM-030.n2] WHEN the bulk upload check finds a matching trashed asset, the bulk upload check IS OBSERVED TO report the matching trashed asset as REJECT/duplicate with isTrashed: true.\n  terms: immich/bulk-upload-check, immich/istrashed, immich/trashed-asset\n[IMM-009.n3] WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST return { count: 0 }.\n  terms: immich/count\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-008.n3] The API field isTrashed and status \"trashed\" CAN disagree.\n  terms: immich/istrashed, immich/status=trashed\n[IMM-010.n7] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO send the resource-change notification ONLY IF [[count > 0]].\n  terms: immich/resource-change-notification\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n[IMM-006.n2] The System MUST require the API permission asset.delete for EACH of the three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and for DELETE /assets.\n  terms: immich/asset.delete, immich/trash-endpoint\n[IMM-010.n1] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }.\n  terms: immich/count, immich/id-list\n[IMM-010.n4] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED TO EQUAL the number of ids submitted.\n  terms: immich/number-of-ids-submitted, immich/returned-count\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich/access-check, immich/id-list\n[IMM-011.n4] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error.\n  terms: immich/offline-asset, immich/trash-restore-endpoint\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

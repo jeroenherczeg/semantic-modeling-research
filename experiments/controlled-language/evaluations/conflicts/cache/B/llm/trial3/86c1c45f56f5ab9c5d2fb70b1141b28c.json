@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says REGRESSED is kept until a user or new resolution changes status; CHG-2 says a scheduled job must not rewrite REGRESSED to another substatus. CHG-3 (other branch) says a periodic task must move an issue from UNRESOLVED/REGRESSED to UNRESOLVED/ONGOING after 7 days. A periodic task is a scheduled job, and the move is neither a user action nor a new resolution. So after 7 days, CHG-3 demands the move while CHG-1 and CHG-2 forbid it.\", \"findings\": [{\"units\": [\"CHG-3\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"a periodic task MUST move the issue FROM UNRESOLVED/REGRESSED TO UNRESOLVED/ONGOING\", \"CHG-2\": \"A scheduled job MUST NOT rewrite the REGRESSED substatus of an issue to another substatus.\"}, \"explanation\": \"An issue regressed 7 days ago must be moved to ONGOING by the periodic task, but a scheduled job must never rewrite REGRESSED to another substatus.\"}, {\"units\": [\"CHG-3\", \"CHG-1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"a periodic task MUST move the issue FROM UNRESOLVED/REGRESSED TO UNRESOLVED/ONGOING\", \"CHG-1\": \"MUST keep the REGRESSED substatus of an issue UNTIL a user or a new resolution changes the status of the issue.\"}, \"explanation\": \"After 7 days the periodic task changes the substatus without any user or new resolution, which CHG-1 says must keep REGRESSED.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5419,
+  "output_tokens": 608,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 608,
+    "cache_read_input_tokens": 5419,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 608,
+   "cacheReadInputTokens": 5419,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0066259,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0066259,
+ "duration_ms": 3975,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b ADDS observation SEN-X05:\n  [CHG-1] The System MUST keep the REGRESSED substatus of an issue UNTIL a user or a new resolution changes the status of the issue.\n    terms: sentry/issue, sentry/resolution, sentry/status, sentry/substatus, sentry/substatus=regressed, sentry/user\n  [CHG-2] A scheduled job MUST NOT rewrite the REGRESSED substatus of an issue to another substatus.\n    terms: sentry/issue, sentry/scheduled-job, sentry/substatus, sentry/substatus=regressed\n\n- Branch a ADDS observation SEN-X04:\n  [CHG-3] WHEN 7 days have passed since the regression of an issue left in UNRESOLVED/REGRESSED, a periodic task MUST move the issue FROM UNRESOLVED/REGRESSED TO UNRESOLVED/ONGOING.\n    terms: sentry/issue, sentry/periodic-task, sentry/regression, sentry/status=unresolved, sentry/substatus=ongoing, sentry/substatus=regressed\n\nCANDIDATE UNITS (unchanged)\n[SEN-005.n2] WHEN a user sets status=unresolved without a substatus, IF the update is a single-issue update, the System MUST infer the substatus BY CASE: CASE previously IGNORED => NEW if the issue was first seen less than 7 days ago, else ONGOING; CASE previously RESOLVED => REGRESSED; OTHERWISE => ONGOING.\n  terms: sentry/issue, sentry/single-issue-update, sentry/status=ignored, sentry/status=resolved, sentry/status=unresolved, sentry/substatus, sentry/substatus=new, sentry/substatus=ongoing, sentry/substatus=regressed, sentry/user\n[SEN-026.n1] WHEN a new event is ingested into a RESOLVED issue, the System MUST reopen the issue as UNRESOLVED/REGRESSED, UNLESS a resolution record says the event's release is not newer than the fix OR a commit resolution is still pending release.\n  terms: sentry/commit-resolution, sentry/event, sentry/fix, sentry/issue, sentry/release, sentry/resolution-record, sentry/status=resolved, sentry/status=unresolved, sentry/substatus=regressed\n[SEN-005.n1] WHEN a user sets status=unresolved without a substatus, the System MUST infer the substatus from the PREVIOUS status ONLY IF the update is a single-issue update.\n  terms: sentry/previous-status, sentry/single-issue-update, sentry/status=unresolved, sentry/substatus, sentry/user\n[SEN-015.n10] An UNTIL_ESCALATING issue IS OBSERVED NOT TO escalate UNTIL the issue is a day old.\n  terms: sentry/issue, sentry/substatus=until_escalating\n[SEN-014.n2] WHEN an event arrives for an existing archived issue that has a snooze whose condition no longer holds, IF the snooze had a time limit ('until' set), the issue MUST become UNRESOLVED/ONGOING, UNLESS the event is a reprocessed event OR the event created the issue.\n  terms: sentry/archived-issue, sentry/event, sentry/issue, sentry/reprocessed-event, sentry/snooze, sentry/status=unresolved, sentry/substatus=ongoing, sentry/until\n[SEN-023.n2] IN resolve in next release, IF the project does not have AT LEAST one release, the issue MUST stay unresolved.\n  terms: sentry/issue, sentry/project, sentry/release, sentry/resolve-in-next-release, sentry/status=unresolved\n[SEN-032.n1] WHEN the status of an issue is changed, the System MUST clean up the bookkeeping of the opposite state.\n  terms: sentry/bookkeeping, sentry/issue, sentry/opposite-state, sentry/status\n[SEN-026.n10] WHEN an event arrives for an issue resolved within [[~5 s]] of the active_at of the issue, the event IS OBSERVED NOT TO regress the issue.\n  terms: sentry/active_at, sentry/event, sentry/issue\n[SEN-030.n4] The per-project work MUST resolve EACH issue that is UNRESOLVED AND of an issue type with auto-resolve enabled AND whose last_seen is at or before now - age hours, UNLESS the issue has a 'set unresolved' activity newer than the cutoff.\n  terms: sentry/auto-resolve, sentry/cutoff, sentry/issue, sentry/issue-type, sentry/last_seen, sentry/per-project-work, sentry/set-unresolved-activity, sentry/status=unresolved\n[SEN-005.n3] WHEN a user sets status=unresolved without a substatus, IF the update is a bulk update (more than one issue in the request), EACH issue IS OBSERVED TO get ONGOING regardless of the previous status or age of the issue.\n  terms: sentry/bulk-update, sentry/issue, sentry/previous-status, sentry/status=unresolved, sentry/substatus, sentry/substatus=ongoing, sentry/user\n[SEN-032.n3] WHEN a request sets issues to unresolved or archived, the System MUST delete the release-resolution record of EACH issue named in the request, including issues whose status did not change.\n  terms: sentry/issue, sentry/release-resolution-record, sentry/state=archived, sentry/status, sentry/status=unresolved\n[SEN-015.n3] WHEN an event arrives for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), IF the count is greater than today's value of the stored per-issue forecast, the issue MUST become UNRESOLVED/ESCALATING, UNLESS the issue type of the issue has escalation detection disabled.\n  terms: sentry/count, sentry/escalation-detection, sentry/event, sentry/first_seen, sentry/issue, sentry/issue-type, sentry/per-issue-forecast, sentry/status=ignored, sentry/status=unresolved, sentry/substatus=escalating, sentry/substatus=until_escalating\n[SEN-022.n7] WHEN an issue that is already resolved is re-resolved 'in release X', the System IS OBSERVED NOT TO change the resolution record of the issue.\n  terms: sentry/issue, sentry/release, sentry/resolution-record\n[SEN-002.n3] WHEN a Group is saved with a substatus that is illegal for the status of the Group (or any substatus on a status that has none), the save IS OBSERVED TO proceed.\n  terms: sentry/group, sentry/save, sentry/status, sentry/substatus\n[SEN-014.n3] WHEN an event arrives for an existing archived issue that has a snooze whose condition no longer holds, IF the snooze had no time limit (count / user-count conditions), the issue MUST become UNRESOLVED/ESCALATING, UNLESS the event is a reprocessed event OR the event created the issue.\n  terms: sentry/archived-issue, sentry/count-user-count-condition, sentry/event, sentry/issue, sentry/reprocessed-event, sentry/snooze, sentry/status=unresolved, sentry/substatus=escalating\n[SEN-022.n6] WHEN manual resolution succeeds, the response MUST report status 'resolved'.\n  terms: sentry/manual-resolution, sentry/status\n[SEN-002.n2] WHEN a Group is saved with a substatus that is illegal for the status of the Group (or any substatus on a status that has none), the pre-save hook IS OBSERVED TO ONLY log an error.\n  terms: sentry/group, sentry/pre-save-hook, sentry/status, sentry/substatus\n[SEN-032.n4] WHEN a request sets issues to unresolved or archived, the System MUST delete the 'resolves' commit links of EACH issue named in the request, including issues whose status did not change.\n  terms: sentry/issue, sentry/resolves-commit-link, sentry/state=archived, sentry/status, sentry/status=unresolved\n[SEN-024.n1] IN resolve in commit, the issue MUST be RESOLVED.\n  terms: sentry/issue, sentry/resolve-in-commit, sentry/status=resolved\n[SEN-026.n12] Later steps of the same ingestion CAN see REGRESSED while is_regression is False.\n  terms: sentry/ingestion, sentry/is_regression, sentry/substatus=regressed\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

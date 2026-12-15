@@ -1,0 +1,30 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## RED-031 [redis]: 6 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: IF a WATCHed key was not logically expired at WATCH time AND the WATCHed key is logically expired when EXEC runs, EXEC MUST be aborted (returns nil), EVEN IF the WATCHed key has not been physically deleted (active expiry disabled). [#RED-031.n1]
+   - typed: postcondition: action=redis:expiry:MultiExec; ensures: redis:expiry:MultiExec.result eq "aborted"; when: redis:expiry:WatchedKey.expired_at_watch_time eq false AND redis:expiry:WatchedKey.logically_expired_at_exec eq true [#RED-031.n1]
+   - uncertainty (source): The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. [#RED-031.n1]
+   - ambiguity (unresolved): CONFLICTING-TERM (R7.2): redis:expiry:StateLogicallyExpired has two definitions (A: now > expire time, now = per-command time snapshot (lookups) / B: now >= expire time, now = real time (active cycle)); the observation does not say which reading applies to this statement [#RED-031.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: IF a key was already logically expired when WATCH was issued, the System MUST ignore the key for the check whether a WATCHed key is logically expired when EXEC runs. [#RED-031.n2]
+   - uncertainty (source): I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [#RED-031.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'this check' is the check of (a): whether a WATCHed key is logically expired when EXEC runs [#RED-031.n2]
+   - ambiguity (unresolved): CONFLICTING-TERM (R7.2): redis:expiry:StateLogicallyExpired has two definitions (A: now > expire time, now = per-command time snapshot (lookups) / B: now >= expire time, now = real time (active cycle)); the observation does not say which reading applies to this statement [#RED-031.n2]
+   - relation: exception-of RED-031.n1 [#RED-031.n2]
+3. Verify [MUST NOT; explicit, intended; normalizer confidence high]: IF a key was already logically expired when WATCH was issued, the later lazy deletion of the key or a FLUSHDB MUST NOT abort EXEC. [#RED-031.n3]
+   - typed: postcondition: action=redis:expiry:MultiExec; ensures: redis:expiry:MultiExec.result ne "aborted"; when: redis:expiry:WatchedKey.expired_at_watch_time eq true AND redis:expiry:WatchedKey.lazily_deleted_or_flushed eq true [#RED-031.n3]
+   - uncertainty (source): I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [#RED-031.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'its' is the key that was already logically expired when WATCH was issued [#RED-031.n3]
+   - ambiguity (unresolved): CONFLICTING-TERM (R7.2): redis:expiry:StateLogicallyExpired has two definitions (A: now > expire time, now = per-command time snapshot (lookups) / B: now >= expire time, now = real time (active cycle)); the observation does not say which reading applies to this statement [#RED-031.n3]
+   - relation: depends-on RED-031.n2 [#RED-031.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN the EXPIRE command is called on a watched key, the System MUST count the call as touching the watched key. [#RED-031.n4]
+   - typed: quantity: redis:expiry:ExpireCommand.counts_as_touching_watched_key eq true [#RED-031.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' is the watched key [#RED-031.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence high]: WHEN the EXPIRE command is called on a watched key, EXEC MUST be aborted. [#RED-031.n5]
+   - typed: postcondition: action=redis:expiry:MultiExec; ensures: redis:expiry:MultiExec.result eq "aborted"; when: redis:expiry:WatchedKey.touched_by_expire_command eq true [#RED-031.n5]
+   - relation: consequence-of RED-031.n4: counts as touching it and aborts [#RED-031.n5]
+6. Verify [MUST; explicit, intended; normalizer confidence high]: IF a watched key is removed by active expiry, EXEC MUST be aborted. [#RED-031.n6]
+   - typed: postcondition: action=redis:expiry:MultiExec; ensures: redis:expiry:MultiExec.result eq "aborted"; when: redis:expiry:WatchedKey.removed_by_active_expiry eq true [#RED-031.n6]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the topic) [#RED-031.n1] [#RED-031.n2] [#RED-031.n3] [#RED-031.n4] [#RED-031.n5] [#RED-031.n6]

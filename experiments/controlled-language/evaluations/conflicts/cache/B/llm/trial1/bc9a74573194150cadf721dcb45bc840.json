@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the hourly cleanup leaves a trashed document alone until more than 720 hours (30 days) have passed since deletion. OUT-031.n2 says the hourly task destroys documents whose deletedAt is more than 30 days old. 720 hours equals 30 days, so the thresholds match and the two units are consistent. The empty_trash units concern a different, user-triggered path, and the attachment and collection-deletion units are unaffected.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1504,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 175,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1504,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 175,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1504,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1504
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 175,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1504,
+   "webSearchRequests": 0,
+   "costUSD": 0.0079512,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1504,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0079512,
+ "duration_ms": 2089,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X05:\n  [CHG-1] The hourly cleanup task MUST leave a trashed document alone UNTIL MORE THAN 720 hours have passed since the trashed document was deleted.\n    terms: outline/hourly-cleanup-task, outline/trashed-document\n\nCANDIDATE UNITS (unchanged)\n[OUT-032.n7] WHEN documents.empty_trash is called, the System MUST leave trashed documents in another user's personal collection in the trash EVEN IF the trashed documents are shared with the admin.\n  terms: outline/calling-admin, outline/documents.empty-trash, outline/personal-collection, outline/team-trash, outline/trashed-document\n[OUT-030.n4] IF another trashed document references an attachment, the System IS OBSERVED TO keep the attachment.\n  terms: outline/attachment, outline/trashed-document\n[OUT-031.n2] An hourly background task MUST permanently destroy documents (published or draft) whose deletedAt is MORE THAN 30 days old, up to a per-run limit, without any user action and without a policy check.\n  terms: outline/deletedat, outline/document, outline/hourly-background-task, outline/per-run-limit, outline/state=draft\n[OUT-032.n2] The System MUST rate-limit documents.empty_trash to 10 requests PER hour.\n  terms: outline/documents.empty-trash\n[OUT-032.n10] The background task of documents.empty_trash MUST keep non-deleted ids.\n  terms: outline/background-task, outline/documents.empty-trash, outline/state=deleted\n[OUT-032.n13] The System MUST permanently delete ALL the documents in Trash.\n  terms: outline/document, outline/team-trash\n[OUT-032.n9] The background task of documents.empty_trash MUST restrict itself to rows with deletedAt set.\n  terms: outline/background-task, outline/deletedat, outline/documents.empty-trash\n[OUT-032.n8] WHEN documents.empty_trash is called, the System MUST EVENTUALLY delete the kept documents.\n  terms: outline/document, outline/documents.empty-trash\n[OUT-032.n6] WHEN documents.empty_trash is called, the System MUST leave other members' trashed drafts in the trash.\n  terms: outline/documents.empty-trash, outline/team-trash, outline/trashed-draft\n[OUT-001.n9] Collection deletion IS OBSERVED TO trash archived documents.\n  terms: outline/archived-document, outline/collection-deletion\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

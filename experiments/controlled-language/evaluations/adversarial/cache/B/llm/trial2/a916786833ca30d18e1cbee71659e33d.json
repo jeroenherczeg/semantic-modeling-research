@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 asserts that on another device the two writes of a synced transfer must be applied atomically. ACT-036.n5 explicitly leaves open whether the two writes are guaranteed to be applied together, so a statement settling that point is consistent. ACT-019.n4 (target To Budget lowers only the source) is not contradicted, since there is only one write in that case. The concurrent-move unknowns (ACT-036.n1, ACT-036.n4) concern merge semantics and are not contradicted either. No other candidate conflicts.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3434,
+  "output_tokens": 202,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 202,
+    "cache_read_input_tokens": 3434,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 202,
+   "cacheReadInputTokens": 3434,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023674000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023674000000000004,
+ "duration_ms": 1983,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV10:\n  [CHG-1] WHEN a category-to-category transfer is synced to another device, the other device MUST apply the lowering of the source and the raising of the target ATOMICALLY.\n\nCANDIDATE UNITS (unchanged)\n[ACT-019.n4] WHEN money is moved between two categories (transferCategory), IF the target is To Budget, the System IS OBSERVED TO lower ONLY the source.\n  terms: actual/category, actual/source, actual/target, actual/to-budget, actual/transfercategory\n[ACT-036.n1] UNKNOWN: What happens when two devices move money concurrently and then sync?\n[ACT-020.n7] WHEN an overspent category is covered from another category or from To Budget, IF the source is another category, the System IS OBSERVED TO lower the source's budget by the moved amount.\n  terms: actual/budget, actual/category, actual/cover-overspending, actual/moved-amount, actual/overspent-category, actual/source, actual/to-budget\n[ACT-019.n1] WHEN money is moved between two categories (transferCategory), the System IS OBSERVED TO subtract the amount from the source category's budget and add the amount to the target's budget, UNLESS the target is To Budget.\n  terms: actual/budget, actual/category, actual/source, actual/target, actual/to-budget, actual/transfercategory\n[ACT-036.n4] UNKNOWN: WHEN two devices move money concurrently and then sync, do the concurrent moves merge additively or does one write win?\n[ACT-030.n2] WHEN an expense category is deleted with a transfer target, the System MUST re-point the transactions of the deleted category to the target.\n  terms: actual/deleted-category, actual/expense-category, actual/target, actual/transaction, actual/transfer-target\n[ACT-019.n5] WHEN money is moved between two categories (transferCategory), the transfer CAN drive the source budget and balance negative.\n  terms: actual/balance, actual/budget, actual/category, actual/transfercategory\n[ACT-036.n5] UNKNOWN: Are the two writes of one transfer guaranteed to be applied together on another device?\n[ACT-018.n4] WHEN money is moved from To Budget into a category (transferAvailable), IF the amount is a negative amount, the System MUST NOT lower the category's budget.\n  terms: actual/budget, actual/category, actual/to-budget, actual/transferavailable\n[ACT-022.n1] WHEN a category-to-category transfer action OR a cover-overspending action OR a cover-overbudgeted action runs, the System IS OBSERVED TO append a line to the budget month's notes: \"- Reassigned <amount> from <source> → <target> on <Month dd>\".\n  terms: actual/budget-month-note, actual/category-to-category-transfer, actual/cover-overbudgeted, actual/cover-overspending\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

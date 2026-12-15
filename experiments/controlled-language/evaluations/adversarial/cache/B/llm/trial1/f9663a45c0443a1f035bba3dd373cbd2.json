@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 restates the Sent case of TMP-016.n1: an unexpected Workflow Task failure during RespondWorkflowTaskCompleted gives the caller a non-retryable WorkflowNotReady error for an Update already sent to the worker. That matches TMP-016.n1 and adds nothing new. The TMP-017 units cover explicit worker failure (RespondWorkflowTaskFailed), a different trigger. TMP-017.n7 is broader, but the existing TMP-016.n1 already carries the same behaviour, so CHG-1 introduces no new incompatibility. TMP-021.n2 and TMP-014.n2/n3 cover different triggers (the worker completing the task without processing the Update, or the Workflow closing).\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2445,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 672,
+  "output_tokens_details": {
+   "thinking_tokens": 396
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2445,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 672,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2445,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2445
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 672,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2445,
+   "webSearchRequests": 0,
+   "costUSD": 0.0166852,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 396,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2445,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0166852,
+ "duration_ms": 5207,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV17:\n  [CHG-1] WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted, IF the Update was already sent to the worker, the caller MUST receive a non-retryable WorkflowNotReady error.\n\nCANDIDATE UNITS (unchanged)\n[TMP-016.n1] WHEN a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), the System MUST abort [[all Updates]] with reason WorkflowTaskFailed BY CASE: CASE Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) => get the retryable registry-cleared error; CASE Updates already sent to the worker (Sent) => get a non-retryable WorkflowNotReady error \"Unable to perform workflow execution update due to unexpected workflow task failure.\"; CASE Updates at or past ProvisionallyAccepted => are not aborted.\n  terms: temporal/reason=workflowtaskfailed, temporal/registry-cleared-error, temporal/respondworkflowtaskcompleted, temporal/server, temporal/state=admitted, temporal/state=created, temporal/state=provisionallyaccepted, temporal/state=provisionallyadmitted, temporal/state=sent, temporal/update, temporal/update-message, temporal/worker, temporal/workflow, temporal/workflow-task, temporal/workflownotready\n[TMP-017.n5] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the UpdateWorkflowExecution caller MUST NOT receive an error describing the failure.\n  terms: temporal/respondworkflowtaskfailed, temporal/updateworkflowexecution-caller, temporal/worker, temporal/workflow-task\n[TMP-021.n2] IF the worker completes the Workflow Task without processing a Sent Update, the server MUST reject the Update on the worker's behalf with a non-retryable failure of type \"UnprocessedUpdate\" (\"...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.\"), UNLESS the Workflow Task is a heartbeat Workflow Task OR the Workflow has just completed.\n  terms: temporal/heartbeat-workflow-task, temporal/server, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-task\n[TMP-017.n7] WHEN a Workflow Task fails, the caller MUST NOT get an error.\n  terms: temporal/caller, temporal/workflow-task\n[TMP-014.n3] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update already accepted MUST get a server-generated failure outcome (type \"AcceptedUpdateCompletedWorkflow\", non-retryable, message \"Workflow Update failed because the Workflow completed before the Update completed.\") on the completed future ONLY.\n  terms: temporal/completed-future, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-014.n2] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), EACH Update not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) MUST fail both futures with a non-retryable NotFound error \"workflow update was aborted by closing workflow\".\n  terms: temporal/future, temporal/new-run, temporal/notfound, temporal/state=admitted, temporal/state=created, temporal/state=provisionallyadmitted, temporal/state=sent, temporal/update, temporal/workflow\n[TMP-017.n6] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the UpdateWorkflowExecution caller MUST time out on the own deadline of the UpdateWorkflowExecution caller.\n  terms: temporal/respondworkflowtaskfailed, temporal/updateworkflowexecution-caller, temporal/worker, temporal/workflow-task\n[TMP-017.n1] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the System MUST NOT abort the Update.\n  terms: temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-030.n3] IF Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount), admission of an Update IS OBSERVED TO fail with WorkflowNotReady \"Unable to perform workflow execution update due to Workflow Task in failed state.\".\n  terms: temporal/admission, temporal/failupdateworkflowtaskattemptcount, temporal/update, temporal/workflow-task-attempt, temporal/workflownotready\n[TMP-029.n2] IF pushing the speculative Workflow Task to the matching service fails, the System MUST NOT return the error to the Update caller.\n  terms: temporal/matching-service, temporal/speculative-workflow-task, temporal/update-caller\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

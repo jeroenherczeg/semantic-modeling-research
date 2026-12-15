@@ -1,0 +1,25 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## ACT-016 [actual]: 4 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]]. [#ACT-016.n1]
+   - typed: quantity: actual:budget:MonthsBeforeEarliestTransaction.value eq 3 months [#ACT-016.n1]
+   - ambiguity (unresolved): REFERENT: with no transactions, is the first month 'the current month' or '3 months before the current month'? [#ACT-016.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: The last budget month MUST be AT LEAST 12 months after the current month. [#ACT-016.n2]
+   - typed: quantity: actual:budget:MinMonthsAfterCurrent.value ge 12 months [#ACT-016.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence medium]: IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month). [#ACT-016.n3]
+   - typed: quantity: actual:budget:MonthsAfterLatestAllocation.value eq 3 months [#ACT-016.n3]
+   - typed: quantity: actual:budget:MaxMonthsAfterCurrent.value eq 60 months [#ACT-016.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'beyond that' read as 'beyond 12 months after the current month' [#ACT-016.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'extends to it, capped at' written as min(...) [#ACT-016.n3]
+   - relation: refines ACT-016.n2 [#ACT-016.n3]
+   - relation: depends-on ACT-016.n4: non-zero budget amount [#ACT-016.n3]
+4. Statement [DEFINITION; explicit, intended; normalizer confidence high]: IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted. [#ACT-016.n4]
+   - typed: quantity: actual:budget:BudgetMonthRange.nonzero_amount_counts_negative eq true [#ACT-016.n4]
+   - typed: quantity: actual:budget:BudgetMonthRange.nonzero_amount_counts_deleted_categories eq false [#ACT-016.n4]
+
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:13-15 (keeps 3 months before the start and 12 months after the end) [#ACT-016.*]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:23-25 (extends 3 months past the latest allocation) [#ACT-016.*]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:27-29 (never extends more than 5 years ahead) [#ACT-016.*]
+- Evidence [test] packages/loot-core/src/server/budget/base.test.ts:76-78 [#ACT-016.*]
+- Evidence [code] packages/loot-core/src/server/budget/base.ts:18-22 [#ACT-016.*]

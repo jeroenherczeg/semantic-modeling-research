@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 states that repeating the hold reset leaves the manual hold at 0. ACT-010.n1 says reset writes 0 unconditionally and is safe to repeat. These agree, so the addition is consistent. The remaining candidates (0 means automatic hold, UI offers reset only if a manual hold exists, month-by-month resets) concern different aspects and do not contradict it.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3306,
+  "output_tokens": 154,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 154,
+    "cache_read_input_tokens": 3306,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 154,
+   "cacheReadInputTokens": 3306,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0018746000000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0018746000000000001,
+ "duration_ms": 2042,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV09:\n  [CHG-1] WHEN the reset of the hold of a month is REPEATED, the manual hold of the month MUST EQUAL 0.\n\nCANDIDATE UNITS (unchanged)\n[ACT-010.n1] WHEN the hold is reset, the System IS OBSERVED TO write a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat).\n  terms: actual/hold, actual/manual-hold, actual/to-budget\n[ACT-011.n1] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month.\n  terms: actual/auto-hold, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-010.n6] UNPATTERNED: Holds across several months must be reset month by month.\n[ACT-010.n2] A manual hold of 0 MEANS 'use the automatic hold'.\n  terms: actual/automatic-hold, actual/manual-hold\n[ACT-010.n4] IN the UI, the System IS OBSERVED TO offer 'Reset next month's buffer' ONLY IF a manual hold exists.\n  terms: actual/manual-hold, actual/reset-next-month-buffer, actual/ui\n[ACT-006.n3] A manual hold for a month IS OBSERVED TO replace (not add to) the automatic hold for the month.\n  terms: actual/automatic-hold, actual/manual-hold\n[ACT-011.n3] IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the flag for the income category.\n  terms: actual/auto-hold, actual/flag, actual/income-category, actual/manual-hold, actual/ui, actual/viewed-month\n[ACT-006.n4] A manual hold of exactly 0 IS OBSERVED TO be indistinguishable from 'no manual hold'.\n  terms: actual/manual-hold\n[ACT-014.n2] WHILE auto hold is active, IF no manual hold exists, the API IS OBSERVED TO report forNextMonth = 0.\n  terms: actual/api, actual/auto-hold, actual/fornextmonth, actual/manual-hold\n[ACT-025.n7] IN 'Set to N-month average', IF no month qualifies, the result MUST EQUAL 0.\n  terms: actual/set-to-n-month-average\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

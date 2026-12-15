@@ -1,0 +1,532 @@
+{
+ "repo": "sentry",
+ "statements": 121,
+ "term_mentions": 556,
+ "by_mapping": {
+  "exact": 293,
+  "alias": 175,
+  "subtype": 10,
+  "related": 14,
+  "ambiguous": 13,
+  "unmapped": 51
+ },
+ "rewritten_statements": 43,
+ "unmapped": [
+  {
+   "surface": "status/substatus consistency rule",
+   "proposed_id": "new:sentry:issues:StatusSubstatusConsistencyRule",
+   "kind": "permission",
+   "definition": "The rule that a Group's substatus must be legal for its status; logged but not enforced.",
+   "sids": [
+    "SEN-002.n1"
+   ]
+  },
+  {
+   "surface": "pre-save hook",
+   "proposed_id": "new:sentry:issues:PreSaveHook",
+   "kind": "operation",
+   "definition": "The hook that, when a Group is saved with an illegal substatus, only logs an error.",
+   "sids": [
+    "SEN-002.n2",
+    "SEN-002.n5",
+    "SEN-002.n8"
+   ]
+  },
+  {
+   "surface": "save",
+   "proposed_id": "new:sentry:issues:GroupSave",
+   "kind": "operation",
+   "definition": "Saving a Group, which proceeds even with an illegal substatus.",
+   "sids": [
+    "SEN-002.n3"
+   ]
+  },
+  {
+   "surface": "Django pre_save receiver | pre_save",
+   "proposed_id": "new:sentry:issues:PreSaveSignal",
+   "kind": "event",
+   "definition": "Django's pre_save signal / receiver mechanism, which queryset .update()/bulk_update does not fire.",
+   "sids": [
+    "SEN-002.n5",
+    "SEN-002.n7"
+   ]
+  },
+  {
+   "surface": "queryset .update()/bulk_update",
+   "proposed_id": "new:sentry:issues:QuerysetUpdateWrite",
+   "kind": "operation",
+   "definition": "A write done with queryset .update() or bulk_update, bypassing pre_save.",
+   "sids": [
+    "SEN-002.n6",
+    "SEN-002.n7",
+    "SEN-002.n8"
+   ]
+  },
+  {
+   "surface": "lifecycle transition | transitions",
+   "proposed_id": "new:sentry:issues:LifecycleTransition",
+   "kind": "operation",
+   "definition": "A change of an issue's lifecycle state (several of which write with queryset .update()/bulk_update; some reopen).",
+   "sids": [
+    "SEN-002.n6",
+    "SEN-002.n8",
+    "SEN-031.n5"
+   ]
+  },
+  {
+   "surface": "request validator",
+   "proposed_id": "new:sentry:api:RequestValidator",
+   "kind": "permission",
+   "definition": "The request validator for statusDetails, which declares neither 'untilEscalating' nor 'ignoreUntilEscalating'.",
+   "sids": [
+    "SEN-006.n4"
+   ]
+  },
+  {
+   "surface": "zero-valued condition",
+   "proposed_id": "new:sentry:api:ZeroValuedCondition",
+   "kind": "state",
+   "definition": "A condition whose value is zero, such as ignoreCount=0.",
+   "sids": [
+    "SEN-010.n1",
+    "SEN-010.n2",
+    "SEN-010.n3",
+    "SEN-010.n4",
+    "SEN-010.n7"
+   ]
+  },
+  {
+   "surface": "validation",
+   "proposed_id": "new:sentry:api:RequestValidation",
+   "kind": "operation",
+   "definition": "Validation of the request, which ignoreCount=0 passes (min 0).",
+   "sids": [
+    "SEN-010.n1"
+   ]
+  },
+  {
+   "surface": "snooze builder",
+   "proposed_id": "new:sentry:issues:SnoozeBuilder",
+   "kind": "operation",
+   "definition": "The code that builds the snooze from the conditions and treats a zero value as absent.",
+   "sids": [
+    "SEN-010.n3"
+   ]
+  },
+  {
+   "surface": "time-series store",
+   "proposed_id": "new:sentry:issues:TimeSeriesStore",
+   "kind": "entity",
+   "definition": "The store queried for the real event count.",
+   "sids": [
+    "SEN-012.n3"
+   ]
+  },
+  {
+   "surface": "cache key",
+   "proposed_id": "new:sentry:issues:SnoozeCacheKey",
+   "kind": "entity",
+   "definition": "The cache key of the per-snooze counter; if it does not exist the check falls back to querying.",
+   "sids": [
+    "SEN-012.n7"
+   ]
+  },
+  {
+   "surface": "count / user-count conditions",
+   "proposed_id": "new:sentry:issues:SnoozeCountCondition",
+   "kind": "state",
+   "definition": "A snooze having no time limit, i.e. only count / user-count conditions.",
+   "sids": [
+    "SEN-014.n3",
+    "SEN-014.n7"
+   ]
+  },
+  {
+   "surface": "transition_type",
+   "proposed_id": "new:sentry:issues:TransitionType",
+   "kind": "attribute",
+   "definition": "Field transition_type of the issue_unignored signal; value 'automatic' here.",
+   "sids": [
+    "SEN-014.n5"
+   ]
+  },
+  {
+   "surface": "downstream alert evaluation",
+   "proposed_id": "new:sentry:issues:AlertEvaluation",
+   "kind": "operation",
+   "definition": "Downstream alert evaluation that reads has_reappeared / has_escalated.",
+   "sids": [
+    "SEN-014.n6",
+    "SEN-014.n7"
+   ]
+  },
+  {
+   "surface": "regeneration",
+   "proposed_id": "new:sentry:issues:ForecastRegeneration",
+   "kind": "operation",
+   "definition": "Regeneration (of the forecast) scheduled asynchronously when none is stored.",
+   "sids": [
+    "SEN-015.n6"
+   ]
+  },
+  {
+   "surface": "'new -> escalating' detector",
+   "proposed_id": "new:sentry:issues:NewEscalatingDetector",
+   "kind": "operation",
+   "definition": "The 'new -> escalating' detector, which acts only on substatus NEW.",
+   "sids": [
+    "SEN-015.n11"
+   ]
+  },
+  {
+   "surface": "stored state",
+   "proposed_id": "new:sentry:issues:StoredState",
+   "kind": "state",
+   "definition": "What is stored for an issue after manual resolution: RESOLVED, substatus cleared, resolved_at set.",
+   "sids": [
+    "SEN-022.n5"
+   ]
+  },
+  {
+   "surface": "STATUS_UPDATE_CHOICES",
+   "proposed_id": "new:sentry:api:StatusUpdateChoices",
+   "kind": "constant",
+   "definition": "The table STATUS_UPDATE_CHOICES that maps request status values to stored statuses.",
+   "sids": [
+    "SEN-022.n8"
+   ]
+  },
+  {
+   "surface": "resolve branch",
+   "proposed_id": "new:sentry:api:ResolveBranch",
+   "kind": "operation",
+   "definition": "The code branch that handles resolve requests, including the value 'resolvedInNextRelease'.",
+   "sids": [
+    "SEN-022.n9"
+   ]
+  },
+  {
+   "surface": "release ordering",
+   "proposed_id": "new:sentry:issues:ReleaseOrdering",
+   "kind": "quantity",
+   "definition": "The ordering of releases used in case (b) of resolve in next release.",
+   "sids": [
+    "SEN-023.n7"
+   ]
+  },
+  {
+   "surface": "fix",
+   "proposed_id": "new:sentry:issues:Fix",
+   "kind": "entity",
+   "definition": "The release an issue was resolved in, against which the event's release is compared.",
+   "sids": [
+    "SEN-026.n1"
+   ]
+  },
+  {
+   "surface": "side effects",
+   "proposed_id": "new:sentry:issues:ReopeningSideEffect",
+   "kind": "outcome",
+   "definition": "The side effects of the reopening that only the first event to win the guarded write produces.",
+   "sids": [
+    "SEN-026.n3"
+   ]
+  },
+  {
+   "surface": "processing",
+   "proposed_id": "new:sentry:issues:AutoResolveProcessing",
+   "kind": "operation",
+   "definition": "The chunked processing of auto-resolve (1000 per run, self-rescheduling).",
+   "sids": [
+    "SEN-030.n5"
+   ]
+  },
+  {
+   "surface": "analytics",
+   "proposed_id": "new:sentry:issues:Analytics",
+   "kind": "event",
+   "definition": "Analytics, one outcome of a successful auto-resolve.",
+   "sids": [
+    "SEN-030.n12"
+   ]
+  },
+  {
+   "surface": "resolution_type",
+   "proposed_id": "new:sentry:issues:SignalResolutionType",
+   "kind": "attribute",
+   "definition": "Field resolution_type of the issue_resolved signal; 'autoresolve' for auto-resolve.",
+   "sids": [
+    "SEN-030.n13"
+   ]
+  },
+  {
+   "surface": "bookkeeping option",
+   "proposed_id": "new:sentry:issues:AutoResolveBookkeepingOption",
+   "kind": "setting",
+   "definition": "The bookkeeping option of a project used by auto-resolve; deleted when the project has no resolve age.",
+   "sids": [
+    "SEN-030.n14"
+   ]
+  },
+  {
+   "surface": "options",
+   "proposed_id": "new:sentry:issues:ProjectOption",
+   "kind": "setting",
+   "definition": "The options of a project that are deleted when it has the bookkeeping option and no resolve age.",
+   "sids": [
+    "SEN-030.n14"
+   ]
+  },
+  {
+   "surface": "auto-resolve interval",
+   "proposed_id": "new:sentry:issues:AutoResolveInterval",
+   "kind": "quantity",
+   "definition": "The interval an issue must stay idle before auto-resolve; granted afresh when the issue is reopened.",
+   "sids": [
+    "SEN-031.n1"
+   ]
+  },
+  {
+   "surface": "candidates",
+   "proposed_id": "new:sentry:issues:AutoResolveCandidate",
+   "kind": "state",
+   "definition": "Being a candidate (for auto-resolve); archived issues never are.",
+   "sids": [
+    "SEN-031.n4"
+   ]
+  },
+  {
+   "surface": "escalations",
+   "proposed_id": "new:sentry:issues:Escalation",
+   "kind": "operation",
+   "definition": "An escalation of an issue, which refreshes last_seen.",
+   "sids": [
+    "SEN-031.n6"
+   ]
+  },
+  {
+   "surface": "opposite state",
+   "proposed_id": "new:sentry:issues:OppositeState",
+   "kind": "state",
+   "definition": "'The opposite state' whose bookkeeping is cleaned up when an issue's status changes; not defined.",
+   "sids": [
+    "SEN-032.n1"
+   ]
+  },
+  {
+   "surface": "bookkeeping",
+   "proposed_id": "new:sentry:issues:StateBookkeeping",
+   "kind": "entity",
+   "definition": "The bookkeeping of a state (snooze, release-resolution record, commit links) cleaned up on a status change.",
+   "sids": [
+    "SEN-032.n1"
+   ]
+  },
+  {
+   "surface": "snooze removal on resolve",
+   "proposed_id": "new:sentry:issues:SnoozeRemovalOnResolve",
+   "kind": "operation",
+   "definition": "Deleting the snooze when an issue is resolved; done in a signal receiver, best-effort.",
+   "sids": [
+    "SEN-032.n5",
+    "SEN-032.n6"
+   ]
+  },
+  {
+   "surface": "resolve transaction",
+   "proposed_id": "new:sentry:issues:ResolveTransaction",
+   "kind": "entity",
+   "definition": "The transaction of the resolve, outside which snooze removal happens.",
+   "sids": [
+    "SEN-032.n5"
+   ]
+  },
+  {
+   "surface": "signal receiver",
+   "proposed_id": "new:sentry:issues:SignalReceiver",
+   "kind": "entity",
+   "definition": "The receiver of the issue_resolved signal that removes the snooze.",
+   "sids": [
+    "SEN-032.n5"
+   ]
+  },
+  {
+   "surface": "send_robust",
+   "proposed_id": "new:sentry:issues:SendRobust",
+   "kind": "operation",
+   "definition": "send_robust, the way the signal is sent (failures swallowed).",
+   "sids": [
+    "SEN-032.n5"
+   ]
+  }
+ ],
+ "glossary_problems": [
+  {
+   "term_id": "sentry:issues:StatusIgnored",
+   "problem": "No enum alias (GroupStatus.IGNORED) unlike StatusResolved / StatusUnresolved; the rewrite of bare IGNORED had to use the name ('IGNORED status/FOREVER'). Aliases 'archived issue(s)' are entity-in-state phrases on a state term; alias 'archived' also serves as the verb of the operations archive forever / archive with a condition.",
+   "sids": [
+    "SEN-008.n3",
+    "SEN-010.n4",
+    "SEN-014.n1",
+    "SEN-008.n1",
+    "SEN-032.n3"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:ArchivedForever",
+   "problem": "Disambiguation entry name 'archived forever' and the operation ArchiveForever's name 'archive forever' are equal under the inflection-insensitive comparison of rule 7.1.",
+   "sids": [
+    "SEN-008.n1",
+    "SEN-010.n6"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:New",
+   "problem": "Third meaning ('simply a fresh object': 'a new event', 'a NEW open period') has no candidate term, so these uses can neither be selected nor rewritten.",
+   "sids": [
+    "SEN-026.n1",
+    "SEN-026.n9"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:Resolved",
+   "problem": "Bare 'resolved' as a verb ('WHEN an issue is resolved', 'issue resolved within ~5 s') has no candidate (the candidates are states and a response value); left untagged.",
+   "sids": [
+    "SEN-032.n2",
+    "SEN-026.n10"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:Unresolved",
+   "problem": "'a request sets issues to unresolved or archived': 'unresolved' is `ambiguous` while 'archived' in the same phrase is a unique alias of StatusIgnored; the two halves of one phrase get different treatment.",
+   "sids": [
+    "SEN-032.n3",
+    "SEN-032.n4"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:System",
+   "problem": "Name 'system' collides with the controlled-language placeholder subject 'the System', which is used also where a user request triggers the behavior (the term is defined as Sentry acting WITHOUT a user request). Only the lower-case 'the system' tagged by the normalizer (SEN-015) was mapped; 'the System' was not linked.",
+   "sids": [
+    "SEN-015.n1"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:HasReappeared",
+   "problem": "Raw flag is approved and its name is the only surface used; the two meaning terms have names that never occur, so the split is not reachable from statements.",
+   "sids": [
+    "SEN-014.n6",
+    "SEN-014.n8"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:CommitPendingRelease",
+   "problem": "Ambiguous (undetermined) term whose name 'commit resolution pending release' overlaps alias 'commit resolution' of the operation ResolveInCommit.",
+   "sids": [
+    "SEN-026.n1"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:Regression",
+   "problem": "Alias 'reopened as UNRESOLVED/REGRESSED' contains two bare overloaded words; rewriting them (R7.3) would destroy the alias. Left unrewritten in SEN-026.n1. Name 'regression (reopening on a new event)' is awkward in running text.",
+   "sids": [
+    "SEN-026.n1",
+    "SEN-026.n9",
+    "SEN-031.n5",
+    "SEN-031.n6"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:SubstatusInference",
+   "problem": "Alias 'inferred from the PREVIOUS status' contains the bare overloaded word 'status'; rewriting 'status' to 'issue status' removes the alias from the text.",
+   "sids": [
+    "SEN-005.n1"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:HourlyEventCount",
+   "problem": "Conflicting term whose reading A is paraphrased in SEN-015 ('the number of events in the current clock hour'); no surface matches, mapped `related` in n1 and selected from bare 'count' in n2-n4.",
+   "sids": [
+    "SEN-015.n1",
+    "SEN-015.n2",
+    "SEN-015.n3",
+    "SEN-015.n4"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:ForecastToday",
+   "problem": "Name 'today's forecast value' vs statement wording 'today's value of a stored per-issue forecast': paraphrase, so only `related`.",
+   "sids": [
+    "SEN-015.n1",
+    "SEN-015.n3",
+    "SEN-015.n4"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:SnoozeCount",
+   "problem": "'threshold' (SEN-012) is used in the term's own definition but is not a surface; mapped `related`.",
+   "sids": [
+    "SEN-012.n3",
+    "SEN-012.n4"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:MaxNewEscalationAge",
+   "problem": "Constants (7 days, 24 hours, 60 s, 5 seconds, 10 minutes twice, 1000) occur in statements only as value literals; rules section 7 has no label for that; mapped `alias` with a note.",
+   "sids": [
+    "SEN-005.n2",
+    "SEN-015.n1",
+    "SEN-015.n2",
+    "SEN-026.n2",
+    "SEN-030.n1",
+    "SEN-030.n2",
+    "SEN-030.n5"
+   ]
+  },
+  {
+   "term_id": "sentry:issues:AutoResolve",
+   "problem": "Definition says auto-resolve is 'per-project work', which the statements use as a separate noun ('the scheduler MUST enqueue per-project work'); not a surface, mapped `related`.",
+   "sids": [
+    "SEN-030.n2",
+    "SEN-030.n4"
+   ]
+  },
+  {
+   "term_id": "sentry:api:RequestStatusResolvedInNextRelease",
+   "problem": "Conflicting term; statements SEN-022.n8 (reading A) and n9/n10 (reading B) each report one code site, n1 uses it as a selector.",
+   "sids": [
+    "SEN-022.n1",
+    "SEN-022.n8",
+    "SEN-022.n9",
+    "SEN-022.n10"
+   ]
+  }
+ ],
+ "decisions": 128,
+ "decision_instances": 240,
+ "candidate_selections": 48,
+ "added_by_mapper": 50,
+ "dropped_term_entries": [
+  {
+   "sid": "SEN-010.n2",
+   "surface": "count",
+   "b_concept": "sentry/count",
+   "reason": "not a domain mention (verb / generic word), R7.4"
+  },
+  {
+   "sid": "SEN-031.n2",
+   "surface": "count",
+   "b_concept": "sentry/count",
+   "reason": "not a domain mention (verb / generic word), R7.4"
+  },
+  {
+   "sid": "SEN-031.n3",
+   "surface": "count",
+   "b_concept": "sentry/count",
+   "reason": "not a domain mention (verb / generic word), R7.4"
+  }
+ ],
+ "statements_with_ambiguous_mapping": 13,
+ "glossary_version": "heldout-v1@sha256:db67f4cff603137228fdf1793f11879e6d5752027f12ac3284e4557594ff6e09",
+ "decisions_definition": "decisions = distinct (surface, concept, mapping) triples that carry a judgment note, plus distinct dropped surfaces; decision_instances = the same counted per term entry"
+}

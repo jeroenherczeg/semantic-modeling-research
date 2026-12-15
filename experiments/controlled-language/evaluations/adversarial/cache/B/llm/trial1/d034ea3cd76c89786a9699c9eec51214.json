@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 says superusers are exempt from the limit of 5 auth-with-otp attempts per 180 seconds. PB-009.n1 states the limit unconditionally, and PB-009.n9 says the hard-coded check is observed to apply to superuser-authenticated auth-with-otp attempts. PB-009.n2 also demands a 429 beyond 5 attempts. CHG-1 is about configurable rate limit rules, which is consistent with PB-036 exemptions, so it is not a conflict. CHG-2 contradicts PB-009.n9, n1 and n2 for a superuser making a 6th attempt.\",\"findings\":[{\"units\":[\"CHG-2\",\"PB-009.n9\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"IF the request is superuser-authenticated, the System MUST NOT apply the limit of 5 auth-with-otp attempts PER 180 seconds.\",\"PB-009.n9\":\"IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\"},\"explanation\":\"For a superuser-authenticated auth-with-otp request, CHG-2 says the 5-per-180s limit is not applied, while PB-009.n9 says the hard-coded check (that limit) does apply.\"},{\"units\":[\"CHG-2\",\"PB-009.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"IF the request is superuser-authenticated, the System MUST NOT apply the limit of 5 auth-with-otp attempts PER 180 seconds.\",\"PB-009.n2\":\"the System MUST respond 429 \\\"Too many attempts, please try again later with a new OTP.\\\" EVEN IF the submitted code is correct.\"},\"explanation\":\"A superuser's 6th attempt in a window must be rejected with 429 under PB-009.n2 but must not be limited under CHG-2.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2426,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 667,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2426,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 667,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2426,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2426
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 667,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2426,
+   "webSearchRequests": 0,
+   "costUSD": 0.0165592,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2426,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0165592,
+ "duration_ms": 4139,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV12:\n  [CHG-1] IF the request is superuser-authenticated, the System MUST NOT apply the rate limit rules to auth-with-otp.\n  [CHG-2] IF the request is superuser-authenticated, the System MUST NOT apply the limit of 5 auth-with-otp attempts PER 180 seconds.\n\nCANDIDATE UNITS (unchanged)\n[PB-036.n1] WHILE rate limits are enabled in settings, the System MUST match EACH auth endpoint against rules labelled \"<collectionName>:<action>\" and \"*:<action>\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-endpoint, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-009.n1] The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-036.n3] WHILE rate limits are enabled in settings, request-otp MUST use ONLY \"requestOTP\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/request-otp, pocketbase/superuser\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-refresh, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-036.n5] WHILE rate limits are enabled in settings, IF a request exceeds a matching rule, the System MUST respond 429, UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/rate-limit-rule, pocketbase/superuser\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/caller, pocketbase/hard-coded-check, pocketbase/superuser\n[PB-036.n2] WHILE rate limits are enabled in settings, the three credential endpoints (password, OAuth2, OTP) MUST additionally share the generic action tag \"auth\" (\"<collection>:auth\", \"*:auth\"), UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/credential-endpoint, pocketbase/excluded-list, pocketbase/generic-action-tag, pocketbase/otp, pocketbase/password, pocketbase/rate-limit, pocketbase/superuser\n[PB-034.n1] The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.\n  terms: pocketbase/superuser\n[PB-009.n8] WHILE the configurable rate-limit settings are disabled, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/hard-coded-check, pocketbase/rate-limit-settings\n[PB-009.n5] The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP).\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/otp\n[PB-019.n3] IF a request carries a superuser token, the request CAN authenticate or impersonate a record that the AuthRule (even a nil rule) would otherwise reject.\n  terms: pocketbase/authrule, pocketbase/impersonate, pocketbase/record, pocketbase/superuser-token\n[PB-006.n10] auth-with-otp IS OBSERVED TO limit the submitted password to 71 characters.\n  terms: pocketbase/auth-with-otp, pocketbase/password\n[PB-009.n3] The counter of auth-with-otp attempts MUST be keyed by the auth record.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

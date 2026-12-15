@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 asserts that writing the hold amount passes through the integer guard (typed write_passes_through_guard = true), so a non-integer hold amount throws. ACT-026.n8 states that when the hold amount (setBuffer) is written, it is observed NOT to pass through the guard (typed value false). Same subject and attribute, incompatible values. Other candidates concern computed cells or hold selection and do not contradict the change.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-026.n8\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"WHEN the hold amount is written, IF the hold amount is a non-integer number, the integer guard MUST throw.\", \"ACT-026.n8\": \"WHEN the hold amount (setBuffer) is written, the hold amount IS OBSERVED NOT TO pass through the guard.\"}, \"explanation\": \"When a non-integer hold amount is written, CHG-1 requires the integer guard to throw, which means the write passes through the guard, while ACT-026.n8 says the written hold amount does not pass through the guard.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2775,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 387,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2775,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 387,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2775,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2775
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 387,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2775,
+   "webSearchRequests": 0,
+   "costUSD": 0.0151552,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2775,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0151552,
+ "duration_ms": 3028,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV12:\n  [CHG-1] WHEN the hold amount is written, IF the hold amount is a non-integer number, the integer guard MUST throw.\n    terms: actual:envelope:ManualHold, new:actual:budget:IntegerGuard\n    typed: [{\"attr\": \"write_passes_through_guard\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:envelope:ManualHold\", \"value\": true}]\n\nCANDIDATE UNITS (unchanged)\n[ACT-026.n8] WHEN the hold amount (setBuffer) is written, the hold amount IS OBSERVED NOT TO pass through the guard.\n  terms: new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"write_passes_through_guard\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/observed\", \"subject\": \"actual:envelope:ManualHold\", \"value\": false}]\n[ACT-026.n3] IF a value of a computed cell is not an integer OR lies outside ±(2^51 − 1), the guard IS OBSERVED TO throw.\n  terms: new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"value\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:budget:SafeAmountBound\", \"unit\": \"minor_units\", \"value\": 2251799813685247}]\n[ACT-006.n1] IF the manually held amount is non-zero, the hold that actually reduces To Budget (`buffered-selected`) IS OBSERVED TO EQUAL the manually held amount.\n  terms: actual:envelope:ManualHold, actual:envelope:SelectedHold\n  typed: [{\"attr\": \"source\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:SelectedHold\", \"value\": \"manual_hold\", \"when\": [{\"attr\": \"amount\", \"op\": \"ne\", \"subject\": \"actual:envelope:ManualHold\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-006.n2] IF the manually held amount is not non-zero, the hold that actually reduces To Budget (`buffered-selected`) IS OBSERVED TO EQUAL the automatic hold.\n  terms: actual:envelope:AutomaticHold, actual:envelope:ManualHold, actual:envelope:SelectedHold\n  typed: [{\"attr\": \"source\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:SelectedHold\", \"value\": \"automatic_hold\", \"when\": [{\"attr\": \"amount\", \"op\": \"eq\", \"subject\": \"actual:envelope:ManualHold\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-010.n2] A manual hold of 0 MEANS 'use the automatic hold'.\n  terms: actual:envelope:AutomaticHold, actual:envelope:ManualHold\n[ACT-006.n4] A manual hold of exactly 0 IS OBSERVED TO be indistinguishable from 'no manual hold'.\n  terms: actual:envelope:ManualHold\n[ACT-033.n1] WHEN To Budget later changes, the System IS OBSERVED NOT TO re-validate a manual hold (a stored number).\n  terms: actual:envelope:ManualHold, actual:envelope:ToBudget\n  typed: [{\"attr\": \"revalidated_on_to_budget_change\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/observed\", \"subject\": \"actual:envelope:ManualHold\", \"value\": false}]\n[ACT-008.n4] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add the clamped requested amount to the existing manual hold.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ManualHold, actual:envelope:ToBudget, new:actual:envelope:RequestedHoldAmount\n  typed: [{\"attr\": \"write_mode\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"add\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-006.n3] A manual hold for a month IS OBSERVED TO replace (not add to) the automatic hold for the month.\n  terms: actual:envelope:AutomaticHold, actual:envelope:ManualHold\n  typed: [{\"attr\": \"combines_with_automatic_hold\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:ManualHold\", \"value\": \"replaces\"}]\n[ACT-026.n2] Computed cells ARE OBSERVED TO pass through a guard.\n  terms: new:actual:budget:ComputedCell, new:actual:budget:IntegerGuard\n  typed: [{\"attr\": \"passes_through_guard\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"computed_cell\", \"value\": true}]\n\nGLOSSARY\n- actual:envelope:AutomaticHold: Sum of the month's received amounts of every income category whose auto-hold flag for that month is set.\n- actual:envelope:HoldForNextMonth: A: enter an amount to hold (docs; reads as setting the hold). B: only when To Budget > 0, clamp the amount to [-existing hold, To Budget] and ADD it to the manual hold; returns whether anything was written (code).\n- actual:envelope:ManualHold: The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.\n- actual:envelope:SelectedHold: The hold that reduces To Budget: the manual hold if non-zero, otherwise the automatic hold.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when To Budget >= 0, holding for next month returns true. ACT-008.n2 says when To Budget is not strictly positive (<= 0), the action returns false. At To Budget = 0 the two demand opposite return values (true vs false). Other candidates are consistent with this.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-008.n2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the month's To Budget is >= 0, the action MUST return true.\", \"ACT-008.n2\": \"IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\"}, \"explanation\": \"When To Budget is exactly 0, the new unit requires the action to return true while ACT-008.n2 requires it to return false.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3608,
+  "output_tokens": 290,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 290,
+    "cache_read_input_tokens": 3608,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 290,
+   "cacheReadInputTokens": 3608,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0032648,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0032648,
+ "duration_ms": 2177,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV01:\n  [CHG-1] WHEN holding for next month is requested, IF the month's To Budget is >= 0, the action MUST return true.\n\nCANDIDATE UNITS (unchanged)\n[ACT-008.n2] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-008.n1] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the System IS OBSERVED TO write nothing.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-008.n4] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add the clamped requested amount to the existing manual hold.\n  terms: actual/holding-for-next-month, actual/manual-hold, actual/requested-amount, actual/to-budget\n[ACT-008.n3] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO clamp the requested amount to AT MOST the current To Budget and AT LEAST minus the amount already held.\n  terms: actual/amount-already-held, actual/holding-for-next-month, actual/requested-amount, actual/to-budget\n[ACT-012.n2] IN the To Budget menu, the System IS OBSERVED TO offer the 'Hold for next month' menu item ONLY IF To Budget > 0 AND the automatic hold is 0.\n  terms: actual/automatic-hold, actual/hold-for-next-month, actual/to-budget, actual/to-budget-menu\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-029.n5] The hold-for-next-month amounts MUST be loaded ONLY IF the budget is not a tracking budget.\n  terms: actual/hold-for-next-month-amount, actual/tracking-budget\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-012.n1] IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu.\n  terms: actual/auto-hold-flag, actual/hold-for-next-month, actual/income-category, actual/to-budget-menu\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual/available-funds, actual/deficit, actual/over-budgeted-month, actual/to-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

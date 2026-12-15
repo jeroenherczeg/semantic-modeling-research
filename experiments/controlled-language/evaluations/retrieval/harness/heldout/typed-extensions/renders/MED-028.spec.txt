@@ -1,0 +1,22 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## MED-028 [medusa]: 4 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: The System MUST report payment failure as a successful HTTP response. [#MED-028.n1]
+   - ambiguity (unresolved): SYNONYM: 'payment failure' is not defined; the claim's colon suggests it means a workflow failure with error type payment_authorization_error or payment_requires_more_error [#MED-028.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN POST /store/carts/:id/complete is called, POST /store/carts/:id/complete MUST answer BY CASE: CASE the workflow fails with an error of type payment_authorization_error or payment_requires_more_error => HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; CASE the workflow fails with any other workflow error => the workflow error is rethrown (e.g. 400 for validation errors); CASE success => 200 with { type: 'order', order }. [#MED-028.n2]
+   - typed: postcondition: action=medusa:checkout:OpCompleteRoute; ensures: medusa:checkout:OpCompleteRoute.http_status eq 200 AND medusa:checkout:OpCompleteRoute.response_type eq "cart"; when: medusa:checkout:OpCompleteCart.error_type in ["payment_authorization_error", "payment_requires_more_error"] [#MED-028.n2]
+   - typed: postcondition: action=medusa:checkout:OpCompleteRoute; ensures: medusa:checkout:OpCompleteRoute.http_status eq 200 AND medusa:checkout:OpCompleteRoute.response_type eq "order"; when: medusa:checkout:OpCompleteCart.result eq "completed" [#MED-028.n2]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'is called' added as the trigger; the observation names the endpoint as the thing that answers [#MED-028.n2]
+   - ambiguity (unresolved): TERM: medusa:checkout:OutcomeRequiresMore is undetermined: MED-029 leaves open whether payment_requires_more_error is ever produced for a requires_more answer [#MED-028.n2]
+   - relation: refines MED-028.n1 [#MED-028.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: Clients MUST discriminate on the body's type field, not on HTTP status. [#MED-028.n3]
+   - relation: consequence-of MED-028.n2: therefore [#MED-028.n3]
+4. Statement [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): The route IS OBSERVED TO inspect ONLY errors[0]. [#MED-028.n4]
+   - ambiguity (unresolved): SYNONYM: is 'the route' the POST /store/carts/:id/complete route? [#MED-028.n4]
+   - relation: refines MED-028.n2 [#MED-028.n4]
+
+- Evidence [code] packages/medusa/src/api/store/carts/[id]/complete/route.ts:37-73 [#MED-028.*]
+- Evidence [code] packages/medusa/src/api/store/carts/[id]/complete/route.ts:64-72 [#MED-028.*]
+- Evidence [test] integration-tests/modules/__tests__/cart/store/carts.spec.ts:2245-2254 (should return cart when payment authorization fails) [#MED-028.*]
+- Evidence [doc] packages/core/core-flows/src/cart/workflows/complete-cart.ts:127-131 [#MED-028.*]

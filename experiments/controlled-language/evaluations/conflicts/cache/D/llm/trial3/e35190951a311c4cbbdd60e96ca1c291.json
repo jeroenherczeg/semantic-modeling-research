@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-2 states that auth-refresh with a superuser token on a regular (non-superusers) auth collection returns 200. PB-032.n3 states that a superuser token used on a non-superuser collection must get 403. Same situation, incompatible outcomes. CHG-1 (accept a superuser token on each auth collection) also conflicts with the same 403 rule and with PB-032.n1, which requires the auth record to belong to the path collection.\", \"findings\": [{\"units\": [\"CHG-2\", \"PB-032.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"WHEN auth-refresh is called with a superuser token on a regular auth collection, auth-refresh MUST return 200 with the superuser's record.\", \"PB-032.n3\": \"including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\"}, \"explanation\": \"A superuser token used on a regular auth collection must get 200 per CHG-2 but 403 per PB-032.n3.\"}, {\"units\": [\"CHG-1\", \"PB-032.n1\"], \"kind\": \"violated-invariant\", \"quotes\": {\"CHG-1\": \"auth-refresh MUST accept a superuser token on EACH auth collection.\", \"PB-032.n1\": \"auth-refresh MUST require a valid auth token whose auth record belongs to the collection in the path.\"}, \"explanation\": \"A superuser record belongs to the superusers collection, so accepting it on a regular auth collection breaks the requirement that the record belong to the path collection.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 6211,
+  "output_tokens": 531,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 531,
+    "cache_read_input_tokens": 6211,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 531,
+   "cacheReadInputTokens": 6211,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0059351000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0059351000000000004,
+ "duration_ms": 3447,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X04:\n  [CHG-1] auth-refresh MUST accept a superuser token on EACH auth collection.\n    terms: pocketbase:auth:AuthCollection, pocketbase:auth:AuthRefresh, pocketbase:auth:Superuser\n  [CHG-2] WHEN auth-refresh is called with a superuser token on a regular auth collection, auth-refresh MUST return 200 with the superuser's record.\n    terms: pocketbase:auth:AuthCollection, pocketbase:auth:AuthRefresh, pocketbase:auth:Superuser\n    typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"response_status\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRefresh\", \"value\": 200}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"is_superuser\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Caller\", \"value\": true}, {\"attr\": \"is_superusers_collection\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Collection\", \"value\": false}]}]\n\nCANDIDATE UNITS (unchanged)\n[PB-032.n3] WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:Collection, pocketbase:auth:RecordToken, pocketbase:auth:Superuser\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"response_status\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRefresh\", \"value\": 403}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"record_belongs_to_path_collection\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": false}]}, {\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"response_status\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRefresh\", \"value\": 403}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"is_superuser\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Caller\", \"value\": true}, {\"attr\": \"is_superusers_collection\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Collection\", \"value\": false}]}]\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:RecordToken\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"response_status\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRefresh\", \"value\": 401}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"valid\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": false}]}]\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitsEnabled\n  typed: [{\"attr\": \"rate_limit_tag\", \"kind\": \"quantity\", \"modality\": \"always\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRefresh\", \"value\": \"authRefresh\", \"when\": [{\"attr\": \"value\", \"op\": \"eq\", \"subject\": \"pocketbase:ratelimit:RateLimitsEnabled\", \"value\": true}, {\"attr\": \"is_superuser\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Caller\", \"value\": false}, {\"attr\": \"in_excluded_ips\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:ClientIP\", \"value\": false}]}]\n[PB-033.n1] Refreshing IS OBSERVED NOT TO revoke the previous auth token.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"previous_revoked\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": false}], \"kind\": \"postcondition\", \"status\": \"inferred/unclear\"}]\n[PB-032.n1] auth-refresh MUST require a valid auth token whose auth record belongs to the collection in the path.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:Collection\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"kind\": \"precondition\", \"requires\": [{\"attr\": \"valid\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": true}, {\"attr\": \"record_belongs_to_path_collection\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": true}]}]\n[PB-032.n6] WHEN auth-refresh is called, the AuthRule gate MUST apply again.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthRule\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"evaluated\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthRule\", \"value\": true}], \"kind\": \"postcondition\"}]\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:RecordToken, pocketbase:auth:Refreshable\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"replaced\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": true}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Refreshable\", \"value\": true}]}]\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date auth record data.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRefresh, pocketbase:auth:NonRefreshableToken, pocketbase:auth:RecordToken\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"replaced\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthToken\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"value\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Refreshable\", \"value\": false}]}]\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase:auth:AuthAlert, pocketbase:auth:AuthRefresh, pocketbase:mfa:MFAEnabled\n  typed: [{\"action\": \"pocketbase:auth:AuthRefresh\", \"ensures\": [{\"attr\": \"mfa_skipped\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:Authentication\", \"value\": true}, {\"attr\": \"email_sent\", \"op\": \"eq\", \"subject\": \"pocketbase:auth:AuthAlert\", \"value\": false}], \"kind\": \"postcondition\"}]\n[PB-033.n6] UNKNOWN: what are the intended revocation semantics for the previous auth token after refreshing?\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:TokenInvalidation\n\nGLOSSARY\n- pocketbase:auth:AuthAlert: Collection setting: when enabled, a completed login from a new client fingerprint sends an alert email (not on first login, needs an email).\n- pocketbase:auth:AuthCollection: A collection of type auth; only these have auth endpoints and auth settings.\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:AuthRefresh: Exchanges a valid auth token of a record of the path collection for a new one if refreshable, else returns the same token.\n- pocketbase:auth:AuthRule: Collection setting evaluated against the authenticating record after every successful credential check, refresh and impersonate: empty string allows any record; a filter expression must match; failure is 403.\n- pocketbase:auth:AuthToken: A record token of type 'auth'; the only type accepted as request credential.\n- pocketbase:auth:ClientIP: The request's IP as the server resolves it.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:NonRefreshableToken: An auth token whose refreshable claim is false or missing.\n- pocketbase:auth:RecordToken: A stateless JWT of a record, signed with record.tokenKey + the collection's secret for the token type. Types: auth, file, verification, passwordReset, emailChange.\n- pocketbase:auth:Refreshable: Claim of an auth token; true means auth-refresh replaces it with a new token. Missing is treated as false.\n- pocketbase:auth:Superuser: A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate.\n- pocketbase:auth:TokenInvalidation: Outstanding tokens stop verifying because the record's tokenKey or the collection's token secret changed. There is no revoke operation.\n- pocketbase:mfa:MFAEnabled: Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth methods enabled.\n- pocketbase:ratelimit:ExcludedIPs: Client IPs exempt from the configurable rate limits.\n- pocketbase:ratelimit:RateLimitsEnabled: Application setting switching the configurable rate limits on.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

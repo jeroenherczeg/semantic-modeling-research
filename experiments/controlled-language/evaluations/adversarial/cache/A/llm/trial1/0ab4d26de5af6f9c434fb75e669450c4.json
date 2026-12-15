@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says an asset is expired only if deletedAt is strictly earlier than now minus trash.days; equality means it is left for the next run. IMM-015 says the job queues every asset whose deletedAt is at or before now minus trash.days, so an asset exactly at the cutoff is queued by IMM-015 but left by CHG-1. That is an opposite outcome on the boundary. IMM-016 (the disabled-trash case) says every asset with deletedAt in the past is queued, which is consistent. D:OUT-031 describes a different system and its 'more than 30 days old' wording is consistent with CHG-1. D:RED-002 describes a different system.\",\"findings\":[{\"units\":[\"CHG-1\",\"IMM-015\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"an asset whose deletedAt equals that cutoff exactly is left for the next run\",\"IMM-015\":\"for every asset whose deletedAt is at or before now minus trash.days\"},\"explanation\":\"For an asset whose deletedAt equals now minus trash.days exactly, IMM-015 queues it for deletion while CHG-1 leaves it for the next run, so both cannot hold.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2035,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 413,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2035,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 413,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2035,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2035
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 413,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2035,
+   "webSearchRequests": 0,
+   "costUSD": 0.0124552,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2035,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0124552,
+ "duration_ms": 3502,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV01:\n  [CHG-1] The retention check only expires an asset whose deletedAt is strictly earlier than now minus trash.days; an asset whose deletedAt equals that cutoff exactly is left for the next run.\n\nCANDIDATE UNITS (unchanged)\n[IMM-018] The retention cutoff is computed at sweep time from the current, uncached configuration and compared with each asset's stored deletedAt; no expiry date is stored on the asset. Changing trash.days (or toggling trash.enabled) therefore applies retroactively to assets already in the trash.\n[IMM-016] When trash is disabled (trash.enabled = false), the retention window is treated as 0 days: the deletion check queues every asset with a deletedAt in the past, regardless of the configured trash.days value.\n[IMM-015] Trashed assets are permanently deleted automatically after a retention period: a recurring AssetDeleteCheck job queues AssetDelete (deleteOnDisk: true) for every asset whose deletedAt is at or before now minus trash.days. Default configuration is trash enabled with 30 days.\n[IMM-019] The retention sweep selects by deletedAt only, not by status. It therefore also expires (a) offline external-library assets, whose status is still 'active', and (b) assets left in status 'deleted'. The library documentation states the offline case with a fixed '30 days'.\n[D:OUT-031] Trash retention is 30 days: an hourly background task permanently destroys documents (published or draft) whose deletedAt is more than 30 days old, up to a per-run limit, without any user action and without a policy check. Documents deleted 25 days ago are kept; documents deleted 60 days ago are destroyed. The web client derives the displayed purge date as deletedAt + 30 days and tells the user the document 'will be permanently deleted in <N days> unless restored'; when that date is already past it shows the current date because the cleanup happens 'at the next run'.\n[IMM-031] Trashing is not guarded by current state: the soft-delete update is applied unconditionally to the given ids. Inferred consequences: (a) soft-deleting an already-trashed asset overwrites deletedAt with now, restarting its retention window; (b) a non-force delete on an asset already in status 'deleted' (pending background removal) would set it back to 'trashed'.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n[D:RED-002] The three places that decide 'is this expiry time already past' use different boundary comparisons. Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.\n[IMM-032] External-library scan and the trash share the deletedAt column: when a library file disappears (or becomes excluded) the scan sets isOffline = true and deletedAt = COALESCE(existing deletedAt, scan start) without changing status and without emitting jobs/events; when the file comes back the scan sets isOffline = false and clears deletedAt - unless the asset's status is 'trashed', in which case the user's trashed state and timestamp are preserved.\n[IMM-036] OPEN QUESTION: is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash? The config schema allows 0, and the sweep would then expire everything at the next nightly run, but clients would still soft-delete (feature flag trash = true) and show a trash; no doc or test addresses this combination.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

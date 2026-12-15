@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that on a recycle-bin purge, imported photos whose source files are missing on disk are wiped. Missing source files correspond to offline assets. IMM-014.n4 says emptying the trash removes offline assets, and IMM-034.n1 and IMM-022.n3 say the original file is not deleted from disk. 'Wipe' is ambiguous (DB row vs. file), and since the source files are already missing, there is no file left to delete. Removing the DB row is consistent with these units. No concrete contradiction.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3111,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 200,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 200,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 200,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3111,
+   "webSearchRequests": 0,
+   "costUSD": 0.0146292,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3111,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0146292,
+ "duration_ms": 2215,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV11:\n  [CHG-1] WHEN the user purges the recycle bin, the System MUST wipe the imported photos of the user whose source files are missing on disk.\n\nCANDIDATE UNITS (unchanged)\n[IMM-020.n6] WHILE trash is disabled, the System MUST permanently delete deleted files.\n  terms: immich/deleted-file, immich/permanent-deletion, immich/trash-disabled\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-028.n1] The System MUST NOT allow a partner (user the library is shared with) TO view the owner's trashed assets.\n  terms: immich/owner, immich/partner, immich/trashed-asset, immich/user\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-014.n4] WHEN the trash is emptied, the System MUST remove offline assets.\n  terms: immich/empty-trash, immich/offline-asset\n[IMM-020.n8] WHILE trash is disabled, the System IS OBSERVED TO purge a soft-deleted asset at the next nightly run.\n  terms: immich/nightly-run, immich/soft-delete, immich/trash-disabled\n[IMM-012.n5] WHEN POST /trash/empty is called, the System MUST EVENTUALLY perform physical removal (DB row, original file on disk).\n  terms: immich/original-file, immich/physical-removal\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-025.n2] WHEN a live photo is permanently deleted, a shared motion asset MUST survive.\n  terms: immich/live-photo, immich/permanent-deletion, immich/shared-motion-asset\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich/permanent-deletion, immich/retention-period, immich/trashed-asset\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-035.n2] IN the trash/delete code, the System IS OBSERVED TO remove the asset row.\n  terms: immich/asset-row, immich/trash-delete-code\n[IMM-006.n1] The System IS OBSERVED TO have no separate \"trash\" or \"restore\" permission.\n  terms: immich/trash-or-restore-permission\n[IMM-025.n1] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n  terms: immich/asset, immich/deleteondisk, immich/live-photo, immich/motion-video-asset, immich/permanent-deletion\n[IMM-034.n2] SOURCE NOTE: the requirement 'emptying the trash / expiry must not delete an offline asset's original file from disk' has no working end-to-end verification: the e2e test for it is skipped with the stated reason that time cannot be forwarded.\n  terms: immich/expiry, immich/offline-asset, immich/original-file\n[IMM-003.n5] IN the bulk delete, the System MUST NOT produce a partial success.\n  terms: immich/bulk-delete, immich/partial-success\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for deletion.\n  terms: immich/asset, immich/generated-file, immich/permanent-deletion\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-031.n3] WHEN an already-trashed asset is soft-deleted, the System IS OBSERVED TO overwrite deletedAt with now.\n  terms: immich/deletedat, immich/soft-delete, immich/trashed-asset\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-003.n3] WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing.\n  terms: immich/asset, immich/caller\n[IMM-007.n5] WHEN an asset is restored, the System IS OBSERVED TO move the asset status FROM trashed TO active.\n  terms: immich/asset, immich/restore, immich/status, immich/status=active, immich/status=trashed\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich/count, immich/user\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich/background-job, immich/permanent-deletion, immich/user\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-038.n2] The System IS OBSERVED TO address the two channels ONLY to the acting user.\n  terms: immich/acting-user, immich/channel\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-038.n9] Notifications ARE OBSERVED TO go to auth.user.id (the actor).\n  terms: immich/actor, immich/auth.user.id, immich/notification\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

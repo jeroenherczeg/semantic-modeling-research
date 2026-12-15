@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says changing an account's e-mail address does not end its existing sessions, so earlier tokens stay valid until they expire. PB-033 says old tokens stay valid until expiry or until the record's tokenKey or collection secret changes. No candidate says that an e-mail change alters the tokenKey or revokes tokens. PB-027 ties MFA record deletion to password hash changes, not e-mail changes. Nothing in the candidates contradicts CHG-1. The other candidates are about unrelated topics.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1712,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 362,
+  "output_tokens_details": {
+   "thinking_tokens": 167
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1712,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 362,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1712,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1712
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 362,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1712,
+   "webSearchRequests": 0,
+   "costUSD": 0.0106532,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 167,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1712,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0106532,
+ "duration_ms": 3209,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV08:\n  [CHG-1] Changing the e-mail address of an account does not end its existing sessions: bearer credentials handed out earlier keep being honoured until they run out.\n\nCANDIDATE UNITS (unchanged)\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\n[PB-033] Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes. A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.\n[D:MED-027.n5] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the order's payment_status MUST be 'awaiting'.\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\n[D:MED-027.n8] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the payment MUST EVENTUALLY be created by a provider webhook or an admin-triggered re-check.\n[D:RED-025.n4] WHILE clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), the expired_keys statistic MUST NOT change.\n[D:MED-027.n3] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the workflow MUST complete.\n[PB-027] MFA session lifetime and invalidation: an MFA record expires when more than the collection's current MFA duration has elapsed since creation; all MFA records of a record are deleted when that record's password hash changes; expired MFA records are purged hourly for all auth collections. I found no cap on how many pending MFA records one record may accumulate: each first-step success without mfaId creates a new one.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\n[D:IMM-037] OPEN QUESTION: can a user cancel a permanent deletion between the request and the background job? I found no transition out of status 'deleted' other than row removal: both restore queries match only 'trashed', and the web offers undo only for non-force deletes. Whether 'no undo once force-deleted or emptied' is an intended guarantee is not stated.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 adds that under default settings the server advises continue-as-new at 90 percent of the Update allowance, i.e. from 1800 Updates, which implies an allowance of 2000. Among the candidates, TMP-025.n1 caps total Updates with history.maxTotalUpdates, but no unit states its default value. Without a stated default there is no concrete mismatch. The units about the closing of a run (TMP-015.*) concern what happens to Updates when the run closes, not when the advice is given, so they are not affected. No other candidate is contradicted by the new advisory behaviour.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1920,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 218,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1920,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 218,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1920,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1920
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 218,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1920,
+   "webSearchRequests": 0,
+   "costUSD": 0.0100452,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1920,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0100452,
+ "duration_ms": 2223,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X09:\n  [CHG-1] WHILE default settings are in effect, the server MUST start advising a Workflow run to continue-as-new once the Workflow run has used 90 percent of the Update allowance of the Workflow run, that is from 1800 Updates on.\n    terms: temporal/continue-as-new, temporal/default-settings, temporal/server, temporal/update, temporal/update-allowance, temporal/workflow-run\n\nCANDIDATE UNITS (unchanged)\n[TMP-015.n2] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST NOT carry over Updates already accepted.\n  terms: temporal/continue-as-new, temporal/new-run, temporal/update, temporal/workflow\n[TMP-015.n3] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the \"Workflow completed before the Update completed\" failure outcome.\n  terms: temporal/continue-as-new, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-015.n1] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, \"workflow operation can not be applied because workflow is closing\").\n  terms: temporal/continue-as-new, temporal/new-run, temporal/resourceexhausted-error, temporal/update, temporal/workflow\n[TMP-025.n1] IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition (\"The limit on the total number of distinct updates in this workflow has been reached (N)...\"), counted PER workflow run, UNLESS history.maxTotalUpdates is 0.\n  terms: temporal/completedcount, temporal/failedprecondition, temporal/history.maxtotalupdates, temporal/in-registry-update, temporal/update, temporal/workflow-run\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-005.n1] The System MUST deduplicate Update requests by Update ID PER workflow run.\n  terms: temporal/update-id, temporal/update-request, temporal/workflow-run\n[TMP-028.n3] WHEN a new Update is admitted to a running Workflow, IF a Workflow Task is scheduled but not started, the System MUST attach the Update to the scheduled Workflow Task when the scheduled Workflow Task starts.\n  terms: temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-028.n4] WHEN a new Update is admitted to a running Workflow, IF a Workflow Task is already started, the System MUST create a new ([[speculative if possible]]) Workflow Task when the started Workflow Task completes.\n  terms: temporal/update, temporal/workflow, temporal/workflow-task\n[TMP-014.n4] WHEN the Workflow closes without creating a new run (completes, fails, is terminated, times out), an Update already accepted MUST NOT get an error.\n  terms: temporal/new-run, temporal/update, temporal/workflow\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

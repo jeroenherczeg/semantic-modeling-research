@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 adds a requirement to write a debug log line for every UpdateWorkflowExecution request, even if the Workflow later rejects the Update. The candidates about worker rejection forbid writing 'Update Rejected' events and require no trace of the Update in the Workflow history. A debug log line is not a history event, so it sits in a different layer and does not break those rules. The NotFound and repeated-request units describe API outcomes, which logging does not change. No candidate forbids logging.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3372,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 184,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3372,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 184,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3372,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3372
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 184,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3372,
+   "webSearchRequests": 0,
+   "costUSD": 0.0155132,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3372,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0155132,
+ "duration_ms": 1972,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X12:\n  [CHG-1] The history service MUST write a debug log line for EACH UpdateWorkflowExecution request the history service handles, EVEN IF the Workflow later rejects the Update of the request.\n    terms: new:temporal:workflow:DebugLogLine, temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:workflow:HistoryService, temporal:workflow:Workflow\n\nCANDIDATE UNITS (unchanged)\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:Worker\n[TMP-029.n9] IF pushing the speculative Workflow Task to the matching service fails, the System MUST write the timed-out and the new normal Workflow Task events to history, EVEN IF the Update is subsequently rejected.\n  terms: temporal:update:Update, temporal:workflow:HistoryEvent, temporal:workflow:MatchingService, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:WorkflowHistory\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker\n[TMP-007.n1] IF the target Workflow is not running AND no Update with the requested ID exists, UpdateWorkflowExecution MUST fail with NotFound \"workflow execution already completed\".\n  terms: temporal:api:NotFound, temporal:api:UpdateWorkflowExecution, temporal:update:Update, temporal:workflow:Workflow, temporal:workflow:WorkflowClosed\n[TMP-006.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST load the stored outcome from the UpdateCompleted history event via mutable state.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:Outcome, temporal:update:Update, temporal:update:UpdateCompletedEvent, temporal:update:UpdateId, temporal:workflow:MutableState\n[TMP-006.n1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST return the same stored outcome, EVEN IF the Workflow has closed.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:Outcome, temporal:update:Update, temporal:update:UpdateId, temporal:workflow:Workflow, temporal:workflow:WorkflowClosed\n[TMP-036.n4] Admission of ALL Updates to an execution MUST happen under the workflow lock on the single history host that owns the execution.\n  terms: temporal:update:Admission, temporal:update:Update, temporal:workflow:HistoryService, temporal:workflow:Workflow, temporal:workflow:WorkflowLock\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:HistoryEvent, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker, temporal:workflow:WorkflowHistory\n[TMP-001.n1] IF the Workflow (worker) rejects an Update, the System MUST leave no trace of the Update in the Workflow history, UNLESS the speculative Workflow Task was converted to a normal one.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker, temporal:workflow:WorkflowHistory\n[TMP-037.n2] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST convert accepted and completed Updates after the reset event to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history.\n  terms: new:temporal:workflow:HistoryBranchReconciliation, new:temporal:workflow:ResetEvent, temporal:update:Update, temporal:update:UpdateAdmittedEvent, temporal:update:UpdateRequest, temporal:workflow:WorkflowHistory, temporal:workflow:WorkflowReset\n\nGLOSSARY\n- temporal:api:NotFound: Error type. Used for: workflow closed and Update ID unknown; FirstExecutionRunId mismatch; unknown Update ID on Poll (including rejected Updates); pre-accepted Update aborted by closing workflow; worker message for an unknown Update.\n- temporal:api:UpdateWorkflowExecution: API creating an Update or, for an existing Update ID, joining it / returning its stored outcome (get-or-create), then waiting for a stage.\n- temporal:update:Admission: Creating an Update in the Registry for a new Update ID after the guards and limits pass; under the workflow lock on the owning history host.\n- temporal:update:Outcome: The result of an accepted Update: success or failure; stored in the UpdateCompleted event.\n- temporal:update:Update: A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.\n- temporal:update:UpdateAdmittedEvent: History event carrying the original request; written only by reset/reapply, not on normal receipt.\n- temporal:update:UpdateCompletedEvent: History event storing the Update outcome.\n- temporal:update:UpdateId: Caller-supplied (or server-generated UUID) identifier of an Update; dedup key within a run.\n- temporal:update:UpdateRequest: The request payload of an Update; held only in memory until acceptance, then stored in the UpdateAccepted event (or an earlier UpdateAdmitted event).\n- temporal:update:WorkerRejection: The worker rejects the Update: nothing is written to history, the Update is not stored, a later request with the same ID is not deduplicated, Poll returns NotFound.\n- temporal:workflow:HistoryEvent: One durable event in the Workflow history.\n- temporal:workflow:HistoryService: The server service that owns a workflow execution, its mutable state and its Update Registry.\n- temporal:workflow:MatchingService: The server service Workflow Tasks are pushed to for dispatch to workers.\n- temporal:workflow:MutableState: The persisted summary state of a run; holds an UpdateInfo map pointing to the Update events.\n- temporal:workflow:SpeculativeWorkflowTask: A Workflow Task not written to history or mutable-state persistence; used to deliver an Update; discarded if the Update is rejected.\n- temporal:workflow:Worker: The process that polls Workflow Tasks, runs Workflow code, and answers with commands and Update messages.\n- temporal:workflow:Workflow: A workflow execution addressed by workflow ID; may consist of a chain of runs.\n- temporal:workflow:WorkflowClosed: The Workflow is no longer running: it completed, failed, was terminated, timed out, or closed by creating a new run.\n- temporal:workflow:WorkflowHistory: The durable sequence of events of a run.\n- temporal:workflow:WorkflowLock: The lock under which all Update and Registry access must happen, except WaitLifecycleStage.\n- temporal:workflow:WorkflowReset: Creating a new run from an earlier point of history; Updates after the reset point are reapplied.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

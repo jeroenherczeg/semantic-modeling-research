@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"Branch a changes the outcome for HTTPException raised in exit code of function-scoped yield dependencies: the exception is discarded and the client receives the path operation's result (CHG-2, CHG-3, CHG-6, CHG-7). Branch b adds that a function-scoped dependency raising HTTPException(403) after yield means the client gets 403 instead of the handler's result (CHG-10), and that it CAN replace the outcome (CHG-9). Same situation, incompatible outcomes. Also CHG-1 (log) and CHG-2 (discard) are not necessarily contradictory, since an exception can be logged and then discarded.\", \"findings\": [{\"units\": [\"CHG-3\", \"CHG-10\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"the client MUST receive the path operation's result, EVEN IF the exit code runs before the response is sent\", \"CHG-10\": \"the client MUST get a 403 in place of the handler's result\"}, \"explanation\": \"When a function-scoped yield dependency raises HTTPException(403) after yield, branch a requires the client to receive the path operation's result, while branch b requires a 403 instead of the handler's result.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5615,
+  "output_tokens": 415,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 415,
+    "cache_read_input_tokens": 5615,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 415,
+   "cacheReadInputTokens": 5615,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0047155,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0047155,
+ "duration_ms": 3457,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation FA-027:\n  [CHG-1] IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the System MUST log the HTTPException.\n    terms: fastapi/exit-code, fastapi/httpexception, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-2] IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the System MUST discard the HTTPException.\n    terms: fastapi/exit-code, fastapi/httpexception, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-3] IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client MUST receive the path operation's result, EVEN IF the exit code runs before the response is sent.\n    terms: fastapi/client, fastapi/exit-code, fastapi/httpexception, fastapi/path-operation-result, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-4] IF the exit code of a yield dependency with scope=\"request\" raises HTTPException, the System MUST leave the client with the 200 result.\n    terms: fastapi/client, fastapi/exit-code, fastapi/httpexception, fastapi/scope=request, fastapi/yield-dependency\n  [CHG-5] IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the System MUST log the HTTPException.\n    terms: fastapi/exit-code, fastapi/fastapi-app, fastapi/httpexception, fastapi/include_router, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-6] IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the System MUST discard the HTTPException.\n    terms: fastapi/exit-code, fastapi/fastapi-app, fastapi/httpexception, fastapi/include_router, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-7] IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the client MUST receive the path operation's result.\n    terms: fastapi/client, fastapi/exit-code, fastapi/fastapi-app, fastapi/httpexception, fastapi/include_router, fastapi/path-operation-result, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-8] IF the exit code of a yield dependency with scope=\"request\" declared on include_router or on the FastAPI app raises HTTPException, the System MUST leave the client with the 200 result.\n    terms: fastapi/client, fastapi/exit-code, fastapi/fastapi-app, fastapi/httpexception, fastapi/include_router, fastapi/scope=request, fastapi/yield-dependency\n  replaces (old text, no longer part of the specification, not quotable):\n    - IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result.\n    - IF the exit code of a yield dependency with scope=\"request\" raises HTTPException, the System MUST leave the client with the 200 result.\n    - IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result.\n    - IF the exit code of a yield dependency with scope=\"request\" declared on include_router or on the FastAPI app raises HTTPException, the System MUST leave the client with the 200 result.\n\n- Branch b ADDS observation FA-X03:\n  [CHG-9] A yield dependency with scope=\"function\" CAN replace the outcome of a request AFTER the handler has finished.\n    terms: fastapi/handler, fastapi/outcome-of-request, fastapi/scope=function, fastapi/yield-dependency\n  [CHG-10] IF the code after yield of a yield dependency with scope=\"function\" raises HTTPException(403), the client MUST get a 403 in place of the handler's result.\n    terms: fastapi/client, fastapi/code-after-yield, fastapi/handler-result, fastapi/httpexception, fastapi/scope=function, fastapi/yield-dependency\n\nCANDIDATE UNITS (unchanged)\n[FA-024.n5] WHEN the path operation function raises an exception (including HTTPException), IF the yield dependency re-raises, the client MUST get the normal handling of the original exception (e.g. the 400 of the HTTPException).\n  terms: fastapi/client, fastapi/httpexception, fastapi/normal-handling, fastapi/original-exception, fastapi/path-operation-function, fastapi/yield-dependency\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=function\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-024.n1] WHEN the path operation function raises an exception (including HTTPException), the System MUST throw the exception into EACH entered yield dependency at the yield point of the yield dependency.\n  terms: fastapi/httpexception, fastapi/path-operation-function, fastapi/yield-dependency, fastapi/yield-point\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/path-operation-function, fastapi/scope=function\n[FA-029.n4] IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run BEFORE the response is sent.\n  terms: fastapi/exit-code, fastapi/yield-dependency\n[FA-029.n5] IN version [[0.118.0]], the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi/exit-code, fastapi/yield-dependency\n[FA-029.n1] IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER the response.\n  terms: fastapi/exit-code, fastapi/yield-dependency\n[FA-024.n2] WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency matching the exception MUST run.\n  terms: fastapi/except-block, fastapi/httpexception, fastapi/path-operation-function, fastapi/yield-dependency\n[FA-007.n3] IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi/dependency, fastapi/depends, fastapi/distinct-key, fastapi/generator, fastapi/scope=function, fastapi/scope=request\n[FA-024.n4] WHEN the path operation function raises an exception (including HTTPException), `finally` of an entered yield dependency MUST always run.\n  terms: fastapi/finally, fastapi/httpexception, fastapi/path-operation-function, fastapi/yield-dependency\n[FA-029.n6] IN version [[0.121.0]], `Depends(scope=\"function\")` MAY be used to opt in to early exit PER dependency.\n  terms: fastapi/dependency, fastapi/depends, fastapi/early-exit, fastapi/scope=function\n[FA-029.n3] IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run AFTER the path operation returns.\n  terms: fastapi/exit-code, fastapi/path-operation, fastapi/yield-dependency\n[FA-024.n3] WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency not matching the exception MUST NOT run.\n  terms: fastapi/except-block, fastapi/httpexception, fastapi/path-operation-function, fastapi/yield-dependency\n[FA-029.n2] IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER background tasks.\n  terms: fastapi/background-task, fastapi/exit-code, fastapi/yield-dependency\n[FA-009.n5] IN HTTP, WHILE a dependency has function scope, IF there are a StreamingResponse and background tasks, cleanup MUST happen BEFORE stream body.\n  terms: fastapi/background-task, fastapi/cleanup, fastapi/dependency, fastapi/scope=function, fastapi/stream-body, fastapi/streamingresponse\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

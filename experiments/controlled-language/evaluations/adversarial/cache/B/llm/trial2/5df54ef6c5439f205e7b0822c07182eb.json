@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 (March minus 3 months is December of the previous year), CHG-2 (n3 does not apply, so 12 months after the current month) and CHG-3 (20+3=23, below the cap of 60) agree with ACT-016.n1, n2 and n3. CHG-4 does not: 59+3=62 exceeds the cap, so ACT-016.n3 gives min(62,60)=60, but CHG-4 requires 62.\",\"findings\":[{\"units\":[\"CHG-4\",\"ACT-016.n3\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-4\":\"IF the latest month with a non-zero budget amount is 59 months after the current month, the last budget month MUST EQUAL 62 months after the current month.\",\"ACT-016.n3\":\"the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month)\"},\"explanation\":\"When the latest non-zero month is 59 months out, ACT-016.n3 caps the last budget month at 60 months after the current month, but CHG-4 requires 62.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4637,
+  "output_tokens": 587,
+  "output_tokens_details": {
+   "thinking_tokens": 203
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 587,
+    "cache_read_input_tokens": 4637,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 587,
+   "cacheReadInputTokens": 4637,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006337699999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 203,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006337699999999999,
+ "duration_ms": 4064,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV14:\n  [CHG-1] IF the earliest transaction's month is March, the first budget month MUST EQUAL December of the previous year.\n  [CHG-2] IF NO future month has a non-zero budget amount, the last budget month MUST EQUAL 12 months after the current month.\n  [CHG-3] IF the latest month with a non-zero budget amount is 20 months after the current month, the last budget month MUST EQUAL 23 months after the current month.\n  [CHG-4] IF the latest month with a non-zero budget amount is 59 months after the current month, the last budget month MUST EQUAL 62 months after the current month.\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual/budget-month, actual/current-month, actual/transaction\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual/budget-month, actual/current-month, actual/non-zero-budget-amount\n[ACT-005.n1] The amount coming from last month IS OBSERVED TO EQUAL the previous month's To Budget plus the previous month's selected hold.\n  terms: actual/amount-coming-from-last-month, actual/selected-hold, actual/to-budget\n[ACT-001.n2] WHILE the budget is an envelope budget, IF the previous month's rollover flag for an expense category is set, the amount carried in from the previous month MUST EQUAL the previous month's full balance.\n  terms: actual/amount-carried-in, actual/balance, actual/envelope-budget, actual/expense-category, actual/rollover-flag\n[ACT-005.n2] IN the amount coming from last month, the System IS OBSERVED NOT TO clamp the previous month's To Budget at zero.\n  terms: actual/amount-coming-from-last-month, actual/to-budget\n[ACT-001.n3] WHILE the budget is an envelope budget, IF the previous month's rollover flag for an expense category is not set, the amount carried in from the previous month MUST EQUAL the previous month's balance floored at zero.\n  terms: actual/amount-carried-in, actual/balance, actual/envelope-budget, actual/expense-category, actual/rollover-flag\n[ACT-016.n4] IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted.\n  terms: actual/active-budget-type, actual/budget-month-range, actual/non-deleted-category, actual/non-zero-budget-amount\n[ACT-024.n1] WHEN 'Copy until year end' is applied to a category, the System MUST copy the selected month's budgeted amount for the category to EACH later existing month of the same calendar year.\n  terms: actual/budgeted-amount, actual/category, actual/copy-until-year-end, actual/selected-month\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-025.n4] IN 'Set to N-month average', the window MUST be cut off at the first month of activity of the category (first stored budget row or first on-budget transaction).\n  terms: actual/budget-row, actual/category, actual/first-month-of-activity, actual/on-budget-transaction, actual/set-to-n-month-average, actual/window\n[ACT-032.n1] The month immediately before the first existing budget month IS OBSERVED TO be a fixed blank sheet: To Budget 0, hold 0, and for EACH category balance 0 and rollover flag off.\n  terms: actual/balance, actual/budget-month, actual/category, actual/fixed-blank-sheet, actual/rollover-flag, actual/to-budget\n[ACT-034.n2] WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.\n  terms: actual/balance, actual/category, actual/rollover-overspending, actual/tracking-budget\n[ACT-023.n7] WHEN 'Copy last month's budget' is applied, the System MUST use the same budget as last month.\n  terms: actual/copy-last-month-budget\n[ACT-001.n1] WHILE the budget is an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) MUST EQUAL budgeted + spent + the amount carried in from the previous month, WHERE spent = the signed sum of the category's transactions (spending is negative).\n  terms: actual/amount-carried-in, actual/balance, actual/budgeted, actual/category, actual/envelope-budget, actual/expense-category, actual/spent, actual/transaction\n[ACT-023.n6] WHEN the per-group variant of 'Copy last month's budget' is applied, IF a category has nothing budgeted last month, the System MUST set the category to 0.\n  terms: actual/category, actual/copy-last-month-budget, actual/per-group-variant\n[ACT-023.n4] WHEN 'Copy last month's budget' is applied to a whole month, EACH category without a previous-month row IS OBSERVED TO keep the current amount of the category.\n  terms: actual/budget-row, actual/category, actual/copy-last-month-budget\n[ACT-024.n4] 'Copy until year end' MUST work in both envelope and tracking budgets.\n  terms: actual/copy-until-year-end, actual/tracking-budget\n[ACT-026.n4] WHEN a budget amount is set, IF the budget amount is a non-number, the System IS OBSERVED TO coerce the non-number to 0.\n  terms: actual/budget-amount\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

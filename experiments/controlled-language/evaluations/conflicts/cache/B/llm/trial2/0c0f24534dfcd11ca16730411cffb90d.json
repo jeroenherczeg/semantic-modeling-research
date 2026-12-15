@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says documents in trash more than 336 hours (14 days) must be permanently removed by background cleanup. OUT-031.n2 says the hourly task destroys documents whose deletedAt is more than 30 days old, and OUT-031.n4 tells users the document will be permanently deleted unless restored (days count). A document trashed 20 days ago must be removed under CHG-1, but under OUT-031.n2 it is only destroyed after 30 days. These cannot both hold as the retention threshold. Also the 'without any user action' limit is per-run, but that is not a conflict.\",\"findings\":[{\"units\":[\"CHG-1\",\"OUT-031.n2\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"IF a document has spent MORE THAN 336 hours in the trash, the background cleanup MUST permanently remove the document.\",\"OUT-031.n2\":\"An hourly background task MUST permanently destroy documents (published or draft) whose deletedAt is MORE THAN 30 days old\"},\"explanation\":\"A document trashed 20 days ago (480 hours) must be permanently removed under the 336-hour (14-day) rule, but the 30-day rule only has the hourly task destroy documents after 30 days, so the retention threshold differs.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3327,
+  "output_tokens": 441,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 441,
+    "cache_read_input_tokens": 3327,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 441,
+   "cacheReadInputTokens": 3327,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0047466999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0047466999999999995,
+ "duration_ms": 3354,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X01:\n  [CHG-1] IF a document has spent MORE THAN 336 hours in the trash, the background cleanup MUST permanently remove the document.\n    terms: outline/background-cleanup, outline/document, outline/team-trash\n\nCANDIDATE UNITS (unchanged)\n[OUT-032.n13] The System MUST permanently delete ALL the documents in Trash.\n  terms: outline/document, outline/team-trash\n[OUT-031.n4] The web client MUST tell the user the document \"will be permanently deleted in <N days> unless restored\".\n  terms: outline/document, outline/web-client\n[OUT-032.n8] WHEN documents.empty_trash is called, the System MUST EVENTUALLY delete the kept documents.\n  terms: outline/document, outline/documents.empty-trash\n[OUT-031.n2] An hourly background task MUST permanently destroy documents (published or draft) whose deletedAt is MORE THAN 30 days old, up to a per-run limit, without any user action and without a policy check.\n  terms: outline/deletedat, outline/document, outline/hourly-background-task, outline/per-run-limit, outline/state=draft\n[OUT-035.n1] WHEN a document is deleted, the System IS OBSERVED TO remove the pins of the document.\n  terms: outline/document, outline/pin\n[OUT-030.n2] WHEN documents are permanently deleted, the System MUST delete attachments referenced ONLY by documents within the same batch.\n  terms: outline/attachment, outline/batch, outline/document\n[OUT-018.n4] WHEN a document is deleted, IF the document is in a collection AND (the document is not archived OR both the document and the collection of the document are archived), the System MUST remove the document from the collection structure.\n  terms: outline/collection, outline/collection-structure, outline/document\n[OUT-032.n3] WHEN documents.empty_trash is called, it is NOT GUARANTEED THAT the whole team trash is purged.\n  terms: outline/documents.empty-trash, outline/team-trash\n[OUT-035.n3] WHEN a document is deleted, the System IS OBSERVED TO remove the pins of the document BEFORE the row is soft-deleted.\n  terms: outline/document, outline/pin, outline/soft-delete\n[OUT-035.n4] Collection deletion IS OBSERVED TO trash documents with a bulk update that skips the hook that removes the pins of a deleted document.\n  terms: outline/bulk-update, outline/collection-deletion, outline/deleted-document, outline/document, outline/pin\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

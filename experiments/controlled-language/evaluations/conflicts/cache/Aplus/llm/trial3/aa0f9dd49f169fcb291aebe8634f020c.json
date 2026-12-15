@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says SET with PX 0 is rejected, which matches RED-012 (SET rejects expire <= 0). CHG-2 says PEXPIRE with 0 on an existing key deletes it and replies 1, with PTTL then returning -2, which matches RED-009 and RED-012 (EXPIRE family accepts zero). The two changes cover different command families and do not touch each other. Neither contradicts any candidate.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5911,
+  "output_tokens": 168,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 168,
+    "cache_read_input_tokens": 5911,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 168,
+   "cacheReadInputTokens": 5911,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0022751,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0022751,
+ "duration_ms": 1823,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X06:\n  [CHG-1] SET key value PX 0 is refused with an invalid expire time error and the previous value of the key is left untouched.\n\n- Branch b ADDS observation RED-X07:\n  [CHG-2] On a master, PEXPIRE key 0 on an existing key removes it and replies 1; a following PTTL returns -2.\n\nCANDIDATE UNITS (unchanged)\n[RED-012] Asymmetry between command families on non-positive TTLs: SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX reject an expire value <= 0 (and second-unit values > LLONG_MAX/1000, and relative values that overflow when added to the current time) with \"ERR invalid expire time in '<cmd>' command\", whereas the EXPIRE family accepts zero and negative values and treats them as 'delete now' (RED-009).\nUncertainty: Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values.\n[RED-009] On a master, an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) deletes the key immediately instead of storing an expiry: reply is 1, a subsequent TTL returns -2, the keyspace event emitted is 'del' (generic class), and the command is propagated to replicas/AOF as DEL, or as UNLINK when lazyfree-lazy-expire is enabled. This also applies to a key that had no TTL (EXPIRE foo -10 LT on a non-volatile key deletes it).\nUncertainty: The 'del' (not 'expired') notification and the UNLINK variant are code-only. This code path does not itself increment the expired-keys statistic as far as I can see in expireGenericCommand; I did not trace dbGenericDelete with DB_FLAG_KEY_EXPIRED to rule out a stat or module-event side effect there.\n[RED-003] Logical expiry checks are suppressed in two server states: keyIsExpired returns 'not expired' for every key while the server is loading data (server.loading) or when the allow_access_expired flag is set. A key with no expire (stored value < 0) is never expired.\nUncertainty: Only the implementation and its comment state this. I did not trace who sets server.allow_access_expired.\n[RED-017] When the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), keys are never considered expired: a replicated write to a key that is already past its TTL on the replica's clock operates on the existing key and does not delete it. Example: master SET k 1 PX t, then INCR k delivered to the replica after t has elapsed; on the replica EXISTS k is 0 (logically expired) yet DEBUG OBJECT k succeeds (key still present).\nUncertainty: The code applies the CLIENT_MASTER exemption when server.masterhost is set or cluster mode is enabled (the comment mentions a fake master client used for slot import); I did not read the cluster import path.\n[RED-014] Every TTL-setting command is propagated to replicas and to the AOF with an absolute millisecond timestamp, whatever form the client used: SET ... EX/PX/EXAT and SETEX/PSETEX become SET key value PXAT <ms>; EXPIRE/PEXPIRE/EXPIREAT become PEXPIREAT <ms>; GETEX with EX/PX/EXAT/PXAT becomes PEXPIREAT <ms>; RESTORE with a relative TTL becomes RESTORE ... ABSTTL. As a result PEXPIRETIME is identical on primary and replica, and after an AOF reload 2 s later the absolute expiry is unchanged (relative TTL has decreased).\nUncertainty: When SET carries extra flags (NX, XX, GET...) the code rewrites the whole command to plain SET key value PXAT ms, stripping them; that detail is code-only. A client-supplied PXAT/PEXPIREAT is propagated without rewriting (the test stream shows the client's lower-case 'pxat' passed through).\n[RED-029] GETEX is never propagated verbatim. Depending on the option and state it is propagated as: PERSIST (only if a TTL was actually removed), DEL or UNLINK (EXAT/PXAT timestamp already elapsed: the key is deleted after its value has been returned to the client), PEXPIREAT <ms> (a new expiry was set), or nothing at all (no option given, or PERSIST on a key without TTL). GETEX PERSIST removes the TTL (TTL -1), also after an AOF reload.\nUncertainty: In the test the second and third commands (plain GETEX; GETEX on a key whose TTL was already removed) produce no stream entries; UNLINK variant (lazyfree-lazy-expire yes) is code-only.\n[RED-002] The three places that decide 'is this expiry time already past' use different boundary comparisons. Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.\nUncertainty: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only.\nSource conflicts: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time).\n[RED-021] A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. Its own time limit is the fast-cycle duration. The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old.\nUncertainty: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read.\nSource conflicts: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high.\n[RED-015] A replica does not delete expired keys on its own: key expiry is driven by the master, which sends synthesized DEL (or UNLINK) commands. Nevertheless read commands on the replica behave as if a logically expired key is absent (EXISTS = 0, PFCOUNT = 0) while the key remains stored and counted (DBSIZE = 1) until the master's DEL arrives.\nUncertainty: The replica evaluates logical expiry against its own clock; I found no stated rule for clock skew between master and replica.\n[RED-035] The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens. A key removed by an explicit EXPIRE/GETEX/SET with an already-past time produces a 'del' event instead of 'expired'.\nUncertainty: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires.\nSource conflicts: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del').\n[RED-024] A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes. Lookups that force deletion (write commands) are not affected by this config.\nUncertainty: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario.\n[RED-031] Interaction of expiry with WATCH/MULTI/EXEC: (a) if a WATCHed key was not expired at WATCH time but is logically expired when EXEC runs, EXEC is aborted (returns nil) even when the key has not been physically deleted (active expiry disabled); (b) a key that was already logically expired when WATCH was issued is ignored for this check, and its later lazy deletion or a FLUSHDB does not abort EXEC; (c) calling EXPIRE on a watched key counts as touching it and aborts EXEC; (d) a watched key removed by active expiry aborts EXEC.\nUncertainty: The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

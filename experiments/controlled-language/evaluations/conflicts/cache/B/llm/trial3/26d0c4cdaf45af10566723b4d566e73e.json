@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Branch a makes OAuth2 scope lists part of the cache key, so the same callable is called once per distinct scope list. Branch b concerns the dependency lifetime scope (\\\"request\\\"/\\\"function\\\") of yield dependencies, which is a different concept. Branch b's units are consistent with FA-008.n1 and FA-009.n4. FA-007.n2 and FA-007.n3 cover non-generators only. FA-001.n1 already allows different cache keys to mean separate calls. No concrete situation forces incompatible outcomes.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5298,
+  "output_tokens": 422,
+  "output_tokens_details": {
+   "thinking_tokens": 219
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 422,
+    "cache_read_input_tokens": 5298,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 422,
+   "cacheReadInputTokens": 5298,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.004753799999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 219,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.004753799999999999,
+ "duration_ms": 3580,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation FA-X06:\n  [CHG-1] The OAuth2 scopes passed with `Security(dep, scopes=[...])` MUST be part of the cache key of the dependency.\n    terms: fastapi/cache-key, fastapi/dependency, fastapi/oauth2-scope, fastapi/security\n  [CHG-2] IF the same callable is required with different scope lists, the System MUST call the callable once PER distinct list in a request.\n    terms: fastapi/callable, fastapi/scope-list\n\n- Branch b ADDS observation FA-X07:\n  [CHG-3] IF g is a yield dependency, the computed scope MUST EQUAL \"request\" in both the declaration `Depends(g)` and the declaration `Depends(g, scope=\"request\")`.\n    terms: fastapi/computed-scope, fastapi/declaration, fastapi/depends, fastapi/yield-dependency\n  [CHG-4] IF g is a yield dependency, `Depends(g)` and `Depends(g, scope=\"request\")` MUST resolve to the same cache key.\n    terms: fastapi/cache-key, fastapi/depends, fastapi/yield-dependency\n  [CHG-5] IF g is a yield dependency declared with `Depends(g)` and with `Depends(g, scope=\"request\")`, the System MUST enter g once PER request.\n    terms: fastapi/depends, fastapi/yield-dependency\n\nCANDIDATE UNITS (unchanged)\n[FA-007.n2] IF a dependency f is NOT a generator (plain return), `Depends(f)` (key component '') and `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` (key component 'function'/'request') ARE OBSERVED TO have different cache keys.\n  terms: fastapi/cache-key, fastapi/dependency, fastapi/depends, fastapi/generator, fastapi/key-component, fastapi/scope=function, fastapi/scope=request\n[FA-007.n3] IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi/dependency, fastapi/depends, fastapi/distinct-key, fastapi/generator, fastapi/scope=function, fastapi/scope=request\n[FA-002.n1] IF a dependency is declared with `Depends(dep, use_cache=False)`, the framework MUST call the dependency again for the declaration instead of using the value cached earlier in the same request.\n  terms: fastapi/declaration, fastapi/dependency, fastapi/depends, fastapi/framework\n[FA-001.n1] IF the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework MUST call the dependency ONLY once PER request, UNLESS the declarations do not produce the same cache key.\n  terms: fastapi/cache-key, fastapi/declaration, fastapi/dependency, fastapi/framework, fastapi/path-operation, fastapi/sub-dependency\n[FA-001.n4] WHEN a second request is handled, the framework MUST call the dependency again.\n  terms: fastapi/dependency, fastapi/framework\n[FA-007.n1] IF a dependency is NOT a generator (plain return), the computed scope of the dependency IS OBSERVED TO EQUAL the explicit scope or nothing.\n  terms: fastapi/computed-scope, fastapi/dependency, fastapi/explicit-scope, fastapi/generator\n[FA-029.n6] IN version [[0.121.0]], `Depends(scope=\"function\")` MAY be used to opt in to early exit PER dependency.\n  terms: fastapi/dependency, fastapi/depends, fastapi/early-exit, fastapi/scope=function\n[FA-008.n1] IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \"request\".\n  terms: fastapi/dependency, fastapi/scope, fastapi/yield\n[FA-037.n3] EACH item of a `dependencies=` list MUST be a Depends() or an Annotated type whose effective marker is Depends.\n  terms: fastapi/annotated-type, fastapi/dependencies-list, fastapi/depends, fastapi/effective-marker\n[FA-012.n2] WHEN a dependency declared with scope=\"lifespan\" is registered, IF the dependency has ANY parameter that is not a dependency with scope=\"lifespan\" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError.\n  terms: fastapi/dependency, fastapi/dependencyscopeerror, fastapi/depends, fastapi/parameter, fastapi/request-derived-parameter, fastapi/scope=lifespan\n[FA-014.n1] A lifespan-scoped dependency MUST be called once AT application startup.\n  terms: fastapi/application-startup, fastapi/dependency, fastapi/scope=lifespan\n[FA-008.n2] IF a dependency is without yield AND has no explicit scope, the dependency IS OBSERVED TO have no computed scope.\n  terms: fastapi/computed-scope, fastapi/dependency, fastapi/explicit-scope, fastapi/yield\n[FA-012.n1] A dependency declared with scope=\"lifespan\" MAY have ONLY parameters that are dependencies with scope=\"lifespan\".\n  terms: fastapi/dependency, fastapi/parameter, fastapi/scope=lifespan\n[FA-023.n3] IN one scope stack, the System MUST tear down two uncached executions of the same dependency in one request in reverse order of setup (LIFO).\n  terms: fastapi/dependency, fastapi/scope-stack, fastapi/setup, fastapi/uncached-execution\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-037.n1] IF Depends is both inside Annotated and the default value of the same parameter, the System MUST raise AssertionError AT declaration time.\n  terms: fastapi/annotated, fastapi/assertionerror, fastapi/declaration-time, fastapi/default-value, fastapi/depends, fastapi/parameter\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=function\n[FA-012.n3] WHEN a dependency declared with scope=\"lifespan\" is registered, the condition IS OBSERVED TO reject EACH parameter for which no Depends is found, which includes query/header/body parameters.\n  terms: fastapi/condition, fastapi/dependency, fastapi/depends, fastapi/parameter, fastapi/scope=lifespan\n[FA-037.n4] IF an item of a `dependencies=` list is not a Depends() AND is not an Annotated type whose effective marker is Depends, the System MUST raise TypeError AT declaration time.\n  terms: fastapi/annotated-type, fastapi/declaration-time, fastapi/dependencies-list, fastapi/depends, fastapi/effective-marker, fastapi/typeerror\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/path-operation-function, fastapi/scope=function\n[FA-009.n4] IN HTTP, the default of scope MUST EQUAL \"request\".\n  terms: fastapi/scope\n[FA-027.n2] IF the exit code of a yield dependency with scope=\"request\" raises HTTPException, the System MUST leave the client with the 200 result.\n  terms: fastapi/client, fastapi/exit-code, fastapi/httpexception, fastapi/scope=request, fastapi/yield-dependency\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

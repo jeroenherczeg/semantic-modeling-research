@@ -1,0 +1,25 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## IMM-003 [immich]: 5 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a request to delete assets is made, the System MUST be all-or-nothing with respect to authorization. [#IMM-003.n1]
+   - typed: quantity: immich:asset:DeleteAssets.authorization_all_or_nothing eq true [#IMM-003.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST fail the whole request with 400 "Not found or no asset.delete access". [#IMM-003.n2]
+   - typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:DeleteAssets.response_status eq 400 AND immich:asset:DeleteAssets.whole_request_fails eq true; when: immich:asset:DeleteAssets.all_ids_found_and_owned eq false [#IMM-003.n2]
+   - relation: refines IMM-003.n1: concrete means [#IMM-003.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a request to delete assets is made, IF ANY id in the request is not found or not owned by the caller, the System MUST trash nothing. [#IMM-003.n3]
+   - typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:DeleteAssets.anything_trashed eq false; when: immich:asset:DeleteAssets.all_ids_found_and_owned eq false [#IMM-003.n3]
+   - relation: refines IMM-003.n1: concrete means [#IMM-003.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN a request to delete assets is made, "not found" and "no access" MUST be indistinguishable. [#IMM-003.n4]
+   - typed: quantity: immich:access:NotFoundOrNoAccess.distinguishes_not_found_from_no_access eq false [#IMM-003.n4]
+   - ambiguity (unresolved): QUANTIFIER: indistinguishable in which channels? The observation covers the status code and the message (one 400 text for both); timing and other side channels are not mentioned [#IMM-003.n4]
+   - relation: refines IMM-003.n2: one status and one message for both causes [#IMM-003.n4]
+5. Statement [MUST NOT; explicit, intended; normalizer confidence medium]: IN the bulk delete, the System MUST NOT produce a partial success. [#IMM-003.n5]
+   - typed: quantity: immich:asset:DeleteAssets.partial_success_possible eq false [#IMM-003.n5]
+   - ambiguity (unresolved): SYNONYM: is 'the bulk delete' the same operation as 'deleting assets' of the first sentence? The observation uses both without equating them [#IMM-003.n5]
+   - relation: refines IMM-003.n1: restates all-or-nothing [#IMM-003.n5]
+
+- Evidence [code] server/src/utils/access.ts:55-59 [#IMM-003.*]
+- Evidence [test] e2e/src/specs/server/api/asset.e2e-spec.ts:482-486 (DELETE /assets > should throw an error when the id is not found) [#IMM-003.*]
+- Evidence [test] server/src/services/asset.service.spec.ts:580-584 (deleteAll > should require asset delete access for all ids) [#IMM-003.*]
+- Evidence [code] server/src/utils/access.ts:54-58 [#IMM-003.*]

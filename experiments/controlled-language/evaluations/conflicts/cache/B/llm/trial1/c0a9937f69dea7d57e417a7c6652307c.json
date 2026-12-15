@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"2^51 − 1 equals 2,251,799,813,685,247. CHG-1 says a value exactly at that bound passes the guard. ACT-026.n3 says the guard throws only for non-integers or values outside ±(2^51 − 1), so a value exactly at the bound is inside and passes. CHG-2 says the guard throws only for non-integers or magnitudes larger than the bound, which matches n3. The two added units are also consistent with each other. No other candidate touches this limit.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4444,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 333,
+  "output_tokens_details": {
+   "thinking_tokens": 148
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4444,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 333,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4444,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4444
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 333,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4444,
+   "webSearchRequests": 0,
+   "costUSD": 0.0212912,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 148,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4444,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0212912,
+ "duration_ms": 2862,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X09:\n  [CHG-1] IF a computed budget cell holds EXACTLY 2,251,799,813,685,247 minor currency units, the computed budget cell MUST pass the integer guard.\n    terms: actual/computed-budget-cell, actual/guard, actual/minor-currency-unit\n  [CHG-2] The integer guard MUST throw ONLY IF the value of a computed budget cell is an integer of larger magnitude than 2,251,799,813,685,247 minor currency units OR a non-integer.\n    terms: actual/computed-budget-cell, actual/guard, actual/minor-currency-unit\n\nCANDIDATE UNITS (unchanged)\n[ACT-026.n1] ALL budget arithmetic IS OBSERVED TO be done on integers (minor currency units).\n  terms: actual/budget-arithmetic, actual/minor-currency-unit\n[ACT-026.n3] IF a value of a computed cell is not an integer OR lies outside ±(2^51 − 1), the guard IS OBSERVED TO throw.\n  terms: actual/computed-cell, actual/guard\n[ACT-026.n2] Computed cells ARE OBSERVED TO pass through a guard.\n  terms: actual/computed-cell, actual/guard\n[ACT-029.n7] WHEN the budget type is switched, the System MUST rebuild the computed budget cells.\n  terms: actual/budget-type, actual/computed-budget-cell\n[ACT-026.n8] WHEN the hold amount (setBuffer) is written, the hold amount IS OBSERVED NOT TO pass through the guard.\n  terms: actual/guard, actual/hold-amount\n[ACT-029.n6] WHEN the budget type is switched, the System MUST delete ALL computed budget cells.\n  terms: actual/budget-type, actual/computed-budget-cell\n[ACT-035.n1] Budget changes MUST reach the computed sheet through change triggers.\n  terms: actual/budget-change, actual/change-trigger, actual/computed-sheet\n[ACT-026.n5] WHEN a budget amount is set, IF the budget amount is a non-integer number, the System IS OBSERVED TO throw.\n  terms: actual/budget-amount\n[ACT-029.n2] The System MUST apply ONLY the values of the active type to the computed budget.\n  terms: actual/active-budget-type, actual/computed-budget\n[ACT-026.n7] Cell inputs that are numeric strings ARE OBSERVED TO be parsed.\n  terms: actual/cell-input, actual/numeric-string\n[ACT-026.n9] A non-integer hold IS OBSERVED TO fail ONLY AFTER the hold amount is written, when To Budget is recomputed.\n  terms: actual/hold-amount, actual/to-budget\n[ACT-001.n1] WHILE the budget is an envelope budget, an expense category's balance for a month (cell `leftover-<cat>`) MUST EQUAL budgeted + spent + the amount carried in from the previous month, WHERE spent = the signed sum of the category's transactions (spending is negative).\n  terms: actual/amount-carried-in, actual/balance, actual/budgeted, actual/category, actual/envelope-budget, actual/expense-category, actual/spent, actual/transaction\n[ACT-026.n4] WHEN a budget amount is set, IF the budget amount is a non-number, the System IS OBSERVED TO coerce the non-number to 0.\n  terms: actual/budget-amount\n[ACT-026.n6] Cell inputs that are not numbers ARE OBSERVED TO be read as 0, UNLESS the cell input is a numeric string.\n  terms: actual/cell-input, actual/numeric-string\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-029.n3] Values saved for the other type MUST be ignored.\n[ACT-033.n7] The user SHOULD NOT be allowed to pull non-existent money.\n  terms: actual/non-existent-money, actual/user\n[ACT-018.n1] WHEN money is moved from To Budget into a category (transferAvailable), the System MUST add to the category's budget an amount clamped to between 0 and the current To Budget.\n  terms: actual/budget, actual/category, actual/to-budget, actual/transferavailable\n[ACT-006.n1] IF the manually held amount is non-zero, the hold that actually reduces To Budget (`buffered-selected`) IS OBSERVED TO EQUAL the manually held amount.\n  terms: actual/buffered-selected, actual/manually-held-amount\n[ACT-002.n5] The `last-month-overspent` cell MUST EQUAL the sum of min(0, previous-month balance) over ALL expense categories whose previous-month rollover flag is not set.\n  terms: actual/balance, actual/expense-category, actual/last-month-overspent, actual/rollover-flag\n[ACT-025.n9] IN 'Set to N-month average', IF the mean is an exact half AND the category is an expense category, the rounding IS OBSERVED TO go toward the smaller absolute budget.\n  terms: actual/category, actual/expense-category, actual/mean, actual/set-to-n-month-average\n[ACT-021.n4] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, To Budget MUST stay negative by the remainder.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-025.n5] IN 'Set to N-month average', the mean MUST be rounded to an integer with Math.round.\n  terms: actual/mean, actual/set-to-n-month-average\n[ACT-022.n3] WHEN a category-to-category transfer action OR a cover-overspending action OR a cover-overbudgeted action runs, the appended line IS OBSERVED TO use the passed currency code.\n  terms: actual/appended-line, actual/category-to-category-transfer, actual/cover-overbudgeted, actual/cover-overspending, actual/currency-code\n[ACT-006.n2] IF the manually held amount is not non-zero, the hold that actually reduces To Budget (`buffered-selected`) IS OBSERVED TO EQUAL the automatic hold.\n  terms: actual/automatic-hold, actual/buffered-selected, actual/manually-held-amount\n[ACT-016.n4] IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted.\n  terms: actual/active-budget-type, actual/budget-month-range, actual/non-deleted-category, actual/non-zero-budget-amount\n[ACT-029.n4] Values saved for the other type MUST NOT extend the month range.\n  terms: actual/month-range\n[ACT-027.n2] WHILE the budget is an envelope budget, hidden categories and hidden category groups MUST count in group and month totals.\n  terms: actual/envelope-budget, actual/group-and-month-total, actual/hidden-category, actual/hidden-category-group\n[ACT-029.n8] holdForNextMonth IS OBSERVED NOT TO have a guard on budget type.\n  terms: actual/budget-type, actual/holdfornextmonth\n[ACT-002.n4] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the System MUST subtract the negative balance from next month's To Budget via the `last-month-overspent` cell.\n  terms: actual/expense-category, actual/last-month-overspent, actual/negative-balance, actual/overspending, actual/rollover-flag, actual/to-budget\n[ACT-029.n5] The hold-for-next-month amounts MUST be loaded ONLY IF the budget is not a tracking budget.\n  terms: actual/hold-for-next-month-amount, actual/tracking-budget\n[ACT-035.n3] WHEN an account's on/off-budget status is changed, the System MUST recompute the activity cells of EACH category used in the account across ALL existing months.\n  terms: actual/account, actual/activity-cell, actual/category, actual/on-off-budget-status\n[ACT-021.n3] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, the category's balance MUST go to 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-035.n2] WHEN a transaction changes, the System MUST recompute the month/category activity cell for both the old and the new version of the transaction ONLY IF one of date, account, amount, category, deletion state or parent state changed AND the transaction has a date and a category.\n  terms: actual/account, actual/activity-cell, actual/category, actual/transaction\n[ACT-017.n1] WHILE a budget file is open, the budget month range MUST ONLY grow.\n  terms: actual/budget-file, actual/budget-month-range\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual/balance, actual/budget, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-031.n1] WHEN a category is deleted, IF ANY live transaction uses the category OR the category has a non-zero budgeted value in ANY existing month, the System MUST require choosing a transfer target.\n  terms: actual/category, actual/live-transaction, actual/non-zero-budgeted-value, actual/transfer-target\n[ACT-036.n2] WHEN a money-moving action (transfer, cover, hold) runs, the System IS OBSERVED TO read the current budgeted value and write a new absolute value per category rather than record a delta.\n  terms: actual/budgeted-value, actual/category, actual/money-moving-action\n[ACT-034.n3] WHILE the budget is a tracking budget, the balance of an income category MUST EQUAL budgeted minus received.\n  terms: actual/balance, actual/budgeted, actual/income-category, actual/received, actual/tracking-budget\n[ACT-027.n1] A category's monthly activity (`sum-amount`) MUST count ONLY live transactions dated within the month whose account is on-budget.\n  terms: actual/account, actual/category, actual/live-transaction, actual/sum-amount\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

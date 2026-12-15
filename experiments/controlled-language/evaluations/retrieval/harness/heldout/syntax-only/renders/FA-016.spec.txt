@@ -1,0 +1,22 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## FA-016 [fastapi]: 6 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: The System MUST look up overrides for lifespan dependencies AT startup. [#FA-016.n1]
+   - sources disagree (source): Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [#FA-016.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: `app.dependency_overrides` MUST be set BEFORE the lifespan starts. [#FA-016.n2]
+   - ambiguity (unresolved): IMPLIED: who sets app.dependency_overrides is not named in the claim (an obligation on whoever configures the app) [#FA-016.n2]
+   - relation: consequence-of FA-016.n1: so [#FA-016.n2]
+3. Statement [MUST NOT; explicit, intended; normalizer confidence high]: The System MUST NOT call overridden originals. [#FA-016.n3]
+4. Statement [MAY; explicit, intended; normalizer confidence medium]: An override MAY declare lifespan sub-dependencies that are in turn overridden. [#FA-016.n4]
+   - ambiguity (unresolved): QUANTIFIER: does 'that are in turn overridden' restrict which sub-dependencies an override may declare, or say that overrides of those sub-dependencies are honoured? [#FA-016.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence high]: The System MUST read a lifespan value from the startup cache without consulting `dependency_overrides` AT request time. [#FA-016.n5]
+   - sources disagree (source): Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request. [#FA-016.n5]
+6. Statement [OBSERVED NOT; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): An override installed after startup IS OBSERVED NOT TO have an effect on a lifespan dependency. [#FA-016.n6]
+   - uncertainty (source): That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests. [#FA-016.n6]
+   - ambiguity (unresolved): STATUS: 'inferred ... implied but not directly asserted by docs/tests': epistemic inferred is stated; intent is not stated and was set to unclear [#FA-016.n6]
+   - relation: consequence-of FA-016.n5: inferred from the code path [#FA-016.n6]
+
+- Evidence [doc] docs/en/docs/advanced/testing-lifespan.md:15-15 [#FA-016.*]
+- Evidence [test] tests/test_dependency_lifespan.py:124-154 (test_overrides_are_resolved_at_startup) [#FA-016.*]
+- Evidence [code] fastapi/dependencies/utils.py:740-742 [#FA-016.*]

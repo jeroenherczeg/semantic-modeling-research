@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says an emailed sign-in code (OTP) is consumed only when sign-in finishes successfully; with MFA outstanding the same code stays valid. PB-010 says the OTP is deleted as soon as the password matches, even when the response is 401 for MFA, and also on AuthRule 403. Direct contradiction in the MFA-pending situation. PB-013 and PB-012 do not conflict with it.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-010\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"if a second factor is still outstanding, the same code stays valid and can be presented again until it expires\", \"PB-010\": \"the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required)\"}, \"explanation\": \"When a correct OTP is presented and MFA is still required, PB-010 deletes the OTP so it cannot be reused, while CHG-1 keeps it valid for re-presentation.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2940,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 352,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2940,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 352,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2940,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2940
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 352,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2940,
+   "webSearchRequests": 0,
+   "costUSD": 0.015465199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2940,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.015465199999999998,
+ "duration_ms": 2605,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X03:\n  [CHG-1] An emailed sign-in code is used up only when the sign-in has finished successfully: if a second factor is still outstanding, the same code stays valid and can be presented again until it expires.\n\nCANDIDATE UNITS (unchanged)\n[PB-005] If the background OTP email fails to send, the just-created OTP record is deleted and the error is logged; the client has already received 200 with that otpId. The OTP's sentTo field is filled with the recipient address only after a successful send, and only if sentTo is still empty; if a mailer hook suppresses the send, sentTo stays empty.\nUncertainty: The delete-on-mail-failure branch is code-only (no test found). The sentTo behavior for sent/intercepted mail is tested.\n[PB-012] Verified-upgrade side effect of OTP login: after a correct OTP, if the record is unverified and the OTP's sentTo is non-empty and equals the record's current email, the record is marked verified - before and regardless of whether the login then completes (e.g. MFA still pending). Additionally, if MFA is NOT enabled on the collection, the record's password is replaced with a random one. If sentTo is empty or differs from the email, the record stays unverified and nothing else changes. A failure to save this update is only logged.\nUncertainty: The random-password reset is described in a code comment as 'technically not required' hardening against pre-hijacking; the MFA-enabled branch (verified set, password kept) has no dedicated assertion I found.\n[PB-032] auth-refresh requires a valid auth token whose record belongs to the collection in the path: no/invalid token -> 401; token of another collection (including a superuser token used on a non-superuser collection) -> 403. On success, a token whose 'refreshable' claim is true is replaced by a newly issued auth token; a non-refreshable (static/impersonation) token is returned unchanged together with up-to-date record data. The AuthRule gate applies again; MFA and login alerts do not (empty auth method).\nUncertainty: A token lacking the 'refreshable' claim altogether (e.g. issued by older versions) is treated as non-refreshable by this code; whether such tokens exist in practice is not established.\n[PB-033] Refreshing does not revoke the previous auth token: I found no token store, blacklist or logout endpoint in the API; an old token appears to remain valid until its own expiry or until the record's tokenKey / collection secret changes. A refreshed token gets a fresh full duration, so a refreshable token can be extended indefinitely by refreshing before expiry.\nUncertainty: Negative finding from searching apis/ and core/ for logout/revocation; no source states the intended revocation semantics, and no test asserts that the old token still works after refresh.\n[PB-029] Record tokens are stateless JWTs signed with (record.tokenKey + the per-collection, per-token-type secret). Verification recomputes that key from the current record, so rotating the record's tokenKey invalidates every outstanding token of every type for that record, and rotating a collection's token secret invalidates that type for all records. The tokenKey is automatically regenerated whenever the record's password or email changes (unless it was already changed in the same save).\nUncertainty: The 'invalidates all tokens' consequence is derived from the key construction; I did not read a test that asserts an old token is rejected after a password change (such tests likely exist in password-reset/email-change suites, outside my boundary).\n[PB-031] A missing, malformed, expired or wrongly-signed Authorization token never produces an error by itself: the request simply proceeds as unauthenticated (guest), and only endpoints that require auth then reject it. Only tokens of type 'auth' are accepted as request credentials. The 'Bearer ' prefix is optional (case-insensitive) and the raw token alone is accepted.\nUncertainty: Consequence for public endpoints: a client with an expired token silently gets guest-level results rather than a 401 - inferred.\n[PB-013] Emergent cascade when an OTP login upgrades an unverified record on a collection without MFA: the random password reset rotates the record's tokenKey, which (a) invalidates every previously issued token for that record, (b) deletes all remaining OTPs of the record, and the verified upgrade (c) deletes all OAuth2 external-auth links of the record. Without the verified upgrade (sentTo empty) existing external auths are kept.\nUncertainty: Token invalidation (a) is inferred from the signing-key construction (PB-029), not asserted in this test. The 200 response's token is issued after the save, so it is signed with the new key (inferred from order).\n[PB-010] A correctly presented OTP is single-use and is consumed before the outcome of the overall authentication is known: the OTP record is deleted as soon as the password matches, even when the response is 401 (MFA second factor required) and, by the same code path, when the collection AuthRule subsequently rejects the login with 403. A failed deletion is only logged and does not block authentication.\nUncertainty: Consumption on the MFA-401 path is asserted by the test's event counts. Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it.\n[PB-004] Per-record OTP issuance cap: if the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp does not create a new OTP and does not send an email; it responds 200 with the id of the most recently issued existing OTP and logs a warning. The cap is skipped entirely when the app runs in dev mode.\nUncertainty: Boundary only tested at 8 non-expired (new OTP) and 10 non-expired (reuse). With exactly 9 non-expired existing OTPs the code creates a 10th; that boundary is untested.\nSource conflicts: Test scenario names say '< 9 non-expired' and '> 9 non-expired' while the fixtures insert 8 and 10 and the code threshold is 'more than 9 existing non-expired'. The names are loose labels, not the exact rule.\n[PB-024] MFA failure outcomes differ in both message and effect on the MFA session: (1) unknown or expired mfaId -> 400 'Invalid or expired MFA session.' and an expired record is deleted; (2) mfaId of another record/collection -> 400 'Invalid MFA session.' and that MFA record is left intact; (3) same method as the first step -> 400 'A different authentication method is required.' and the MFA record is kept so the user can retry with another method. On success the MFA record is deleted (single use).\nUncertainty: Unlike OTP failures, these messages are distinguishable, e.g. 'Invalid MFA session.' vs 'Invalid or expired' reveals that an mfaId exists for someone else; whether intended is not stated. These responses are only reachable after a correct credential for the current step.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

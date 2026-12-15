@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the subscriber drops webhooks with action 'pending', even if a pending order exists. MED-037.n2 already lists 'pending' among dropped actions before the workflow runs, so it is consistent. Other candidates concern order creation with status pending and webhook/storefront races, but none requires that a pending webhook be processed. No concrete contradiction found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1832,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 147,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1832,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 147,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1832,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1832
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 147,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1832,
+   "webSearchRequests": 0,
+   "costUSD": 0.0089832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1832,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0089832,
+ "duration_ms": 1980,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X07:\n  [CHG-1] IF the action of a webhook is 'pending', the subscriber MUST drop the webhook, EVEN IF an order with status 'pending' already exists for [[that cart]].\n    terms: medusa/cart, medusa/order, medusa/status=pending, medusa/subscriber, medusa/webhook, medusa/webhook-action\n\nCANDIDATE UNITS (unchanged)\n[MED-037.n2] The subscriber IS OBSERVED TO drop webhooks without a session id and webhooks whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending BEFORE the workflow runs.\n  terms: medusa/session-id, medusa/subscriber, medusa/webhook, medusa/webhook-action, medusa/workflow\n[MED-035.n1] WHEN storefront and payment webhook race on the same cart, storefront and payment webhook MUST converge on one order.\n  terms: medusa/cart, medusa/order, medusa/payment-webhook, medusa/storefront\n[MED-015.n5] The System IS OBSERVED TO create the order with status 'pending'.\n  terms: medusa/order, medusa/status=pending\n[MED-027.n4] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the store route MUST return type 'order' with order status 'pending'.\n  terms: medusa/order, medusa/payment-session, medusa/status=pending, medusa/status=pending_authorization, medusa/store-route\n[MED-035.n3] IF the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion MUST return an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.\n  terms: medusa/authorized_amount, medusa/captured_amount, medusa/cart, medusa/explicit-completion, medusa/order, medusa/payment-collection-status, medusa/payment_status, medusa/webhook\n[MED-037.n1] The System IS OBSERVED TO decide in two layers which webhook actions may lead to cart completion.\n  terms: medusa/cart-completion, medusa/webhook-action\n[MED-027.n5] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the order's payment_status MUST be 'awaiting'.\n  terms: medusa/order, medusa/payment-session, medusa/payment_status, medusa/status=pending_authorization\n[MED-027.n6] WHEN authorizing the payment session leaves the payment session in status pending_authorization, the order's payment collection MUST have zero payments.\n  terms: medusa/order, medusa/payment, medusa/payment-collection, medusa/payment-session, medusa/status=pending_authorization\n[MED-035.n2] WHEN completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) run simultaneously, the System MUST yield an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'.\n  terms: medusa/authorized_amount, medusa/captured_amount, medusa/completecartworkflow, medusa/order, medusa/payment-collection-status, medusa/payment_status, medusa/processpaymentworkflow, medusa/webhook-action\n[MED-015.n6] The System IS OBSERVED TO create the order with no_notification false.\n  terms: medusa/no_notification, medusa/order\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

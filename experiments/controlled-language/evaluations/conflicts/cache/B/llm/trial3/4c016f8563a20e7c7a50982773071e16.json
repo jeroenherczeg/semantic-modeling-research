@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 and CHG-2 say that uploading a file identical to one in the trash restores it and returns it to the timeline. IMM-030.n1 and IMM-030.n3 say checksum duplicate detection includes trashed assets and answers 'duplicate' with the existing, possibly trashed, asset id. Those units do not say the asset stays trashed, so restoring it is consistent with them. IMM-032.n8 covers external library scans, a different trigger. The other candidates are about emptying trash, deletion dates and settings, and none contradicts restoring on upload.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3430,
+  "output_tokens": 481,
+  "output_tokens_details": {
+   "thinking_tokens": 268
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 481,
+    "cache_read_input_tokens": 3430,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 481,
+   "cacheReadInputTokens": 3430,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.005157,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 268,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.005157,
+ "duration_ms": 4198,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X02:\n  [CHG-1] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the System MUST take the identical copy out of the trash again.\n    terms: immich/identical-copy, immich/trash, immich/upload, immich/user\n  [CHG-2] WHEN a file is uploaded, IF an identical copy of the file is in the user's trash, the photo MUST be back in the timeline.\n    terms: immich/identical-copy, immich/photo, immich/timeline, immich/trash, immich/upload, immich/user\n\nCANDIDATE UNITS (unchanged)\n[IMM-032.n8] WHEN the file comes back, IF the asset's status is \"trashed\", the scan MUST preserve the user's trashed state and timestamp.\n  terms: immich/asset, immich/external-library-scan, immich/trashed-state, immich/user\n[IMM-030.n1] Checksum-based duplicate detection on upload IS OBSERVED NOT TO exclude trashed assets.\n  terms: immich/checksum-based-duplicate-detection, immich/trashed-asset, immich/upload\n[IMM-030.n3] WHEN an actual upload hits the checksum constraint, the System IS OBSERVED TO answer with status \"duplicate\" and the existing (possibly trashed) asset id.\n  terms: immich/asset-id, immich/checksum-constraint, immich/upload\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich/count, immich/user\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-013.n4] One user's action CAN drain another user's pending deletions.\n  terms: immich/pending-deletion, immich/user\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-028.n3] WHEN a timeline request that includes other users is made, IF isTrashed is requested, the System MUST reject the timeline request with 400.\n  terms: immich/istrashed, immich/timeline-request, immich/user\n[IMM-015.n3] BY DEFAULT, trash MUST be enabled.\n  terms: immich/trash\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

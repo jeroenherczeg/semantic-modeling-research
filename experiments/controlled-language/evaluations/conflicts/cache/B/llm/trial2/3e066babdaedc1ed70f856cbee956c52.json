@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit only says the dashboard must let a superuser view the stored login origins (fingerprint and creation time) of an auth record. No candidate restricts viewing origins, changes what is stored in an origin, or forbids superuser access to it. PB-028.n1 and PB-028.n2 describe how fingerprints are computed and when alerts are sent, which is consistent with exposing the stored origins. The remaining candidates are about OTP counters, rate limits, impersonation and superuser IPs, and none of them touches this behaviour.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3900,
+  "output_tokens": 199,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 199,
+    "cache_read_input_tokens": 3900,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 199,
+   "cacheReadInputTokens": 3900,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023840000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023840000000000003,
+ "duration_ms": 2077,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N55:\n  [CHG-1] The dashboard MUST allow a superuser TO view the list of stored login origins (fingerprint and creation time) of an auth record.\n    terms: pocketbase/auth-record, pocketbase/client-fingerprint, pocketbase/creation-time, pocketbase/dashboard, pocketbase/login-origin, pocketbase/superuser\n\nCANDIDATE UNITS (unchanged)\n[PB-028.n2] WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the System MUST send an alert email ONLY IF the fingerprint is new for the record AND the record already has AT LEAST one stored origin AND the record has an email.\n  terms: pocketbase/alert, pocketbase/auth-method, pocketbase/authalert, pocketbase/client-fingerprint, pocketbase/email, pocketbase/login, pocketbase/origin, pocketbase/record\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/caller, pocketbase/hard-coded-check, pocketbase/superuser\n[PB-019.n2] IF the ORIGINAL request is already authenticated as a superuser, the rule engine IS OBSERVED TO short-circuit to \"allowed\".\n  terms: pocketbase/authenticated, pocketbase/original-request, pocketbase/rule-engine, pocketbase/superuser\n[PB-009.n3] The counter of auth-with-otp attempts MUST be keyed by the auth record.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter\n[PB-036.n1] WHILE rate limits are enabled in settings, the System MUST match EACH auth endpoint against rules labelled \"<collectionName>:<action>\" and \"*:<action>\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-endpoint, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-028.n1] WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the client fingerprint MUST EQUAL MD5(IP + User-Agent truncated to 200 chars).\n  terms: pocketbase/auth-method, pocketbase/authalert, pocketbase/client-fingerprint, pocketbase/client-ip, pocketbase/login\n[PB-034.n1] The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.\n  terms: pocketbase/superuser\n[PB-036.n2] WHILE rate limits are enabled in settings, the three credential endpoints (password, OAuth2, OTP) MUST additionally share the generic action tag \"auth\" (\"<collection>:auth\", \"*:auth\"), UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/credential-endpoint, pocketbase/excluded-list, pocketbase/generic-action-tag, pocketbase/otp, pocketbase/password, pocketbase/rate-limit, pocketbase/superuser\n[PB-009.n4] Auth-with-otp attempts against different OTPs of the same auth record MUST share the counter.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter, pocketbase/otp\n[PB-021.n1] WHILE the SuperuserIPs setting is non-empty, IF the authenticating record is a superuser, the System MUST refuse the auth response with 403, UNLESS the client IP is in the list (individual IPs or subnets).\n  terms: pocketbase/auth-response, pocketbase/authenticating-record, pocketbase/client-ip, pocketbase/individual-ip-or-subnet, pocketbase/superuser, pocketbase/superuserips\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

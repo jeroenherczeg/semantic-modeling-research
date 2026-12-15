@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says under default config the next nightly run permanently removes an item trashed for two weeks. Default config has trash enabled (IMM-015.n3). Nothing states a default retention period, so two weeks is not contradicted. IMM-018.n5 (fixed per-asset deletion date) and IMM-018.n4 (retroactive changes) concern other situations and can be combined with it. IMM-036.n1 is an open question, and the remaining candidates do not conflict.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3328,
+  "output_tokens": 182,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 182,
+    "cache_read_input_tokens": 3328,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 182,
+   "cacheReadInputTokens": 3328,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021568,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021568,
+ "duration_ms": 2184,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X01:\n  [CHG-1] WHILE the default configuration applies, the next nightly run MUST permanently remove an item that has been in the trash for two weeks.\n    terms: immich/default-configuration, immich/item, immich/nightly-run, immich/permanent-removal, immich/trash\n\nCANDIDATE UNITS (unchanged)\n[IMM-020.n8] WHILE trash is disabled, the System IS OBSERVED TO purge a soft-deleted asset at the next nightly run.\n  terms: immich/nightly-run, immich/soft-delete, immich/trash-disabled\n[IMM-015.n3] BY DEFAULT, trash MUST be enabled.\n  terms: immich/trash\n[IMM-036.n3] WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run.\n  terms: immich/nightly-run, immich/retention-sweep, immich/trash.days, immich/trash.enabled\n[IMM-016.n3] Disabling trash IS OBSERVED TO also purge assets that were trashed earlier while trash was enabled.\n  terms: immich/asset, immich/trash\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich/offline-asset, immich/trash\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-018.n4] WHEN trash.days is changed OR trash.enabled is toggled, the change IS OBSERVED TO apply retroactively to assets already in the trash.\n  terms: immich/asset, immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich/server, immich/trash, immich/trash.enabled, immich/user\n[IMM-036.n1] UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?\n  terms: immich/trash, immich/trash.days, immich/trash.enabled\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich/client, immich/trash, immich/trash.days, immich/trash.enabled\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

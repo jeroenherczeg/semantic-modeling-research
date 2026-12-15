@@ -1,0 +1,47 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## CAL-003 [calcom]: 3 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): The alignment interval MUST EQUAL the first of [60, 30, 20, 15, 10, 5] that divides `frequency`. [#CAL-003.n1]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): IF none of [60, 30, 20, 15, 10, 5] divides `frequency`, the alignment interval IS OBSERVED TO EQUAL [[env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding)]]. [#CAL-003.n2]
+     uncertainty (source): the only test that sets the env var ('test using a 10 minute interval') uses frequency 10, which already matches the built-in list, so it does not actually exercise the env fallback. [#CAL-003.n2]
+     example (source): An 8-minute event on a range starting 07:22 therefore starts at 07:22 unrounded. [#CAL-003.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'it' = `frequency`; 'the interval' = the alignment interval [#CAL-003.n2]
+     ambiguity (unresolved): QUANTIFIER: does '(i.e. no rounding)' gloss only the value 1, or the whole fallback? Is 'or' a fallback (env value if set, else 1)? The observation's detail writes `||` [#CAL-003.n2]
+     ambiguity (unresolved): STATUS: 'The env-var branch is code-only' may cover only the env value or also the fallback to 1 [#CAL-003.n2]
+     relation: alternative-of CAL-003.n1: some / none of the list divides frequency [#CAL-003.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHILE showOptimizedSlots is off, IF a range's first possible start is not on a multiple of the alignment interval, the System MUST round the range's first possible start UP to the next multiple of the alignment interval counted from the start of the hour. [#CAL-003.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that interval' = the alignment interval; 'it' = the range's first possible start; 'the next multiple' = of the alignment interval [#CAL-003.n3]
+     ambiguity (unresolved): ELSE: what happens to the first possible start when showOptimizedSlots is on is not stated [#CAL-003.n3]
+     relation: depends-on CAL-003.n1: alignment interval [#CAL-003.n3]
+     relation: depends-on CAL-003.n2: alignment interval [#CAL-003.n3]
+  not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the rule) [#CAL-003.n1] [#CAL-003.n2] [#CAL-003.n3]
+
+## CAL-009 [calcom]: 3 statement(s); normalizable: partial
+   STATEMENT (OBSERVED; inferred, observed; normalizer confidence high) (implementation behaviour; no source states it is intended) (inferred, not stated by a source): The System IS OBSERVED TO remove busy time from a host's availability ranges BEFORE slots are generated. [#CAL-009.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): The slot grid MUST re-anchor after each busy block instead of staying on a fixed grid. [#CAL-009.n2]
+     example (source): with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ... [#CAL-009.n2]
+     ambiguity (unresolved): SYNONYM: is 'the shifted grid' (uncertainty) the same thing as 'the slot grid re-anchors' (claim)? Assumed so to give this clause the tested status [#CAL-009.n2]
+     relation: consequence-of CAL-009.n1: so [#CAL-009.n2]
+>> STATEMENT (OBSERVED; inferred, unclear; normalizer confidence medium) (intent unclear) (inferred, not stated by a source): WHEN the slot grid re-anchors after a busy block, alignment IS OBSERVED TO still apply. [#CAL-009.n3]
+     example (source): (04:15 is a multiple of 15) [#CAL-009.n3]
+     ambiguity (unresolved): REFERENT: 'Alignment' is not defined in this observation (probably the slot start alignment of another observation, which is not named) [#CAL-009.n3]
+     relation: refines CAL-009.n2 [#CAL-009.n3]
+  NOT NORMALIZED (verbatim from the observation, no status of its own): Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid. [#CAL-009.n1] [#CAL-009.n2] [#CAL-009.n3]
+
+## CAL-013 [calcom]: 4 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): The System MUST apply buffers by widening busy blocks. [#CAL-013.n1]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence medium): The System MUST NOT apply buffers by padding candidate slots. [#CAL-013.n2]
+     ambiguity (unresolved): MODALITY: 'not by padding candidate slots' describes the mechanism chosen; whether padding is forbidden or merely not used is not stated [#CAL-013.n2]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): The blocked window for an existing Cal booking IS OBSERVED TO EQUAL [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. [#CAL-013.n3]
+     uncertainty (source): tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [#CAL-013.n3]
+     example (source): Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost) [#CAL-013.n3]
+     ambiguity (unresolved): BOUNDARY: whether the ends of the window [ , ] are inclusive is not stated [#CAL-013.n3]
+     ambiguity (unresolved): STATUS: the formula is 'code', but tests confirm outcomes for one configuration; the clause is written as observed [#CAL-013.n3]
+     relation: refines CAL-013.n1 [#CAL-013.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): The blocked window for external calendar busy times MUST EQUAL [start - afterEventBuffer, end + beforeEventBuffer], WHERE afterEventBuffer = the requested event type's afterEventBuffer; beforeEventBuffer = the requested event type's beforeEventBuffer. [#CAL-013.n4]
+     example (source): with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [#CAL-013.n4]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: the WHERE bindings spell out 'only the requested event type's buffers apply' [#CAL-013.n4]
+     ambiguity (unresolved): BOUNDARY: whether the ends of the window [ , ] are inclusive is not stated [#CAL-013.n4]
+     relation: refines CAL-013.n1 [#CAL-013.n4]
+     relation: alternative-of CAL-013.n3: Cal booking / external calendar busy time [#CAL-013.n4]

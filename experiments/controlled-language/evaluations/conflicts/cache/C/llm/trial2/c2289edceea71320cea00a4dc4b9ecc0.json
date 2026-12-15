@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 caps the wait for the row locks at 3000 ms. MED-025.n4 already states the lock wait is bounded by lock_timeout = 3s, and 3000 ms equals 3 s. The change restates the same value in different units. The other candidates cover locking, ordering, counting and transactions, and none sets a different timeout or contradicts the cap.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4564,
+  "output_tokens": 146,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 146,
+    "cache_read_input_tokens": 4564,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 146,
+   "cacheReadInputTokens": 4564,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0019204,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0019204,
+ "duration_ms": 1823,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X06:\n  [CHG-1] WHILE promotion usage is being registered, the wait for the row locks on promotions and campaign budgets MUST be capped at 3000 milliseconds.\n    terms: medusa:checkout:CampaignBudget, medusa:checkout:OpRegisterUsage, medusa:checkout:Promotion, medusa:checkout:PromotionRowLock\n\nCANDIDATE UNITS (unchanged)\n[MED-025.n3] Promotion usage registration IS OBSERVED TO lock the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order.\n  terms: medusa:checkout:CampaignBudget, medusa:checkout:OpRegisterUsage, medusa:checkout:Promotion, medusa:checkout:PromotionUsageLimit\n[MED-025.n4] Promotion usage registration IS OBSERVED TO bound the wait for the row locks with promotion lock timeout (lock_timeout) = 3s.\n  terms: medusa:checkout:OpRegisterUsage, medusa:checkout:PromotionLockTimeout, medusa:checkout:PromotionRowLock\n[MED-025.n5] Promotion usage registration IS OBSERVED TO re-read usage totals under the lock BEFORE applying the limit guards.\n  terms: medusa:checkout:OpRegisterUsage, medusa:checkout:PromotionRowLock, new:medusa:checkout:LimitGuard, new:medusa:checkout:UsageTotal\n[MED-025.n7] A usage-type budget IS OBSERVED TO count +1 PER promotion code PER registration, regardless of how many adjustments carry the promotion code.\n  terms: medusa:checkout:Adjustment, medusa:checkout:CampaignBudget, medusa:checkout:OpRegisterUsage, medusa:checkout:PromotionCode\n[MED-025.n1] Promotion usage registration IS OBSERVED TO be serialized against concurrent registrations.\n  terms: medusa:checkout:OpRegisterUsage\n[MED-025.n6] A per-promotion usage limit IS OBSERVED TO count +1 PER registration (per order).\n  terms: medusa:checkout:OpRegisterUsage, medusa:checkout:Order, medusa:checkout:PromotionUsageLimit\n[MED-025.n2] IF promotion usage registration does not run inside a database transaction, promotion usage registration IS OBSERVED TO throw UNEXPECTED_STATE.\n  terms: medusa:checkout:OpRegisterUsage, medusa:checkout:OutcomeUnexpectedState, new:medusa:checkout:DatabaseTransaction\n[MED-016.n3] WHEN the order is created, the System IS OBSERVED TO create an order-promotion link for EACH cart promotion.\n  terms: medusa:checkout:Link, medusa:checkout:Order, medusa:checkout:Promotion\n[MED-016.n1] The System IS OBSERVED TO compose five operations to run in parallel AFTER the order is created: creating links, setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event.\n  terms: medusa:checkout:Cart, medusa:checkout:CompletedAt, medusa:checkout:EventOrderPlaced, medusa:checkout:Link, medusa:checkout:OpRegisterUsage, medusa:checkout:OpReserveInventory, medusa:checkout:Order, new:medusa:checkout:ParallelGroup\n[MED-015.n8] The promo codes of the created order ARE OBSERVED NOT TO be derived from cart.promotions.\n  terms: medusa:checkout:Order, medusa:checkout:Promotion, medusa:checkout:PromotionCode\n\nGLOSSARY\n- medusa:checkout:Adjustment: A price adjustment on an item or shipping method carrying a promotion code.\n- medusa:checkout:CampaignBudget: A budget of a promotion campaign; a usage-type budget counts +1 per promotion code per registration, a spend budget adds the adjustment amount.\n- medusa:checkout:Cart: The shopper's basket with line items, shipping methods, credit lines, promotions, optionally a region, a sales channel and a payment collection; completed into an order.\n- medusa:checkout:CompletedAt: The cart's timestamp of completion; set in the parallel group after the order is created; null while only intermediate webhooks have arrived.\n- medusa:checkout:EventOrderPlaced: The event emitted after the order is created, with CRITICAL priority.\n- medusa:checkout:Link: A cross-module association created after the order: order-cart, order-promotion, order-payment_collection.\n- medusa:checkout:OpRegisterUsage: The step counting an order against promotion usage limits and campaign budgets; must run inside a database transaction and is serialized by row locks.\n- medusa:checkout:OpReserveInventory: The step creating inventory reservations for the order's line items whose variant manages inventory.\n- medusa:checkout:Order: The record created from the cart snapshot at completion, with status 'pending', copied items, shipping methods, credit lines and addresses.\n- medusa:checkout:OutcomeUnexpectedState: The error thrown when promotion usage registration is run outside a database transaction.\n- medusa:checkout:Promotion: A discount applied to a cart; linked to the order and subject to a usage limit and campaign budget.\n- medusa:checkout:PromotionCode: The code carried by item and shipping adjustments, identifying a promotion.\n- medusa:checkout:PromotionLockTimeout: The maximum wait for the promotion and campaign-budget row locks during usage registration.\n- medusa:checkout:PromotionRowLock: The SELECT ... FOR UPDATE row locks taken, in stable id order, on promotions with a numeric usage limit and on campaign-budget rows during usage registration.\n- medusa:checkout:PromotionUsageLimit: A per-promotion numeric limit on usage; counts +1 per registration (per order).\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

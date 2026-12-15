@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units require restoring an admitted, not-yet-accepted Update from persistence after history host memory loss, and delivering it without a caller retry. But admitted Updates are held only in memory (TMP-002.n1, TMP-003.n2), are not guaranteed durable (TMP-003.n1), and when lost without a caller retry no Update events appear and no Workflow Task carries the Update (TMP-003.n4, TMP-003.n5). Also no Admitted event is written (TMP-001.n2), so there is nothing to restore from persistence. These directly contradict the new requirements.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-002.n1\"], \"kind\": \"broken-dependency\", \"quotes\": {\"CHG-1\": \"the System MUST restore the Update from persistence\", \"TMP-002.n1\": \"The System MUST hold the original Update request payload ONLY in server memory UNTIL the worker accepts the Update.\"}, \"explanation\": \"After memory loss, an admitted Update's payload exists only in memory, so it cannot be restored from persistence.\"}, {\"units\": [\"CHG-2\", \"TMP-003.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the System MUST deliver the Update without a caller retry\", \"TMP-003.n4\": \"IF the caller does not retry, the System IS OBSERVED TO create no Workflow Task carrying the Update.\"}, \"explanation\": \"When the host loses memory and the caller does not retry, CHG-2 requires delivery while TMP-003.n4 says no Workflow Task carries the Update.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2268,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 551,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2268,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 551,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2268,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2268
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 551,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2268,
+   "webSearchRequests": 0,
+   "costUSD": 0.0147672,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2268,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0147672,
+ "duration_ms": 3623,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV08:\n  [CHG-1] WHEN the history host loses the in-memory state, IF an Update is admitted AND not yet accepted, the System MUST restore the Update from persistence.\n  [CHG-2] WHEN the history host loses the in-memory state, IF an Update is admitted AND not yet accepted, the System MUST deliver the Update without a caller retry.\n\nCANDIDATE UNITS (unchanged)\n[TMP-003.n1] WHILE an Update is in the admitted (not yet accepted) state, it is NOT GUARANTEED THAT the Update is durable.\n  terms: temporal/state=admitted, temporal/update\n[TMP-018.n5] UNKNOWN: how does an in-memory-only Aborted state survive reconstruction of the Update Registry from the history?\n  terms: temporal/state=aborted, temporal/update-registry, temporal/workflow-history\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-history\n[TMP-037.n3] WHEN a Workflow Reset happens (and during history branch reconciliation), the converted Updates MUST be durable in state Admitted.\n  terms: temporal/converted-update, temporal/history-branch-reconciliation, temporal/state=admitted, temporal/workflow-reset\n[TMP-009.n4] WHEN a worker message triggers a state transition, IF the persistence write fails, an after-rollback callback MUST restore the previous state.\n  terms: temporal/after-rollback-callback, temporal/persistence-write, temporal/state-transition, temporal/worker-message\n[TMP-003.n4] WHEN admitted Updates are lost, IF the caller does not retry, the System IS OBSERVED TO create no Workflow Task carrying the Update.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-task\n[TMP-040.n4] UNKNOWN: Is the relative order of Updates recreated from mutable state or resurrected (and of reapplied vs. newly admitted Updates) deterministic?\n  terms: temporal/mutable-state, temporal/state=admitted, temporal/update\n[TMP-002.n1] The System MUST hold the original Update request payload ONLY in server memory UNTIL the worker accepts the Update.\n  terms: temporal/original-update-request-payload, temporal/server-memory, temporal/update, temporal/worker\n[TMP-022.n1] Update resurrection MEANS that the server recreates an Update in state Admitted from an Acceptance or Rejection that the worker sends for an Update ID not in the Registry.\n  terms: temporal/acceptance, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/update-resurrection, temporal/worker\n[TMP-001.n2] WHEN the System receives an Update, the System MUST NOT write an \"Update Admitted/Received\" event.\n  terms: temporal/update\n[TMP-003.n2] The Update Registry IS OBSERVED TO exist ONLY in memory.\n  terms: temporal/update-registry\n[TMP-008.n1] WHEN a worker Acceptance message or a worker Rejection message arrives for an Update, the Update state machine MUST accept the message ONLY IF the Update is in state Sent or Admitted.\n  terms: temporal/state=admitted, temporal/state=sent, temporal/update, temporal/update-state-machine, temporal/worker-message\n[TMP-018.n4] Aborted Updates MUST [[remain]] EVEN IF the Update Registry is reconstructed from the history.\n  terms: temporal/state=aborted, temporal/update, temporal/update-registry, temporal/workflow-history\n[TMP-022.n2] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST recreate the Update in state Admitted.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/worker\n[TMP-028.n2] WHEN a new Update is admitted to a running Workflow, the Workflow Task that delivers the Update MUST be speculative (not written to history/mutable state persistence), UNLESS a Workflow Task is already pending.\n  terms: temporal/mutable-state, temporal/update, temporal/workflow, temporal/workflow-history, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

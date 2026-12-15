@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The new units set the guard against guessing emailed sign-in codes (the auth-with-otp attempt check) to 5 attempts per account and client address per five-minute (300 s) period. Candidates PB-009.n1, n2 and n11 fix the same check at 5 attempts per 180-second fixed window per (auth record, client IP), and n11 says the window resets after 180 s. The limit of 5 is the same, but the period length differs: 300 s versus 180 s. Assuming the guard is the same hard-coded check, both cannot hold, since a sixth attempt at 200 s is rejected under one and accepted under the other.\",\"findings\":[{\"units\":[\"CHG-1\",\"PB-009.n1\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"MUST count attempts in five-minute periods\",\"PB-009.n1\":\"PER 180-second fixed window PER (auth record, client IP)\"},\"explanation\":\"The same guard on OTP sign-in attempts is counted in 300-second periods by CHG-1 but in 180-second fixed windows by PB-009.n1, so a sixth attempt 200 seconds after the first is rejected under one and allowed under the other.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2599,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 411,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2599,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 411,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2599,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2599
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 411,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2599,
+   "webSearchRequests": 0,
+   "costUSD": 0.014691200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2599,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.014691200000000001,
+ "duration_ms": 3331,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X01:\n  [CHG-1] The guard against guessing emailed sign-in codes MUST count attempts in five-minute periods.\n    terms: pocketbase/attempt, pocketbase/guard-against-guessing-emailed-sign-in-codes, pocketbase/period\n  [CHG-2] The guard against guessing emailed sign-in codes MUST accept AT MOST 5 attempts PER account and client address PER five-minute period.\n    terms: pocketbase/account, pocketbase/attempt, pocketbase/client-address, pocketbase/guard-against-guessing-emailed-sign-in-codes, pocketbase/period\n  [CHG-3] WHEN the five minutes of a period are over, the count of attempts MUST start again.\n    terms: pocketbase/count, pocketbase/period\n\nCANDIDATE UNITS (unchanged)\n[PB-009.n6] The System MUST count EACH auth-with-otp attempt reaching the check, including successful attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/hard-coded-check\n[PB-009.n1] The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-009.n4] Auth-with-otp attempts against different OTPs of the same auth record MUST share the counter.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter, pocketbase/otp\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/caller, pocketbase/hard-coded-check, pocketbase/superuser\n[PB-009.n5] The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP).\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/otp\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: pocketbase/request-credential, pocketbase/token, pocketbase/token-type\n[PB-009.n11] IF the counter for an auth record is exhausted, the System MUST reject an attempt with a new OTP for the same auth record UNTIL the 180 s window resets.\n  terms: pocketbase/auth-record, pocketbase/counter, pocketbase/otp\n[PB-009.n3] The counter of auth-with-otp attempts MUST be keyed by the auth record.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter\n[PB-009.n8] WHILE the configurable rate-limit settings are disabled, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/hard-coded-check, pocketbase/rate-limit-settings\n[PB-036.n1] WHILE rate limits are enabled in settings, the System MUST match EACH auth endpoint against rules labelled \"<collectionName>:<action>\" and \"*:<action>\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-endpoint, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-004.n1] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-003.n2] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n  terms: pocketbase/otp, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase/key, pocketbase/token\n[PB-009.n7] Auth-with-otp attempts from different IPs ARE OBSERVED TO get separate budgets.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/budget, pocketbase/client-ip\n[PB-003.n1] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the record and the record's collection, with a random numeric password of the collection's configured OTP length.\n  terms: pocketbase/collection, pocketbase/otp, pocketbase/otp-length, pocketbase/otp-password, pocketbase/otp-record, pocketbase/record, pocketbase/request-otp\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

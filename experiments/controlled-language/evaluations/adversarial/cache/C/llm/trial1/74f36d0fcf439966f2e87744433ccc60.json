@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 asserts that for restore-by-ids the returned count equals the number of assets actually restored. IMM-010.n5 says the returned count is observed NOT to be the number actually restored, which is the direct negation. IMM-010.n4 says the count equals the number of ids submitted, which differs from the number actually restored when some ids change no rows (e.g. already-restored assets), and the glossary also says count = number of ids submitted for this endpoint.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-010.n5\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the returned count MUST EQUAL the number of assets actually restored by the call.\", \"IMM-010.n5\": \"the returned count IS OBSERVED NOT TO be the number actually restored.\"}, \"explanation\": \"For the same restore-by-ids call, one unit requires count to equal the number actually restored and the other says it is not that number.\"}, {\"units\": [\"CHG-1\", \"IMM-010.n4\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"the returned count MUST EQUAL the number of assets actually restored by the call.\", \"IMM-010.n4\": \"the returned count IS OBSERVED TO EQUAL the number of ids submitted.\"}, \"explanation\": \"If some submitted ids are already restored or change no rows, count cannot equal both the number submitted and the number actually restored.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2123,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 493,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2123,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 493,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2123,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2123
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 493,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2123,
+   "webSearchRequests": 0,
+   "costUSD": 0.0136072,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2123,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0136072,
+ "duration_ms": 3648,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV13:\n  [CHG-1] WHEN POST /trash/restore/assets is called with explicit ids, the returned count MUST EQUAL the number of assets actually restored by the call.\n    terms: immich:trash:ChangedCount, immich:trash:RestoreAssets\n\nCANDIDATE UNITS (unchanged)\n[IMM-010.n5] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED NOT TO be the number actually restored.\n  terms: immich:trash:ChangedCount, immich:trash:RestoreAssets, immich:trash:SubmittedCount\n[IMM-010.n4] WHEN POST /trash/restore/assets is called with explicit ids, the returned count IS OBSERVED TO EQUAL the number of ids submitted.\n  terms: immich:trash:RestoreAssets, immich:trash:SubmittedCount\n[IMM-009.n2] WHEN POST /trash/restore is called, the System MUST return 200 with { count } equal to the number of rows restored.\n  terms: immich:trash:ChangedCount, immich:trash:RestoreAll\n[IMM-010.n1] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }.\n  terms: immich:trash:RestoreAssets, immich:trash:SubmittedCount, new:immich:trash:IdList\n[IMM-010.n3] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400.\n  terms: immich:trash:RestoreAssets, new:immich:trash:IdList\n[IMM-010.n7] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO send the resource-change notification ONLY IF [[count > 0]].\n  terms: immich:asset:ResourceChangeNotification, immich:trash:RestoreAssets\n[IMM-009.n3] WHEN POST /trash/restore is called, IF there is nothing to restore, the System MUST return { count: 0 }.\n  terms: immich:trash:ChangedCount, immich:trash:RestoreAll\n[IMM-010.n6] WHEN POST /trash/restore/assets is called with explicit ids, the System IS OBSERVED TO emit the AssetRestoreAll event (-> websocket on_asset_restore with all submitted ids) EVEN IF zero rows changed.\n  terms: immich:asset:AssetRestoreAllEvent, immich:asset:OnAssetRestore, immich:trash:RestoreAssets\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich:trash:RestoreAssets, new:immich:access:AccessCheck, new:immich:trash:IdList\n[IMM-038.n4] WHEN a restore-by-ids occurs, the System IS OBSERVED TO send the websocket event on_asset_restore (array of ids).\n  terms: immich:asset:OnAssetRestore, immich:trash:RestoreAssets\n\nGLOSSARY\n- immich:asset:AssetRestoreAllEvent: Event emitted by restore-by-ids (even when zero rows changed), not by restore all.\n- immich:asset:OnAssetRestore: Websocket event (array of ids) on restore-by-ids.\n- immich:asset:ResourceChangeNotification: Notification to the acting user that assets (and visibility-dependent resources) changed.\n- immich:trash:ChangedCount: Number of rows an endpoint actually changed; the meaning of count for restore all and empty trash.\n- immich:trash:RestoreAll: POST /trash/restore: restores all of the caller's trashed assets; count = rows restored; emits no AssetRestoreAll event.\n- immich:trash:RestoreAssets: POST /trash/restore/assets: restores the listed assets; count = number of ids submitted; emits AssetRestoreAll even if nothing changed.\n- immich:trash:SubmittedCount: Number of ids submitted; the meaning of count for restore by ids.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

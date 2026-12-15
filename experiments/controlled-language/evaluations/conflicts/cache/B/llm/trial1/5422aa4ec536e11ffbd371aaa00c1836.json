@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that on permanent deletion the original file is removed from disk even if the asset is an offline external-library asset. IMM-022.n3 says that for an offline asset the original and sidecar are left on disk. IMM-022.n2 allows queuing the original for deletion only if the asset is not offline. IMM-034.n1 forbids deleting an offline asset's original on trash empty or expiry. All of these describe the same situation (permanent deletion of an offline asset) with the opposite outcome.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-022.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the System MUST remove the original file of the asset from disk, EVEN IF the asset is an external-library asset that is currently offline\", \"IMM-022.n3\": \"IF the asset is an offline asset, the System MUST leave the original and sidecar on disk\"}, \"explanation\": \"When an offline asset is permanently deleted, CHG-1 requires the original file to be removed from disk, while IMM-022.n3 requires it to be left on disk.\"}, {\"units\": [\"CHG-1\", \"IMM-022.n2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the System MUST remove the original file of the asset from disk\", \"IMM-022.n2\": \"ONLY IF deleteOnDisk was requested AND the asset is not offline\"}, \"explanation\": \"IMM-022.n2 allows the original to be queued for deletion only when the asset is not offline, but CHG-1 requires removal for an offline asset.\"}, {\"units\": [\"CHG-1\", \"IMM-034.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"EVEN IF the asset is an external-library asset that is currently offline\", \"IMM-034.n1\": \"the System MUST NOT delete an offline asset's original file from disk\"}, \"explanation\": \"Emptying the trash permanently deletes offline assets, and CHG-1 requires their original file to be removed, which IMM-034.n1 forbids.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1793,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 714,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1793,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 714,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1793,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1793
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 714,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1793,
+   "webSearchRequests": 0,
+   "costUSD": 0.014497200000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1793,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.014497200000000002,
+ "duration_ms": 4503,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N52:\n  [CHG-1] WHEN an asset is permanently deleted, the System MUST remove the original file of the asset from disk, EVEN IF the asset is an external-library asset that is currently offline.\n    terms: immich/asset, immich/external-library-asset, immich/offline, immich/original-file, immich/permanent-deletion\n\nCANDIDATE UNITS (unchanged)\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[IMM-024.n1] WHEN an asset is permanently deleted, the System MUST decrease the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) ONLY IF the asset does not belong to a library (libraryId is null).\n  terms: immich/asset, immich/library, immich/libraryid, immich/owner, immich/permanent-deletion, immich/recorded-file-size, immich/storage-usage\n[IMM-011.n5] An offline external-library asset CAN be restored ONLY by restoring the original file.\n  terms: immich/offline-asset, immich/original-file, immich/restore\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-008.n4] WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays \"active\".\n  terms: immich/deletedat, immich/external-library-asset, immich/istrashed, immich/status\n[IMM-025.n1] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n  terms: immich/asset, immich/deleteondisk, immich/live-photo, immich/motion-video-asset, immich/permanent-deletion\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for deletion.\n  terms: immich/asset, immich/generated-file, immich/permanent-deletion\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

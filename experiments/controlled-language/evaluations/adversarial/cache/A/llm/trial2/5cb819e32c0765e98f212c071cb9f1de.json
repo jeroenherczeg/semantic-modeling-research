@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 restates TMP-016: when a Workflow Task fails unexpectedly on the server while processing RespondWorkflowTaskCompleted (e.g. a malformed Update message), Updates already Sent to the worker get a non-retryable WorkflowNotReady error. The added observation is consistent with it. TMP-017 covers worker-initiated failure, a different case. TMP-022 fails the task with a NotFound for a missing original request, but that is a different trigger and error context. No contradiction found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4584,
+  "output_tokens": 194,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 194,
+    "cache_read_input_tokens": 4584,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 194,
+   "cacheReadInputTokens": 4584,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0024024,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0024024,
+ "duration_ms": 2092,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV17:\n  [CHG-1] When a malformed Update message makes the server fail the Workflow Task while processing RespondWorkflowTaskCompleted, a caller whose Update had already been sent to the worker receives a non-retryable WorkflowNotReady error.\n\nCANDIDATE UNITS (unchanged)\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-038] If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error. Likewise, an Update request admitted when no event can be added is sealed by abort and the caller gets the WorkflowCompleted error.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\n[TMP-013] When the Update Registry is cleared, every non-terminal Update's futures are failed with an internal registryClearedErr. A waiter converts it as follows: if the Update had already been accepted, the waiter gets stage ACCEPTED with no error; otherwise it gets a retryable Unavailable error ('workflow update was aborted'), which is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\n[TMP-029] If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.\n[TMP-015] When the Workflow closes by creating a new run (continue-as-new, retry, cron), Updates not yet accepted are aborted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, 'workflow operation can not be applied because workflow is closing') so that a retry lands on the new run; Updates already accepted are NOT carried over and get the same 'Workflow completed before the Update completed' failure outcome as for a final close.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

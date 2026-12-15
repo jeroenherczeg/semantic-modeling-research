@@ -1,0 +1,28 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## RED-031 [redis]: 6 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: IF a WATCHed key was not expired at WATCH time AND the WATCHed key is logically expired when EXEC runs, EXEC MUST be aborted (returns nil), EVEN IF the WATCHed key has not been physically deleted (active expiry disabled). [#RED-031.n1]
+   - uncertainty (source): The test for (a) retries up to 10 times and passes if any attempt yields an aborted EXEC, so it is tolerant of timing. [#RED-031.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: IF a key was already logically expired when WATCH was issued, the System MUST ignore the key for the check whether a WATCHed key is logically expired when EXEC runs. [#RED-031.n2]
+   - uncertainty (source): I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [#RED-031.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'this check' is the check of (a): whether a WATCHed key is logically expired when EXEC runs [#RED-031.n2]
+   - relation: exception-of RED-031.n1 [#RED-031.n2]
+3. Statement [MUST NOT; explicit, intended; normalizer confidence high]: IF a key was already logically expired when WATCH was issued, the later lazy deletion of the key or a FLUSHDB MUST NOT abort EXEC. [#RED-031.n3]
+   - uncertainty (source): I did not trace how (b)'s 'expired' flag is updated on every keyspace change beyond the lines cited. [#RED-031.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'its' is the key that was already logically expired when WATCH was issued [#RED-031.n3]
+   - relation: depends-on RED-031.n2 [#RED-031.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN EXPIRE is called on a watched key, the System MUST count the call as touching the watched key. [#RED-031.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it' is the watched key [#RED-031.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN EXPIRE is called on a watched key, EXEC MUST be aborted. [#RED-031.n5]
+   - relation: consequence-of RED-031.n4: counts as touching it and aborts [#RED-031.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence high]: IF a watched key is removed by active expiry, EXEC MUST be aborted. [#RED-031.n6]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading that names the topic) [#RED-031.n1] [#RED-031.n2] [#RED-031.n3] [#RED-031.n4] [#RED-031.n5] [#RED-031.n6]
+
+- Evidence [test] tests/unit/multi.tcl:134-152 (EXEC fail on lazy expired WATCHed key) [#RED-031.*]
+- Evidence [code] src/multi.c:139-142 [#RED-031.*]
+- Evidence [code] src/multi.c:391-406 [#RED-031.*]
+- Evidence [test] tests/unit/multi.tcl:154-178 (WATCH stale keys should not fail EXEC) [#RED-031.*]
+- Evidence [test] tests/unit/multi.tcl:352-375 (WATCH will consider touched keys target of EXPIRE) [#RED-031.*]
+- Evidence [test] tests/unit/multi.tcl:180-191 (FLUSHDB while watching stale keys should not fail EXEC) [#RED-031.*]

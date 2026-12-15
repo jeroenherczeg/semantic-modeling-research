@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 requires that a guest with edit access can unpublish a published document. OUT-007.n1 says unpublish is allowed ONLY IF the actor is not a guest. So a guest with edit access on a published, active document in a non-personal collection would be allowed by CHG-1 but disallowed by OUT-007.n1. Other candidates concern restore/unarchive and drafts, not conflicting.\", \"findings\": [{\"units\": [\"CHG-1\", \"OUT-007.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The System MUST allow a guest who has been given edit access to a published document TO turn the published document back into a draft.\", \"OUT-007.n1\": \"ONLY IF the actor is not a guest AND the actor is not a viewer\"}, \"explanation\": \"A guest with edit access unpublishing a published document must be allowed by CHG-1, but OUT-007.n1 permits unpublishing only when the actor is not a guest.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1972,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 345,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1972,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 345,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1972,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1972
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 345,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1972,
+   "webSearchRequests": 0,
+   "costUSD": 0.011523199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1972,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.011523199999999999,
+ "duration_ms": 2556,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X03:\n  [CHG-1] The System MUST allow a guest who has been given edit access to a published document TO turn the published document back into a draft.\n    terms: outline/edit-access, outline/guest, outline/published-document, outline/state=draft\n\nCANDIDATE UNITS (unchanged)\n[OUT-006.n2] WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST publish the draft at the root of the destination collection.\n  terms: outline/destination-collection, outline/draft-with-parent, outline/parent-document, outline/state=draft\n[OUT-020.n1] The System MUST allow an actor TO restore a deleted document ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is deleted AND the document is in the actor's team AND (the actor has a read_write/admin document membership OR (the document is not a draft AND the actor has updateDocument on the collection of the document) OR (the document is a draft AND the actor created the document)).\n  terms: outline/actor, outline/collection, outline/deleted-document, outline/document, outline/document-membership, outline/guest, outline/state=deleted, outline/state=draft, outline/team, outline/updatedocument, outline/viewer\n[OUT-020.n2] The System MUST allow an actor TO unarchive a document ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is published AND the document is not deleted AND the document is archived AND the actor can read the document AND (the actor has a membership read_write/admin OR the actor has collection updateDocument).\n  terms: outline/actor, outline/document, outline/document-membership, outline/guest, outline/state=deleted, outline/updatedocument, outline/viewer\n[OUT-020.n4] The System MUST NOT allow viewers and guests TO restore or unarchive a document EVEN IF the viewers and guests have a read_write document membership.\n  terms: outline/document, outline/document-membership, outline/guest, outline/viewer\n[OUT-007.n1] The System MUST allow an actor TO unpublish a document (documents.unpublish) ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is active (not archived, not deleted) AND the document is not already a draft AND the collection of the document is not a personal collection AND the actor has updateDocument on the collection AND the actor and the document are in the same team.\n  terms: outline/actor, outline/collection, outline/document, outline/documents.unpublish, outline/guest, outline/personal-collection, outline/state=active, outline/state=deleted, outline/state=draft, outline/team, outline/updatedocument, outline/viewer\n[OUT-007.n4] IN Document.unpublishWithCtx, IF the document is already a draft, calling unpublish SHOULD act like save.\n  terms: outline/document, outline/document.unpublishwithctx, outline/state=draft\n[OUT-001.n3] IN the derived state of a document, draft MEANS publishedAt is empty.\n  terms: outline/publishedat, outline/state-of-document, outline/state=draft\n[OUT-007.n2] WHEN documents.unpublish is attempted on a draft OR a deleted document OR an archived document, the System MUST reject the attempt with 403.\n  terms: outline/archived-document, outline/deleted-document, outline/documents.unpublish, outline/state=draft\n[OUT-007.n5] IN the API, the policy MUST reject drafts with 403 BEFORE the branch of Document.unpublishWithCtx for a document that is already a draft is reached.\n  terms: outline/document, outline/document.unpublishwithctx, outline/policy, outline/state=draft\n[OUT-035.n5] IN the collection-delete path, the System IS OBSERVED TO remove the pins of the collection's published documents.\n  terms: outline/collection, outline/collection-delete-path, outline/pin, outline/published-document\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

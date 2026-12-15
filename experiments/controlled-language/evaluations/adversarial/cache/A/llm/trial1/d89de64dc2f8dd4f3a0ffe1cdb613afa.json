@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says a non-integer hold amount is rejected on write by the same integer guard that protects budget amounts. ACT-026 says that guard throws on a non-integer number when a budget amount is set. ACT-008 describes clamping and adding the hold but says nothing about non-integer input, so rejection does not contradict it. ACT-033 and ACT-029 concern hold validation after To Budget changes and loading, which are unrelated. I found no situation in which the units demand incompatible outcomes.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1903,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 489,
+  "output_tokens_details": {
+   "thinking_tokens": 300
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1903,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 489,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1903,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1903
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 489,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1903,
+   "webSearchRequests": 0,
+   "costUSD": 0.0126872,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 300,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1903,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0126872,
+ "duration_ms": 3930,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual+distractors\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV12:\n  [CHG-1] A hold amount that is not an integer is rejected at the moment it is written, by the same integer guard that protects budget amounts.\n\nCANDIDATE UNITS (unchanged)\n[ACT-026] All budget arithmetic is done on integers (minor currency units). Computed cells pass through a guard that throws if a value is not an integer or lies outside ±(2^51 − 1). When a budget amount is set, a non-number is coerced to 0 and a non-integer number throws. Cell inputs that are not numbers are read as 0, and numeric strings are parsed.\n[ACT-008] Holding for next month only happens when the month's To Budget is strictly positive; otherwise nothing is written and the action returns false. The requested amount is clamped to at most the current To Budget and at least minus the amount already held, then ADDED to the existing manual hold. The stated intent is that the held amount never goes negative and non-existent money cannot be held.\n[ACT-006] The hold that actually reduces To Budget (`buffered-selected`) is the manually held amount if that is non-zero, otherwise the automatic hold. A manual hold therefore replaces (does not add to) the automatic hold for that month, and a manual hold of exactly 0 is indistinguishable from 'no manual hold'.\n[ACT-020] Covering an overspent category from another category or from To Budget moves min(|amount to cover|, source's available) : the amount to cover is the given positive amount if one is passed, otherwise the target's full negative balance. Nothing happens if the target is not overspent (and no amount is given) or the source has nothing available (<= 0). When the source is To Budget only the target's budget is raised; otherwise the source's budget is lowered by the same amount.\n[ACT-029] Budget amounts, goals and rollover flags are stored separately per budget type (envelope vs tracking), and only the active type's values are applied to the computed budget; values saved for the other type are ignored and do not extend the month range. The hold-for-next-month amounts are loaded only when the budget is not a tracking budget. Switching the budget type deletes all computed budget cells and rebuilds them.\n[ACT-033] A manual hold is a stored number that is not re-validated when To Budget later changes. If income is removed or more is budgeted after holding, the hold stays and To Budget can become negative; the documented remedy is for the user to reset the hold.\n[ACT-005] The amount coming from last month is the previous month's To Budget plus the previous month's selected hold. The previous To Budget is not clamped at zero, so an over-budgeted month (negative To Budget) carries its deficit into the next month's available funds, just as unbudgeted income carries its surplus.\n[ACT-021] Covering an over-budgeted month (negative To Budget) from a category lowers that category's budget by min(|To Budget| or the given amount, the category's balance). With enough balance To Budget returns to exactly 0; with too little, the category's balance goes to 0 and To Budget stays negative by the remainder. No-op if To Budget is not negative (and no amount given) or the category balance is <= 0.\n[ACT-018] Moving money from To Budget into a category (transferAvailable) adds to the category's budget an amount clamped to between 0 and the current To Budget: it never makes To Budget negative, does nothing when To Budget is not positive, and never lowers the category's budget for a negative amount.\n[ACT-019] Moving money between two categories (transferCategory) subtracts the amount from the source category's budget and adds it to the target's, with no check against the source's balance or the amount's sign; when the target is To Budget only the source is lowered. Unlike transferAvailable (ACT-018) and the cover actions (ACT-020, ACT-021), it can drive the source budget and balance negative.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

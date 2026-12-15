@@ -1,0 +1,1367 @@
+{
+ "repo": "temporal",
+ "schema": "evaluations/conflicts/TYPED_SCHEMA.md",
+ "quantities": [
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "recorded_in_history",
+   "unit": null,
+   "meaning": "whether the subject leaves any record in the Workflow history",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SpeculativeWorkflowTask",
+   "attr": "converted_to_normal",
+   "unit": null,
+   "meaning": "whether the speculative Workflow Task was converted to a normal one",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateAdmittedEvent",
+   "attr": "written",
+   "unit": null,
+   "meaning": "whether the event is written to history (situation given by trigger)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateAdmittedEvent",
+   "attr": "trigger",
+   "unit": null,
+   "meaning": "what would cause the event to be written: update_received, WorkflowReset, ClosedWithNewRun",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "writes_update_rejected_event",
+   "unit": null,
+   "meaning": "whether a worker rejection writes an Update Rejected history event",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "speculative_workflow_task_discarded",
+   "unit": null,
+   "meaning": "whether the speculative Workflow Task carrying the rejected Update is discarded",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "workflow_task_events_in_history",
+   "unit": null,
+   "meaning": "whether the Workflow Task events remain in history after a rejection",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "writes_update_event",
+   "unit": null,
+   "meaning": "whether a worker rejection writes any Update history event",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRequest",
+   "attr": "persisted",
+   "unit": null,
+   "meaning": "whether the request payload is in durable storage (history), as opposed to server memory only",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "already_accepted",
+   "unit": null,
+   "meaning": "whether the Update has already been accepted by the worker (bare word in the statement; no state list given)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRequest",
+   "attr": "first_persisted_in",
+   "unit": null,
+   "meaning": "history event in which the request payload is first persisted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Outcome",
+   "attr": "stored_in",
+   "unit": null,
+   "meaning": "history event that stores the subject",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateAcceptedEvent",
+   "attr": "carries_request_payload",
+   "unit": null,
+   "meaning": "whether the event carries the original Update request payload",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "has_request_payload",
+   "unit": null,
+   "meaning": "whether the in-registry Update holds a request payload",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "durable",
+   "unit": null,
+   "meaning": "whether the Update survives loss of the in-memory Registry / is persisted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "state",
+   "unit": null,
+   "meaning": "Update state machine state (glossary State* ids; ProvisionalState = any provisional state)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRegistry",
+   "attr": "in_memory_only",
+   "unit": null,
+   "meaning": "whether the subject exists only in memory",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "lost_on_registry_clear",
+   "unit": null,
+   "meaning": "whether the Update is lost when the Registry is cleared or lost",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "update_stored",
+   "unit": null,
+   "meaning": "whether a rejected Update is stored anywhere",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:WorkerRejection",
+   "attr": "deduplicated",
+   "unit": null,
+   "meaning": "whether rejected Updates are deduplicated",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:PollWorkflowExecutionUpdate",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "rejected",
+   "unit": null,
+   "meaning": "whether the Update was rejected (bare word)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Deduplication",
+   "attr": "key",
+   "unit": null,
+   "meaning": "identifier by which deduplication is done",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Deduplication",
+   "attr": "scope",
+   "unit": null,
+   "meaning": "scope within which deduplication applies",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Deduplication",
+   "attr": "creates_update",
+   "unit": null,
+   "meaning": "whether a repeated request with the same Update ID creates another Update",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:UpdateWorkflowExecution",
+   "attr": "repeated_with_same_update_id",
+   "unit": null,
+   "meaning": "the call is a repeat with an Update ID already used",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "in_flight",
+   "unit": null,
+   "meaning": "the first request / Update is still in flight (bare word)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Deduplication",
+   "attr": "creates_workflow_task",
+   "unit": null,
+   "meaning": "whether a duplicate request creates a Workflow Task",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowHistory",
+   "attr": "accepted_completed_pairs_per_update_id",
+   "unit": "count",
+   "meaning": "number of UpdateAccepted/UpdateCompleted event pairs in history for one Update ID",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Deduplication",
+   "attr": "returns_stored_outcome",
+   "unit": null,
+   "meaning": "whether a repeated request returns the stored outcome",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "completed",
+   "unit": null,
+   "meaning": "the Update has completed (bare word)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:UpdateWorkflowExecution",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "running",
+   "unit": null,
+   "meaning": "whether the Workflow is running",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists at all",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:UpdateWorkflowExecution",
+   "attr": "error_message",
+   "unit": null,
+   "meaning": "literal error message text, only where the statement quotes it completely",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:FirstExecutionRunId",
+   "attr": "matches_first_run_id",
+   "unit": null,
+   "meaning": "whether the request's FirstExecutionRunId equals the chain's first run ID",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:FirstExecutionRunId",
+   "attr": "present",
+   "unit": null,
+   "meaning": "whether the field is present in the request",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "valid_for_state",
+   "unit": null,
+   "meaning": "whether the worker message is allowed in the current Update state",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "error_message",
+   "unit": null,
+   "meaning": "literal error message text, only where the statement quotes it completely",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "workflow_task_failure_cause",
+   "unit": null,
+   "meaning": "cause with which the Workflow Task is failed",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:LifecycleStage",
+   "attr": "reported",
+   "unit": null,
+   "meaning": "lifecycle stage reported in the response",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "accepted_and_completed_in_same_workflow_task",
+   "unit": null,
+   "meaning": "acceptance and completion (or abort by close) happen in one Workflow Task",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:WaitPolicy",
+   "attr": "lifecycle_stage",
+   "unit": null,
+   "meaning": "lifecycle stage held in the wait policy (requested or defaulted)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:CallerDeadline",
+   "attr": "on_expiry_result",
+   "unit": null,
+   "meaning": "result of the call when this deadline/timeout expires first",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "on_expiry_result",
+   "unit": null,
+   "meaning": "result of the call when this deadline/timeout expires first",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "on_expiry_reported_stage",
+   "unit": null,
+   "meaning": "stage reported when the soft timeout expires",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "config_key",
+   "unit": null,
+   "meaning": "dynamic-config key that sets the value",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "config_scope",
+   "unit": null,
+   "meaning": "scope at which the configuration is set",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ClientSdk",
+   "attr": "retries_update_workflow_execution",
+   "unit": null,
+   "meaning": "whether the client retries UpdateWorkflowExecution",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "expired",
+   "unit": null,
+   "meaning": "whether the server soft timeout cut the wait short",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ClientSdk",
+   "attr": "polls_with_poll_workflow_execution_update",
+   "unit": null,
+   "meaning": "whether the client switches to PollWorkflowExecutionUpdate",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:AbortedByServerErr",
+   "attr": "received_by_client",
+   "unit": null,
+   "meaning": "the error leaked to the client",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRegistry",
+   "attr": "cleared",
+   "unit": null,
+   "meaning": "whether the Registry is/was cleared",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "reported_stage",
+   "unit": null,
+   "meaning": "lifecycle stage the waiter/caller receives",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "error_retryable",
+   "unit": null,
+   "meaning": "whether the returned error is retryable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "error_message",
+   "unit": null,
+   "meaning": "literal error message text, only where the statement quotes it completely",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "close_kind",
+   "unit": null,
+   "meaning": "how the Workflow closed: ClosedWithoutNewRun or ClosedWithNewRun",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "outcome_kind",
+   "unit": null,
+   "meaning": "kind of outcome the waiter gets (failure)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "failure_type",
+   "unit": null,
+   "meaning": "type string of the server-generated failure",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "failure_retryable",
+   "unit": null,
+   "meaning": "whether the server-generated failure is retryable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "failure_message",
+   "unit": null,
+   "meaning": "message of the server-generated failure outcome, where quoted completely",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "error_cause",
+   "unit": null,
+   "meaning": "cause attached to the error (BUSY_WORKFLOW, CONCURRENT_LIMIT)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "carried_over_to_new_run",
+   "unit": null,
+   "meaning": "whether an accepted Update is carried over to the new run",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ApiCaller",
+   "attr": "receives_err_workflow_closing",
+   "unit": null,
+   "meaning": "whether ErrWorkflowClosing is returned to the API caller",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:InternalRetry",
+   "attr": "retries_err_workflow_closing",
+   "unit": null,
+   "meaning": "whether ErrWorkflowClosing is retried inside the server",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:ApiCaller",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "reason",
+   "unit": null,
+   "meaning": "abort reason (glossary AbortReason* id) or suggestion reason",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "failure_kind",
+   "unit": null,
+   "meaning": "which Workflow Task failure: WorkflowTaskFailureOnCompletion, WorkflowTaskFailureByWorker, or bare WorkflowTaskFailure",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "aborted",
+   "unit": null,
+   "meaning": "whether the server aborts the Update in the situation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "at_or_past_provisionally_accepted",
+   "unit": null,
+   "meaning": "the Update is at or past state ProvisionallyAccepted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "kept_in_registry",
+   "unit": null,
+   "meaning": "whether the Update / the Aborted Update stays in the Registry",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "redelivered_on_next_workflow_task",
+   "unit": null,
+   "meaning": "whether the Update is delivered again on the next Workflow Task",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:StateAborted",
+   "attr": "terminal",
+   "unit": null,
+   "meaning": "whether the state is final (the Update never changes afterwards)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:StateAborted",
+   "attr": "kept_in_registry",
+   "unit": null,
+   "meaning": "whether the Update / the Aborted Update stays in the Registry",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "completion_blocked_by_in_flight_updates",
+   "unit": null,
+   "meaning": "whether Workflow completion is blocked/refused because of in-flight (admitted or accepted) Updates",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Delivery",
+   "attr": "exactly_once",
+   "unit": null,
+   "meaning": "whether delivery is exactly once",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Delivery",
+   "attr": "across_continue_as_new",
+   "unit": null,
+   "meaning": "delivery spans a continue-as-new",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "rejected_by_server",
+   "unit": null,
+   "meaning": "whether the server rejects the Sent Update on the worker's behalf (UnprocessedUpdate)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "completed_without_processing_update",
+   "unit": null,
+   "meaning": "the worker completed the Workflow Task without processing the Update it carried",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "kind",
+   "unit": null,
+   "meaning": "kind of Workflow Task (glossary *WorkflowTask id) or of worker message",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "just_completed",
+   "unit": null,
+   "meaning": "the Workflow has just completed",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UnprocessedUpdateRejection",
+   "attr": "failure_type",
+   "unit": null,
+   "meaning": "type string of the server-generated failure",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UnprocessedUpdateRejection",
+   "attr": "failure_retryable",
+   "unit": null,
+   "meaning": "whether the server-generated failure is retryable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "echoes_original_request",
+   "unit": null,
+   "meaning": "whether the worker message echoes the original Update request",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Resurrection",
+   "attr": "checks_max_total_updates",
+   "unit": null,
+   "meaning": "whether resurrection checks the total-Updates limit",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Resurrection",
+   "attr": "checks_max_in_flight_updates",
+   "unit": null,
+   "meaning": "whether resurrection checks the in-flight limit",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "in_registry",
+   "unit": null,
+   "meaning": "whether the Update ID is in the Registry",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "value",
+   "unit": "count",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateId",
+   "attr": "already_exists",
+   "unit": null,
+   "meaning": "the request is for an Update ID that already exists",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "reached",
+   "unit": null,
+   "meaning": "the limit/threshold condition of the statement is met (count compared with the limit as the statement defines)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:AdmissionRefusal",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:AdmissionRefusal",
+   "attr": "error_cause",
+   "unit": null,
+   "meaning": "cause attached to the error (BUSY_WORKFLOW, CONCURRENT_LIMIT)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "threshold_comparison",
+   "unit": null,
+   "meaning": "comparison operator between the counted quantity and the limit that triggers the effect (ge or gt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "enforced",
+   "unit": null,
+   "meaning": "whether the limit is enforced",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "config_scope",
+   "unit": null,
+   "meaning": "scope at which the configuration is set",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "slot_freed_by_rejection",
+   "unit": null,
+   "meaning": "whether a rejection frees an in-flight slot",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "slot_freed_by_completion",
+   "unit": null,
+   "meaning": "whether a completion frees an in-flight slot",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "slot_freed_by_admitting",
+   "unit": null,
+   "meaning": "whether admitting frees an in-flight slot",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdates",
+   "attr": "slot_freed_by_sending",
+   "unit": null,
+   "meaning": "whether sending frees an in-flight slot",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdatePayloads",
+   "attr": "value",
+   "unit": "bytes",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdatePayloads",
+   "attr": "reached",
+   "unit": null,
+   "meaning": "the limit/threshold condition of the statement is met (count compared with the limit as the statement defines)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdatePayloads",
+   "attr": "threshold_comparison",
+   "unit": null,
+   "meaning": "comparison operator between the counted quantity and the limit that triggers the effect (ge or gt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdatePayloads",
+   "attr": "enforced",
+   "unit": null,
+   "meaning": "whether the limit is enforced",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxInFlightUpdatePayloads",
+   "attr": "config_scope",
+   "unit": null,
+   "meaning": "scope at which the configuration is set",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "value",
+   "unit": "count",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "reached",
+   "unit": null,
+   "meaning": "the limit/threshold condition of the statement is met (count compared with the limit as the statement defines)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "threshold_comparison",
+   "unit": null,
+   "meaning": "comparison operator between the counted quantity and the limit that triggers the effect (ge or gt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "enforced",
+   "unit": null,
+   "meaning": "whether the limit is enforced",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "config_scope",
+   "unit": null,
+   "meaning": "scope at which the configuration is set",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "count_scope",
+   "unit": null,
+   "meaning": "scope over which the total is counted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "counts_rejected_updates",
+   "unit": null,
+   "meaning": "whether rejected Updates count toward the total-Updates limit",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "capacity_freed_by_rejection",
+   "unit": null,
+   "meaning": "whether rejecting an Update frees total-limit capacity",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "capacity_freed_by_accepting",
+   "unit": null,
+   "meaning": "whether accepting frees total-limit capacity",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:MaxTotalUpdates",
+   "attr": "capacity_freed_by_completing",
+   "unit": null,
+   "meaning": "whether completing frees total-limit capacity",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:CompletedCount",
+   "attr": "value",
+   "unit": "count",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SuggestContinueAsNew",
+   "attr": "reason",
+   "unit": null,
+   "meaning": "abort reason (glossary AbortReason* id) or suggestion reason",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:SuggestContinueAsNewThreshold",
+   "attr": "reached",
+   "unit": null,
+   "meaning": "the limit/threshold condition of the statement is met (count compared with the limit as the statement defines)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SuggestContinueAsNew",
+   "attr": "set",
+   "unit": null,
+   "meaning": "whether SuggestContinueAsNew is set on the next WorkflowTaskStarted event",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:SuggestContinueAsNewThreshold",
+   "attr": "threshold_comparison",
+   "unit": null,
+   "meaning": "comparison operator between the counted quantity and the limit that triggers the effect (ge or gt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:SuggestContinueAsNewThreshold",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SuggestContinueAsNew",
+   "attr": "considers_in_flight_limits",
+   "unit": null,
+   "meaning": "whether the suggestion takes the in-flight limits into account",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Delivery",
+   "attr": "order_key",
+   "unit": null,
+   "meaning": "key by which Updates are ordered for delivery",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Delivery",
+   "attr": "ordered_relative_to_signals",
+   "unit": null,
+   "meaning": "whether ordering of Updates relative to Signals is preserved",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Delivery",
+   "attr": "workflow_task_kind",
+   "unit": null,
+   "meaning": "kind of Workflow Task used to deliver a newly admitted Update",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "already_pending",
+   "unit": null,
+   "meaning": "a Workflow Task is already pending",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SpeculativeWorkflowTask",
+   "attr": "push_to_matching_failed",
+   "unit": null,
+   "meaning": "pushing the speculative Workflow Task to matching failed",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:SpeculativeWorkflowTaskScheduleToStartTimeout",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "paused",
+   "unit": null,
+   "meaning": "whether the Workflow is paused",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:AdmissionRefusal",
+   "attr": "error_message",
+   "unit": null,
+   "meaning": "literal error message text, only where the statement quotes it completely",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTaskAttempt",
+   "attr": "value",
+   "unit": "attempts",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:FailUpdateWorkflowTaskAttemptCount",
+   "attr": "value",
+   "unit": "attempts",
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "closing_attempted_on_previous_workflow_task",
+   "unit": null,
+   "meaning": "the Workflow attempted to close on the previous Workflow Task completion",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "started",
+   "unit": null,
+   "meaning": "a(nother) Workflow Task is started",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:AdmissionRefusal",
+   "attr": "error_retryable",
+   "unit": null,
+   "meaning": "whether the returned error is retryable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateId",
+   "attr": "longer_than_max_id_length",
+   "unit": null,
+   "meaning": "the Update ID exceeds the max ID length",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateId",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "the identifier is empty",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateId",
+   "attr": "server_generated",
+   "unit": null,
+   "meaning": "whether the server generates the Update ID (UUID)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRequest",
+   "attr": "has_meta",
+   "unit": null,
+   "meaning": "request has meta",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRequest",
+   "attr": "has_input",
+   "unit": null,
+   "meaning": "request has input",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateRequest",
+   "attr": "has_input_name",
+   "unit": null,
+   "meaning": "request has an input name",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:StageAdmitted",
+   "attr": "requestable_as_wait_stage",
+   "unit": null,
+   "meaning": "whether the stage may be requested as wait stage on UpdateWorkflowExecution",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:StageAccepted",
+   "attr": "requestable_as_wait_stage",
+   "unit": null,
+   "meaning": "whether the stage may be requested as wait stage on UpdateWorkflowExecution",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:EnableUpdateWorkflowExecutionAsyncAccepted",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:EnableUpdateWorkflowExecution",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the configured, default or constant value of the subject (current value for WorkflowTaskAttempt)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "completed_in_mutable_state",
+   "unit": null,
+   "meaning": "the Update is recorded as completed in mutable state",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:PollWorkflowExecutionUpdate",
+   "attr": "wait_stage_defaulted",
+   "unit": null,
+   "meaning": "whether the frontend defaults the wait stage",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:PollWorkflowExecutionUpdate",
+   "attr": "blocking",
+   "unit": null,
+   "meaning": "whether the call blocks",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:WaitPolicy",
+   "attr": "present",
+   "unit": null,
+   "meaning": "whether the field is present in the request",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:PollWorkflowExecutionUpdate",
+   "attr": "uses_server_soft_timeout",
+   "unit": null,
+   "meaning": "whether the call is subject to the server soft timeout",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowContext",
+   "attr": "cleared_on_error",
+   "unit": null,
+   "meaning": "whether the Workflow context is cleared on each error",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "state_after_registry_construction",
+   "unit": null,
+   "meaning": "state of an Update loaded when the Registry is built from mutable state",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:MutableState",
+   "attr": "update_info_kind",
+   "unit": null,
+   "meaning": "which info the UpdateInfo in mutable state carries: admission, acceptance, completion",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "loaded_into_registry",
+   "unit": null,
+   "meaning": "whether the UpdateInfo is loaded as an Update into the Registry",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "dedup_key",
+   "unit": null,
+   "meaning": "key by which completion callbacks are deduplicated",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "error",
+   "unit": null,
+   "meaning": "error type returned in the situation (glossary error concept id, or \"none\")",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:RequestId",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "the identifier is empty",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "buffered_in_memory",
+   "unit": null,
+   "meaning": "whether callbacks are buffered in memory",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "attached",
+   "unit": null,
+   "meaning": "whether callbacks are attached",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "error_retryable",
+   "unit": null,
+   "meaning": "whether the returned error is retryable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "error_cause",
+   "unit": null,
+   "meaning": "cause attached to the error (BUSY_WORKFLOW, CONCURRENT_LIMIT)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:CompletionCallback",
+   "attr": "buffered_dropped_on_reject_or_abort",
+   "unit": null,
+   "meaning": "whether buffered callbacks are dropped when the Update is rejected or aborted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Reapply",
+   "attr": "performed_on_workflow_reset",
+   "unit": null,
+   "meaning": "whether Updates after the reset point are reapplied to the new run",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateAdmittedEvent",
+   "attr": "carries_request_payload",
+   "unit": null,
+   "meaning": "whether the event carries the original Update request payload",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "converted_by_reset",
+   "unit": null,
+   "meaning": "the Update was converted to an UpdateAdmitted event by reset/reapply",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Reapply",
+   "attr": "updates_become_in_flight",
+   "unit": null,
+   "meaning": "whether reapplied Updates become in-flight",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Reapply",
+   "attr": "exceeds_max_in_flight_updates",
+   "unit": null,
+   "meaning": "whether reapplied Updates exceed the in-flight limit",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "can_add_events",
+   "unit": null,
+   "meaning": "whether new events can be added to the Workflow",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:Message",
+   "attr": "kind",
+   "unit": null,
+   "meaning": "kind of Workflow Task (glossary *WorkflowTask id) or of worker message",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:api:InternalRetry",
+   "attr": "exhaustion_error",
+   "unit": null,
+   "meaning": "error surfaced when internal retries are exhausted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "temporal:update:UpdateAdmittedEvent",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists at all",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:api:UpdateWorkflowExecution",
+   "attr": "response_includes_run_id",
+   "unit": null,
+   "meaning": "whether the response Update reference includes the handling run ID",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:api:UpdateWorkflowExecution",
+   "attr": "reported_stage",
+   "unit": null,
+   "meaning": "lifecycle stage the waiter/caller receives",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:MutableState",
+   "attr": "update_info_with_admission_info_exists",
+   "unit": null,
+   "meaning": "whether an UpdateInfo with admission info can exist",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:WorkflowTask",
+   "attr": "update_message_count",
+   "unit": "count",
+   "meaning": "number of Update messages on one Workflow Task",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "close_cause",
+   "unit": null,
+   "meaning": "stated cause of the Workflow closing (run_timeout)",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:update:Abort",
+   "attr": "empty_outcome",
+   "unit": null,
+   "meaning": "whether the waiting call is answered with an empty outcome",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:SuggestContinueAsNew",
+   "attr": "first_suggested_at_update_count",
+   "unit": "count",
+   "meaning": "Update count from which continue-as-new is suggested",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:update:Update",
+   "attr": "accepted_without_outcome",
+   "unit": null,
+   "meaning": "the Workflow has accepted the Update but not yet answered it",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:Workflow",
+   "attr": "finished",
+   "unit": null,
+   "meaning": "the Workflow finished",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:api:ServerSoftTimeout",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists at all",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "temporal:workflow:Server",
+   "attr": "returns_empty_success_with_reached_stage",
+   "unit": null,
+   "meaning": "whether the server ever returns an empty successful response with only the reached stage",
+   "first_used_in": "changes"
+  }
+ ],
+ "transitions": [
+  {
+   "entity": "temporal:update:Update",
+   "event": "temporal:update:Abort",
+   "meaning": "server aborts the Update",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "temporal:update:Update",
+   "event": "temporal:update:Resurrection",
+   "meaning": "server recreates an Update from a worker message (from = not_in_registry)",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "temporal:update:Update",
+   "event": "workflow_task_completed_without_processing_update",
+   "meaning": "worker completes the Workflow Task without processing the Sent Update",
+   "first_used_in": "changes"
+  },
+  {
+   "entity": "temporal:update:Update",
+   "event": "temporal:api:CallerRetry",
+   "meaning": "caller repeats the request with the same Update ID",
+   "first_used_in": "changes"
+  }
+ ],
+ "actions": [
+  {
+   "action": "temporal:api:UpdateWorkflowExecution",
+   "meaning": "the UpdateWorkflowExecution call being accepted by frontend request preparation",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:AcceptanceMessage",
+   "meaning": "state machine accepts a worker Acceptance message",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:RejectionMessage",
+   "meaning": "state machine accepts a worker Rejection message",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:ResponseMessage",
+   "meaning": "state machine accepts a worker Response message",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:UnprocessedUpdateRejection",
+   "meaning": "server rejects an unprocessed Update on the worker's behalf",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:Resurrection",
+   "meaning": "server resurrects an Update",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:Admission",
+   "meaning": "a new Update is admitted (created in the Registry)",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:update:RegistryClear",
+   "meaning": "the Registry is cleared",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "temporal:workflow:CompletionCallback",
+   "meaning": "completion callbacks are attached to an Update",
+   "first_used_in": "specification"
+  }
+ ]
+}

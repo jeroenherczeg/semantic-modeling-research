@@ -1,0 +1,1196 @@
+{
+ "repo": "pocketbase",
+ "note": "Built while typing the specification first; entries with first_used_in=changes were added while typing the changes. Units of one (subject, attr) may differ but always stay in one dimension (time).",
+ "quantities": [
+  {
+   "subject": "pocketbase:auth:Collection",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists (collection named in the path / auth record matching the submitted email / MFA session for the supplied mfaId)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:RequestOTP",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Collection",
+   "attr": "is_auth_collection",
+   "unit": null,
+   "meaning": "whether the path collection is of type auth",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPEnabled",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists (collection named in the path / auth record matching the submitted email / MFA session for the supplied mfaId)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPId",
+   "attr": "kind",
+   "unit": null,
+   "meaning": "which otpId request-otp returns: fresh_random (fake id) or most_recent_existing",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "created",
+   "unit": null,
+   "meaning": "whether a new record of this entity is created by the action",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:RequestOTP",
+   "attr": "email_sent",
+   "unit": null,
+   "meaning": "whether the operation sends (hands off) its email",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "non_expired_otp_count",
+   "unit": null,
+   "meaning": "number of non-expired OTPs the auth record already has when request-otp is called",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:DevMode",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPIssuanceCap",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:RequestOTP",
+   "attr": "email_send_failed",
+   "unit": null,
+   "meaning": "the OTP email failed to send / a delivery failure occurred",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "deleted",
+   "unit": null,
+   "meaning": "whether the (specific) record is deleted as an effect of the action",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPDuration",
+   "attr": "required",
+   "unit": null,
+   "meaning": "whether the setting must be provided",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPLength",
+   "attr": "required",
+   "unit": null,
+   "meaning": "whether the setting must be provided",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPLength",
+   "attr": "value",
+   "unit": "digits",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPLength",
+   "attr": "upper_bound_enforced",
+   "unit": null,
+   "meaning": "whether validation enforces any upper bound on the value",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPCodeMaxSubmitLength",
+   "attr": "value",
+   "unit": "chars",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:AuthWithOTP",
+   "attr": "otp_failure",
+   "unit": null,
+   "meaning": "which OTP-specific failure occurred in auth-with-otp: unknown_otp_id, foreign_collection, expired, auth_record_missing, wrong_password",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:AuthWithOTP",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:AuthWithOTP",
+   "attr": "response_message",
+   "unit": null,
+   "meaning": "message text of the response of the operation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:AuthWithOTP",
+   "attr": "outcome",
+   "unit": null,
+   "meaning": "coarse outcome class of auth-with-otp: otp_specific_failure, mfa_required (401, second factor outstanding), auth_rule_rejected (403)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Hook",
+   "attr": "fired",
+   "unit": null,
+   "meaning": "whether any hook/event is fired",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "expiry_duration_source",
+   "unit": null,
+   "meaning": "which OTP duration expiry is measured against: collection_current_setting or duration_at_issue",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPCleanup",
+   "attr": "interval",
+   "unit": "h",
+   "meaning": "period of the cleanup job",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPCleanup",
+   "attr": "covers_otp_disabled_collections",
+   "unit": null,
+   "meaning": "whether the cleanup also covers auth collections with OTP disabled",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "expiry_affected_by_duration_change",
+   "unit": null,
+   "meaning": "whether changing the collection OTP duration changes expiry of already issued OTPs",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptMax",
+   "attr": "value",
+   "unit": "attempts",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptWindow",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptLimiter",
+   "attr": "key",
+   "unit": null,
+   "meaning": "what the attempt counter is keyed by: auth_record_client_ip or otp_id_client_ip",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttempt",
+   "attr": "count_in_window",
+   "unit": "attempts",
+   "meaning": "number of counted auth-with-otp attempts in the current window",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptLimiter",
+   "attr": "new_otp_gets_fresh_budget",
+   "unit": null,
+   "meaning": "whether a newly requested OTP of the same auth record gets its own attempt budget (false = attempts against different OTPs share the counter)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttempt",
+   "attr": "counts_early_failures",
+   "unit": null,
+   "meaning": "whether attempts failing before the limiter (unknown/expired/foreign OTP) are counted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttempt",
+   "attr": "counts_successful_attempts",
+   "unit": null,
+   "meaning": "whether successful attempts reaching the check are counted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptLimiter",
+   "attr": "applies",
+   "unit": null,
+   "meaning": "whether the hard-coded OTP attempt limit is enforced in the situation given by when",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:ratelimit:RateLimitsEnabled",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Caller",
+   "attr": "is_superuser",
+   "unit": null,
+   "meaning": "whether the principal is a superuser (Caller: the request is superuser-authenticated / carries a superuser token)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptLimiter",
+   "attr": "exhausted",
+   "unit": null,
+   "meaning": "the attempt counter for the auth record is exhausted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "single_use",
+   "unit": null,
+   "meaning": "a correctly presented OTP can be used only once",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "consumption_point",
+   "unit": null,
+   "meaning": "when a correct OTP is used up: code_match or login_success",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:SentTo",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "whether the value is empty (sentTo, auth method name, MFA rule, SuperuserIPs list)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:SentTo",
+   "attr": "equals_record_email",
+   "unit": null,
+   "meaning": "whether the OTP's sentTo equals the auth record's current email",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFAEnabled",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "verified",
+   "unit": null,
+   "meaning": "the auth record's verified flag",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordPassword",
+   "attr": "replaced_with_random",
+   "unit": null,
+   "meaning": "whether the auth record's password is replaced with a random password",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:TokenKey",
+   "attr": "rotated",
+   "unit": null,
+   "meaning": "whether the secret is rotated/regenerated (tokenKey, collection token secret)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:VerifiedUpgrade",
+   "attr": "occurs",
+   "unit": null,
+   "meaning": "whether the verified upgrade happens",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordToken",
+   "attr": "invalidated",
+   "unit": null,
+   "meaning": "whether previously issued tokens of the record stop being accepted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "all_of_record_deleted",
+   "unit": null,
+   "meaning": "whether all records of this entity belonging to the auth record are deleted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ExternalAuth",
+   "attr": "all_of_record_deleted",
+   "unit": null,
+   "meaning": "whether all records of this entity belonging to the auth record are deleted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:PasswordAuthEnabled",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthWithPassword",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Identity",
+   "attr": "known",
+   "unit": null,
+   "meaning": "whether the submitted identity matches an auth record",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthWithPassword",
+   "attr": "response_message",
+   "unit": null,
+   "meaning": "message text of the response of the operation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordPassword",
+   "attr": "correct",
+   "unit": null,
+   "meaning": "whether the submitted record password/credentials are correct",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:IdentityField",
+   "attr": "given",
+   "unit": null,
+   "meaning": "whether the request parameter is supplied (identityField, custom duration)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:IdentityField",
+   "attr": "is_configured_identity_field",
+   "unit": null,
+   "meaning": "whether the given identityField is one of the collection's configured identity fields",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Identity",
+   "attr": "match_case_sensitive",
+   "unit": null,
+   "meaning": "whether the identity match is exact (case-sensitive)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:IdentityField",
+   "attr": "index_collation",
+   "unit": null,
+   "meaning": "collation of the identity field's single-column unique index",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:IdentityField",
+   "attr": "has_single_column_unique_index",
+   "unit": null,
+   "meaning": "whether the identity field has a single-column unique index",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Authentication",
+   "attr": "allowed",
+   "unit": null,
+   "meaning": "whether authentication (login/sign-in) is allowed in the situation given by when",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRule",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRule",
+   "attr": "satisfied",
+   "unit": null,
+   "meaning": "whether the authenticating record satisfies the AuthRule check",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "response_message",
+   "unit": null,
+   "meaning": "message text of the response of the operation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Caller",
+   "attr": "authenticated",
+   "unit": null,
+   "meaning": "whether the request already carries a valid token (caller already signed in)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Caller",
+   "attr": "same_as_authenticating_record",
+   "unit": null,
+   "meaning": "whether the caller is the same account as the one being authenticated",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "returned",
+   "unit": null,
+   "meaning": "whether an auth token is returned in the response",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:SuperuserIPs",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "whether the value is empty (sentTo, auth method name, MFA rule, SuperuserIPs list)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthenticatingRecord",
+   "attr": "is_superuser",
+   "unit": null,
+   "meaning": "whether the principal is a superuser (Caller: the request is superuser-authenticated / carries a superuser token)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ClientIP",
+   "attr": "in_superuser_ips",
+   "unit": null,
+   "meaning": "whether the client IP is in the SuperuserIPs list",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFAId",
+   "attr": "supplied",
+   "unit": null,
+   "meaning": "whether an mfaId is supplied with the authentication",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthMethod",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "whether the value is empty (sentTo, auth method name, MFA rule, SuperuserIPs list)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFARule",
+   "attr": "matches_record",
+   "unit": null,
+   "meaning": "whether the MFA rule (if any) matches the auth record in the request context",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "created",
+   "unit": null,
+   "meaning": "whether a new record of this entity is created by the action",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFAFirstStep",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "exists",
+   "unit": null,
+   "meaning": "whether the subject exists (collection named in the path / auth record matching the submitted email / MFA session for the supplied mfaId)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "expired",
+   "unit": null,
+   "meaning": "whether the subject is expired (MFA session older than MFA duration; Authorization token past expiry)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "same_record_and_collection",
+   "unit": null,
+   "meaning": "whether the MFA session belongs to the same auth record and collection",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "method_differs_from_current",
+   "unit": null,
+   "meaning": "whether the MFA session was created by a different auth method than the current one",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASecondStep",
+   "attr": "method_pairing_required",
+   "unit": null,
+   "meaning": "whether a specific pairing or order of auth methods is required",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASecondStep",
+   "attr": "failure",
+   "unit": null,
+   "meaning": "which MFA second-step failure occurred: unknown_mfa_id, expired_mfa_id, foreign_mfa_id, same_method",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASecondStep",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASecondStep",
+   "attr": "response_message",
+   "unit": null,
+   "meaning": "message text of the response of the operation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Authentication",
+   "attr": "mfa_skipped",
+   "unit": null,
+   "meaning": "whether MFA is skipped (not applied) for the authentication",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFARule",
+   "attr": "empty",
+   "unit": null,
+   "meaning": "whether the value is empty (sentTo, auth method name, MFA rule, SuperuserIPs list)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFARule",
+   "attr": "evaluation_errors",
+   "unit": null,
+   "meaning": "evaluating the MFA rule errors / the rule is broken or cannot be evaluated",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Authentication",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Authentication",
+   "attr": "response_message",
+   "unit": null,
+   "meaning": "message text of the response of the operation",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MinAuthMethodsForMFA",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFADuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFASession",
+   "attr": "all_of_record_deleted",
+   "unit": null,
+   "meaning": "whether all records of this entity belonging to the auth record are deleted",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordPassword",
+   "attr": "changed",
+   "unit": null,
+   "meaning": "whether the attribute changes (record password / email; \"email alone\" = email changed and password not changed)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:mfa:MFACleanup",
+   "attr": "interval",
+   "unit": "h",
+   "meaning": "period of the cleanup job",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:FingerprintUserAgentLength",
+   "attr": "value",
+   "unit": "chars",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthAlert",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthOrigin",
+   "attr": "fingerprint_is_new",
+   "unit": null,
+   "meaning": "whether the client fingerprint is new for the auth record",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "stored_origin_count",
+   "unit": null,
+   "meaning": "number of origins already stored for the auth record",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "has_email",
+   "unit": null,
+   "meaning": "whether the auth record has an email",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:MaxAuthOrigins",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthAlertSendWait",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Authentication",
+   "attr": "fails_on_alert_failure",
+   "unit": null,
+   "meaning": "whether a failed/timed-out auth alert makes the login fail",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordToken",
+   "attr": "stateless_jwt",
+   "unit": null,
+   "meaning": "record tokens are stateless JWTs",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:TokenSecret",
+   "attr": "rotated",
+   "unit": null,
+   "meaning": "whether the secret is rotated/regenerated (tokenKey, collection token secret)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:TokenKey",
+   "attr": "changed_in_same_save",
+   "unit": null,
+   "meaning": "whether the tokenKey was already changed in the same save",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Email",
+   "attr": "changed",
+   "unit": null,
+   "meaning": "whether the attribute changes (record password / email; \"email alone\" = email changed and password not changed)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:TokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthTokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:PasswordResetTokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:EmailChangeTokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:VerificationTokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:FileTokenDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:TokenSecret",
+   "attr": "length",
+   "unit": "chars",
+   "meaning": "length of the secret",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "invalid_causes_error",
+   "unit": null,
+   "meaning": "whether a missing/malformed/expired/wrongly-signed Authorization token produces an error by itself",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Caller",
+   "attr": "treated_as_guest",
+   "unit": null,
+   "meaning": "whether the request proceeds as unauthenticated (guest)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "valid",
+   "unit": null,
+   "meaning": "whether the request carries a valid Authorization token (false = missing, malformed, expired or wrongly signed)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:RecordToken",
+   "attr": "type_accepted_as_request_credential",
+   "unit": null,
+   "meaning": "the token type accepted as request credential",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "bearer_prefix_required",
+   "unit": null,
+   "meaning": "whether the Authorization header must use the \"Bearer \" scheme",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "raw_token_accepted",
+   "unit": null,
+   "meaning": "whether a raw token without \"Bearer \" prefix is accepted as credential",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "expired",
+   "unit": null,
+   "meaning": "whether the subject is expired (MFA session older than MFA duration; Authorization token past expiry)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "record_belongs_to_path_collection",
+   "unit": null,
+   "meaning": "whether the token's auth record belongs to the collection in the path",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRefresh",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Collection",
+   "attr": "is_superusers_collection",
+   "unit": null,
+   "meaning": "whether the path collection is the superusers collection (false = regular auth collection)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Refreshable",
+   "attr": "value",
+   "unit": null,
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "replaced",
+   "unit": null,
+   "meaning": "whether auth-refresh replaces the token by a newly issued auth token",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRule",
+   "attr": "evaluated",
+   "unit": null,
+   "meaning": "whether the AuthRule gate is applied",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthAlert",
+   "attr": "email_sent",
+   "unit": null,
+   "meaning": "whether the operation sends (hands off) its email",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Refreshable",
+   "attr": "present",
+   "unit": null,
+   "meaning": "whether the item is present at all (refreshable claim in the token; any token on the request)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "previous_revoked",
+   "unit": null,
+   "meaning": "whether previously issued auth tokens stop being accepted after auth-refresh",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "present",
+   "unit": null,
+   "meaning": "whether the item is present at all (refreshable claim in the token; any token on the request)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Impersonate",
+   "attr": "response_status",
+   "unit": null,
+   "meaning": "HTTP status code the operation answers with",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationToken",
+   "attr": "refreshable",
+   "unit": null,
+   "meaning": "whether the returned impersonation token is refreshable",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationDuration",
+   "attr": "value",
+   "unit": "s",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationToken",
+   "attr": "lifetime_source",
+   "unit": null,
+   "meaning": "where the lifetime of the returned impersonation token comes from: collection_auth_token_duration or maximum_lifetime",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationDuration",
+   "attr": "given",
+   "unit": null,
+   "meaning": "whether the request parameter is supplied (identityField, custom duration)",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:HiddenField",
+   "attr": "hidden",
+   "unit": null,
+   "meaning": "whether hidden fields of the target record stay hidden",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationDuration",
+   "attr": "upper_bound_enforced",
+   "unit": null,
+   "meaning": "whether validation enforces any upper bound on the value",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "succeeds",
+   "unit": null,
+   "meaning": "the auth response is the successful one",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "includes_own_email",
+   "unit": null,
+   "meaning": "whether the successful auth response contains the authenticated record's own email",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "includes_hidden_fields",
+   "unit": null,
+   "meaning": "whether the successful auth response contains hidden fields",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "includes_token_key",
+   "unit": null,
+   "meaning": "whether the successful auth response contains the record's tokenKey",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthResponse",
+   "attr": "includes_record_password",
+   "unit": null,
+   "meaning": "whether the successful auth response contains the record password",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:RequestOTP",
+   "attr": "rate_limit_tag",
+   "unit": null,
+   "meaning": "the only rate-limit action tag the endpoint uses",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:ClientIP",
+   "attr": "in_excluded_ips",
+   "unit": null,
+   "meaning": "whether the client IP is in the rate-limit excluded list",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRefresh",
+   "attr": "rate_limit_tag",
+   "unit": null,
+   "meaning": "the only rate-limit action tag the endpoint uses",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:ratelimit:RateLimitRule",
+   "attr": "applied",
+   "unit": null,
+   "meaning": "whether configurable rate limit rules are applied",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:auth:Impersonate",
+   "attr": "has_rate_limit_binding",
+   "unit": null,
+   "meaning": "whether the endpoint has a collection rate-limit binding",
+   "first_used_in": "specification"
+  },
+  {
+   "subject": "pocketbase:otp:OTPAttemptWindow",
+   "attr": "value",
+   "unit": "min",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:otp:AuthWithOTP",
+   "attr": "called",
+   "unit": null,
+   "meaning": "scope marker: the request is an auth-with-otp call",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:auth:AuthToken",
+   "attr": "bearer_prefix_present",
+   "unit": null,
+   "meaning": "whether the Authorization header value carries the \"Bearer \" prefix",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:otp:OTPDuration",
+   "attr": "change",
+   "unit": null,
+   "meaning": "direction of a change of the setting (shortened)",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:auth:AuthRecord",
+   "attr": "email_visibility",
+   "unit": null,
+   "meaning": "the auth record's emailVisibility flag",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:otp:OTP",
+   "attr": "lifetime",
+   "unit": "s",
+   "meaning": "maximum time since creation/issue during which the subject is valid",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:auth:ImpersonationToken",
+   "attr": "lifetime",
+   "unit": "s",
+   "meaning": "maximum time since creation/issue during which the subject is valid",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:otp:RequestOTP",
+   "attr": "waits_for_mail_acceptance",
+   "unit": null,
+   "meaning": "whether request-otp waits for the mail server to accept the message before responding",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:auth:AuthTokenDuration",
+   "attr": "value",
+   "unit": "days",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "changes"
+  },
+  {
+   "subject": "pocketbase:auth:AuthTokenDuration",
+   "attr": "value",
+   "unit": "years",
+   "meaning": "the value of the setting/constant/claim itself (boolean for enable flags, number with unit for durations, lengths and limits, symbol nil/empty_string for AuthRule)",
+   "first_used_in": "changes"
+  }
+ ],
+ "transitions": [
+  {
+   "entity": "pocketbase:auth:AuthRecord",
+   "event": "correct_otp_submitted",
+   "meaning": "a correct OTP is submitted to auth-with-otp for the auth record (states: unverified, verified)",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "pocketbase:mfa:MFASession",
+   "event": "second_step_expired_mfa_id",
+   "meaning": "MFA second step fails because the mfaId is expired (states: expired -> deleted)",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "pocketbase:mfa:MFASession",
+   "event": "second_step_foreign_mfa_id",
+   "meaning": "MFA second step fails because the mfaId belongs to another record/collection (states: pending)",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "pocketbase:mfa:MFASession",
+   "event": "second_step_same_method",
+   "meaning": "MFA second step fails because the same method as the first step is used (states: pending, deleted)",
+   "first_used_in": "specification"
+  },
+  {
+   "entity": "pocketbase:mfa:MFASession",
+   "event": "second_step_success",
+   "meaning": "MFA second step succeeds (states: pending -> deleted)",
+   "first_used_in": "specification"
+  }
+ ],
+ "actions": [
+  {
+   "action": "pocketbase:otp:RequestOTP",
+   "meaning": "the request-otp endpoint call",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:otp:AuthWithOTP",
+   "meaning": "the auth-with-otp endpoint call",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:AuthWithPassword",
+   "meaning": "the auth-with-password (password sign-in) endpoint call",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:AuthResponse",
+   "meaning": "the shared auth-response step/gate after a successful credential check, refresh or impersonate",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:mfa:MFAFirstStep",
+   "meaning": "successful first-factor authentication without mfaId when MFA applies",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:mfa:MFASecondStep",
+   "meaning": "a later successful authentication supplying an mfaId",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:Authentication",
+   "meaning": "a login as a whole",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:AuthAlert",
+   "meaning": "sending the login alert email",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:AuthRefresh",
+   "meaning": "the auth-refresh endpoint call",
+   "first_used_in": "specification"
+  },
+  {
+   "action": "pocketbase:auth:Impersonate",
+   "meaning": "the impersonate endpoint call",
+   "first_used_in": "specification"
+  }
+ ]
+}

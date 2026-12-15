@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit requires the booker page to re-fetch the slot list every 60 seconds while it is open. This is a client-side refresh behaviour. None of the candidates specify a refetch interval, caching, or polling behaviour. They concern slot filtering, limits, buffers and conflict checks on the server side. CAL-033.n4 mentions the frontend not offering certain slots, but it does not conflict with periodic refetching. No situation exists in which both units demand incompatible things.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5039,
+  "output_tokens": 181,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 181,
+    "cache_read_input_tokens": 5039,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 181,
+   "cacheReadInputTokens": 5039,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0023179000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0023179000000000003,
+ "duration_ms": 1899,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X07:\n  [CHG-1] WHILE the booker page is open, the list of offered slots MUST be re-fetched EVERY 60 seconds.\n    terms: calcom:slots:Slot, new:calcom:slots:BookerPage\n    typed: [{\"attr\": \"slot_refetch_interval\", \"kind\": \"quantity\", \"subject\": \"calcom:slots:BookerPage\", \"unit\": \"s\", \"value\": 60}]\n\nCANDIDATE UNITS (unchanged)\n[CAL-029.n1] WHILE the period type is ROLLING, slots MUST be bookable ONLY up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays).\n  terms: calcom:slots:BookerTimeZone, calcom:slots:PeriodDays, calcom:slots:PeriodType, calcom:slots:PeriodTypeRolling, calcom:slots:Slot\n[CAL-033.n4] UNPATTERNED: The accompanying comment says this is acceptable because the frontend will not offer such slots.\n  terms: calcom:slots:Slot\n[CAL-034.n3] IN slot listing, IF the number of counted bookings in a limit period (day/week/month/year) reaches the booking-count limit, the entire limit period MUST yield no slots.\n  terms: calcom:slots:Booking, calcom:slots:BookingLimit, calcom:slots:LimitPeriod, calcom:slots:Slot, calcom:slots:SlotListing\n  typed: [{\"attr\": \"yields_slots\", \"kind\": \"quantity\", \"subject\": \"calcom:slots:LimitPeriod\", \"value\": false, \"when\": [{\"attr\": \"reached\", \"subject\": \"calcom:slots:BookingLimit\", \"value\": true}]}]\n[CAL-040.n5] The slots service MUST keep ONLY slots lying fully inside an event type's restriction schedule.\n  terms: calcom:slots:EventType, calcom:slots:RestrictionSchedule, calcom:slots:Slot, calcom:slots:SlotListing\n[CAL-015.n5] The conflict checker MUST treat a slot whose start equals an existing seated booking's start as non-conflicting.\n  terms: calcom:slots:ConflictCheck, calcom:slots:SeatedBooking, calcom:slots:Slot\n  typed: [{\"attr\": \"conflicts_with_busy_time\", \"kind\": \"quantity\", \"subject\": \"calcom:slots:Slot\", \"value\": false, \"when\": [{\"attr\": \"start_equals_seated_booking_start\", \"subject\": \"calcom:slots:Slot\", \"value\": true}]}]\n[CAL-015.n7] UNKNOWN: where (or whether) is a slot whose seats are all taken removed from the slots response?\n  terms: calcom:slots:Slot, calcom:slots:StateFull\n[CAL-022.n2] A slot MUST fit entirely inside a single host's free range.\n  terms: calcom:slots:AvailabilityRange, calcom:slots:Host, calcom:slots:Slot\n  typed: [{\"attr\": \"fits_inside_single_host_range\", \"kind\": \"quantity\", \"subject\": \"calcom:slots:Slot\", \"value\": true}]\n[CAL-013.n2] The System MUST NOT apply buffers by padding candidate slots.\n  terms: calcom:slots:EventBuffer, calcom:slots:Slot\n  typed: [{\"attr\": \"applied_to\", \"kind\": \"quantity\", \"op\": \"ne\", \"subject\": \"calcom:slots:EventBuffer\", \"value\": \"candidate_slots\"}]\n[CAL-040.n1] The slots service IS OBSERVED TO contain logic to keep ONLY slots lying fully inside an event type's restriction schedule.\n  terms: calcom:slots:EventType, calcom:slots:RestrictionSchedule, calcom:slots:Slot, calcom:slots:SlotListing\n[CAL-028.n2] Including date overrides within the requested window widened by one day on each side CAN leak slots from adjacent days.\n  terms: calcom:slots:DateOverride, calcom:slots:DateOverrideWidening, calcom:slots:Slot, new:calcom:slots:RequestedWindow\n\nGLOSSARY\n- calcom:slots:AvailabilityRange: A continuous interval in which one host (or, after aggregation, the required set of hosts) is free; slots are generated inside ranges.\n- calcom:slots:BookerTimeZone: The time zone supplied with the slot request for the booker; used to filter date keys to the requested dates (only when supplied), for the ROLLING end-of-day limit (as a fixed UTC offset derived once per request), and for restriction schedules when useBookerTimezone.\n- calcom:slots:Booking: An existing Cal booking with an owner, attendees, a start and end and an event type; it makes its host busy.\n- calcom:slots:BookingLimit: A maximum number of counted bookings per period (day, week, month, year) for an event type; when reached, the entire period is marked busy and yields no slots.\n- calcom:slots:ConflictCheck: The check whether a slot conflicts with existing busy time; treats a slot whose start equals an existing seated booking's start as non-conflicting.\n- calcom:slots:DateOverride: A per-date replacement of a host's working hours; included if its date falls within the requested window widened by one day on each side.\n- calcom:slots:DateOverrideWidening: The number of days by which the requested window is widened on each side when selecting date overrides (a workaround flagged TODO).\n- calcom:slots:EventBuffer: Either of the two per-event-type buffer durations (before-event, after-event). Buffers are applied by widening busy blocks, never by padding candidate slots.\n- calcom:slots:EventType: The bookable configuration for which slots are computed; carries buffers, seats per time slot, scheduling type, period type, booking limits, a schedule and optionally a restriction schedule.\n- calcom:slots:Host: A user whose availability is evaluated for the event type being queried; slots are offered from hosts' availability ranges after their busy time is removed.\n- calcom:slots:LimitPeriod: The calendar day, week, month or year over which a booking-count or duration limit is counted; its boundaries are computed in the limit period time zone.\n- calcom:slots:PeriodDays: The number of days from now up to which slots are bookable under period type ROLLING.\n- calcom:slots:PeriodType: Per-event-type choice of how far into the future slots are bookable.\n- calcom:slots:PeriodTypeRolling: Period type under which slots are bookable only up to the end of day, in the booker's time zone, of now + periodDays (calendar or business days).\n- calcom:slots:RestrictionSchedule: A schedule of an event type such that only slots lying fully inside one of its ranges are kept (slot.start >= range.start and slot.end <= range.end).\n- calcom:slots:SeatedBooking: A booking that has seat references. On the same event type it does not block its slot while the number of such bookings at that exact start/end is below seatsPerTimeSlot; for any other event type of the host it blocks normally.\n- calcom:slots:Slot: A candidate start time (with the event's duration) offered to a booker; generated from availability ranges after busy time is removed, then filtered.\n- calcom:slots:SlotListing: The read path that returns bookable slots for an event type and window: ranges from working hours/overrides, minus busy times, aggregated across hosts, slots generated, reserved slots filtered, bounds filtered.\n- calcom:slots:StateFull: A seated slot whose seats are all taken.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

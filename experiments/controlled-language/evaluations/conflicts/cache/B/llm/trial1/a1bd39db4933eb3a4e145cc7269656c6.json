@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 returns the first and last existing budget months. CHG-2 caps the last month at 60 months after the current month. ACT-016.n2 requires at least 12 months after the current month, and ACT-016.n3 caps at min(latest non-zero + 3, 60 months after current). Both are consistent with the 60-month cap, and 12 <= 60. Nothing else is contradicted by the addition.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1853,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1853,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 159,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1853,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1853
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 159,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1853,
+   "webSearchRequests": 0,
+   "costUSD": 0.0091872,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1853,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0091872,
+ "duration_ms": 1771,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N54:\n  [CHG-1] WHEN 'get budget bounds' is called, the System MUST return the first and last existing budget month.\n    terms: actual/budget-month, actual/get-budget-bounds\n  [CHG-2] The last existing budget month that a 'get budget bounds' call returns MUST NEVER be MORE THAN 60 months after the current month.\n    terms: actual/budget-month, actual/current-month, actual/get-budget-bounds\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual/budget-month, actual/current-month, actual/transaction\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual/budget-month, actual/current-month, actual/non-zero-budget-amount\n[ACT-032.n1] The month immediately before the first existing budget month IS OBSERVED TO be a fixed blank sheet: To Budget 0, hold 0, and for EACH category balance 0 and rollover flag off.\n  terms: actual/balance, actual/budget-month, actual/category, actual/fixed-blank-sheet, actual/rollover-flag, actual/to-budget\n[ACT-032.n2] ALL rollover chains ARE OBSERVED TO start from zero at the boundary immediately before the first existing budget month.\n  terms: actual/budget-month, actual/rollover-chain\n[ACT-023.n7] WHEN 'Copy last month's budget' is applied, the System MUST use the same budget as last month.\n  terms: actual/copy-last-month-budget\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual/current-month, actual/set-to-n-month-average, actual/target-month, actual/window\n[ACT-017.n4] WHEN the budget month range is extended, the System MUST NOT rebuild months that already exist.\n  terms: actual/budget-month-range\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-008.n2] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-025.n4] IN 'Set to N-month average', the window MUST be cut off at the first month of activity of the category (first stored budget row or first on-budget transaction).\n  terms: actual/budget-row, actual/category, actual/first-month-of-activity, actual/on-budget-transaction, actual/set-to-n-month-average, actual/window\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

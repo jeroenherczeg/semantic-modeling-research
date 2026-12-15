@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch a) says creating a booking for a reserved slot deletes the reservation immediately. CHG-2 (branch b) says a slot hold stays stored until its release time has passed, including when the held slot was booked in the meantime, and that nothing removes it earlier. For a reserved slot that gets booked before its release time, CHG-1 says the reservation is deleted at booking, while CHG-2 says it stays stored and nothing removes it earlier. Both cannot hold. No candidate unit is contradicted by either change.\", \"findings\": [{\"units\": [\"CHG-1\", \"CHG-2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"Creating the booking for a reserved slot deletes that reservation immediately.\", \"CHG-2\": \"A slot hold stays stored until its release time has passed, including when the held slot was booked in the meantime; nothing removes it earlier.\"}, \"explanation\": \"When a reserved slot is booked before its release time, CHG-1 has the reservation deleted at once, while CHG-2 says it stays stored until the release time and nothing removes it earlier.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5458,
+  "output_tokens": 392,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 392,
+    "cache_read_input_tokens": 5458,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 392,
+   "cacheReadInputTokens": 5458,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0044697999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0044697999999999995,
+ "duration_ms": 3005,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X04:\n  [CHG-1] Creating the booking for a reserved slot deletes that reservation immediately.\n\n- Branch b ADDS observation CAL-X05:\n  [CHG-2] A slot hold stays stored until its release time has passed, including when the held slot was booked in the meantime; nothing removes it earlier.\n\nCANDIDATE UNITS (unchanged)\n[CAL-009] Busy time is removed from a host's availability ranges BEFORE slots are generated, so the slot grid re-anchors after each busy block instead of staying on a fixed grid: with 45-minute slots and availability from 04:00Z, a free day offers 04:00, 04:45, 05:30 ... but a day with an accepted booking 04:00-04:15 offers 04:15, 05:00, 05:45 ...\nUncertainty: The shifted grid is asserted by the test's expected values; the explanation (subtract-then-generate) is my reading of the code. Alignment still applies after re-anchoring (04:15 is a multiple of 15).\nSource conflicts: Contrast with CAL-016: reserved slots are filtered after generation and do not re-anchor the grid.\n[CAL-018] Reservation lifetime: the tRPC reserve handler sets releaseAt = now + MINUTES_TO_BOOK minutes, where MINUTES_TO_BOOK comes from env NEXT_PUBLIC_MINUTES_TO_BOOK and defaults to \"5\"; API v2 (2024-09-04) uses a default reservation duration of 5 minutes as well. The API reference text shipped in the repo says reservations 'typically' expire after 10 minutes.\nUncertainty: The doc is an agent-skill reference file, not the generated OpenAPI spec; 'typically' is hedged and a deployment may set the env var to 10.\nSource conflicts: Doc (10 minutes) vs code default (5 minutes).\n[CAL-036] Rescheduling: when a rescheduleUid is supplied, the booking being rescheduled is not counted as busy for its host, so its current time is offered again; external-calendar busy time covering the original booking's interval is also removed; and the booking lookup window is widened by the requested duration on both sides.\nUncertainty: The doc only lists the parameter; the semantics are code-only and the code comment itself questions the rationale ('Why?'). The buffers of the original booking are released together with it (inference). No ownership check of rescheduleUid was seen on this path.\n[CAL-028] Date overrides are included if their date falls within the requested window widened by one day on each side - a workaround flagged TODO for local/UTC date mismatches that otherwise caused 'no available users found' errors. Because this can leak slots from adjacent days, the slots service finally drops every date key that is not within the requested start..end dates in the booker's time zone (only when a time zone was supplied).\nUncertainty: Both halves are code/comment only; no test was read that pins the leak or its removal. Without an input time zone the compensating filter is skipped.\n[CAL-015] Seated event types: a booking that has seat references on the SAME event type being queried does not block its time slot while the count of such bookings at that exact start/end is below seatsPerTimeSlot - only its buffers are added as busy time; for any OTHER event type of the host the same booking blocks normally. External-calendar busy time that coincides with such an open seated booking is subtracted so the calendar copy of the meeting does not block further seats. The conflict checker likewise treats a slot whose start equals an existing seated booking's start as non-conflicting.\nUncertainty: The counter increments once per booking row with seat references, not per attendee/seat. I could not establish from this code where (or whether) a slot whose seats are all taken is removed from the slots response; a comment in getUserAvailability says seated bookings are shown 'even if they are full'. Only the conflict-checker clause is unit-tested here.\n[CAL-029] Future booking limit, period type ROLLING: slots are bookable only up to the END OF DAY, in the BOOKER's time zone, of (now + periodDays) - calendar days if periodCountCalendarDays, otherwise business days. With periodDays = 2 at 2024-05-31 07:00 IST, a +05:30 booker gets slots on 06-01 and 06-02 and none from 06-03; the test for a -11:00 booker (for whom it is still 05-30) expects 06-02 to be disabled.\nUncertainty: Booker offset is derived once from the booker's time zone at request time (getUTCOffsetByTimezone), i.e. a fixed UTC offset; behaviour when the rolling window crosses a DST change in the booker's zone was not established.\n[CAL-034] Booking-count limits are applied to slot listing as whole-period busy blocks: when the number of counted bookings in a period (day/week/month/year) reaches the limit, the entire period is marked busy and yields no slots. Test: PER_DAY 1 with one accepted booking on a day leaves 0 slots that day; PER_DAY 2 with one booking leaves 23 hourly slots. Period boundaries are computed in the event schedule's time zone, falling back to the first host's time zone, then UTC. Tests for PER_WEEK duration limits, team-wide duration limits and combined booking+duration limits are skipped.\nUncertainty: Duration-limit behaviour was not analysed in depth; three related tests are skipped so their scenarios are unverified. Yearly limits take a different code path (delegating to a limit-check service) which I did not follow.\n[CAL-040] Restriction schedules: the slots service contains logic to keep only slots lying fully inside an event type's restriction schedule (in the booker's time zone if useBookerTimezone, else the restriction schedule's zone, erroring if that zone is missing), and a test file asserts this behaviour. However, in this snapshot the gate checkRestrictionScheduleEnabled returns false unconditionally, so the restriction branch cannot execute; the test enables the feature by mocking a features repository that this method does not consult.\nUncertainty: I did not run the tests, so I cannot say whether they pass; the stubbed gate may be an artefact of this open-source edition (the method ignores its _teamId argument). Conflict is between test expectation and implementation as read.\nSource conflicts: Test (restriction respected) vs implementation (feature gate hard-wired off).\n[CAL-033] The booking-time bounds check isOutOfBounds does NOT enforce the ROLLING_WINDOW future limit: it always calls calculatePeriodLimits with _skipRollingWindowCheck = true (labelled a temporary workaround), which returns no limit for ROLLING_WINDOW. The accompanying comment says this is acceptable because the frontend will not offer such slots, and in the same breath that for bookings made through the API the ROLLING_WINDOW limit 'absolutely' needs to be checked.\nUncertainty: I only read isOutOfBounds itself; whether booking creation (outside my area) performs an additional availability re-check that would indirectly enforce the rolling window was not established.\nSource conflicts: Comment states a need ('absolutely need to check') that the code in the same file does not meet.\n[CAL-013] Buffers are applied by widening busy blocks, not by padding candidate slots. For an existing Cal booking the blocked window is [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. For external calendar busy times only the requested event type's buffers apply: [start - afterEventBuffer, end + beforeEventBuffer]. Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost); with the same block coming from a calendar instead, 08:30Z and 10:30Z remain.\nUncertainty: The summed-buffer formula is code; tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only.\n[CAL-012] A host is considered busy during a booking if they own it OR are listed as an attendee of it (matched by email), across all event types. When the organizer is also an attendee of their own booking, the attendee-side match is dropped so the booking is counted once.\nUncertainty: Attendee matching is by email string equality against the host's account email (code); secondary emails or case differences were not investigated.\n[CAL-022] Round-robin availability of different hosts is not merged into one continuous range: a slot must fit entirely inside a single host's free range. Host A free 11:00-11:20 and host B free 11:15-11:30 does not make 11:00-11:30 bookable, while 11:00-11:20 is. Ranges fully contained in another range are dropped as redundant; identical ranges are de-duplicated.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

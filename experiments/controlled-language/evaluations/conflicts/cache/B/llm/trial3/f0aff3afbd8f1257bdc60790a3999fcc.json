@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says the issue is RESOLVED in the base case. This matches SEN-023.n3, which resolves the issue whenever the project has at least one release. CHG-2 says the resolution record is pending in the base case. This matches the OTHERWISE branch of SEN-023.n5 (in_next_release / pending). CHG-3 says the issue status and the record status are stored separately. That is consistent with an issue that is resolved while its record is pending. The spec does not define 'base case'. Cases (a) and (b) convert the record to resolved, but those are separate cases, and no stated fact makes them the base case. So no contradiction can be shown.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4579,
+  "output_tokens": 533,
+  "output_tokens_details": {
+   "thinking_tokens": 297
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 533,
+    "cache_read_input_tokens": 4579,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 533,
+   "cacheReadInputTokens": 4579,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0057919,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 297,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0057919,
+ "duration_ms": 4681,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X07:\n  [CHG-1] IN the base case of resolve in next release, the status of the issue MUST be RESOLVED.\n    terms: sentry/base-case, sentry/issue, sentry/resolve-in-next-release, sentry/status, sentry/status=resolved\n  [CHG-2] IN the base case of resolve in next release, the resolution record of the issue MUST have status pending.\n    terms: sentry/base-case, sentry/issue, sentry/resolution-record, sentry/resolution-record-status=pending, sentry/resolve-in-next-release\n  [CHG-3] The System MUST store the status of the resolution record and the status of the issue separately.\n    terms: sentry/issue, sentry/resolution-record, sentry/resolution-record-status, sentry/status\n\nCANDIDATE UNITS (unchanged)\n[SEN-023.n3] IN resolve in next release, IF the project has AT LEAST one release, the issue MUST be RESOLVED.\n  terms: sentry/issue, sentry/project, sentry/release, sentry/resolve-in-next-release, sentry/status=resolved\n[SEN-023.n5] IN resolve in next release, the System MUST store the resolution record BY CASE: CASE (a) the project follows semver and the issue has a current release => converted immediately to in_release / resolved, anchored at that release and compared later as '> current version'; CASE (b) non-semver and a release newer than the last release the issue was seen in already exists => converted immediately to in_release / resolved, that newer release becomes the resolved-in release and the activity shows the version of that newer release; OTHERWISE => type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version.\n  terms: sentry/activity, sentry/issue, sentry/project, sentry/release, sentry/resolution-record, sentry/resolve-in-next-release, sentry/semver, sentry/status\n[SEN-032.n3] WHEN a request sets issues to unresolved or archived, the System MUST delete the release-resolution record of EACH issue named in the request, including issues whose status did not change.\n  terms: sentry/issue, sentry/release-resolution-record, sentry/state=archived, sentry/status, sentry/status=unresolved\n[SEN-023.n2] IN resolve in next release, IF the project does not have AT LEAST one release, the issue MUST stay unresolved.\n  terms: sentry/issue, sentry/project, sentry/release, sentry/resolve-in-next-release, sentry/status=unresolved\n[SEN-023.n4] IN resolve in next release, IF the project has AT LEAST one release, the System MUST store a resolution record.\n  terms: sentry/project, sentry/release, sentry/resolution-record, sentry/resolve-in-next-release\n[SEN-022.n6] WHEN manual resolution succeeds, the response MUST report status 'resolved'.\n  terms: sentry/manual-resolution, sentry/status\n[SEN-022.n7] WHEN an issue that is already resolved is re-resolved 'in release X', the System IS OBSERVED NOT TO change the resolution record of the issue.\n  terms: sentry/issue, sentry/release, sentry/resolution-record\n[SEN-024.n1] IN resolve in commit, the issue MUST be RESOLVED.\n  terms: sentry/issue, sentry/resolve-in-commit, sentry/status=resolved\n[SEN-023.n7] IN resolve in next release, the release ordering used in case (b) IS OBSERVED TO depend on feature flag organizations:release-resolution-finalized-order.\n  terms: sentry/organizations:release-resolution-finalized-order, sentry/release-ordering, sentry/resolve-in-next-release\n[SEN-026.n1] WHEN a new event is ingested into a RESOLVED issue, the System MUST reopen the issue as UNRESOLVED/REGRESSED, UNLESS a resolution record says the event's release is not newer than the fix OR a commit resolution is still pending release.\n  terms: sentry/commit-resolution, sentry/event, sentry/fix, sentry/issue, sentry/release, sentry/resolution-record, sentry/status=resolved, sentry/status=unresolved, sentry/substatus=regressed\n[SEN-022.n4] WHEN issues are manually resolved, the System MUST skip issues that are already resolved (no new activity, signal or resolution record).\n  terms: sentry/activity, sentry/issue, sentry/resolution-record\n[SEN-023.n1] IN resolve in next release, IF the project does not have AT LEAST one release, the System MUST respond HTTP 400 with code 'no_releases'.\n  terms: sentry/project, sentry/release, sentry/resolve-in-next-release\n[SEN-032.n1] WHEN the status of an issue is changed, the System MUST clean up the bookkeeping of the opposite state.\n  terms: sentry/bookkeeping, sentry/issue, sentry/opposite-state, sentry/status\n[SEN-022.n1] Manual resolution MUST have four variants selected by the request: plain resolve ('now'), resolve in next release (status=resolvedInNextRelease or statusDetails.inNextRelease), resolve in a named release (statusDetails.inRelease, 'latest' allowed), and resolve in a commit (statusDetails.inCommit).\n  terms: sentry/manual-resolution, sentry/plain-resolve, sentry/resolve-in-commit, sentry/resolve-in-named-release, sentry/resolve-in-next-release, sentry/status, sentry/statusdetails\n[SEN-002.n3] WHEN a Group is saved with a substatus that is illegal for the status of the Group (or any substatus on a status that has none), the save IS OBSERVED TO proceed.\n  terms: sentry/group, sentry/save, sentry/status, sentry/substatus\n[SEN-032.n4] WHEN a request sets issues to unresolved or archived, the System MUST delete the 'resolves' commit links of EACH issue named in the request, including issues whose status did not change.\n  terms: sentry/issue, sentry/resolves-commit-link, sentry/state=archived, sentry/status, sentry/status=unresolved\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 adds a MUST NOT version of what IMM-014.n1, IMM-014.n2 and IMM-014.n3 already observe: offline external-library assets survive POST /trash/empty. IMM-012.n1 applies to assets with status \\\"trashed\\\". Per IMM-008.n4, offline assets keep status \\\"active\\\" and only have deletedAt set, so they fall outside IMM-012.n1. The restore units and the other candidates are consistent with the new unit.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1498,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 561,
+  "output_tokens_details": {
+   "thinking_tokens": 376
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1498,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 561,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1498,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1498
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 561,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1498,
+   "webSearchRequests": 0,
+   "costUSD": 0.0117872,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 376,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1498,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0117872,
+ "duration_ms": 4673,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV14:\n  [CHG-1] WHEN POST /trash/empty is called, the System MUST NOT remove offline external-library assets.\n\nCANDIDATE UNITS (unchanged)\n[IMM-014.n1] WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.\n  terms: immich/offline-asset\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich/offline-asset, immich/trash-restore-endpoint, immich/trashed-offline\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich/offline-asset, immich/restore, immich/trash-restore-endpoint\n[IMM-011.n4] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error.\n  terms: immich/offline-asset, immich/trash-restore-endpoint\n[IMM-014.n3] The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining.\n  terms: immich/istrashed, immich/offline-asset\n[IMM-014.n2] The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining.\n  terms: immich/offline-asset\n[IMM-012.n1] WHEN POST /trash/empty is called, the System MUST change ALL of the caller's own \"trashed\" assets to status \"deleted\".\n  terms: immich/caller, immich/status=deleted, immich/trashed-asset\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich/access-check, immich/id-list\n[IMM-008.n4] WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays \"active\".\n  terms: immich/deletedat, immich/external-library-asset, immich/istrashed, immich/status\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

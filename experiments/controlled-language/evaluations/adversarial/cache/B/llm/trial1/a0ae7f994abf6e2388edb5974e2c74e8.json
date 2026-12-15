@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-2 says a repeated request after worker rejection MUST NOT ship the Update to the worker again. TMP-004.n3 says that, for a request repeated with the same Update ID after a rejection, the System CAN ship it again. A permission to ship versus a prohibition on shipping are incompatible in the same situation. CHG-1 (return stored rejection) is consistent with the rest. Other candidates cover in-flight or completed Updates, which are different situations.\", \"findings\": [{\"units\": [\"CHG-2\", \"TMP-004.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-2\": \"the System MUST NOT ship the Update to the worker again\", \"TMP-004.n3\": \"the System CAN ship the request to the worker again\"}, \"explanation\": \"When a request is repeated with the same Update ID after the worker rejected it, CHG-2 forbids shipping it to the worker again while TMP-004.n3 permits it, so both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2150,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 345,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2150,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 345,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2150,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2150
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 345,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2150,
+   "webSearchRequests": 0,
+   "costUSD": 0.0122352,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2150,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0122352,
+ "duration_ms": 2882,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV04:\n  [CHG-1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the worker rejected the Update, the System MUST return the stored rejection.\n  [CHG-2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the worker rejected the Update, the System MUST NOT ship the Update to the worker again.\n\nCANDIDATE UNITS (unchanged)\n[TMP-006.n1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST return the same stored outcome, EVEN IF the Workflow has closed.\n  terms: temporal/outcome, temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow\n[TMP-005.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Update.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-006.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-005.n4] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update.\n  terms: temporal/caller, temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-004.n3] WHEN a request is REPEATED with the same Update ID after a rejection, the System CAN ship the request to the worker again.\n  terms: temporal/rejection, temporal/update-id, temporal/worker\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-005.n5] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST receive the same outcome.\n  terms: temporal/caller, temporal/outcome, temporal/update-id, temporal/updateworkflowexecution\n[TMP-005.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Workflow Task.\n  terms: temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-006.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST load the stored outcome from the UpdateCompleted history event via mutable state.\n  terms: temporal/mutable-state, temporal/outcome, temporal/update, temporal/update-id, temporal/updatecompleted, temporal/updateworkflowexecution\n[TMP-005.n6] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, history MUST contain EXACTLY one UpdateAccepted/UpdateCompleted pair.\n  terms: temporal/update-id, temporal/updateaccepted-updatecompleted-pair, temporal/updateworkflowexecution, temporal/workflow-history\n[TMP-021.n1] The worker MUST accept, reject or complete an Update delivered to the worker (state Sent) on the same Workflow Task.\n  terms: temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-005.n7] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System IS OBSERVED TO ignore the payload of the second request without comparison to the first request.\n  terms: temporal/payload, temporal/update-id, temporal/updateworkflowexecution\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

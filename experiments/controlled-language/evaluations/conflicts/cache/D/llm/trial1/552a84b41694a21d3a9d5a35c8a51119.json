@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added unit describes a hover breakdown of To Budget with four lines: available funds, overspent last month, budgeted, held for next month. This is consistent with the To Budget formula in ACT-004.n1 (available funds + last month's overspending + total budgeted - selected hold), which has the same four components. No candidate states anything about hover or the number of lines in a breakdown. Others concern carry-over, clamping, deletion and covering, which the new unit does not touch.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3940,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 175,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3940,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 175,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3940,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3940
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 175,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3940,
+   "webSearchRequests": 0,
+   "costUSD": 0.0176952,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3940,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0176952,
+ "duration_ms": 1950,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N55:\n  [CHG-1] WHEN the To Budget amount is hovered, the System MUST show a breakdown with four lines: available funds, overspent in the previous month, budgeted, and held for next month.\n    terms: actual:budget:BudgetedAmount, actual:envelope:AvailableFunds, actual:envelope:Hold, actual:envelope:LastMonthOverspent, actual:envelope:ToBudget, new:actual:envelope:ToBudgetBreakdown\n    typed: [{\"attr\": \"line_count\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"to_budget_breakdown\", \"unit\": \"count\", \"value\": 4}]\n\nCANDIDATE UNITS (unchanged)\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual:envelope:AvailableFunds, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n  typed: [{\"attr\": \"deficit_carried_to_next_month\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/unclear\", \"subject\": \"actual:envelope:ToBudget\", \"value\": true}]\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual:envelope:AvailableFunds, actual:envelope:LastMonthOverspent, actual:envelope:SelectedHold, actual:envelope:ToBudget, actual:envelope:TotalBudgeted\n  typed: [{\"attr\": \"amount\", \"kind\": \"quantity\", \"op\": \"le\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:LastMonthOverspent\", \"unit\": \"minor_units\", \"value\": 0}, {\"attr\": \"stored_negated\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:TotalBudgeted\", \"value\": true}]\n[ACT-030.n6] WHEN a category is deleted, next month's last-month-overspent and To Budget MUST be unchanged by the deletion.\n  terms: actual:budget:Category, actual:budget:DeleteCategory, actual:envelope:LastMonthOverspent, actual:envelope:ToBudget\n  typed: [{\"attr\": \"changes_next_month_last_month_overspent\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:budget:DeleteCategory\", \"value\": false}, {\"attr\": \"changes_next_month_to_budget\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:budget:DeleteCategory\", \"value\": false}]\n[ACT-008.n3] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO clamp the requested amount to AT MOST the current To Budget and AT LEAST minus the amount already held.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ToBudget, new:actual:envelope:RequestedHoldAmount\n  typed: [{\"attr\": \"amount_upper_bound\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"to_budget\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}, {\"attr\": \"amount_lower_bound\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"minus_existing_hold\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-005.n1] The amount coming from last month IS OBSERVED TO EQUAL the previous month's To Budget plus the previous month's selected hold.\n  terms: actual:envelope:FromLastMonth, actual:envelope:SelectedHold, actual:envelope:ToBudget\n[ACT-004.n2] Available funds for a month IS OBSERVED TO EQUAL the month's total income + the amount coming from last month.\n  terms: actual:envelope:AvailableFunds, actual:envelope:FromLastMonth, actual:envelope:TotalIncome\n[ACT-005.n4] Unbudgeted income of a month MUST carry the surplus of the month into the next month's available funds.\n  terms: actual:envelope:AvailableFunds, new:actual:envelope:Surplus, new:actual:envelope:UnbudgetedIncome\n  typed: [{\"attr\": \"surplus_carried_to_next_month\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:envelope:ToBudget\", \"value\": true}]\n[ACT-002.n4] WHILE the rollover flag of an expense category is off, IF the expense category has overspending, the System MUST subtract the negative balance from next month's To Budget via the `last-month-overspent` cell.\n  terms: actual:budget:ExpenseCategory, actual:envelope:LastMonthOverspent, actual:envelope:Overspending, actual:envelope:RolloverOverspending, actual:envelope:ToBudget\n  typed: [{\"attr\": \"deducted_from_next_to_budget\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:envelope:Overspending\", \"value\": true, \"when\": [{\"attr\": \"state\", \"op\": \"eq\", \"subject\": \"actual:envelope:RolloverOverspending\", \"value\": \"off\"}]}]\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual:budget:BudgetedAmount, actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n  typed: [{\"attr\": \"amount_upper_bound\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:envelope:CoverOverbudgeted\", \"value\": \"category_balance\"}]\n[ACT-005.n2] IN the amount coming from last month, the System IS OBSERVED NOT TO clamp the previous month's To Budget at zero.\n  terms: actual:envelope:FromLastMonth, actual:envelope:ToBudget\n  typed: [{\"attr\": \"clamped_at_zero\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/unclear\", \"subject\": \"actual:envelope:FromLastMonth\", \"value\": false}]\n\nGLOSSARY\n- actual:budget:BudgetedAmount: The amount budgeted for one category in one month (stored per budget type).\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:DeleteCategory: Deletes a category; with a transfer target it adds the category's budgeted amounts to the target in every existing month and re-points its transactions.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:envelope:AvailableFunds: This month's total income plus the amount coming from last month.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:CoverOverbudgeted: Lowers a category's budgeted amount by min(|To Budget| or the given amount, the category's balance) to bring a negative To Budget toward 0.\n- actual:envelope:FromLastMonth: Previous month's To Budget plus previous month's selected hold; not clamped at zero.\n- actual:envelope:Hold: Bare word. Used for the manual hold, the automatic hold, the selected hold, and the action of holding.\n- actual:envelope:HoldForNextMonth: A: enter an amount to hold (docs; reads as setting the hold). B: only when To Budget > 0, clamp the amount to [-existing hold, To Budget] and ADD it to the manual hold; returns whether anything was written (code).\n- actual:envelope:LastMonthOverspent: Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.\n- actual:envelope:OverBudgeted: A month whose To Budget is negative.\n- actual:envelope:Overspending: A negative category balance of an expense category (the category is 'overspent').\n- actual:envelope:RolloverOverspending: Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.\n- actual:envelope:SelectedHold: The hold that reduces To Budget: the manual hold if non-zero, otherwise the automatic hold.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TotalBudgeted: Negated sum of the month's category budgeted amounts.\n- actual:envelope:TotalIncome: The month's total income.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

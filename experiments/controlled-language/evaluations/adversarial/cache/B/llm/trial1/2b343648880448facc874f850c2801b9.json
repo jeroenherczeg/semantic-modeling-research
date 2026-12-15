@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says auth-with-password responds 401 only if identity or password is wrong. PB-014.n1/n3 specify 400 for wrong identity or password, so a wrong credential yields 400 per PB-014.n3, while CHG-1 says 401 occurs only for wrong credentials. The 'only if' is a necessary condition, not a requirement that 401 occur. It does not force 401 in wrong-credential cases, so 400 is still consistent: 401 never happens, or happens only in those cases. Other 401 sources (auth-refresh) are a different endpoint. No situation demands incompatible outcomes, though 401 would be vacuous.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1824,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 242,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1824,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 242,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1824,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1824
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 242,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1824,
+   "webSearchRequests": 0,
+   "costUSD": 0.0099012,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1824,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0099012,
+ "duration_ms": 2702,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV07:\n  [CHG-1] auth-with-password MUST respond 401 ONLY IF the submitted identity or the submitted password is wrong.\n\nCANDIDATE UNITS (unchanged)\n[PB-014.n3] WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the password is wrong, auth-with-password MUST yield the same 400 \"Failed to authenticate.\" with empty data.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/identity, pocketbase/password, pocketbase/password-auth\n[PB-015.n2] WHEN auth-with-password is called, IF no record matches the identity, auth-with-password MUST perform the dummy password hash comparison BEFORE auth-with-password returns the generic failure, UNLESS the collection has no records at all.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/dummy-password-hash-comparison, pocketbase/generic-failure, pocketbase/identity, pocketbase/record\n[PB-016.n2] IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.\n  terms: pocketbase/collection, pocketbase/identity-field, pocketbase/identity-resolution, pocketbase/identityfield, pocketbase/validation-error\n[PB-006.n10] auth-with-otp IS OBSERVED TO limit the submitted password to 71 characters.\n  terms: pocketbase/auth-with-otp, pocketbase/password\n[PB-015.n1] WHEN auth-with-password is called, IF no record matches the identity, auth-with-password MUST perform a dummy password hash comparison against an arbitrary existing record of the collection, UNLESS the collection has no records at all.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/dummy-password-hash-comparison, pocketbase/identity, pocketbase/record\n[PB-014.n1] WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/password-auth\n[PB-014.n2] WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.\n  terms: pocketbase/auth-with-password, pocketbase/collection\n[PB-016.n7] IN identity resolution for password login, IF a record matches by an earlier field AND the password is wrong, the System IS OBSERVED NOT TO try later fields.\n  terms: pocketbase/identity-resolution, pocketbase/password, pocketbase/record\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase/auth-refresh, pocketbase/token\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

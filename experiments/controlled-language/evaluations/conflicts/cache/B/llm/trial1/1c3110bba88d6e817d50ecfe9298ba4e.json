@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when NEXT_PUBLIC_MINUTES_TO_BOOK is unset, a hold made through the tRPC reserve handler is released 900 seconds (15 minutes) after creation. CAL-018.n1 says releaseAt equals now + MINUTES_TO_BOOK minutes, and CAL-018.n2 says the default of MINUTES_TO_BOOK is \\\"5\\\". With the variable unset, the default applies, so the release would come after 5 minutes (300 seconds), not 15. The two units cannot both hold. CAL-018.n4 says reservations 'typically' expire after 10 minutes, which is soft and is not treated as a conflict.\", \"findings\": [{\"units\": [\"CHG-1\", \"CAL-018.n2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"WHILE NEXT_PUBLIC_MINUTES_TO_BOOK is not set, a slot hold created through the tRPC reserve handler MUST be released 900 seconds after the slot hold was created.\", \"CAL-018.n2\": \"The default of MINUTES_TO_BOOK IS OBSERVED TO EQUAL \\\"5\\\".\"}, \"explanation\": \"With the env var unset, MINUTES_TO_BOOK defaults to 5 and releaseAt is now + 5 minutes (300 s), but CHG-1 requires release after 900 s (15 minutes).\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1832,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 503,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1832,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 503,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1832,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1832
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 503,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1832,
+   "webSearchRequests": 0,
+   "costUSD": 0.012543200000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1832,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.012543200000000001,
+ "duration_ms": 3337,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: calcom\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation CAL-X01:\n  [CHG-1] WHILE NEXT_PUBLIC_MINUTES_TO_BOOK is not set, a slot hold created through the tRPC reserve handler MUST be released 900 seconds after the slot hold was created.\n    terms: calcom/next-public-minutes-to-book, calcom/slot-hold, calcom/trpc-reserve-handler\n\nCANDIDATE UNITS (unchanged)\n[CAL-018.n1] IN the tRPC reserve handler, releaseAt IS OBSERVED TO EQUAL now + MINUTES_TO_BOOK minutes, WHERE MINUTES_TO_BOOK = env NEXT_PUBLIC_MINUTES_TO_BOOK.\n  terms: calcom/minutes-to-book, calcom/next-public-minutes-to-book, calcom/releaseat, calcom/trpc-reserve-handler\n[CAL-018.n4] Reservations MUST [['typically' expire after 10 minutes]].\n  terms: calcom/reservation\n[CAL-018.n2] The default of MINUTES_TO_BOOK IS OBSERVED TO EQUAL \"5\".\n  terms: calcom/minutes-to-book\n[CAL-009.n2] The slot grid MUST re-anchor after each busy block instead of staying on a fixed grid.\n  terms: calcom/busy-block, calcom/fixed-grid, calcom/slot-grid\n[CAL-003.n2] IF none of [60, 30, 20, 15, 10, 5] divides `frequency`, the alignment interval IS OBSERVED TO EQUAL [[env NEXT_PUBLIC_AVAILABILITY_SCHEDULE_INTERVAL or 1 (i.e. no rounding)]].\n  terms: calcom/alignment-interval, calcom/frequency, calcom/next-public-availability-schedule-interval\n[CAL-018.n3] IN API v2 (2024-09-04), the default reservation duration IS OBSERVED TO EQUAL 5 minutes.\n  terms: calcom/api-v2, calcom/reservation-duration\n[CAL-040.n4] WHILE useBookerTimezone is not set, IF the restriction schedule's zone is missing, the restriction logic of the slots service IS OBSERVED TO error.\n  terms: calcom/restriction-logic, calcom/restriction-schedule-zone, calcom/slots-service, calcom/usebookertimezone\n[CAL-015.n7] UNKNOWN: where (or whether) is a slot whose seats are all taken removed from the slots response?\n  terms: calcom/slot\n[CAL-015.n1] IF a booking has seat references on the SAME event type being queried AND the count of bookings that have seat references on the SAME event type being queried at the exact start/end of the booking is below seatsPerTimeSlot, the booking IS OBSERVED NOT TO block the time slot of the booking.\n  terms: calcom/booking, calcom/event-type-being-queried, calcom/seat-reference, calcom/seatspertimeslot, calcom/time-slot\n[CAL-040.n3] WHILE useBookerTimezone is not set, the restriction logic of the slots service IS OBSERVED TO use the restriction schedule's zone, UNLESS the restriction schedule's zone is missing.\n  terms: calcom/restriction-logic, calcom/restriction-schedule-zone, calcom/slots-service, calcom/usebookertimezone\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

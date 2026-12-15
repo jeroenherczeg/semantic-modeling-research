@@ -1,0 +1,33 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## FA-009 [fastapi]: 8 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: IN HTTP, WHILE a dependency has scope="function", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns. [#FA-009.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: IN HTTP, WHILE a dependency has scope="function", the exit code (after yield) of the dependency MUST run BEFORE the response is sent. [#FA-009.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence high]: IN HTTP, WHILE a dependency has scope="request", the exit code (after yield) of the dependency MUST run AFTER the response is sent. [#FA-009.n3]
+   - relation: alternative-of FA-009.n2: function / request [#FA-009.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: IN HTTP, the default of scope MUST EQUAL "request". [#FA-009.n4]
+   - ambiguity (unresolved): SCOPE: the claim marks scope="request" as '(default)' without saying for which dependencies [#FA-009.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence medium]: IN HTTP, WHILE a dependency has function scope, IF there are a StreamingResponse and background tasks, cleanup MUST happen BEFORE stream body. [#FA-009.n5]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'function scope' / 'request scope' are read as scope="function" / scope="request" of the first sentence [#FA-009.n5]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'With a StreamingResponse and background tasks' written as an IF condition [#FA-009.n5]
+   - ambiguity (unresolved): SYNONYM: is 'cleanup' the same as 'the exit code (after yield)'? [#FA-009.n5]
+   - relation: refines FA-009.n2 [#FA-009.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence medium]: IN HTTP, WHILE a dependency has function scope, IF there are a StreamingResponse and background tasks, stream body MUST happen BEFORE background task. [#FA-009.n6]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'function scope' / 'request scope' are read as scope="function" / scope="request" of the first sentence [#FA-009.n6]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'With a StreamingResponse and background tasks' written as an IF condition [#FA-009.n6]
+7. Statement [MUST; explicit, intended; normalizer confidence medium]: IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, stream body MUST happen BEFORE background task. [#FA-009.n7]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'function scope' / 'request scope' are read as scope="function" / scope="request" of the first sentence [#FA-009.n7]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'With a StreamingResponse and background tasks' written as an IF condition [#FA-009.n7]
+8. Statement [MUST; explicit, intended; normalizer confidence medium]: IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, background task MUST happen BEFORE cleanup. [#FA-009.n8]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'function scope' / 'request scope' are read as scope="function" / scope="request" of the first sentence [#FA-009.n8]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: 'With a StreamingResponse and background tasks' written as an IF condition [#FA-009.n8]
+   - ambiguity (unresolved): SYNONYM: is 'cleanup' the same as 'the exit code (after yield)'? [#FA-009.n8]
+   - relation: refines FA-009.n3 [#FA-009.n8]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: heading; its content (HTTP, exit code) is repeated in every statement) [#FA-009.n1] [#FA-009.n2] [#FA-009.n3] [#FA-009.n4] [#FA-009.n5] [#FA-009.n6] [#FA-009.n7] [#FA-009.n8]
+
+- Evidence [doc] docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:206-207 [#FA-009.*]
+- Evidence [test] tests/test_dependency_concurrency.py:575-579 (test_capacity_follows_scope_through_streaming_and_background_work) [#FA-009.n1] [#FA-009.n1] [#FA-009.n2] [#FA-009.n2] [#FA-009.n3] [#FA-009.n3] [#FA-009.n4] [#FA-009.n4] [#FA-009.n5] [#FA-009.n5] [#FA-009.n6] [#FA-009.n6] [#FA-009.n7] [#FA-009.n7] [#FA-009.n8] [#FA-009.n8]
+- Evidence [test] tests/test_dependency_yield_scope.py:152-163 (test_function_scope) [#FA-009.*]
+- Evidence [code] fastapi/routing.py:161-166 [#FA-009.*]

@@ -1,0 +1,36 @@
+{"concept": "pocketbase/request-otp", "repo": "pocketbase", "kind": "event", "definition": "Endpoint / action that issues an OTP for a submitted email (PB-E01, PB-E03, PB-E04).", "surfaces": ["request-otp"]}
+{"concept": "pocketbase/auth-with-otp-attempt", "repo": "pocketbase", "kind": "event", "definition": "One attempt to authenticate through auth-with-otp, counted by the brute-force guard (PB-E07).", "surfaces": ["auth-with-otp attempt", "auth-with-otp attempts"]}
+{"concept": "pocketbase/auth-with-otp", "repo": "pocketbase", "kind": "event", "definition": "Endpoint that authenticates with an OTP (PB-E06).", "surfaces": ["auth-with-otp"]}
+{"concept": "pocketbase/auth-record", "repo": "pocketbase", "kind": "entity", "definition": "Record of an auth collection that an email may belong to (PB-E01).", "surfaces": ["auth record"]}
+{"concept": "pocketbase/record", "repo": "pocketbase", "kind": "entity", "definition": "Record, where the observation does not say 'auth record' (PB-E01, PB-E03, PB-E04, PB-E09, PB-E10).", "surfaces": ["record"]}
+{"concept": "pocketbase/submitted-email", "repo": "pocketbase", "kind": "entity", "definition": "Email submitted to request-otp (PB-E01, PB-E02).", "surfaces": ["submitted email"]}
+{"concept": "pocketbase/unknown-email", "repo": "pocketbase", "kind": "entity", "definition": "Submitted email for which no auth record is found (PB-E02).", "surfaces": ["unknown email"]}
+{"concept": "pocketbase/otp-email", "repo": "pocketbase", "kind": "entity", "definition": "Email carrying the OTP, sent in the background (PB-E03, PB-E05).", "surfaces": ["OTP email"]}
+{"concept": "pocketbase/email", "repo": "pocketbase", "kind": "entity", "definition": "Email address of a record (PB-E01, PB-E10). The word also names an email message in 'sends no email' (not tagged).", "surfaces": ["email"]}
+{"concept": "pocketbase/endpoint", "repo": "pocketbase", "kind": "actor", "definition": "The request-otp endpoint as the answering component (PB-E01).", "surfaces": ["endpoint"]}
+{"concept": "pocketbase/otpid", "repo": "pocketbase", "kind": "entity", "definition": "Identifier of an OTP returned by request-otp (PB-E01, PB-E05, PB-E06).", "surfaces": ["otpId"]}
+{"concept": "pocketbase/otp", "repo": "pocketbase", "kind": "entity", "definition": "One-time password record linked to a record and its collection (PB-E03).", "surfaces": ["OTP"]}
+{"concept": "pocketbase/non-expired-otp", "repo": "pocketbase", "kind": "entity", "definition": "OTP of a record that has not expired; counted by the issuance cap (PB-E04).", "surfaces": ["non-expired OTPs"]}
+{"concept": "pocketbase/otp-length", "repo": "pocketbase", "kind": "setting", "definition": "The collection's configured OTP length (PB-E03).", "surfaces": ["OTP length"]}
+{"concept": "pocketbase/otp-verification", "repo": "pocketbase", "kind": "event", "definition": "Verification of an OTP, protected by the brute-force guard (PB-E07).", "surfaces": ["OTP verification"]}
+{"concept": "pocketbase/otp-specific-failure", "repo": "pocketbase", "kind": "event", "definition": "Failure of auth-with-otp that concerns the OTP; five causes listed in PB-E06.", "surfaces": ["OTP-specific failure"]}
+{"concept": "pocketbase/otp-password", "repo": "pocketbase", "kind": "entity", "definition": "Random numeric password of a new OTP (PB-E03).", "surfaces": ["random numeric password"]}
+{"concept": "pocketbase/submitted-password", "repo": "pocketbase", "kind": "entity", "definition": "Password submitted to auth-with-otp (PB-E07). Possibly compared with the OTP's password.", "surfaces": ["submitted password"]}
+{"concept": "pocketbase/password", "repo": "pocketbase", "kind": "entity", "definition": "Password field of a record, never included in the auth response (PB-E10). The word is also used for the OTP's password in PB-E06 and PB-E07 (not tagged there).", "surfaces": ["password"]}
+{"concept": "pocketbase/issuance-cap", "repo": "pocketbase", "kind": "quantity", "definition": "Per-record OTP issuance cap of PB-E04, referenced by PB-E03.", "surfaces": ["issuance cap"]}
+{"concept": "pocketbase/collection", "repo": "pocketbase", "kind": "entity", "definition": "Collection of a record; has an OTP length and an MFA setting (PB-E03, PB-E10).", "surfaces": ["collection"]}
+{"concept": "pocketbase/dev-mode", "repo": "pocketbase", "kind": "state", "definition": "Mode in which the issuance cap is skipped (PB-E04).", "surfaces": ["dev mode"]}
+{"concept": "pocketbase/client", "repo": "pocketbase", "kind": "actor", "definition": "Receiver of the request-otp response (PB-E05).", "surfaces": ["client"]}
+{"concept": "pocketbase/client-ip", "repo": "pocketbase", "kind": "entity", "definition": "IP of the client; part of the key of the brute-force guard (PB-E07).", "surfaces": ["client IP"]}
+{"concept": "pocketbase/brute-force-guard", "repo": "pocketbase", "kind": "entity", "definition": "Guard on OTP verification limiting auth-with-otp attempts (PB-E07).", "surfaces": ["brute-force guard"]}
+{"concept": "pocketbase/shared-auth-response-step", "repo": "pocketbase", "kind": "entity", "definition": "Shared step that produces the auth response; may answer 401 with an mfaId or fail (PB-E08).", "surfaces": ["shared auth-response step"]}
+{"concept": "pocketbase/authrule-check", "repo": "pocketbase", "kind": "event", "definition": "Example of a failure of the auth-response step (PB-E08).", "surfaces": ["AuthRule check"]}
+{"concept": "pocketbase/mfaid", "repo": "pocketbase", "kind": "entity", "definition": "Identifier returned with 401 when MFA is required (PB-E08, PB-E10).", "surfaces": ["mfaId"]}
+{"concept": "pocketbase/mfa", "repo": "pocketbase", "kind": "setting", "definition": "Multi-factor setting of a collection, enabled or disabled (PB-E08, PB-E10).", "surfaces": ["MFA"]}
+{"concept": "pocketbase/token", "repo": "pocketbase", "kind": "entity", "definition": "Token returned with 200 on successful authentication (PB-E10).", "surfaces": ["token"]}
+{"concept": "pocketbase/tokenkey", "repo": "pocketbase", "kind": "entity", "definition": "Record field never included in the auth response (PB-E10).", "surfaces": ["tokenKey"]}
+{"concept": "pocketbase/verified", "repo": "pocketbase", "kind": "state", "definition": "The record's `verified` state, not changed by OTP authentication (PB-E09).", "surfaces": ["`verified` state"]}
+{"concept": "pocketbase/onrecordrequestotprequest", "repo": "pocketbase", "kind": "event", "definition": "Hook that fires only when an auth record matching the submitted email was found (PB-E02).", "surfaces": ["OnRecordRequestOTPRequest hook"]}
+{"concept": "pocketbase/hook", "repo": "pocketbase", "kind": "event", "definition": "Any hook; none is triggered for an unknown email (PB-E02).", "surfaces": ["hook"]}
+{"concept": "pocketbase/application-code", "repo": "pocketbase", "kind": "actor", "definition": "Code of the application using hooks (PB-E02).", "surfaces": ["application code"]}
+{"concept": "pocketbase/user", "repo": "pocketbase", "kind": "actor", "definition": "User that application code might create on the fly (PB-E02, example).", "surfaces": ["user"]}

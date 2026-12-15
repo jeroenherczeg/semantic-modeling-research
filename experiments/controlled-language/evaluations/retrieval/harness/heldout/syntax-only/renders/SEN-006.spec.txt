@@ -1,0 +1,26 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## SEN-006 [sentry]: 7 statement(s); normalizable: partial
+
+1. OPEN QUESTION, not established [UNKNOWN; unknown, unclear; normalizer confidence high] (intent unclear): UNKNOWN: is the 'untilEscalating' status detail reachable through the public issue-update API? [#SEN-006.n1]
+   - uncertainty (source): other internal callers of the update helper (integrations) were not enumerated [#SEN-006.n1]
+2. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The inference code IS OBSERVED TO read statusDetails['untilEscalating']. [#SEN-006.n2]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n2]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n2]
+3. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The activity payload IS OBSERVED TO read 'ignoreUntilEscalating'. [#SEN-006.n3]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n3]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n3]
+4. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The request validator for statusDetails IS OBSERVED TO declare neither 'untilEscalating' nor 'ignoreUntilEscalating'. [#SEN-006.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'neither key' = 'untilEscalating' and 'ignoreUntilEscalating' [#SEN-006.n4]
+5. Statement [OBSERVED; inferred, unclear; normalizer confidence medium] (intent unclear) (inferred, not stated by a source): The web UI IS OBSERVED TO request archive-until-escalating by sending substatus=archived_until_escalating with empty statusDetails. [#SEN-006.n5]
+   - sources disagree (source): Three spellings for the same intent across code: untilEscalating, ignoreUntilEscalating, substatus=archived_until_escalating. [#SEN-006.n5]
+   - ambiguity (unresolved): SYNONYM: the observation says the three spellings encode the same intent; kept as separate literals [#SEN-006.n5]
+6. OPEN QUESTION, not established [NONE; unknown, unclear; normalizer confidence low] (intent unclear): UNPATTERNED: I assume a DRF serializer drops undeclared keys, which would make the 'untilEscalating' branch dead for HTTP callers. [#SEN-006.n6]
+   - ambiguity (unresolved): MODALITY: an unverified assumption of the researcher and its hypothetical consequence ('would make'); no keyword fits [#SEN-006.n6]
+7. Statement [NONE; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): SOURCE NOTE: The archive-until-escalating handler docstring mentions yet another spelling ('archiveDuration: until_escalating'). [#SEN-006.n7]
+
+- Evidence [code] src/sentry/issues/status_change.py:39-40 [#SEN-006.*]
+- Evidence [code] src/sentry/issues/status_change.py:120-120 [#SEN-006.*]
+- Evidence [api-schema] src/sentry/api/helpers/group_index/validators/status_details.py:51-89 [#SEN-006.*]
+- Evidence [code] static/app/components/actions/archive.tsx:54-58 [#SEN-006.*]
+- Evidence [test] tests/sentry/issues/test_status_change.py:19-28 (InferSubstatusTest.test_ignore_until_escalating) [#SEN-006.*]

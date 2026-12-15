@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The added unit requires exporting two per-namespace gauges: the count of Updates in the Registry and the configured history.maxInFlightUpdates value. It adds an observability behaviour. None of the candidates forbids metrics or alters how the limit is configured or counted. The limit candidates (TMP-023.n1, TMP-023.n2) are consistent with exporting the configured value. The statements about Aborted Updates and Reapplied Updates affect what the Registry count shows, but they do not contradict the gauge requirement.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4362,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 195,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4362,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 195,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4362,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4362
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 195,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4362,
+   "webSearchRequests": 0,
+   "costUSD": 0.019583200000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4362,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.019583200000000002,
+ "duration_ms": 2085,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N54:\n  [CHG-1] The System MUST export the number of Updates currently in the Registry and the configured history.maxInFlightUpdates value as per-namespace gauges.\n    terms: temporal/history.maxinflightupdates, temporal/per-namespace-gauge, temporal/registry, temporal/update\n\nCANDIDATE UNITS (unchanged)\n[TMP-023.n1] IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, \"limit on number of concurrent in-flight updates has been reached (N)\"), UNLESS history.maxInFlightUpdates is 0 OR the request is for an already existing Update ID.\n  terms: temporal/history.maxinflightupdates, temporal/registry, temporal/resourceexhausted-error, temporal/update, temporal/update-id\n[TMP-023.n2] The default of history.maxInFlightUpdates MUST EQUAL 10.\n  terms: temporal/history.maxinflightupdates\n[TMP-037.n6] Reapplied Updates CAN exceed history.maxInFlightUpdates.\n  terms: temporal/history.maxinflightupdates, temporal/reapplied-update\n[TMP-023.n7] Aborted Updates ARE OBSERVED TO [[appear to keep counting as in-flight until the registry is rebuilt]].\n  terms: temporal/in-flight, temporal/registry, temporal/state=aborted, temporal/update\n[TMP-024.n2] WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST remove the just-created Update from the Registry immediately, UNLESS history.maxInFlightUpdatePayloads is 0.\n  terms: temporal/admission, temporal/history.maxinflightupdatepayloads, temporal/just-created-update, temporal/registry, temporal/registry-size\n[TMP-018.n3] An aborted Update MUST stay Aborted in the Registry.\n  terms: temporal/registry, temporal/state=aborted\n[TMP-025.n1] IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition (\"The limit on the total number of distinct updates in this workflow has been reached (N)...\"), counted PER workflow run, UNLESS history.maxTotalUpdates is 0.\n  terms: temporal/completedcount, temporal/failedprecondition, temporal/history.maxtotalupdates, temporal/in-registry-update, temporal/update, temporal/workflow-run\n[TMP-024.n1] WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) \"limit on total payload size of in-flight updates has been reached (N bytes)\", UNLESS history.maxInFlightUpdatePayloads is 0.\n  terms: temporal/admission, temporal/history.maxinflightupdatepayloads, temporal/registry-size, temporal/resourceexhausted-error, temporal/update\n[TMP-018.n4] Aborted Updates MUST [[remain]] EVEN IF the Update Registry is reconstructed from the history.\n  terms: temporal/state=aborted, temporal/update, temporal/update-registry, temporal/workflow-history\n[TMP-023.n6] The Registry IS OBSERVED TO hold Aborted updates.\n  terms: temporal/registry, temporal/state=aborted\n[TMP-040.n2] WHEN an Update is recreated from mutable state (after reset/reapply) or resurrected, the Update IS OBSERVED TO receive admittedTime = time.Now() at Registry construction / resurrection rather than the original admission time of the Update.\n  terms: temporal/admission-timestamp, temporal/mutable-state, temporal/registry, temporal/update\n[TMP-013.n4] UNPATTERNED: the retryable Unavailable error ('workflow update was aborted') is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.\n  terms: temporal/client, temporal/frontend, temporal/registry, temporal/unavailable-error, temporal/update, temporal/workflow-history\n[TMP-017.n3] WHEN the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update MUST stay in the registry.\n  terms: temporal/registry, temporal/respondworkflowtaskfailed, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-036.n1] ALL Update and Registry methods and fields MUST ALWAYS be accessed while holding the Workflow lock, UNLESS the method is WaitLifecycleStage.\n  terms: temporal/registry, temporal/update, temporal/waitlifecyclestage, temporal/workflow-lock\n[TMP-034.n3] WHEN a Registry is constructed from mutable state, IF an UpdateInfo has acceptance info AND the Workflow is no longer running, the System MUST abort the Accepted Update immediately with reason WorkflowCompleted.\n  terms: temporal/acceptance-info, temporal/mutable-state, temporal/reason=workflowcompleted, temporal/registry, temporal/state=accepted, temporal/update, temporal/updateinfo, temporal/workflow\n[TMP-001.n2] WHEN the System receives an Update, the System MUST NOT write an \"Update Admitted/Received\" event.\n  terms: temporal/update\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-history\n[TMP-026.n1] IF (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold), the System MUST annotate the next WorkflowTaskStarted event with SuggestContinueAsNew=true and reason TOO_MANY_UPDATES.\n  terms: temporal/history.maxtotalupdates.suggestcontinueasnewthreshold, temporal/in-flight, temporal/maxtotalupdates, temporal/update, temporal/workflowtaskstarted\n[TMP-025.n4] The System MUST count on completion ONLY Updates that have an accepted event.\n  terms: temporal/update, temporal/workflowexecutionupdateaccepted\n[TMP-022.n5] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message lacks the original request, the System MUST NOT resurrect the Update.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/update, temporal/update-id, temporal/worker\n[TMP-006.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST load the stored outcome from the UpdateCompleted history event via mutable state.\n  terms: temporal/mutable-state, temporal/outcome, temporal/update, temporal/update-id, temporal/updatecompleted, temporal/updateworkflowexecution\n[TMP-037.n2] WHEN a Workflow Reset happens (and during history branch reconciliation), the System MUST convert accepted and completed Updates after the reset event to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history.\n  terms: temporal/history-branch-reconciliation, temporal/original-request, temporal/reset-event, temporal/update, temporal/workflow-history, temporal/workflow-reset, temporal/workflowexecutionupdateadmitted\n[TMP-034.n1] WHEN a Registry is constructed from mutable state, the System MUST treat EACH UpdateInfo BY CASE: CASE an UpdateInfo with admission info => becomes an Admitted Update without request payload; CASE an UpdateInfo with acceptance info => becomes an Accepted Update whose accepted future is already resolved; CASE an UpdateInfo with completion info => is not loaded but increments the completed count.\n  terms: temporal/acceptance-info, temporal/accepted-future, temporal/admission-info, temporal/completedcount, temporal/completion-info, temporal/mutable-state, temporal/original-update-request-payload, temporal/registry, temporal/state=accepted, temporal/state=admitted, temporal/update, temporal/updateinfo\n[TMP-025.n8] WHEN the Registry is reconstructed, the System IS OBSERVED TO re-derive completedCount from mutable state.\n  terms: temporal/completedcount, temporal/mutable-state, temporal/registry\n[TMP-036.n4] Admission of ALL Updates to an execution MUST happen under the workflow lock on the single history host that owns the execution.\n  terms: temporal/admission, temporal/execution, temporal/history-host, temporal/update, temporal/workflow-lock\n[TMP-011.n3] The server-side soft timeout MUST be set by history.longPollExpirationInterval PER namespace.\n  terms: temporal/history.longpollexpirationinterval, temporal/namespace, temporal/server-side-soft-timeout\n[TMP-035.n1] The System MUST deduplicate completion callbacks attached to an Update by request ID.\n  terms: temporal/completion-callback, temporal/request-id, temporal/update\n[TMP-022.n2] WHEN the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), IF the message echoes the original request, the server MUST recreate the Update in state Admitted.\n  terms: temporal/acceptance, temporal/original-request, temporal/registry, temporal/rejection, temporal/server, temporal/state=admitted, temporal/update, temporal/update-id, temporal/worker\n[TMP-018.n6] NewRegistry IS OBSERVED TO re-abort accepted Updates of closed workflows.\n  terms: temporal/newregistry, temporal/update\n[TMP-040.n1] UNKNOWN: What is the delivery order of Updates that share the same admission timestamp?\n  terms: temporal/admission-timestamp, temporal/update\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

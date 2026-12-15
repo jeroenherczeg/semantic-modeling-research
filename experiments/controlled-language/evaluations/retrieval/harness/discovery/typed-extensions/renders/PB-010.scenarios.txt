@@ -1,0 +1,24 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## PB-010 [pocketbase]: 7 statement(s); normalizable: full
+
+1. Verify [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): A correctly presented OTP MUST be single-use. [#PB-010.n1]
+   - typed: quantity: pocketbase:otp:OTP.single_use eq true; modality=always; {"status": "inferred/intended"} [#PB-010.n1]
+2. Verify [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): The System MUST consume a correctly presented OTP BEFORE the outcome of the overall authentication is known. [#PB-010.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: The System MUST delete the OTP record as soon as the OTP password matches, EVEN IF the response is 401 (MFA second factor required). [#PB-010.n3]
+   - typed: quantity: pocketbase:otp:OTP.consumption_point eq "code_match"; modality=always [#PB-010.n3]
+   - typed: postcondition: action=pocketbase:otp:AuthWithOTP; ensures: pocketbase:otp:OTP.deleted eq true; when: pocketbase:otp:AuthWithOTP.outcome eq "mfa_required" [#PB-010.n3]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'consumed' and 'the OTP record is deleted' are equated by the observation (colon; the uncertainty text calls the deletion 'consumption') [#PB-010.n3]
+   - relation: refines PB-010.n2: concrete means (the colon) [#PB-010.n3]
+4. Verify [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): The System MUST delete the OTP record as soon as the OTP password matches, EVEN IF the collection AuthRule subsequently rejects the login with 403. [#PB-010.n4]
+   - typed: quantity: pocketbase:otp:OTP.consumption_point eq "code_match"; modality=always; {"status": "inferred/intended"} [#PB-010.n4]
+   - typed: postcondition: action=pocketbase:otp:AuthWithOTP; ensures: pocketbase:otp:OTP.deleted eq true; when: pocketbase:otp:AuthWithOTP.outcome eq "auth_rule_rejected"; {"status": "inferred/intended"} [#PB-010.n4]
+   - uncertainty (source): Consumption on an AuthRule-403 path is inferred from statement order (delete happens before RecordAuthResponse); no test covers it. [#PB-010.n4]
+   - assumption (added by the normalizer, not stated by the source): SYNONYM: 'consumed' and 'the OTP record is deleted' are equated by the observation [#PB-010.n4]
+   - relation: refines PB-010.n2: concrete means (the colon) [#PB-010.n4]
+   - relation: consequence-of PB-010.n7: inferred from statement order [#PB-010.n4]
+5. Verify [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): IF the deletion of the OTP record fails, the System MUST log the failed deletion. [#PB-010.n5]
+6. Verify [MUST NOT; inferred, intended; normalizer confidence high] (inferred, not stated by a source): IF the deletion of the OTP record fails, the System MUST NOT block authentication. [#PB-010.n6]
+7. Verify [OBSERVED; inferred, unclear; normalizer confidence high] (intent unclear) (inferred, not stated by a source): The System IS OBSERVED TO delete the OTP record BEFORE RecordAuthResponse. [#PB-010.n7]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'delete' resolved to the deletion of the OTP record [#PB-010.n7]

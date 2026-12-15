@@ -1,0 +1,32 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## FA-041 [fastapi]: 5 statement(s); normalizable: full
+>> STATEMENT (CAN; explicit, intended; normalizer confidence high): IF a request needs a second slot of a limited dependency while holding one slot that is only released at the end of the request, the request CAN deadlock itself. [#FA-041.n1]
+     example (source): (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request) [#FA-041.n1]
+   STATEMENT (OBSERVED NOT; explicit, intended; normalizer confidence medium): The framework IS OBSERVED NOT TO prevent a request from deadlocking itself. [#FA-041.n2]
+     assumption (added by the normalizer, not stated by the source): LIMITATION: the observation calls this a 'Documented hazard, not prevented by the framework'; written as observed behavior, not as an obligation [#FA-041.n2]
+     relation: refines FA-041.n1 [#FA-041.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): The System MUST resolve sub-dependencies BEFORE the dependency's own limit is applied. [#FA-041.n3]
+     ambiguity (unresolved): STATUS: is this ordering a requirement or part of the documented hazard (a limitation)? Written MUST because intent=intended [#FA-041.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): EACH limit MUST be applied separately. [#FA-041.n4]
+     ambiguity (unresolved): STATUS: requirement or part of the documented hazard (a limitation)? Written MUST because intent=intended [#FA-041.n4]
+   STATEMENT (OBSERVED NOT; explicit, intended; normalizer confidence medium): The System IS OBSERVED NOT TO reserve resources in advance. [#FA-041.n5]
+     assumption (added by the normalizer, not stated by the source): LIMITATION: the observation calls this a 'Documented hazard, not prevented by the framework'; written as observed behavior, not as an obligation [#FA-041.n5]
+     ambiguity (unresolved): SYNONYM: 'resources', 'slot' and 'limit' are used for related things without being equated [#FA-041.n5]
+     relation: refines FA-041.n4: after the dash [#FA-041.n5]
+
+## FA-014 [fastapi]: 6 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): A lifespan-scoped dependency MUST be called once AT application startup. [#FA-014.n1]
+     ambiguity (unresolved): MODALITY: 'once' is exactly once per lifespan run (hard_to_model says so) or at most once? The claim says only 'once' [#FA-014.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): The value of a lifespan-scoped dependency MUST be shared by ALL requests (HTTP and WebSocket) during the lifespan. [#FA-014.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that lifespan' = the lifespan that began with the application startup of n1 [#FA-014.n2]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): The exit code of a lifespan-scoped dependency MUST run AT shutdown. [#FA-014.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): The exit codes of lifespan-scoped dependencies MUST run in reverse order of startup. [#FA-014.n4]
+     ambiguity (unresolved): BOUNDARY: 'reverse order of startup' presupposes an order among several lifespan-scoped dependencies; the observation does not define the startup order [#FA-014.n4]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): EACH run of the application lifespan MUST create the run's own instances. [#FA-014.n5]
+     uncertainty (source): The per-lifespan-run isolation is asserted by the test (a nested TestClient sees count 1 while the outer one continues to 6) but not stated in prose docs. [#FA-014.n5]
+     ambiguity (unresolved): IMPLIED: instances of what (presumably the values of lifespan-scoped dependencies) is not stated [#FA-014.n5]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): Two concurrently active lifespans of the same app MUST NOT share values. [#FA-014.n6]
+     uncertainty (source): The per-lifespan-run isolation is asserted by the test (a nested TestClient sees count 1 while the outer one continues to 6) but not stated in prose docs. [#FA-014.n6]
+     relation: refines FA-014.n5: after the semicolon [#FA-014.n6]

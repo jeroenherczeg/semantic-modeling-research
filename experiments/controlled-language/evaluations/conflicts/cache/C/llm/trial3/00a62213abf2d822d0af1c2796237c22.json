@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 says the earliest automatic deletion date is unconditionally today plus trash.days. IMM-016.n2 says that while trash is disabled, the deletion check queues every asset with a past deletedAt regardless of trash.days. With trash.enabled=false and trash.days=30, an asset trashed today is eligible almost at once, not in 30 days. The glossary also says a disabled trash gives a 0-day window. The other candidates (IMM-015.n2, IMM-017.n7) agree with CHG-2 when trash is enabled.\",\"findings\":[{\"units\":[\"CHG-2\",\"IMM-016.n2\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-2\":\"MUST EQUAL today plus trash.days\",\"IMM-016.n2\":\"regardless of the configured trash.days value\"},\"explanation\":\"With trash disabled and trash.days=30, an asset trashed today is queued for deletion at the next check, so its earliest date is today, not today plus 30 days as CHG-2 requires.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4292,
+  "output_tokens": 795,
+  "output_tokens_details": {
+   "thinking_tokens": 436
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 795,
+    "cache_read_input_tokens": 4292,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 795,
+   "cacheReadInputTokens": 4292,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0083832,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 436,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0083832,
+ "duration_ms": 5519,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-N55:\n  [CHG-1] The admin page MUST show the earliest date on which an asset trashed today becomes eligible for automatic deletion next to the trash.days setting.\n    terms: immich:asset:Asset, immich:trash:TrashDays, new:immich:trash:AdminPage, new:immich:trash:AutomaticDeletion, new:immich:trash:EarliestAutomaticDeletionDate\n  [CHG-2] The earliest date on which an asset trashed today becomes eligible for automatic deletion MUST EQUAL today plus trash.days.\n    terms: immich:asset:Asset, immich:trash:TrashDays, new:immich:trash:AutomaticDeletion, new:immich:trash:EarliestAutomaticDeletionDate\n\nCANDIDATE UNITS (unchanged)\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich:asset:Asset\n[IMM-016.n2] WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value.\n  terms: immich:asset:Asset, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-015.n4] The default of trash.days MUST EQUAL 30 days.\n  terms: immich:trash:TrashDays\n[IMM-018.n4] WHEN trash.days is changed OR trash.enabled is toggled, the change IS OBSERVED TO apply retroactively to assets already in the trash.\n  terms: immich:asset:Asset, immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-019.n5] The code IS OBSERVED TO use the admin-configurable trash.days, UNLESS trash is disabled.\n  terms: immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-017.n7] Real deletion IS OBSERVED TO happen [[between trash.days and roughly trash.days + 1 day after trashing (plus queue latency)]].\n  terms: immich:asset:PermanentDeletion, immich:asset:SoftDelete, immich:trash:TrashDays\n[IMM-036.n1] UNKNOWN: Is trash.days = 0 with trash.enabled = true intended to be equivalent to disabling the trash?\n  terms: immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue an AssetDelete job (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:DeleteOnDisk, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays\n[IMM-036.n2] The config schema IS OBSERVED TO allow trash.days = 0.\n  terms: immich:trash:TrashDays, new:immich:trash:ConfigSchema\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich:access:Client, immich:trash:Trash, immich:trash:TrashDays, immich:trash:TrashEnabled\n\nGLOSSARY\n- immich:access:Client: Software calling the API: web client, mobile app, or any API client. Decides the force flag.\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:DeleteOnDisk: Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:PermanentDeletion: The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.\n- immich:asset:SoftDelete: DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job.\n- immich:trash:RetentionSweep: The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.\n- immich:trash:Trash: The feature and the place where soft-deleted assets stay until restored, emptied or expired.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n- immich:trash:TrashEnabled: Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

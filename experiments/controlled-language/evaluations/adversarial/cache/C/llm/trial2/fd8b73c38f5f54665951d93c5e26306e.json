@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 say offline external-library assets expire after the configured trash.days, and with trash.days = 7 the sweep must not wait 30 days. IMM-019.n4 states the System MUST expire an offline external-library asset after a fixed \\\"30 days\\\". With trash.days = 7, CHG-2 requires expiry before 30 days, while IMM-019.n4 requires a fixed 30 days. They cannot both hold. IMM-015.n4 (default 30) is consistent with the changes, and the other candidates are unrelated.\", \"findings\": [{\"units\": [\"CHG-2\", \"IMM-019.n4\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"WHILE trash.days = 7, the retention sweep MUST NOT wait 30 days before the retention sweep expires an offline external-library asset.\", \"IMM-019.n4\": \"The System MUST expire an offline external-library asset after a fixed \\\"30 days\\\".\"}, \"explanation\": \"With trash.days = 7, CHG-2 requires an offline asset to expire without waiting 30 days, while IMM-019.n4 fixes the expiry at 30 days regardless of configuration.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4632,
+  "output_tokens": 419,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 419,
+    "cache_read_input_tokens": 4632,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 419,
+   "cacheReadInputTokens": 4632,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0046572,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0046572,
+ "duration_ms": 3034,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV15:\n  [CHG-1] The retention sweep MUST expire an offline external-library asset after the configured trash.days.\n    terms: immich:library:Offline, immich:library:OfflineRetention, immich:trash:RetentionSweep, immich:trash:TrashDays\n  [CHG-2] WHILE trash.days = 7, the retention sweep MUST NOT wait 30 days before the retention sweep expires an offline external-library asset.\n    terms: immich:library:Offline, immich:library:OfflineRetention, immich:trash:RetentionSweep, immich:trash:TrashDays\n\nCANDIDATE UNITS (unchanged)\n[IMM-019.n2] The retention sweep MUST also expire offline external-library assets, whose status is still \"active\".\n  terms: immich:asset:StatusActive, immich:library:Offline, immich:trash:Expiry, immich:trash:RetentionSweep\n[IMM-019.n4] The System MUST expire an offline external-library asset after a fixed \"30 days\".\n  terms: immich:library:Offline, immich:library:OfflineRetention, immich:trash:Expiry\n[IMM-036.n3] WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run.\n  terms: immich:trash:Expiry, immich:trash:NightlyJobs, immich:trash:RetentionSweep, immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-015.n4] The default of trash.days MUST EQUAL 30 days.\n  terms: immich:trash:TrashDays\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-019.n3] The retention sweep MUST also expire assets left in status \"deleted\".\n  terms: immich:asset:Asset, immich:asset:StatusDeleted, immich:trash:Expiry, immich:trash:RetentionSweep\n[IMM-011.n4] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich:library:Offline, immich:trash:EmptyTrash, immich:trash:Trash\n[IMM-011.n2] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST still return 200.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue an AssetDelete job (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich:asset:Asset, immich:asset:AssetDeleteJob, immich:asset:DeleteOnDisk, immich:asset:DeletedAt, immich:trash:RetentionSweep, immich:trash:TrashDays\n[IMM-014.n1] WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.\n  terms: immich:library:Offline, immich:trash:EmptyTrash\n\nGLOSSARY\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:DeleteOnDisk: Parameter of the AssetDelete job: when true (and the asset is not offline) the original file and sidecar are queued for deletion too.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:StatusActive: Asset status is 'active'. An offline library asset stays active although deletedAt is set.\n- immich:asset:StatusDeleted: Asset status is 'deleted': the row still exists and is pending background removal. No API transition leads back to active.\n- immich:library:Offline: A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).\n- immich:library:OfflineRetention: A: 'After 30 days the file will be removed from trash' (library docs, fixed). B: the admin-configurable trash.days, or 0 when trash is disabled (code).\n- immich:trash:EmptyTrash: POST /trash/empty: sets all of the caller's status-'trashed' assets to 'deleted', returns { count }, and if count > 0 queues the AssetEmptyTrash job.\n- immich:trash:Expiry: An asset being picked by the retention sweep.\n- immich:trash:NightlyJobs: The daily cron run that includes the retention sweep if database cleanup is on; scheduled only by the worker holding the NightlyJobs lock.\n- immich:trash:RetentionSweep: The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.\n- immich:trash:Trash: The feature and the place where soft-deleted assets stay until restored, emptied or expired.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n- immich:trash:TrashEnabled: Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.\n- immich:trash:TrashRestore: Setting status-'trashed' assets back to active with deletedAt null, via either restore endpoint. Requires asset.delete.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

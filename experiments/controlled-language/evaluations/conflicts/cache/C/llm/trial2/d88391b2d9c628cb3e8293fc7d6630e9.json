@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The new unit forbids including a user's account password in any email. Candidates concern the auth response content, OTP password replacement with a random password, MFA behaviour, tokenKey regeneration and identity resolution. None of them states that a password is placed into an email. The random password replacement in PB-012.n3 does not say the password is sent. No situation requires a password to appear in an email, so the new unit is consistent with all candidates.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4987,
+  "output_tokens": 159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 159,
+    "cache_read_input_tokens": 4987,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 159,
+   "cacheReadInputTokens": 4987,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0020927,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0020927,
+ "duration_ms": 1958,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X12:\n  [CHG-1] The System MUST NEVER include a user's account password in ANY email that the System sends.\n    terms: new:pocketbase:auth:EmailMessage, pocketbase:auth:RecordPassword\n\nCANDIDATE UNITS (unchanged)\n[PB-035.n4] IN the successful auth response, the System MUST NEVER include hidden fields such as tokenKey and record password.\n  terms: pocketbase:auth:AuthResponse, pocketbase:auth:HiddenField, pocketbase:auth:RecordPassword, pocketbase:auth:TokenKey\n[PB-012.n3] WHILE MFA is NOT enabled on the collection, WHEN a correct OTP is submitted, IF the auth record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the auth record's current email, the System MUST replace the auth record's password with a random password.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Collection, pocketbase:auth:Email, pocketbase:auth:RecordPassword, pocketbase:auth:Verified, pocketbase:mfa:MFAEnabled, pocketbase:otp:OTP, pocketbase:otp:SentTo\n[PB-027.n6] WHILE MFA is enabled, an OTP-login IS OBSERVED NOT TO reset the record password.\n  terms: pocketbase:auth:RecordPassword, pocketbase:mfa:MFAEnabled, pocketbase:otp:AuthWithOTP\n[PB-012.n7] WHILE MFA is enabled on the collection, WHEN a correct OTP is submitted, IF the auth record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the auth record's current email, the System IS OBSERVED TO keep the auth record's password.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Collection, pocketbase:auth:Email, pocketbase:auth:RecordPassword, pocketbase:auth:Verified, pocketbase:mfa:MFAEnabled, pocketbase:otp:OTP, pocketbase:otp:SentTo\n[PB-014.n3] WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the record password is wrong, auth-with-password MUST yield the same 400 \"Failed to authenticate.\" with empty data.\n  terms: pocketbase:auth:AuthWithPassword, pocketbase:auth:Collection, pocketbase:auth:GenericAuthFailure, pocketbase:auth:Identity, pocketbase:auth:PasswordAuthEnabled, pocketbase:auth:RecordPassword\n[PB-016.n7] IN identity resolution for password login, IF an auth record matches by an earlier field AND the auth record password is wrong, the System IS OBSERVED NOT TO try later fields.\n  terms: new:pocketbase:auth:IdentityResolution, pocketbase:auth:AuthRecord, pocketbase:auth:AuthWithPassword, pocketbase:auth:RecordPassword\n[PB-029.n6] WHEN the auth record's password or email changes, the System IS OBSERVED TO regenerate the tokenKey automatically, UNLESS the tokenKey was already changed in the same save.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Email, pocketbase:auth:RecordPassword, pocketbase:auth:TokenKey\n[PB-027.n2] WHEN an auth record's password hash changes, the System IS OBSERVED TO delete ALL MFA records of the auth record.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:RecordPassword, pocketbase:mfa:MFASession\n[PB-016.n4] IN identity resolution for password login, IF identityField is not given AND the submitted identity is not syntactically an email, the System MUST skip the email field.\n  terms: new:pocketbase:auth:IdentityResolution, pocketbase:auth:AuthWithPassword, pocketbase:auth:Email, pocketbase:auth:Identity, pocketbase:auth:IdentityField\n[PB-035.n3] IN the successful auth response, the System MUST ALWAYS include the authenticated record's own email regardless of the emailVisibility flag of the authenticated record.\n  terms: new:pocketbase:auth:EmailVisibility, pocketbase:auth:AuthResponse, pocketbase:auth:AuthenticatingRecord, pocketbase:auth:Email\n\nGLOSSARY\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:AuthResponse: The shared step after a successful credential check (and for refresh and impersonate): superuser IP check, AuthRule, MFA, auth alert, then 200 {token, record, meta?}.\n- pocketbase:auth:AuthWithPassword: POST /api/collections/{collection}/auth-with-password.\n- pocketbase:auth:AuthenticatingRecord: The auth record that a login, refresh or impersonation request is trying to authenticate as.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:Email: The auth record's email address.\n- pocketbase:auth:GenericAuthFailure: 400 'Failed to authenticate.' with empty data; same for unknown identity, wrong password, and MFA rule evaluation error.\n- pocketbase:auth:HiddenField: A record field not serialized to callers (password and tokenKey never; others per visibility rules).\n- pocketbase:auth:Identity: The value a client submits to password login to identify the record.\n- pocketbase:auth:IdentityField: A field of the collection configured as usable to look up a record by identity (PasswordAuth.IdentityFields); also the optional request parameter selecting one of them.\n- pocketbase:auth:PasswordAuthEnabled: Whether password login is enabled for the collection.\n- pocketbase:auth:RecordPassword: The auth record's own password (stored as a hash). Changing it rotates the tokenKey and deletes the record's MFA sessions.\n- pocketbase:auth:TokenKey: Per-record secret that is part of the signing key of every token of that record; regenerated when password or email changes.\n- pocketbase:auth:Verified: The auth record's verified flag is true.\n- pocketbase:mfa:MFAEnabled: Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth methods enabled.\n- pocketbase:mfa:MFASession: A server-side record (collection, record, method, created) created when a first factor passes; referenced by mfaId; single use.\n- pocketbase:otp:AuthWithOTP: POST /api/collections/{collection}/auth-with-otp: credential check by otpId and code.\n- pocketbase:otp:OTP: A one-time password record linked to an auth record and its collection, holding a code, creation time and sentTo.\n- pocketbase:otp:SentTo: The address an OTP's email was successfully sent to; set once after a successful send; empty if the send was suppressed.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,25 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## MED-025 [medusa]: 8 statement(s); normalizable: full
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): Promotion usage registration IS OBSERVED TO be serialized against concurrent registrations. [#MED-025.n1]
+     uncertainty (source): Rationale is from an implementation comment; there is a concurrent-promotions spec in the repo (integration-tests/http/__tests__/cart/store/concurrent-promotions.spec.ts) that I did not read, so intent may in fact be test-backed. [#MED-025.n1]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): IF promotion usage registration does not run inside a database transaction, promotion usage registration IS OBSERVED TO throw UNEXPECTED_STATE. [#MED-025.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'it' is promotion usage registration [#MED-025.n2]
+     ambiguity (unresolved): MODALITY: the source says registration 'must run inside a database transaction'; with intent = observed only the enforcement (the throw) is written, not an obligation on the caller [#MED-025.n2]
+     relation: refines MED-025.n1 [#MED-025.n2]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): Promotion usage registration IS OBSERVED TO lock the promotion rows that have a numeric usage limit and the campaign-budget rows with SELECT ... FOR UPDATE in stable id order. [#MED-025.n3]
+     ambiguity (unresolved): QUANTIFIER: does 'that have a numeric usage limit' restrict only the promotion rows (as written) or also the campaign-budget rows? [#MED-025.n3]
+     relation: refines MED-025.n1 [#MED-025.n3]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): Promotion usage registration IS OBSERVED TO bound the wait for the row locks with lock_timeout = 3s. [#MED-025.n4]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'those row locks' are the locks of n3 [#MED-025.n4]
+     relation: refines MED-025.n1 [#MED-025.n4]
+     relation: depends-on MED-025.n3 [#MED-025.n4]
+>> STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): Promotion usage registration IS OBSERVED TO re-read usage totals under the lock BEFORE applying the limit guards. [#MED-025.n5]
+     relation: refines MED-025.n1 [#MED-025.n5]
+     relation: depends-on MED-025.n3 [#MED-025.n5]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence medium) (implementation behaviour; no source states it is intended): A per-promotion usage limit IS OBSERVED TO count +1 PER registration (per order). [#MED-025.n6]
+     ambiguity (unresolved): SCOPE: '(per order)' may equate one registration with one order, or add a second scope; not stated [#MED-025.n6]
+   STATEMENT (OBSERVED; explicit, observed; normalizer confidence high) (implementation behaviour; no source states it is intended): A usage-type budget IS OBSERVED TO count +1 PER promotion code PER registration, regardless of how many adjustments carry the promotion code. [#MED-025.n7]
+   OPEN QUESTION, not established, do not assume an answer (UNKNOWN; unknown, observed; normalizer confidence high): UNKNOWN: WHEN the 3 s lock timeout fires, what does the caller see (error type/HTTP status)? [#MED-025.n8]
+     relation: depends-on MED-025.n4 [#MED-025.n8]

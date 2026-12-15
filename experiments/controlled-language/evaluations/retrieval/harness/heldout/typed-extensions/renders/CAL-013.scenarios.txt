@@ -1,0 +1,22 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## CAL-013 [calcom]: 4 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: The System MUST apply buffers by widening busy blocks. [#CAL-013.n1]
+   - typed: quantity: calcom:slots:EventBuffer.applied_to eq "busy_blocks" [#CAL-013.n1]
+2. Verify [MUST NOT; explicit, intended; normalizer confidence medium]: The System MUST NOT apply buffers by padding candidate slots. [#CAL-013.n2]
+   - typed: quantity: calcom:slots:EventBuffer.applied_to ne "candidate_slots" [#CAL-013.n2]
+   - ambiguity (unresolved): MODALITY: 'not by padding candidate slots' describes the mechanism chosen; whether padding is forbidden or merely not used is not stated [#CAL-013.n2]
+3. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): The blocked window for an existing Cal booking IS OBSERVED TO EQUAL [start - (bookedEventType.beforeEventBuffer + requestedEventType.afterEventBuffer), end + (bookedEventType.afterEventBuffer + requestedEventType.beforeEventBuffer)]. [#CAL-013.n3]
+   - uncertainty (source): tests confirm outcomes for one configuration where booked and requested event type are the same. Summation across two *different* event types' buffers is code-only. [#CAL-013.n3]
+   - example (source): Test: 120-min event with 120/120 buffers and an accepted booking 04:00-05:59Z leaves only 10:30Z (05:30 and 08:30 are lost) [#CAL-013.n3]
+   - ambiguity (unresolved): BOUNDARY: whether the ends of the window [ , ] are inclusive is not stated [#CAL-013.n3]
+   - ambiguity (unresolved): STATUS: the formula is 'code', but tests confirm outcomes for one configuration; the clause is written as observed [#CAL-013.n3]
+   - relation: refines CAL-013.n1 [#CAL-013.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence medium]: The blocked window for external calendar busy times MUST EQUAL [start - afterEventBuffer, end + beforeEventBuffer], WHERE afterEventBuffer = the requested event type's afterEventBuffer; beforeEventBuffer = the requested event type's beforeEventBuffer. [#CAL-013.n4]
+   - example (source): with the same block coming from a calendar instead, 08:30Z and 10:30Z remain. [#CAL-013.n4]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the WHERE bindings spell out 'only the requested event type's buffers apply' [#CAL-013.n4]
+   - ambiguity (unresolved): BOUNDARY: whether the ends of the window [ , ] are inclusive is not stated [#CAL-013.n4]
+   - relation: refines CAL-013.n1 [#CAL-013.n4]
+   - relation: alternative-of CAL-013.n3: Cal booking / external calendar busy time [#CAL-013.n4]

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that if the previous run was less than 600 seconds (10 minutes) ago, the System must not enqueue auto-resolve work again. SEN-030.n2 says the scheduler enqueues per-project work unless the project ran within the last 10 minutes. These are the same threshold (600 s = 10 min), so the two are consistent. The boundary at exactly 10 minutes is not specified differently by either. No other candidate concerns enqueue timing.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3664,
+  "output_tokens": 178,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 178,
+    "cache_read_input_tokens": 3664,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 178,
+   "cacheReadInputTokens": 3664,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021504000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021504000000000002,
+ "duration_ms": 6552,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X06:\n  [CHG-1] IF the previous run of a project was LESS THAN 600 seconds ago, the System MUST NOT enqueue auto-resolve work for the project again.\n    terms: sentry/auto-resolve-work, sentry/project, sentry/run\n\nCANDIDATE UNITS (unchanged)\n[SEN-030.n2] WHEN the scheduler of auto-resolve by age runs, IF a project sets resolveAge (hours), the scheduler MUST enqueue per-project work, UNLESS the project ran within the last 10 minutes.\n  terms: sentry/auto-resolve-by-age, sentry/per-project-work, sentry/project, sentry/resolveage, sentry/scheduler\n[SEN-023.n6] Whether the project follows semver CAN change over time.\n  terms: sentry/project, sentry/semver\n[SEN-022.n3] The System MUST allow plain resolve across projects.\n  terms: sentry/plain-resolve, sentry/project\n[SEN-023.n2] IN resolve in next release, IF the project does not have AT LEAST one release, the issue MUST stay unresolved.\n  terms: sentry/issue, sentry/project, sentry/release, sentry/resolve-in-next-release, sentry/status=unresolved\n[SEN-023.n1] IN resolve in next release, IF the project does not have AT LEAST one release, the System MUST respond HTTP 400 with code 'no_releases'.\n  terms: sentry/project, sentry/release, sentry/resolve-in-next-release\n[SEN-023.n3] IN resolve in next release, IF the project has AT LEAST one release, the issue MUST be RESOLVED.\n  terms: sentry/issue, sentry/project, sentry/release, sentry/resolve-in-next-release, sentry/status=resolved\n[SEN-030.n14] IF a project has the bookkeeping option AND has no resolve age, the System MUST delete the options of the project.\n  terms: sentry/bookkeeping-option, sentry/option, sentry/project, sentry/resolve-age\n[SEN-023.n4] IN resolve in next release, IF the project has AT LEAST one release, the System MUST store a resolution record.\n  terms: sentry/project, sentry/release, sentry/resolution-record, sentry/resolve-in-next-release\n[SEN-022.n2] WHEN a request selects resolve in next release OR resolve in a named release OR resolve in a commit, IF the selected issues span more than one project, the System MUST reject the request with HTTP 400 \"Cannot set resolved for multiple projects.\".\n  terms: sentry/project, sentry/resolve-in-commit, sentry/resolve-in-named-release, sentry/resolve-in-next-release, sentry/selected-issue\n[SEN-023.n5] IN resolve in next release, the System MUST store the resolution record BY CASE: CASE (a) the project follows semver and the issue has a current release => converted immediately to in_release / resolved, anchored at that release and compared later as '> current version'; CASE (b) non-semver and a release newer than the last release the issue was seen in already exists => converted immediately to in_release / resolved, that newer release becomes the resolved-in release and the activity shows the version of that newer release; OTHERWISE => type in_next_release / status pending, anchored at the project's latest release, and the activity carries an empty version.\n  terms: sentry/activity, sentry/issue, sentry/project, sentry/release, sentry/resolution-record, sentry/resolve-in-next-release, sentry/semver, sentry/status\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

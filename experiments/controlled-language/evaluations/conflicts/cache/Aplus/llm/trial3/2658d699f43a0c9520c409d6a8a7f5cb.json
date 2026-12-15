@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says an order moves from 'pending' to 'completed' status when payment is captured. CHG-2 says capture changes only payment_status, order status stays 'pending' and is never changed by payment events. For an order created via cart completion whose payment is captured, these give incompatible outcomes for order status. Candidates (MED-027, MED-035, MED-015) don't contradict either change.\",\"findings\":[{\"units\":[\"CHG-1\",\"CHG-2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"moves from status 'pending' to 'completed' as soon as its payment is captured\",\"CHG-2\":\"the order's status stays 'pending' and is never changed by payment events\"},\"explanation\":\"When a payment on a cart-completion order is captured, CHG-1 makes the order status 'completed' while CHG-2 keeps it 'pending'; both cannot hold.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5319,
+  "output_tokens": 314,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 314,
+    "cache_read_input_tokens": 5319,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 314,
+   "cacheReadInputTokens": 5319,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0036759,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0036759,
+ "duration_ms": 2594,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: medusa\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation MED-X04:\n  [CHG-1] An order created through cart completion moves from status 'pending' to 'completed' as soon as its payment is captured.\n\n- Branch b ADDS observation MED-X05:\n  [CHG-2] Capturing a payment changes only the order's payment_status; the order's status stays 'pending' and is never changed by payment events.\n\nCANDIDATE UNITS (unchanged)\n[MED-027] Deferred (asynchronous) payment authorization does not block order creation: when authorizing the session leaves it in status pending_authorization, the authorize step returns no payment and the workflow completes. The store route returns type 'order' with order status 'pending'; the order's payment_status is 'awaiting', its payment collection has zero payments, and the single payment session has status pending_authorization. The payment is created later by a provider webhook or an admin-triggered re-check.\n[MED-035] Storefront and payment webhook racing on the same cart converge on one order: running completeCartWorkflow and processPaymentWorkflow (action 'captured', amount 3000) simultaneously yields an order with payment_status 'captured', authorized_amount 3000, captured_amount 3000 and payment collection status 'completed'. Likewise, if the webhook arrives first (capturing and itself completing the cart), a subsequent explicit completion returns an order in the same state. The webhook workflow takes the same cart-id lock (30 s timeout / 120 s TTL) around its payment steps and releases it before triggering completion, 'to prevent dead locks'; a failure of that triggered completion does not fail the webhook processing.\nUncertainty: The simultaneous test waits 100 ms and asserts the final state only; it does not assert that exactly one order exists (inferred from MED-001) nor which actor created it.\n[MED-011] NEGATIVE REQUIREMENT (documented): completion does not validate payment amounts. It neither requires the authorized/captured amount to equal the cart total nor enforces a minimum; the amount authorized/captured is the payment session's own amount (set to the cart total when the payment collection was created or refreshed) and is recorded in the order's transactions as-is, so a cart changed after its payment collection was created without a refresh is completed with the stale amount.\nUncertainty: Stated in TSDoc and consistent with the code read (validate-cart-payments compares no amounts; the payment is created from session.amount). I did not find a test that asserts completion with a mismatched amount.\n[MED-016] After the order is created, five operations are composed to run in parallel: creating links (order-cart, order-promotion for each cart promotion, order-payment_collection when a payment collection exists), setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event with CRITICAL priority. Payment authorization happens only after all of these, as the last major operation.\nUncertainty: Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator.\n[MED-037] Which webhook actions may lead to cart completion is decided in two layers. The subscriber drops webhooks without a session id and those whose action is not_supported, canceled, failed, requires_more, pending_authorization or pending before the workflow runs ('Intermediate events … must not trigger the workflow's cart completion'). The workflow's own completion condition, however, does not look at the action at all (only session id, cart and absence of order), so invoking processPaymentWorkflow directly with any action for a cart without an order reaches the completion step.\nUncertainty: The layered reading is my inference from the two files; the test (title only read, plus its completed_at null assertions in the listing) goes through the HTTP webhook, i.e. through the subscriber. Whether direct invocation with other actions is considered supported is not stated.\n[MED-028] Payment failure is reported as a successful HTTP response: when the workflow fails with an error of type payment_authorization_error or payment_requires_more_error, POST /store/carts/:id/complete answers HTTP 200 with { type: 'cart', cart, error: { message, name, type } }; any other workflow error is rethrown (e.g. 400 for validation errors). On success it answers 200 with { type: 'order', order }. Clients must therefore discriminate on the body's type field, not on HTTP status.\nUncertainty: Only errors[0] is inspected by the route (code-only).\n[MED-015] The created order copies from the cart snapshot: region, customer, sales channel, email, currency, locale, metadata, items (unit price, tax-inclusivity, custom-price flag, tax lines, adjustments), shipping methods (using raw_amount when present), credit lines, and shipping/billing addresses with their ids removed (so new address records are created). It is created with status 'pending' and no_notification false; promo codes are derived from the codes on item and shipping adjustments (not from cart.promotions).\nUncertainty: Field list read from the transform; only credit lines, item unit price/quantity, currency and pending status are asserted in tests I read. 'New address records are created' is my interpretation of deleting the id.\n[MED-017] Placing an order through cart completion creates inventory reservations only for line items whose variant has manage_inventory = true; one reservation is created per inventory item linked to the variant (inventory kits), with quantity = required_quantity x line-item quantity, tied to the ORDER line item id. If no variant in the cart manages inventory, nothing is reserved. Example (tested): a '2-pack' and a '3-pack' variant sharing one inventory item with stock 10 produce reservations of 2 and 3 and reserved_quantity 5.\nSource conflicts: Doc says one reservation 'for each product variant'; code/test create one per (line item, inventory item) pair, so a kit variant yields several reservations.\n[MED-029] Error translation in the authorize step has an asymmetry: a MedusaError thrown by the Payment Module is rethrown unchanged, while a non-Medusa error is logged and swallowed, after which the step re-reads the session and throws payment_requires_more_error if its status is requires_more, or payment_authorization_error if it is not authorized or no payment was returned. But the Payment Module itself throws a MedusaError of type not_allowed ('Session: <id> was not authorized with the provider.') whenever the provider returns a status other than authorized/captured/pending_authorization (after saving that status on the session) — which, read literally, means a provider answer of requires_more or error surfaces as not_allowed rather than as the two special types the store route maps to HTTP 200.\nUncertainty: This is a reading of two code paths; I did not trace whether the module error crosses a boundary that strips the MedusaError marker, nor how individual payment providers behave (they may throw non-Medusa errors, which would reach the status-based mapping). The only test found mocks the module to throw payment_authorization_error directly, so it does not exercise the real mapping.\nSource conflicts: Possible conflict between step comments (requires_more should yield the special error) and the module's not_allowed throw; unresolved.\n[MED-007] A cart with no line items cannot be completed: the workflow throws INVALID_DATA 'Cannot complete a cart with no items' and the store route answers HTTP 400 with that message (even when a payment collection and session exist).\n[MED-008] Payment validation is skipped entirely when the cart's credit_line_total is >= 0 and its total is <= 0: the validation step returns an empty session list, no payment session is authorized, and the cart completes without a payment collection. A test completes a cart whose credit line equals the cart total (order credit_line_total 2395) without creating any payment collection.\nUncertainty: Doc says 'total is zero and covered by credit lines'; code condition is total <= 0 and credit_line_total >= 0, which also admits a zero-total cart with no credit lines at all (credit_line_total = 0) and negative totals. That wider clause is code-only.\nSource conflicts: Doc wording (zero, covered by credit lines) is narrower than the code predicate (total <= 0, credit_line_total >= 0).\n[MED-010] At completion time, every processable payment session's provider must still be enabled in the cart's region; otherwise completion fails with INVALID_DATA naming the provider(s) and region (HTTP 400). The check is only performed when the cart has a region_id. This catches a provider being disabled in the region after the session was created.\nUncertainty: The 'only when region_id is set' clause is code-only.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

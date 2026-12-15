@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The change redefines isTrashed as status == \\\"trashed\\\" and says an offline external-library asset (status stays active) is reported with isTrashed: false. IMM-014.n3 says the offline asset is still reported as trashed after trash empty. That contradicts the new rule. The soft-delete and restore units agree with the new definition, since they change status together with deletedAt.\",\"findings\":[{\"units\":[\"CHG-4\",\"IMM-014.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-4\":\"the System MUST report the external-library asset with isTrashed: false\",\"IMM-014.n3\":\"The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty\"}],\"explanation\":\"After POST /trash/empty, an offline external-library asset is reported with isTrashed: false by the changed unit, but IMM-014.n3 says it is still reported as trashed.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3052,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 582,
+  "output_tokens_details": {
+   "thinking_tokens": 256
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3052,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 582,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3052,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3052
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 582,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3052,
+   "webSearchRequests": 0,
+   "costUSD": 0.0182132,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 256,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3052,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0182132,
+ "duration_ms": 4223,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation IMM-008:\n  [CHG-1] The API field isTrashed MUST EQUAL (the asset's status is \"trashed\").\n    terms: immich/asset, immich/istrashed, immich/status\n  [CHG-2] The API field isTrashed MUST NOT be derived from deletedAt.\n    terms: immich/deletedat, immich/istrashed\n  [CHG-3] WHEN an external-library asset has gone offline, the external-library asset MUST have deletedAt set while status stays \"active\".\n    terms: immich/deletedat, immich/external-library-asset, immich/offline, immich/status, immich/status=active\n  [CHG-4] WHEN an external-library asset has gone offline, the System MUST report the external-library asset with isTrashed: false.\n    terms: immich/external-library-asset, immich/istrashed, immich/offline\n  replaces (old text, no longer part of the specification, not quotable):\n    - The API field isTrashed IS OBSERVED TO EQUAL (deletedAt is set).\n    - The API field isTrashed IS OBSERVED NOT TO be derived from status.\n    - The API field isTrashed and status \"trashed\" CAN disagree.\n    - WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays \"active\".\n\nCANDIDATE UNITS (unchanged)\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-007.n7] IN the API, the System IS OBSERVED NOT TO move the asset status FROM deleted TO active.\n  terms: immich/status, immich/status=active, immich/status=deleted\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n[IMM-011.n6] Offline assets ARE OBSERVED TO keep status \"active\".\n  terms: immich/offline-asset, immich/status=active\n[IMM-014.n3] The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining.\n  terms: immich/istrashed, immich/offline-asset\n[IMM-032.n1] External-library scan and the trash MUST share the deletedAt column.\n  terms: immich/deletedat, immich/external-library-scan, immich/trash\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-030.n2] WHEN the bulk upload check finds a matching trashed asset, the bulk upload check IS OBSERVED TO report the matching trashed asset as REJECT/duplicate with isTrashed: true.\n  terms: immich/bulk-upload-check, immich/istrashed, immich/trashed-asset\n[IMM-032.n7] WHEN the file comes back, the scan MUST clear deletedAt, UNLESS the asset's status is \"trashed\".\n  terms: immich/asset, immich/deletedat, immich/external-library-scan\n[IMM-021.n4] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED NOT TO check that the status of the asset is \"deleted\" or that deletedAt is set.\n  terms: immich/asset, immich/assetdelete, immich/deletedat, immich/status\n[IMM-020.n7] WHILE trash is disabled, WHEN an API client calls DELETE /assets with force=false, the System IS OBSERVED TO soft delete the asset.\n  terms: immich/api-client, immich/asset, immich/soft-delete, immich/trash-disabled\n[IMM-019.n1] The retention sweep MUST select by deletedAt ONLY, not by status.\n  terms: immich/deletedat, immich/retention-sweep, immich/status\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-032.n3] WHEN a library file disappears (or becomes excluded), deletedAt MUST EQUAL COALESCE(existing deletedAt, scan start).\n  terms: immich/deletedat, immich/library-file, immich/scan-start\n[IMM-007.n2] WHEN an asset is soft deleted, the System IS OBSERVED TO move the asset status FROM active TO trashed.\n  terms: immich/asset, immich/soft-delete, immich/status, immich/status=active, immich/status=trashed\n[IMM-032.n4] WHEN a library file disappears (or becomes excluded), the scan MUST NOT change status.\n  terms: immich/external-library-scan, immich/library-file, immich/status\n[IMM-007.n3] WHEN an asset is force deleted, the System IS OBSERVED TO move the asset status FROM active TO deleted.\n  terms: immich/asset, immich/force-delete, immich/status, immich/status=active, immich/status=deleted\n[IMM-007.n5] WHEN an asset is restored, the System IS OBSERVED TO move the asset status FROM trashed TO active.\n  terms: immich/asset, immich/restore, immich/status, immich/status=active, immich/status=trashed\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-016.n2] WHILE trash is disabled (trash.enabled = false), WHEN the deletion check runs, the deletion check MUST queue EACH asset with a deletedAt in the past, regardless of the configured trash.days value.\n  terms: immich/asset, immich/deletedat, immich/deletion-check, immich/trash-disabled, immich/trash.days, immich/trash.enabled\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich/offline-asset, immich/trash-restore-endpoint, immich/trashed-offline\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

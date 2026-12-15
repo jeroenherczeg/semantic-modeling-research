@@ -1,0 +1,30 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## ACT-011 [actual]: 4 statement(s); normalizable: partial
+
+1. Statement [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month. [#ACT-011.n1]
+   - typed: postcondition: action=enable_auto_hold; ensures: actual:envelope:ManualHold.amount eq 0 minor_units; {"status": "inferred/intended"} [#ACT-011.n1]
+   - ambiguity (unresolved): TERM (ambiguous mapping): 'auto hold' -> actual:envelope:AutoHold. bare phrase; candidates actual:envelope:AutoHoldFlag (the flag), actual:envelope:AutomaticHold (the amount), or the feature as a whole (reading (c), which has no candidate term); the observation does not select one [#ACT-011.n1]
+2. Statement [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag for the income category on EACH month from the viewed month through the latest month that currently exists in the budget. [#ACT-011.n2]
+   - typed: quantity: actual:envelope:AutoHoldFlag.set_span_start eq "start_month"; {"status": "inferred/intended"} [#ACT-011.n2]
+   - typed: quantity: actual:envelope:AutoHoldFlag.set_span_end eq "latest_existing_month"; {"status": "inferred/intended"} [#ACT-011.n2]
+   - sources disagree (source): Docs give a fixed number (12 months); code gives 'until the latest created month', which is data- and session-dependent. [#ACT-011.n2]
+   - ambiguity (unresolved): SYNONYM: 'the flag' is not named in this claim (other observations call it the carryover / auto-hold flag) [#ACT-011.n2]
+   - ambiguity (unresolved): TERM (ambiguous mapping): 'auto hold' -> actual:envelope:AutoHold. bare phrase; candidates actual:envelope:AutoHoldFlag (the flag), actual:envelope:AutomaticHold (the amount), or the feature as a whole (reading (c), which has no candidate term); the observation does not select one [#ACT-011.n2]
+3. Statement [MUST; inferred, intended; normalizer confidence high] (inferred, not stated by a source): IN the UI, WHEN auto hold is enabled on an income category, the System MUST reset the manual hold of the viewed month BEFORE the System sets the auto hold flag for the income category. [#ACT-011.n3]
+   - ambiguity (unresolved): TERM (ambiguous mapping): 'auto hold' -> actual:envelope:AutoHold. bare phrase; candidates actual:envelope:AutoHoldFlag (the flag), actual:envelope:AutomaticHold (the amount), or the feature as a whole (reading (c), which has no candidate term); the observation does not select one [#ACT-011.n3]
+   - relation: depends-on ACT-011.n1 [#ACT-011.n3]
+   - relation: depends-on ACT-011.n2 [#ACT-011.n3]
+4. Statement [MUST; explicit, intended; voice of: docs; normalizer confidence medium]: WHEN auto hold is enabled on an income category, the System MUST set the auto hold flag on the current month and the following 12 months. [#ACT-011.n4]
+   - typed: quantity: actual:envelope:AutoHoldFlag.set_span_start eq "current_month" [#ACT-011.n4]
+   - typed: quantity: actual:envelope:AutoHoldFlag.set_span_end eq "current_month_plus_12" [#ACT-011.n4]
+   - typed: quantity: actual:envelope:AutoHoldDocumentedSpan.following_months eq 12 months [#ACT-011.n4]
+   - ambiguity (unresolved): CONFLICT: docs versus code; the observation does not say which is authoritative [#ACT-011.n4]
+   - ambiguity (unresolved): TERM (ambiguous mapping): 'auto hold' -> actual:envelope:AutoHold. bare phrase; candidates actual:envelope:AutoHoldFlag (the flag), actual:envelope:AutomaticHold (the amount), or the feature as a whole (reading (c), which has no candidate term); the observation does not select one [#ACT-011.n4]
+   - relation: conflicts-with ACT-011.n2: fixed 12 months versus until the latest created month [#ACT-011.n4]
+
+- NOT NORMALIZED (verbatim from the observation, no status of its own): '12 months' matches the minimum budget horizon (ACT-016) only when the action is started from the current month and no allocation extends the horizon; otherwise the span differs (up to 60 months ahead, or fewer if started from a later month). [#ACT-011.n1] [#ACT-011.n2] [#ACT-011.n3] [#ACT-011.n4]
+
+- Evidence [code] packages/desktop-client/src/components/budget/envelope/IncomeMenu.tsx:38-40 [#ACT-011.*]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:107-113 [#ACT-011.*]
+- Evidence [doc] packages/docs/docs/budgeting/index.md:115-115 [#ACT-011.*]

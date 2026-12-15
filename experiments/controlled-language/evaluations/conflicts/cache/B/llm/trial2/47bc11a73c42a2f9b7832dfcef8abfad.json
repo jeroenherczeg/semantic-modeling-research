@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 states that republishing a document automatically re-enables the public links switched off by unpublishing. OUT-010.n4 states that in Document.publish(), when the document is published again, the System is observed NOT to re-enable the shares disabled by unpublishing. These are directly opposite outcomes for the same situation (republish after unpublish). The other candidates (OUT-010.n1, n2, n3) concern the disabling step and are consistent with the change.\",\"findings\":[{\"units\":[\"CHG-1\",\"OUT-010.n4\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"the public links that were switched off for the document MUST start working again automatically\",\"OUT-010.n4\":\"the System IS OBSERVED NOT TO re-enable the shares disabled by unpublishing the document\"},\"explanation\":\"When a previously unpublished document is published again, CHG-1 requires the disabled public links to be re-enabled automatically, while OUT-010.n4 states that the shares disabled by unpublishing are not re-enabled on publish.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3329,
+  "output_tokens": 366,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 366,
+    "cache_read_input_tokens": 3329,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 366,
+   "cacheReadInputTokens": 3329,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039969,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039969,
+ "duration_ms": 2681,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X02:\n  [CHG-1] WHEN a document that was turned back into a draft is published again, the public links that were switched off for the document MUST start working again automatically.\n    terms: outline/document, outline/public-link, outline/state=draft\n\nCANDIDATE UNITS (unchanged)\n[OUT-010.n1] WHEN a document is unpublished, the System MUST disable the public share links of the document.\n  terms: outline/document, outline/public-share-link\n[OUT-007.n4] IN Document.unpublishWithCtx, IF the document is already a draft, calling unpublish SHOULD act like save.\n  terms: outline/document, outline/document.unpublishwithctx, outline/state=draft\n[OUT-007.n5] IN the API, the policy MUST reject drafts with 403 BEFORE the branch of Document.unpublishWithCtx for a document that is already a draft is reached.\n  terms: outline/document, outline/document.unpublishwithctx, outline/policy, outline/state=draft\n[OUT-010.n2] WHEN a document is unpublished, the System MUST set EACH share of the document that is published and not revoked to published = false.\n  terms: outline/document, outline/share\n[OUT-010.n4] IN Document.publish(), WHEN the document is published again, the System IS OBSERVED NOT TO re-enable the shares disabled by unpublishing the document.\n  terms: outline/document, outline/document.publish, outline/share\n[OUT-001.n3] IN the derived state of a document, draft MEANS publishedAt is empty.\n  terms: outline/publishedat, outline/state-of-document, outline/state=draft\n[OUT-006.n2] WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST publish the draft at the root of the destination collection.\n  terms: outline/destination-collection, outline/draft-with-parent, outline/parent-document, outline/state=draft\n[OUT-035.n2] WHEN a document is deleted, the System IS OBSERVED TO publish an event PER pin.\n  terms: outline/document, outline/pin\n[OUT-007.n2] WHEN documents.unpublish is attempted on a draft OR a deleted document OR an archived document, the System MUST reject the attempt with 403.\n  terms: outline/archived-document, outline/deleted-document, outline/documents.unpublish, outline/state=draft\n[OUT-010.n3] WHEN shares.info is called for a share that was set to published = false by unpublishing the document, the System MUST return 404.\n  terms: outline/document, outline/share, outline/shares.info\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

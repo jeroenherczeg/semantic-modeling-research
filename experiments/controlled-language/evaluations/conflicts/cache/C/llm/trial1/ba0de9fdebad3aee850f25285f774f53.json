@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a project whose previous run was less than 600 seconds ago (10 minutes) must not be enqueued again. SEN-030.n2 says the scheduler enqueues per-project work unless the project ran within the last 10 minutes. Both set the same 10-minute threshold: 600 seconds equals 10 minutes. SEN-030.n1 runs the scheduler every 10 minutes, which is consistent with both. The only difference is the boundary at exactly 600 seconds, and neither unit forces an incompatible outcome there, since 'within the last 10 minutes' is not clearly exclusive or inclusive. No conflict.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2927,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 238,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2927,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 238,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2927,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2927
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 238,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2927,
+   "webSearchRequests": 0,
+   "costUSD": 0.0142732,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2927,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0142732,
+ "duration_ms": 2220,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X06:\n  [CHG-1] IF the previous run of a project was LESS THAN 600 seconds ago, the System MUST NOT enqueue auto-resolve work for the project again.\n    terms: sentry:issues:AutoResolve, sentry:issues:Project\n\nCANDIDATE UNITS (unchanged)\n[SEN-030.n2] WHEN the scheduler of auto-resolve by age runs, IF a project sets resolveAge (hours), the scheduler MUST enqueue per-project work, UNLESS the project ran within the last 10 minutes.\n  terms: sentry:issues:AutoResolve, sentry:issues:AutoResolveProjectMinInterval, sentry:issues:Project, sentry:issues:ResolveAge, sentry:issues:Scheduler\n[SEN-023.n6] Whether the project follows semver CAN change over time.\n  terms: sentry:issues:Project\n[SEN-030.n1] The scheduler of auto-resolve by age MUST run EVERY 10 minutes.\n  terms: sentry:issues:AutoResolve, sentry:issues:AutoResolveScheduleInterval, sentry:issues:Scheduler\n[SEN-022.n3] The System MUST allow plain resolve across projects.\n  terms: sentry:issues:PlainResolve, sentry:issues:Project\n[SEN-030.n3] IF resolveAge is 0/empty, auto-resolve by age MUST be disabled.\n  terms: sentry:issues:AutoResolve, sentry:issues:ResolveAge\n[SEN-030.n4] The per-project work MUST resolve EACH issue that is GroupStatus.UNRESOLVED AND of an issue type with auto-resolve enabled AND whose last_seen is at or before now - age hours, UNLESS the issue has a 'set unresolved' activity newer than the cutoff.\n  terms: sentry:issues:ActivitySetUnresolved, sentry:issues:AutoResolve, sentry:issues:AutoResolveCutoff, sentry:issues:AutoResolveEnabled, sentry:issues:Issue, sentry:issues:IssueType, sentry:issues:LastSeen, sentry:issues:StatusUnresolved\n[SEN-030.n9] WHEN a resolve of auto-resolve by age succeeds, the outcome MUST include AUTO_RESOLVED history.\n  terms: sentry:issues:AutoResolve, sentry:issues:HistoryAutoResolved\n[SEN-023.n1] IN resolve in next release, IF the project does not have AT LEAST one release, the System MUST respond HTTP 400 with code 'no_releases'.\n  terms: sentry:api:NoReleasesError, sentry:issues:Project, sentry:issues:Release, sentry:issues:ResolveInNextRelease\n[SEN-030.n14] IF a project has the bookkeeping option AND has no resolve age, the System MUST delete the options of the project.\n  terms: new:sentry:issues:AutoResolveBookkeepingOption, new:sentry:issues:ProjectOption, sentry:issues:Project, sentry:issues:ResolveAge\n[SEN-023.n4] IN resolve in next release, IF the project has AT LEAST one release, the System MUST store a resolution record.\n  terms: sentry:issues:Project, sentry:issues:Release, sentry:issues:ResolutionRecord, sentry:issues:ResolveInNextRelease\n\nGLOSSARY\n- sentry:api:NoReleasesError: HTTP 400 with code no_releases, returned for resolve in next release when the project has no release; the issue stays unresolved.\n- sentry:issues:ActivitySetUnresolved: Activity type \"set unresolved\": written by a manual unresolve and by expiry of a time-limited snooze. An activity of this type newer than the auto-resolve cutoff blocks auto-resolve.\n- sentry:issues:AutoResolve: Per-project work that resolves issues that are UNRESOLVED, of a type with auto-resolve enabled, with last_seen at or before the cutoff and without a newer \"set unresolved\" activity; each resolve is a guarded write.\n- sentry:issues:AutoResolveCutoff: now minus the resolve age in hours; an issue qualifies when its last_seen is at or before it and it has no \"set unresolved\" activity newer than it.\n- sentry:issues:AutoResolveEnabled: Capability of an issue type (enable_auto_resolve): only issues of types with it are candidates for auto-resolve.\n- sentry:issues:AutoResolveProjectMinInterval: A project is not enqueued for auto-resolve if it ran within this time.\n- sentry:issues:AutoResolveScheduleInterval: How often the auto-resolve scheduler runs.\n- sentry:issues:HistoryAutoResolved: GroupHistory status recorded when auto-resolve resolves an issue.\n- sentry:issues:Issue: The unit whose lifecycle is tracked: a group of events with a status, a substatus, first-seen and last-seen times. Stored as Group.\n- sentry:issues:IssueType: The category of an issue, which carries capabilities such as auto-resolve and escalation detection.\n- sentry:issues:LastSeen: When the issue last received an event; the idle time since then is compared with the resolve age.\n- sentry:issues:PlainResolve: The variant of manual resolution without release or commit (\"now\"); allowed across projects; creates no resolution record.\n- sentry:issues:Project: The container of issues and releases; carries the resolve-age option. Release and commit resolutions may not span more than one project.\n- sentry:issues:Release: A released version of a project, used to anchor resolutions and to decide regressions.\n- sentry:issues:ResolutionRecord: The row (GroupResolution) that records in which release an issue was resolved, with a type (in_next_release / in_release) and a status (pending / resolved).\n- sentry:issues:ResolveAge: Per-project option: automatically resolve an issue that has not been seen for this many hours. 0 or empty disables auto-resolve.\n- sentry:issues:ResolveInNextRelease: The variant of manual resolution that resolves an issue in the release after an anchor. Requires that the project has at least one release. Stores a resolution record of type in_next_release / pending, or immediately in_release / resolved in two short-circuit cases.\n- sentry:issues:Scheduler: The periodic trigger that runs every 10 minutes and enqueues per-project auto-resolve work.\n- sentry:issues:StatusUnresolved: Stored issue status UNRESOLVED: the issue is open. Only issues in this status are candidates for auto-resolve.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-2 caps the last budget month at 60 months after the current month. ACT-016.n2 requires at least 12 months after, and ACT-016.n3 caps at min(..., 60 months after). Both are consistent with a maximum of 60. ACT-017 says the range only grows, but nothing there exceeds 60. No unit states a last month beyond 60 months. CHG-1 simply returns the bounds, which is consistent with the others.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4351,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 171,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4351,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 171,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4351,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4351
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 171,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4351,
+   "webSearchRequests": 0,
+   "costUSD": 0.0192992,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4351,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0192992,
+ "duration_ms": 1979,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N54:\n  [CHG-1] WHEN 'get budget bounds' is called, the System MUST return the first and last existing budget month.\n    terms: actual/budget-month, actual/get-budget-bounds\n  [CHG-2] The last existing budget month that a 'get budget bounds' call returns MUST NEVER be MORE THAN 60 months after the current month.\n    terms: actual/budget-month, actual/current-month, actual/get-budget-bounds\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual/budget-month, actual/current-month, actual/transaction\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual/budget-month, actual/current-month, actual/non-zero-budget-amount\n[ACT-032.n1] The month immediately before the first existing budget month IS OBSERVED TO be a fixed blank sheet: To Budget 0, hold 0, and for EACH category balance 0 and rollover flag off.\n  terms: actual/balance, actual/budget-month, actual/category, actual/fixed-blank-sheet, actual/rollover-flag, actual/to-budget\n[ACT-032.n2] ALL rollover chains ARE OBSERVED TO start from zero at the boundary immediately before the first existing budget month.\n  terms: actual/budget-month, actual/rollover-chain\n[ACT-023.n7] WHEN 'Copy last month's budget' is applied, the System MUST use the same budget as last month.\n  terms: actual/copy-last-month-budget\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual/current-month, actual/set-to-n-month-average, actual/target-month, actual/window\n[ACT-017.n4] WHEN the budget month range is extended, the System MUST NOT rebuild months that already exist.\n  terms: actual/budget-month-range\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual/balance, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-008.n2] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\n  terms: actual/holding-for-next-month, actual/to-budget\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-025.n4] IN 'Set to N-month average', the window MUST be cut off at the first month of activity of the category (first stored budget row or first on-budget transaction).\n  terms: actual/budget-row, actual/category, actual/first-month-of-activity, actual/on-budget-transaction, actual/set-to-n-month-average, actual/window\n[ACT-024.n1] WHEN 'Copy until year end' is applied to a category, the System MUST copy the selected month's budgeted amount for the category to EACH later existing month of the same calendar year.\n  terms: actual/budgeted-amount, actual/category, actual/copy-until-year-end, actual/selected-month\n[ACT-005.n1] The amount coming from last month IS OBSERVED TO EQUAL the previous month's To Budget plus the previous month's selected hold.\n  terms: actual/amount-coming-from-last-month, actual/selected-hold, actual/to-budget\n[ACT-030.n6] WHEN a category is deleted, next month's last-month-overspent and To Budget MUST be unchanged by the deletion.\n  terms: actual/category, actual/last-month-overspent, actual/to-budget\n[ACT-023.n1] WHEN 'Copy last month's budget' is applied to a whole month, the System IS OBSERVED TO copy ONLY categories that have a stored budget row in the previous month.\n  terms: actual/budget-row, actual/category, actual/copy-last-month-budget\n[ACT-029.n9] UNKNOWN: WHILE the budget is a tracking budget, what does calling holdForNextMonth do?\n  terms: actual/holdfornextmonth, actual/tracking-budget\n[ACT-023.n2] WHILE the budget is in envelope mode, WHEN 'Copy last month's budget' is applied to a whole month, the System IS OBSERVED TO skip income categories.\n  terms: actual/copy-last-month-budget, actual/envelope-mode, actual/income-category\n[ACT-017.n1] WHILE a budget file is open, the budget month range MUST ONLY grow.\n  terms: actual/budget-file, actual/budget-month-range\n[ACT-023.n6] WHEN the per-group variant of 'Copy last month's budget' is applied, IF a category has nothing budgeted last month, the System MUST set the category to 0.\n  terms: actual/category, actual/copy-last-month-budget, actual/per-group-variant\n[ACT-023.n5] WHEN the per-group variant of 'Copy last month's budget' is applied, the System MUST overwrite the current month with EACH visible category's previous-month value read from the sheet (0 if none).\n  terms: actual/copy-last-month-budget, actual/per-group-variant, actual/sheet, actual/visible-category\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-023.n4] WHEN 'Copy last month's budget' is applied to a whole month, EACH category without a previous-month row IS OBSERVED TO keep the current amount of the category.\n  terms: actual/budget-row, actual/category, actual/copy-last-month-budget\n[ACT-030.n1] WHEN an expense category is deleted with a transfer target, the System MUST add the deleted category's budgeted amount to the target's budget in EACH existing month.\n  terms: actual/budget, actual/budgeted-amount, actual/deleted-category, actual/expense-category, actual/transfer-target\n[ACT-029.n5] The hold-for-next-month amounts MUST be loaded ONLY IF the budget is not a tracking budget.\n  terms: actual/hold-for-next-month-amount, actual/tracking-budget\n[ACT-008.n4] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add the clamped requested amount to the existing manual hold.\n  terms: actual/holding-for-next-month, actual/manual-hold, actual/requested-amount, actual/to-budget\n[ACT-005.n2] IN the amount coming from last month, the System IS OBSERVED NOT TO clamp the previous month's To Budget at zero.\n  terms: actual/amount-coming-from-last-month, actual/to-budget\n[ACT-037.n1] UNKNOWN: Are bulk budget actions (copy last month, set averages, set zero, set rollover across months) undone as a single step?\n  terms: actual/bulk-budget-action\n[ACT-009.n2] IN the public API, WHEN holdBudgetForNextMonth is called, holdBudgetForNextMonth IS OBSERVED TO reject an amount <= 0 ONLY AFTER checking a file is open and the month is valid.\n  terms: actual/holdbudgetfornextmonth, actual/public-api\n[ACT-015.n1] WHEN the rollover/auto-hold flag is set, the System MUST write the rollover/auto-hold flag for EACH month from the start month through the latest month that exists in the budget at the moment of setting ('every visible month').\n  terms: actual/rollover/auto-hold-flag, actual/start-month\n[ACT-017.n2] WHILE a budget file is open, WHEN the allocation that extended the budget month range is cleared, the extra months MUST remain reachable for the rest of the session.\n  terms: actual/allocation, actual/budget-file, actual/budget-month-range, actual/extra-month, actual/session\n[ACT-034.n2] WHILE the budget is a tracking budget AND 'Rollover overspending' is on, the System MUST add the previous month's whole balance (positive or negative) to the category.\n  terms: actual/balance, actual/category, actual/rollover-overspending, actual/tracking-budget\n[ACT-017.n3] WHEN the next load happens, the budget month range MUST shrink back.\n  terms: actual/budget-month-range, actual/load\n[ACT-033.n3] WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.\n  terms: actual/to-budget\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual/balance, actual/budget, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-034.n1] WHILE the budget is a tracking budget, BY DEFAULT the System MUST NOT carry over anything between months (neither surplus nor deficit), UNLESS 'Rollover overspending' is on.\n  terms: actual/deficit, actual/rollover-overspending, actual/surplus, actual/tracking-budget\n[ACT-008.n3] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO clamp the requested amount to AT MOST the current To Budget and AT LEAST minus the amount already held.\n  terms: actual/amount-already-held, actual/holding-for-next-month, actual/requested-amount, actual/to-budget\n[ACT-026.n9] A non-integer hold IS OBSERVED TO fail ONLY AFTER the hold amount is written, when To Budget is recomputed.\n  terms: actual/hold-amount, actual/to-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

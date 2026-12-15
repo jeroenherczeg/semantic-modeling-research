@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 and CHG-2 say a share link created for a draft is stored with published = false and stays unpublished after the document is published. OUT-010.n4 says publishing again does not re-enable shares disabled by unpublishing, which is consistent. The unpublish units (OUT-010.n1, n2, n3) concern shares that were published, so they do not touch this case. CHG-3 adds a 'publish' event carrying the title; the only related candidate, OUT-018.n3, covers a separate 'delete' event, and none of the other candidates mention publish events. No unit asserts that publishing a draft enables its shares.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4325,
+  "output_tokens": 388,
+  "output_tokens_details": {
+   "thinking_tokens": 161
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 388,
+    "cache_read_input_tokens": 4325,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 388,
+   "cacheReadInputTokens": 4325,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0043165,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 161,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0043165,
+ "duration_ms": 3757,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X09:\n  [CHG-1] WHEN a share link is created for a draft document, the System MUST store the share link with published = false.\n    terms: outline/draft-document, outline/published=false, outline/share-link\n  [CHG-2] WHEN the draft document is later published, a share link created for the draft document MUST stay unpublished.\n    terms: outline/draft-document, outline/published=false, outline/share-link\n\n- Branch b ADDS observation OUT-X10:\n  [CHG-3] WHEN a draft is published, the System MUST record a 'publish' event carrying the document title.\n    terms: outline/document-title, outline/publish-event, outline/state=draft\n\nCANDIDATE UNITS (unchanged)\n[OUT-010.n2] WHEN a document is unpublished, the System MUST set EACH share of the document that is published and not revoked to published = false.\n  terms: outline/document, outline/share\n[OUT-010.n1] WHEN a document is unpublished, the System MUST disable the public share links of the document.\n  terms: outline/document, outline/public-share-link\n[OUT-006.n2] WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST publish the draft at the root of the destination collection.\n  terms: outline/destination-collection, outline/draft-with-parent, outline/parent-document, outline/state=draft\n[OUT-010.n3] WHEN shares.info is called for a share that was set to published = false by unpublishing the document, the System MUST return 404.\n  terms: outline/document, outline/share, outline/shares.info\n[OUT-006.n1] WHEN a draft with a parent is published, IF the parent document is not in the destination collection, the System MUST drop the stale parent link.\n  terms: outline/destination-collection, outline/draft-with-parent, outline/parent-document, outline/stale-parent-link\n[OUT-001.n3] IN the derived state of a document, draft MEANS publishedAt is empty.\n  terms: outline/publishedat, outline/state-of-document, outline/state=draft\n[OUT-007.n4] IN Document.unpublishWithCtx, IF the document is already a draft, calling unpublish SHOULD act like save.\n  terms: outline/document, outline/document.unpublishwithctx, outline/state=draft\n[OUT-010.n4] IN Document.publish(), WHEN the document is published again, the System IS OBSERVED NOT TO re-enable the shares disabled by unpublishing the document.\n  terms: outline/document, outline/document.publish, outline/share\n[OUT-007.n5] IN the API, the policy MUST reject drafts with 403 BEFORE the branch of Document.unpublishWithCtx for a document that is already a draft is reached.\n  terms: outline/document, outline/document.unpublishwithctx, outline/policy, outline/state=draft\n[OUT-007.n2] WHEN documents.unpublish is attempted on a draft OR a deleted document OR an archived document, the System MUST reject the attempt with 403.\n  terms: outline/archived-document, outline/deleted-document, outline/documents.unpublish, outline/state=draft\n[OUT-007.n1] The System MUST allow an actor TO unpublish a document (documents.unpublish) ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is active (not archived, not deleted) AND the document is not already a draft AND the collection of the document is not a personal collection AND the actor has updateDocument on the collection AND the actor and the document are in the same team.\n  terms: outline/actor, outline/collection, outline/document, outline/documents.unpublish, outline/guest, outline/personal-collection, outline/state=active, outline/state=deleted, outline/state=draft, outline/team, outline/updatedocument, outline/viewer\n[OUT-006.n3] WHEN a draft with a parent is published, IF the parent is kept, the System IS OBSERVED TO copy the parent's user and group memberships to the newly published document.\n  terms: outline/draft-with-parent, outline/newly-published-document, outline/parent-document, outline/user-and-group-membership\n[OUT-020.n1] The System MUST allow an actor TO restore a deleted document ONLY IF the actor is not a guest AND the actor is not a viewer AND the document is deleted AND the document is in the actor's team AND (the actor has a read_write/admin document membership OR (the document is not a draft AND the actor has updateDocument on the collection of the document) OR (the document is a draft AND the actor created the document)).\n  terms: outline/actor, outline/collection, outline/deleted-document, outline/document, outline/document-membership, outline/guest, outline/state=deleted, outline/state=draft, outline/team, outline/updatedocument, outline/viewer\n[OUT-001.n7] Combinations such as 'deleted draft', 'archived and deleted' and 'archived inside an archived collection' CAN be reached.\n  terms: outline/collection, outline/state=deleted, outline/state=draft\n[OUT-031.n2] An hourly background task MUST permanently destroy documents (published or draft) whose deletedAt is MORE THAN 30 days old, up to a per-run limit, without any user action and without a policy check.\n  terms: outline/deletedat, outline/document, outline/hourly-background-task, outline/per-run-limit, outline/state=draft\n[OUT-018.n3] WHEN a document is deleted, the System MUST record a 'delete' event carrying the title.\n  terms: outline/delete-event, outline/document\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 claims restore brings every asset with isTrashed: true back to non-trashed, and that afterwards none of the caller's assets is reported as trashed. IMM-008 says isTrashed derives from deletedAt, and an offline external-library asset has deletedAt set while status stays 'active', so it is reported as isTrashed: true. IMM-009 restores only assets with status 'trashed'. IMM-011 says offline assets stay trashed after restore, a silent no-op. So after restore, an offline asset is still reported trashed, contradicting CHG-1.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-011\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"afterwards none of the caller's assets is reported as trashed\", \"IMM-011\": \"the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error)\"}, \"explanation\": \"An offline external-library asset is reported isTrashed: true, yet restore leaves it trashed, so CHG-1's claim that all such assets are restored and none remain trashed cannot hold.\"}, {\"units\": [\"CHG-1\", \"IMM-008\"], \"kind\": \"violated-invariant\", \"quotes\": {\"CHG-1\": \"restores every asset of the caller that the API reports with isTrashed: true\", \"IMM-008\": \"an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'\"}, \"explanation\": \"Offline assets are reported isTrashed: true but have status 'active', so the restore, which matches only status 'trashed', does not touch them, contrary to CHG-1.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1799,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 569,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1799,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 569,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1799,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1799
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 569,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1799,
+   "webSearchRequests": 0,
+   "costUSD": 0.0130712,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1799,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0130712,
+ "duration_ms": 3932,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV03:\n  [CHG-1] POST /trash/restore restores every asset of the caller that the API reports with isTrashed: true; afterwards none of the caller's assets is reported as trashed.\n\nCANDIDATE UNITS (unchanged)\n[IMM-009] POST /trash/restore restores all of the caller's own assets with status 'trashed' (status -> active, deletedAt -> null) and returns 200 with { count } equal to the number of rows restored; with nothing to restore it returns { count: 0 } and sends no change notification.\n[IMM-012] POST /trash/empty changes all of the caller's own 'trashed' assets to status 'deleted' and returns 200 { count }; only when count > 0 does it notify the user and queue the AssetEmptyTrash job. Physical removal (DB row, original file on disk) happens afterwards, asynchronously.\n[IMM-008] The API field isTrashed is derived from deletedAt being set, not from status. The two notions can disagree: an external-library asset that went offline has deletedAt set (so isTrashed: true) while its status stays 'active'.\n[IMM-014] Emptying the trash does not remove offline external-library assets: after POST /trash/empty and the background queue draining, the offline asset still exists and is still reported as trashed and offline.\n[IMM-006] There is no separate 'trash' or 'restore' permission: all three trash endpoints (POST /trash/empty, /trash/restore, /trash/restore/assets) and DELETE /assets require the API permission asset.delete. Restoring therefore requires the delete permission.\n[IMM-007] Assets have a three-valued lifecycle status: active, trashed, deleted. Observed transitions: active->trashed (soft delete); active->deleted and trashed->deleted (force delete; trashed->deleted also via empty trash); trashed->active (restore); deleted->(row removed) by the AssetDelete job. No API transition leads from 'deleted' back to 'active': both restore queries only match status 'trashed'.\n[IMM-030] Checksum-based duplicate detection on upload does not exclude trashed assets: the bulk upload check reports a matching trashed asset as REJECT/duplicate with isTrashed: true, and an actual upload that hits the checksum constraint is answered with status 'duplicate' and the existing (possibly trashed) asset id. The trashed asset is not restored by the re-upload.\n[IMM-011] Offline external-library assets cannot be restored through either trash restore endpoint: the call still returns 200 but the asset stays trashed/offline (a silent no-op, no error). Documentation says the only way to restore such an asset is to restore the original file.\n[IMM-038] Clients are told about trash state changes through two channels, addressed only to the acting user: websocket events on_asset_trash (array of ids) on soft delete, on_asset_restore (array of ids) on restore-by-ids, and on_asset_delete (single id) once per asset when the background job has actually removed it; plus resource-change notifications for assets (and visibility-dependent resources on trash/restore). 'Restore all' sends the resource-change notification but emits no AssetRestoreAll event.\n[IMM-001] DELETE /assets with a list of asset ids and force absent or false is a soft delete: every listed asset gets deletedAt = now and status 'trashed'; the response is 204 with no body; no deletion job is queued; the owner can still fetch the asset and sees isTrashed: true.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

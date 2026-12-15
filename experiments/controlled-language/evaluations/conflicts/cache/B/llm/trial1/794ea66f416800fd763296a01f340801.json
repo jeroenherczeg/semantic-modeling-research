@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added unit lets a superuser view stored login origins (fingerprint and creation time) in the dashboard. Candidates PB-028.n1, n2 and n4 describe how origins are created, used for alerts and dropped. None of them forbids viewing origins, and none says origins are hidden or not exposed. Nothing contradicts the new unit.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4505,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 138,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4505,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 138,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4505,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4505
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 138,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4505,
+   "webSearchRequests": 0,
+   "costUSD": 0.0195852,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4505,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0195852,
+ "duration_ms": 2019,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N55:\n  [CHG-1] The dashboard MUST allow a superuser TO view the list of stored login origins (fingerprint and creation time) of an auth record.\n    terms: pocketbase/auth-record, pocketbase/client-fingerprint, pocketbase/creation-time, pocketbase/dashboard, pocketbase/login-origin, pocketbase/superuser\n\nCANDIDATE UNITS (unchanged)\n[PB-028.n2] WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the System MUST send an alert email ONLY IF the fingerprint is new for the record AND the record already has AT LEAST one stored origin AND the record has an email.\n  terms: pocketbase/alert, pocketbase/auth-method, pocketbase/authalert, pocketbase/client-fingerprint, pocketbase/email, pocketbase/login, pocketbase/origin, pocketbase/record\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/caller, pocketbase/hard-coded-check, pocketbase/superuser\n[PB-019.n2] IF the ORIGINAL request is already authenticated as a superuser, the rule engine IS OBSERVED TO short-circuit to \"allowed\".\n  terms: pocketbase/authenticated, pocketbase/original-request, pocketbase/rule-engine, pocketbase/superuser\n[PB-009.n3] The counter of auth-with-otp attempts MUST be keyed by the auth record.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter\n[PB-036.n1] WHILE rate limits are enabled in settings, the System MUST match EACH auth endpoint against rules labelled \"<collectionName>:<action>\" and \"*:<action>\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-endpoint, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-028.n1] WHILE AuthAlert is enabled, WHEN a login completes with a non-empty auth method, the client fingerprint MUST EQUAL MD5(IP + User-Agent truncated to 200 chars).\n  terms: pocketbase/auth-method, pocketbase/authalert, pocketbase/client-fingerprint, pocketbase/client-ip, pocketbase/login\n[PB-034.n1] The System MUST allow ONLY requests authenticated as a superuser TO call POST /api/collections/{collection}/impersonate/{id}.\n  terms: pocketbase/superuser\n[PB-036.n2] WHILE rate limits are enabled in settings, the three credential endpoints (password, OAuth2, OTP) MUST additionally share the generic action tag \"auth\" (\"<collection>:auth\", \"*:auth\"), UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/credential-endpoint, pocketbase/excluded-list, pocketbase/generic-action-tag, pocketbase/otp, pocketbase/password, pocketbase/rate-limit, pocketbase/superuser\n[PB-009.n4] Auth-with-otp attempts against different OTPs of the same auth record MUST share the counter.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/counter, pocketbase/otp\n[PB-021.n1] WHILE the SuperuserIPs setting is non-empty, IF the authenticating record is a superuser, the System MUST refuse the auth response with 403, UNLESS the client IP is in the list (individual IPs or subnets).\n  terms: pocketbase/auth-response, pocketbase/authenticating-record, pocketbase/client-ip, pocketbase/individual-ip-or-subnet, pocketbase/superuser, pocketbase/superuserips\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-refresh, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-036.n3] WHILE rate limits are enabled in settings, request-otp MUST use ONLY \"requestOTP\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/request-otp, pocketbase/superuser\n[PB-002.n1] WHEN request-otp is called, the System MUST NOT reveal whether an email belongs to an existing auth record.\n  terms: pocketbase/auth-record, pocketbase/email, pocketbase/request-otp\n[PB-009.n1] The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-036.n5] WHILE rate limits are enabled in settings, IF a request exceeds a matching rule, the System MUST respond 429, UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/rate-limit-rule, pocketbase/superuser\n[PB-009.n11] IF the counter for an auth record is exhausted, the System MUST reject an attempt with a new OTP for the same auth record UNTIL the 180 s window resets.\n  terms: pocketbase/auth-record, pocketbase/counter, pocketbase/otp\n[PB-034.n10] WHEN POST /api/collections/{collection}/impersonate/{id} is called, the hidden fields of the target record MUST stay hidden, EVEN IF the caller is a superuser.\n  terms: pocketbase/caller, pocketbase/hidden-field, pocketbase/superuser, pocketbase/target-record\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-035.n5] IN the successful auth response, IF the authenticated record is a superuser record, the System MUST unhide ALL other fields.\n  terms: pocketbase/record, pocketbase/successful-auth-response, pocketbase/superuser-record\n[PB-019.n3] IF a request carries a superuser token, the request CAN authenticate or impersonate a record that the AuthRule (even a nil rule) would otherwise reject.\n  terms: pocketbase/authrule, pocketbase/impersonate, pocketbase/record, pocketbase/superuser-token\n[PB-016.n5] IN identity resolution for password login, IF identityField is not given, the first field that yields a record MUST win.\n  terms: pocketbase/identity-resolution, pocketbase/identityfield, pocketbase/record\n[PB-013.n1] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the random password reset MUST rotate the record's tokenKey.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/random-password-reset, pocketbase/record, pocketbase/tokenkey, pocketbase/verified=false\n[PB-006.n7] The default of OTP for a new auth collection IS OBSERVED TO EQUAL disabled.\n  terms: pocketbase/auth-collection, pocketbase/otp.enabled\n[PB-013.n4] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the verified upgrade MUST delete ALL OAuth2 external-auth links of the record.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/oauth2-external-auth-link, pocketbase/otp-login, pocketbase/record, pocketbase/verified-upgrade, pocketbase/verified=false\n[PB-023.n1] WHEN a later successful authentication supplies the mfaId, the later successful authentication MUST complete login ONLY IF the MFA record exists AND the MFA record is not older than the collection's MFA duration AND the MFA record belongs to the same record and collection AND the MFA record was created by a DIFFERENT auth method than the current auth method.\n  terms: pocketbase/auth-method, pocketbase/authentication, pocketbase/collection, pocketbase/login, pocketbase/mfa-duration, pocketbase/mfa-record, pocketbase/mfaid, pocketbase/record\n[PB-028.n4] WHEN a new origin is added to a record, the System MUST drop the oldest origin.\n  terms: pocketbase/origin, pocketbase/record\n[PB-016.n1] IN identity resolution for password login, IF identityField is given, the System MUST search ONLY the field named by identityField.\n  terms: pocketbase/identity-resolution, pocketbase/identityfield\n[PB-018.n1] WHEN a credential check (password, OTP, OAuth2) succeeds OR auth-refresh is called OR impersonate is called, the System MUST evaluate the collection's AuthRule against the authenticating record through one shared gate.\n  terms: pocketbase/auth-refresh, pocketbase/authenticating-record, pocketbase/authrule, pocketbase/collection, pocketbase/credential-check, pocketbase/impersonate, pocketbase/otp, pocketbase/password, pocketbase/shared-gate\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase/auth-refresh, pocketbase/login-alert, pocketbase/mfa\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

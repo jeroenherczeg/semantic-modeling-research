@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says auth-with-password responds 401 only if identity or password is wrong. But PB-014.n3 says wrong identity/password yields 400, not 401. Also PB-022.n3 says that with MFA enabled, a successful first-factor auth returns 401 with {mfaId}, where neither identity nor password is wrong. So CHG-1 conflicts with PB-022.n3 (the 401 occurs with correct credentials). It also conflicts with PB-014.n3 since wrong credentials give 400 (the 'only if' doesn't forbid it, but the MFA case clearly breaks the invariant).\",\"findings\":[{\"units\":[\"CHG-1\",\"PB-022.n3\"],\"kind\":\"violated-invariant\",\"quotes\":{\"CHG-1\":\"auth-with-password MUST respond 401 ONLY IF the submitted identity or the submitted password is wrong.\",\"PB-022.n3\":\"the System MUST respond 401 with body {mfaId}.\"},\"explanation\":\"With MFA enabled and correct identity and password, auth-with-password succeeds as first factor and must respond 401 with mfaId, yet CHG-1 allows 401 only when identity or password is wrong.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4020,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 415,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4020,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 415,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4020,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4020
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 415,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4020,
+   "webSearchRequests": 0,
+   "costUSD": 0.0204152,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4020,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0204152,
+ "duration_ms": 2992,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV07:\n  [CHG-1] auth-with-password MUST respond 401 ONLY IF the submitted identity or the submitted password is wrong.\n\nCANDIDATE UNITS (unchanged)\n[PB-014.n3] WHILE password auth is enabled for the collection, WHEN auth-with-password is called, IF the identity is unknown OR the password is wrong, auth-with-password MUST yield the same 400 \"Failed to authenticate.\" with empty data.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/identity, pocketbase/password, pocketbase/password-auth\n[PB-016.n2] IN identity resolution for password login, IF identityField is given AND identityField is not one of the collection's configured identity fields, the System MUST respond with a 400 validation error.\n  terms: pocketbase/collection, pocketbase/identity-field, pocketbase/identity-resolution, pocketbase/identityfield, pocketbase/validation-error\n[PB-015.n2] WHEN auth-with-password is called, IF no record matches the identity, auth-with-password MUST perform the dummy password hash comparison BEFORE auth-with-password returns the generic failure, UNLESS the collection has no records at all.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/dummy-password-hash-comparison, pocketbase/generic-failure, pocketbase/identity, pocketbase/record\n[PB-006.n10] auth-with-otp IS OBSERVED TO limit the submitted password to 71 characters.\n  terms: pocketbase/auth-with-otp, pocketbase/password\n[PB-015.n1] WHEN auth-with-password is called, IF no record matches the identity, auth-with-password MUST perform a dummy password hash comparison against an arbitrary existing record of the collection, UNLESS the collection has no records at all.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/dummy-password-hash-comparison, pocketbase/identity, pocketbase/record\n[PB-014.n1] WHILE password auth is disabled for the collection, WHEN auth-with-password is called, auth-with-password MUST return 403.\n  terms: pocketbase/auth-with-password, pocketbase/collection, pocketbase/password-auth\n[PB-014.n2] WHEN auth-with-password is called, IF the collection is a non-auth/missing collection, auth-with-password MUST return 404.\n  terms: pocketbase/auth-with-password, pocketbase/collection\n[PB-016.n7] IN identity resolution for password login, IF a record matches by an earlier field AND the password is wrong, the System IS OBSERVED NOT TO try later fields.\n  terms: pocketbase/identity-resolution, pocketbase/password, pocketbase/record\n[PB-015.n3] WHEN auth-with-password is called, IF no record matches the identity, the code IS OBSERVED TO apply the dummy password hash comparison unconditionally.\n  terms: pocketbase/auth-with-password, pocketbase/dummy-password-hash-comparison, pocketbase/identity, pocketbase/record\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n[PB-016.n4] IN identity resolution for password login, IF identityField is not given AND the submitted identity is not syntactically an email, the System MUST skip the email field.\n  terms: pocketbase/email, pocketbase/email-field, pocketbase/identity, pocketbase/identity-resolution, pocketbase/identityfield\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-012.n3] WHILE MFA is NOT enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System MUST replace the record's password with a random password.\n  terms: pocketbase/collection, pocketbase/email, pocketbase/mfa.enabled, pocketbase/otp, pocketbase/password, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-007.n1] auth-with-otp MUST answer EACH OTP-specific failure (unknown otpId, OTP belonging to a different collection than the one in the path, expired OTP, OTP whose auth record no longer exists, and wrong password) with the same generic 400 \"Invalid or expired OTP\".\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp, pocketbase/collection, pocketbase/expired-otp, pocketbase/generic-400, pocketbase/otp, pocketbase/otp-specific-failure, pocketbase/otpid, pocketbase/password\n[PB-010.n3] The System MUST delete the OTP record as soon as the password matches, EVEN IF the response is 401 (MFA second factor required).\n  terms: pocketbase/mfa, pocketbase/otp-record, pocketbase/password\n[PB-016.n6] IN identity resolution for password login, IF a valid credential is presented under a mismatched explicit identityField, the System MUST fail the login with the generic 400.\n  terms: pocketbase/credential, pocketbase/generic-400, pocketbase/identity-resolution, pocketbase/identityfield, pocketbase/login\n[PB-016.n5] IN identity resolution for password login, IF identityField is not given, the first field that yields a record MUST win.\n  terms: pocketbase/identity-resolution, pocketbase/identityfield, pocketbase/record\n[PB-016.n1] IN identity resolution for password login, IF identityField is given, the System MUST search ONLY the field named by identityField.\n  terms: pocketbase/identity-resolution, pocketbase/identityfield\n[PB-016.n3] IN identity resolution for password login, IF identityField is not given, the System MUST try the configured identity fields in order with \"email\" moved to the front.\n  terms: pocketbase/identity-field, pocketbase/identity-resolution, pocketbase/identityfield\n[PB-022.n3] WHILE the collection has MFA enabled, WHEN a first-factor authentication without an mfaId succeeds, IF the auth method name is non-empty AND the MFA rule (if any) matches the record, the System MUST respond 401 with body {mfaId}.\n  terms: pocketbase/auth-method-name, pocketbase/collection, pocketbase/first-factor-authentication, pocketbase/mfa-rule, pocketbase/mfa.enabled, pocketbase/mfaid, pocketbase/record\n[PB-034.n2] WHEN POST /api/collections/{collection}/impersonate/{id} is called, IF the request has no token, the System MUST respond 401.\n  terms: pocketbase/token\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase/auth-refresh, pocketbase/login-alert, pocketbase/mfa\n[PB-035.n4] IN the successful auth response, the System MUST NEVER include hidden fields such as tokenKey and password.\n  terms: pocketbase/hidden-field, pocketbase/password, pocketbase/successful-auth-response, pocketbase/tokenkey\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase/auth-record, pocketbase/auth-with-otp-attempt, pocketbase/client-ip\n[PB-031.n3] IF the Authorization token is missing, malformed, expired or wrongly-signed, the System MUST reject the request ONLY IF the endpoint requires auth.\n  terms: pocketbase/authorization-token\n[PB-012.n7] WHILE MFA is enabled on the collection, WHEN a correct OTP is submitted, IF the record is unverified AND the OTP's sentTo is non-empty AND the OTP's sentTo equals the record's current email, the System IS OBSERVED TO keep the record's password.\n  terms: pocketbase/collection, pocketbase/email, pocketbase/mfa.enabled, pocketbase/otp, pocketbase/password, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-035.n1] The successful auth response MUST be 200 with {token, record, meta?}.\n  terms: pocketbase/meta, pocketbase/record, pocketbase/successful-auth-response, pocketbase/token\n[PB-031.n1] A missing, malformed, expired or wrongly-signed Authorization token MUST NEVER produce an error by itself.\n  terms: pocketbase/authorization-token\n[PB-032.n1] auth-refresh MUST require a valid auth token whose record belongs to the collection in the path.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/collection-in-the-path, pocketbase/record\n[PB-033.n1] Refreshing IS OBSERVED NOT TO revoke the previous auth token.\n  terms: pocketbase/auth-token, pocketbase/refreshing\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

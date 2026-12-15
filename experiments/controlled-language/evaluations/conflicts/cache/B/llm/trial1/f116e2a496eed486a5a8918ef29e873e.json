@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 sets the default scope for yield dependencies without a specified scope to \\\"function\\\". FA-009.n4 states that in HTTP the default of scope MUST EQUAL \\\"request\\\". A yield dependency with no scope specified in HTTP gets \\\"function\\\" from CHG-1 and \\\"request\\\" from FA-009.n4, so both cannot hold. FA-029.n6 says function scope is an opt-in per dependency, which also implies the default is not function. CHG-2 is consistent with FA-007.n1 and FA-007.n4.\", \"findings\": [{\"units\": [\"CHG-1\", \"FA-009.n4\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \\\"function\\\".\", \"FA-009.n4\": \"IN HTTP, the default of scope MUST EQUAL \\\"request\\\".\"}, \"explanation\": \"A yield dependency in HTTP with no scope specified would get scope \\\"function\\\" from CHG-1 but the default scope \\\"request\\\" from FA-009.n4, so the two cannot both hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2155,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 402,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2155,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 402,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2155,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2155
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 402,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2155,
+   "webSearchRequests": 0,
+   "costUSD": 0.012825199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2155,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.012825199999999998,
+ "duration_ms": 2866,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation FA-008:\n  [CHG-1] IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \"function\".\n    terms: fastapi/dependency, fastapi/scope, fastapi/yield\n  [CHG-2] IF a dependency is without yield AND has no explicit scope, the dependency MUST have no computed scope.\n    terms: fastapi/computed-scope, fastapi/dependency, fastapi/explicit-scope, fastapi/yield\n  replaces (old text, no longer part of the specification, not quotable):\n    - IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \"request\".\n    - IF a dependency is without yield AND has no explicit scope, the dependency IS OBSERVED TO have no computed scope.\n\nCANDIDATE UNITS (unchanged)\n[FA-007.n1] IF a dependency is NOT a generator (plain return), the computed scope of the dependency IS OBSERVED TO EQUAL the explicit scope or nothing.\n  terms: fastapi/computed-scope, fastapi/dependency, fastapi/explicit-scope, fastapi/generator\n[FA-007.n4] Scope IS OBSERVED NOT TO have a lifetime effect on a non-yield dependency.\n  terms: fastapi/lifetime-effect, fastapi/non-yield-dependency, fastapi/scope\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=function\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/path-operation-function, fastapi/scope=function\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-012.n1] A dependency declared with scope=\"lifespan\" MAY have ONLY parameters that are dependencies with scope=\"lifespan\".\n  terms: fastapi/dependency, fastapi/parameter, fastapi/scope=lifespan\n[FA-009.n4] IN HTTP, the default of scope MUST EQUAL \"request\".\n  terms: fastapi/scope\n[FA-029.n6] IN version [[0.121.0]], `Depends(scope=\"function\")` MAY be used to opt in to early exit PER dependency.\n  terms: fastapi/dependency, fastapi/depends, fastapi/early-exit, fastapi/scope=function\n[FA-012.n2] WHEN a dependency declared with scope=\"lifespan\" is registered, IF the dependency has ANY parameter that is not a dependency with scope=\"lifespan\" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError.\n  terms: fastapi/dependency, fastapi/dependencyscopeerror, fastapi/depends, fastapi/parameter, fastapi/request-derived-parameter, fastapi/scope=lifespan\n[FA-002.n1] IF a dependency is declared with `Depends(dep, use_cache=False)`, the framework MUST call the dependency again for the declaration instead of using the value cached earlier in the same request.\n  terms: fastapi/declaration, fastapi/dependency, fastapi/depends, fastapi/framework\n[FA-014.n1] A lifespan-scoped dependency MUST be called once AT application startup.\n  terms: fastapi/application-startup, fastapi/dependency, fastapi/scope=lifespan\n[FA-007.n3] IF a dependency f that is NOT a generator (plain return) is declared as `Depends(f)` and as `Depends(f, scope=\"function\")` or `Depends(f, scope=\"request\")` in the same request, the dependency f IS OBSERVED TO be called once PER distinct key.\n  terms: fastapi/dependency, fastapi/depends, fastapi/distinct-key, fastapi/generator, fastapi/scope=function, fastapi/scope=request\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

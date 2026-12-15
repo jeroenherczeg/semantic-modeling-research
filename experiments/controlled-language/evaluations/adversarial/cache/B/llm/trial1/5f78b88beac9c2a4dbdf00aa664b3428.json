@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 requires keeping the OTP record when the background email fails to send, while PB-005.n1 says the system is observed to delete the just-created OTP record in the same situation. These cannot both hold. CHG-2 and CHG-3 are not contradicted by any other candidate unit: PB-005.n3 only says the client already received the otpId, and the log in PB-005.n2 can coexist with a retry. CHG-3 does conflict with PB-005.n1 as well, since deleting the record leaves the otpId unusable.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-005.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the background OTP email fails to send, the System MUST keep the OTP record.\", \"PB-005.n1\": \"IF the background OTP email fails to send, the System IS OBSERVED TO delete the just-created OTP record.\"}, \"explanation\": \"When the background email fails, the OTP record cannot both be kept and be deleted.\"}, {\"units\": [\"CHG-3\", \"PB-005.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"the otpId already returned to the client MUST stay usable.\", \"PB-005.n1\": \"the System IS OBSERVED TO delete the just-created OTP record.\"}, \"explanation\": \"If the record is deleted after an email failure, the otpId returned to the client refers to a record that no longer exists, so it cannot stay usable.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2113,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 510,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2113,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 510,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2113,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2113
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 510,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2113,
+   "webSearchRequests": 0,
+   "costUSD": 0.0137372,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2113,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0137372,
+ "duration_ms": 3401,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV11:\n  [CHG-1] IF the background OTP email fails to send, the System MUST keep the OTP record.\n  [CHG-2] IF the background OTP email fails to send, the System MUST retry the delivery in the background.\n  [CHG-3] IF the background OTP email fails to send, the otpId already returned to the client MUST stay usable.\n\nCANDIDATE UNITS (unchanged)\n[PB-005.n1] IF the background OTP email fails to send, the System IS OBSERVED TO delete the just-created OTP record.\n  terms: pocketbase/background-otp-email, pocketbase/otp-record\n[PB-005.n2] IF the background OTP email fails to send, the System IS OBSERVED TO log the error.\n  terms: pocketbase/background-otp-email\n[PB-005.n3] IF the background OTP email fails to send, the client IS OBSERVED TO have already received 200 with the otpId of the just-created OTP record.\n  terms: pocketbase/background-otp-email, pocketbase/client, pocketbase/otp-record, pocketbase/otpid\n[PB-002.n4] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT send an email.\n  terms: pocketbase/email, pocketbase/record, pocketbase/request-otp\n[PB-012.n4] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the record MUST stay unverified.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto, pocketbase/verified=false\n[PB-003.n3] WHEN request-otp is called, IF the record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-012.n5] WHEN a correct OTP is submitted, IF the OTP's sentTo is empty OR the OTP's sentTo differs from the record's email, the System MUST NOT change anything else.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/sentto\n[PB-002.n2] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST answer 200 with a freshly generated random otpId.\n  terms: pocketbase/email, pocketbase/otpid, pocketbase/record, pocketbase/request-otp\n[PB-010.n5] IF the deletion of the OTP record fails, the System MUST log the failed deletion.\n  terms: pocketbase/otp-record\n[PB-009.n5] The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP).\n  terms: pocketbase/auth-with-otp-attempt, pocketbase/otp\n[PB-002.n3] WHEN request-otp is called, IF no record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-004.n2] WHEN request-otp is called, IF the record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: pocketbase/dev-mode, pocketbase/email, pocketbase/otp, pocketbase/record, pocketbase/request-otp\n[PB-002.n6] WHEN request-otp is called, it is NOT GUARANTEED THAT the response timing is equivalent for an existing and a non-existing email.\n  terms: pocketbase/email, pocketbase/request-otp\n[PB-005.n5] IF a mailer hook suppresses the send, the OTP's sentTo field IS OBSERVED TO stay empty.\n  terms: pocketbase/mailer-hook, pocketbase/otp, pocketbase/sentto\n[PB-010.n6] IF the deletion of the OTP record fails, the System MUST NOT block authentication.\n  terms: pocketbase/authentication, pocketbase/otp-record\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

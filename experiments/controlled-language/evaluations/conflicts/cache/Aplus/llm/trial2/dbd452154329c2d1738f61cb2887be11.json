@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 states that at default effort a fast cycle never starts less than 2 ms (2000 us) after the previous fast cycle's start. RED-021 says it is never started within 2x the fast-cycle duration (2 x 1000 us = 2000 us = 2 ms at default effort) of the previous start. Both give the same 2 ms bound, so CHG-1 is equivalent to RED-021's rule and nothing else conflicts.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5354,
+  "output_tokens": 170,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 170,
+    "cache_read_input_tokens": 5354,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 170,
+   "cacheReadInputTokens": 5354,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0022394000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0022394000000000003,
+ "duration_ms": 1743,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X04:\n  [CHG-1] At default effort a fast expire cycle never begins less than 2 milliseconds after the start of the previous fast cycle.\n\nCANDIDATE UNITS (unchanged)\n[RED-021] A fast expire cycle is skipped unless the previous cycle exited because of its time limit or the running estimate of the stale-key fraction is at or above the acceptable-stale threshold; and it is never started within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start. Its own time limit is the fast-cycle duration. The stale-key estimate is an exponentially weighted running average: new = 0.05 * (expired/sampled in this call) + 0.95 * old.\nUncertainty: Derived from code. Because the time limit is checked only every 16 iterations, the fast cycle can overrun its nominal duration; by how much is not bounded in the code I read.\nSource conflicts: The header comment says the fast cycle 'is not repeated again before the same amount of time' (1x duration) while the code enforces 2x the duration. Another header sentence says a fast cycle 'will also refuse to run at all if the latest slow cycle did not terminate because of a time limit', whereas the code additionally lets it run when the stale estimate is high.\n[RED-002] The three places that decide 'is this expiry time already past' use different boundary comparisons. Lazy/logical check (keyIsExpired): expired only if now > when (strictly greater), with now = the per-command time snapshot. Active cycle (activeExpireCycleTryExpire): not expired only if now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle. Command-time check for EXPIRE/SET/GETEX with a past time (checkAlreadyExpired): already expired when when <= command time snapshot. So at exactly now == when a key is deletable by the active cycle and an EXPIREAT to that instant deletes the key, but a lookup still treats an existing key as valid.\nUncertainty: No doc or test addresses the exact-millisecond boundary; whether the 1 ms difference is deliberate is not established. The comment in keyIsExpired says 'greater than', matching the code of that function only.\nSource conflicts: Internal inconsistency between three code paths (strict vs non-strict comparison; snapshot time vs real time).\n[RED-034] Deletion of a key due to expiry is by default performed synchronously (as DEL) and propagated as DEL; with lazyfree-lazy-expire yes the memory is released in a non-blocking way and the deletion is propagated as UNLINK. The default is 'no'.\nUncertainty: redis.conf at this SHA sets 'lazyfree-lazy-expire no' while src/config.c line 4216 declares the built-in default as 0 as well; I did not check for version-dependent defaults.\n[RED-014] Every TTL-setting command is propagated to replicas and to the AOF with an absolute millisecond timestamp, whatever form the client used: SET ... EX/PX/EXAT and SETEX/PSETEX become SET key value PXAT <ms>; EXPIRE/PEXPIRE/EXPIREAT become PEXPIREAT <ms>; GETEX with EX/PX/EXAT/PXAT becomes PEXPIREAT <ms>; RESTORE with a relative TTL becomes RESTORE ... ABSTTL. As a result PEXPIRETIME is identical on primary and replica, and after an AOF reload 2 s later the absolute expiry is unchanged (relative TTL has decreased).\nUncertainty: When SET carries extra flags (NX, XX, GET...) the code rewrites the whole command to plain SET key value PXAT ms, stripping them; that detail is code-only. A client-supplied PXAT/PEXPIREAT is propagated without rewriting (the test stream shows the client's lower-case 'pxat' passed through).\n[RED-025] While clients are paused (CLIENT PAUSE ... WRITE, and by the action sets also ALL), both active and lazy expiration are suspended: keys whose TTL elapses are reported as absent to reads (GET returns nil) but are not deleted and the expired_keys statistic does not change. After CLIENT UNPAUSE, accessing the keys expires them (expired_keys increases by the number of keys).\nUncertainty: The test covers WRITE pause only. In expireIfNeeded the pause check comes after the replica and forced-delete branches; I did not verify whether a forced-delete (write) lookup can occur during a pause.\n[RED-035] The 'expired' keyspace event (class x) is generated when a key is actually deleted because of expiry (by lazy access or by the active cycle), not at the instant its TTL reaches zero; so its timing depends on when reclamation happens. A key removed by an explicit EXPIRE/GETEX/SET with an already-past time produces a 'del' event instead of 'expired'.\nUncertainty: The doc sentence 'every time a key expires' does not say whether 'expires' means TTL elapsed or key reclaimed; the delivery-at-deletion reading is derived from the code. Tests confirm the event arrives in both the triggered and background cases but not its timing. On replicas, where expired keys are not deleted locally, I did not establish whether/when the event fires.\nSource conflicts: Possible doc/code tension: 'generated every time a key expires' vs. events only on physical deletion, and none for past-time EXPIRE (which emits 'del').\n[RED-009] On a master, an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) deletes the key immediately instead of storing an expiry: reply is 1, a subsequent TTL returns -2, the keyspace event emitted is 'del' (generic class), and the command is propagated to replicas/AOF as DEL, or as UNLINK when lazyfree-lazy-expire is enabled. This also applies to a key that had no TTL (EXPIRE foo -10 LT on a non-volatile key deletes it).\nUncertainty: The 'del' (not 'expired') notification and the UNLINK variant are code-only. This code path does not itself increment the expired-keys statistic as far as I can see in expireGenericCommand; I did not trace dbGenericDelete with DB_FLAG_KEY_EXPIRED to rule out a stat or module-event side effect there.\n[RED-024] A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' (default yes) controls lazy-expire deletion inside nested execution: when set to no, a command flagged as touching arbitrary keys (e.g. SCAN) that runs inside MULTI/EXEC or a Lua script does not delete/propagate the expired keys it encounters (no DEL in the replication stream), while the same command run directly still does. With yes, DEL is propagated in all three modes. Lookups that force deletion (write commands) are not affected by this config.\nUncertainty: The write-command exemption is code-only. The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario.\n[RED-012] Asymmetry between command families on non-positive TTLs: SET with EX/PX/EXAT/PXAT, SETEX/PSETEX and GETEX reject an expire value <= 0 (and second-unit values > LLONG_MAX/1000, and relative values that overflow when added to the current time) with \"ERR invalid expire time in '<cmd>' command\", whereas the EXPIRE family accepts zero and negative values and treats them as 'delete now' (RED-009).\nUncertainty: Zero specifically (as opposed to negative) being rejected by SET/GETEX is from the code (<= 0); the tests use negative and very large values.\n[RED-001] Expired keys are reclaimed by two independent mechanisms: (a) lazily, when a key is accessed and found expired, and (b) in the background by an 'active expire' scan that runs without any client access. With active expiry on, three keys with a 500 ms TTL disappear from DBSIZE without being accessed; with active expiry disabled (DEBUG SET-ACTIVE-EXPIRE 0) they stay counted in DBSIZE one second later until a read (MGET) touches them.\nUncertainty: The active-expiry test only asserts removal within a 2 s polling window (20 x 100 ms); it is not a bound.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

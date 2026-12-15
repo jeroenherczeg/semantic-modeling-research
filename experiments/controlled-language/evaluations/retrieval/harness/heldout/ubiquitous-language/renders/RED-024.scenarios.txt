@@ -1,0 +1,21 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## RED-024 [redis]: 6 statement(s); normalizable: full
+
+1. Verify [MUST; explicit, intended; normalizer confidence high]: A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' MUST control lazy-expire deletion inside nested execution. [#RED-024.n1]
+   - uncertainty (source): The config is HIDDEN and I found no mention of it in redis.conf (grep for 'lazyexpire' returned nothing), so its intended audience is unclear; the code comment ties it to a specific product scenario. [#RED-024.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: The default of lazyexpire-nested-arbitrary-keys MUST EQUAL yes. [#RED-024.n2]
+3. Verify [MUST NOT; explicit, intended; normalizer confidence high]: WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) runs inside MULTI/EXEC or a Lua script, the command MUST NOT delete/propagate the logically expired keys the command encounters (no DEL command in the replication stream). [#RED-024.n3]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'it encounters' refers to the command [#RED-024.n3]
+   - ambiguity (unresolved): CONFLICTING-TERM (R7.2): redis:expiry:StateLogicallyExpired has two definitions (A: now > expire time, now = per-command time snapshot (lookups) / B: now >= expire time, now = real time (active cycle)); the observation does not say which reading applies to this statement [#RED-024.n3]
+   - relation: refines RED-024.n1 [#RED-024.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) is run directly, the command MUST delete/propagate the logically expired keys the command encounters. [#RED-024.n4]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'still does' is read as: deletes/propagates the expired keys the command encounters [#RED-024.n4]
+   - ambiguity (unresolved): CONFLICTING-TERM (R7.2): redis:expiry:StateLogicallyExpired has two definitions (A: now > expire time, now = per-command time snapshot (lookups) / B: now >= expire time, now = real time (active cycle)); the observation does not say which reading applies to this statement [#RED-024.n4]
+   - relation: alternative-of RED-024.n3: nested / direct [#RED-024.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence high]: WHILE lazyexpire-nested-arbitrary-keys is set to yes, the System MUST propagate the DEL command in ALL three modes. [#RED-024.n5]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'all three modes' are read as: run directly, inside MULTI/EXEC, inside a Lua script (the observation's detail lists direct, multi, lua) [#RED-024.n5]
+   - relation: refines RED-024.n1 [#RED-024.n5]
+6. Verify [OBSERVED NOT; explicit, observed; normalizer confidence high] (implementation behaviour; no source states it is intended): Lookups that force deletion (write commands) ARE OBSERVED NOT TO be affected by the config 'lazyexpire-nested-arbitrary-keys'. [#RED-024.n6]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'this config' is 'lazyexpire-nested-arbitrary-keys' [#RED-024.n6]

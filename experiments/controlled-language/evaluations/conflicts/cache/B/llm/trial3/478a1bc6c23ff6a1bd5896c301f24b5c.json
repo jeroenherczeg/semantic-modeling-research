@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The new unit says that at default effort a fast cycle never starts less than 2 ms after the previous fast cycle's start. RED-021.n2 says the same thing: 2 x 1000 us is 2 ms. RED-021.n8 sets a weaker lower bound of 1x duration (1 ms), and the 2 ms rule satisfies it. The other candidates cover skipping, overrun and time-limit checks, none of which conflicts with a minimum start interval.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3440,
+  "output_tokens": 303,
+  "output_tokens_details": {
+   "thinking_tokens": 126
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 303,
+    "cache_read_input_tokens": 3440,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 303,
+   "cacheReadInputTokens": 3440,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.003378,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 126,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.003378,
+ "duration_ms": 7911,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X04:\n  [CHG-1] WHILE the effort is the default effort, a fast expire cycle MUST NEVER begin LESS THAN 2 milliseconds after the start of the previous fast cycle.\n    terms: redis/default-effort, redis/fast-expire-cycle\n\nCANDIDATE UNITS (unchanged)\n[RED-021.n2] The System IS OBSERVED TO NEVER start a fast expire cycle within 2x the fast-cycle duration (2 x 1000 us at default effort) of the previous fast cycle's start.\n  terms: redis/fast-cycle-duration, redis/fast-expire-cycle\n[RED-021.n8] The System MUST NOT repeat the fast cycle again before the same amount of time (1x duration).\n  terms: redis/fast-expire-cycle\n[RED-021.n6] The fast cycle CAN overrun the nominal duration of the fast cycle.\n  terms: redis/fast-expire-cycle, redis/nominal-duration\n[RED-021.n3] The time limit of a fast expire cycle IS OBSERVED TO EQUAL the fast-cycle duration.\n  terms: redis/fast-cycle-duration, redis/fast-expire-cycle, redis/time-limit\n[RED-021.n1] The System IS OBSERVED TO skip a fast expire cycle, UNLESS the previous cycle exited because of the time limit of the previous cycle OR the running estimate of the stale-key fraction is at or above the acceptable-stale threshold.\n  terms: redis/acceptable-stale-threshold, redis/fast-expire-cycle, redis/previous-cycle, redis/stale-key-estimate, redis/time-limit\n[RED-021.n9] IF the latest slow cycle did not terminate because of a time limit, a fast cycle MUST refuse to run at all.\n  terms: redis/fast-expire-cycle, redis/latest-slow-cycle, redis/time-limit\n[RED-021.n7] IN the code read, it is NOT GUARANTEED THAT the overrun of the fast cycle beyond the nominal duration is bounded.\n  terms: redis/fast-expire-cycle, redis/nominal-duration\n[RED-021.n5] The System IS OBSERVED TO check the time limit of the fast cycle ONLY EVERY 16 iterations.\n  terms: redis/fast-expire-cycle, redis/time-limit\n[RED-034.n5] The default of lazyfree-lazy-expire MUST EQUAL 'no'.\n  terms: redis/lazyfree-lazy-expire\n[RED-002.n3] The active cycle (activeExpireCycleTryExpire) IS OBSERVED TO decide not expired ONLY IF now < when, i.e. expired when now >= when, with now = real mstime() read inside the cycle.\n  terms: redis/activeexpirecycletryexpire, redis/mstime\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

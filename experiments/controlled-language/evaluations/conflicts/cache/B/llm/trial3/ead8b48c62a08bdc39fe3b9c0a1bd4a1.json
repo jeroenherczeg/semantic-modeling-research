@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 (branch b) says that when the motion video is referenced by no other asset, it is also queued for deletion. This does not say what happens when another asset references it. CHG-2 (branch a) says the motion video is queued even if another asset still references it. When no other asset references it, both agree. When another asset references it, CHG-1 is silent, so it does not forbid queueing. The branches do not directly contradict each other. However, CHG-2 also removes the old 'a shared motion asset MUST survive' rule, so nothing in the candidates relies on it. The candidates are about generated files, original files, storage usage and job queueing, and none of them is contradicted.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4280,
+  "output_tokens": 238,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 238,
+    "cache_read_input_tokens": 4280,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 238,
+   "cacheReadInputTokens": 4280,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0028120000000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0028120000000000003,
+ "duration_ms": 2424,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b ADDS observation IMM-X15:\n  [CHG-1] WHEN a live photo is permanently deleted, IF the motion video of the live photo is referenced by NO other asset, the System MUST also queue the motion video of the live photo for deletion.\n    terms: immich/asset, immich/live-photo, immich/motion-video, immich/permanent-deletion\n\n- Branch a MODIFIES observation IMM-025:\n  [CHG-2] WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk), EVEN IF another asset still references the motion-video asset.\n    terms: immich/asset, immich/deleteondisk, immich/live-photo, immich/motion-video-asset, immich/permanent-deletion\n  replaces (old text, no longer part of the specification, not quotable):\n    - WHEN a live photo is permanently deleted, the System MUST also queue the motion-video asset of the live photo for deletion (inheriting the effective deleteOnDisk) ONLY IF no other asset still references the motion-video asset.\n    - WHEN a live photo is permanently deleted, a shared motion asset MUST survive.\n\nCANDIDATE UNITS (unchanged)\n[IMM-022.n1] WHEN an asset is permanently deleted, the System MUST always queue generated files (thumbnail, preview, full-size, [[their edited variants]], encoded video) for deletion.\n  terms: immich/asset, immich/generated-file, immich/permanent-deletion\n[IMM-022.n2] WHEN an asset is permanently deleted, the System MUST queue the original file and the sidecar for deletion ONLY IF deleteOnDisk was requested AND the asset is not offline.\n  terms: immich/asset, immich/deleteondisk, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk\n[IMM-024.n1] WHEN an asset is permanently deleted, the System MUST decrease the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) ONLY IF the asset does not belong to a library (libraryId is null).\n  terms: immich/asset, immich/library, immich/libraryid, immich/owner, immich/permanent-deletion, immich/recorded-file-size, immich/storage-usage\n[IMM-015.n2] WHEN the recurring AssetDeleteCheck job runs, the AssetDeleteCheck job MUST queue AssetDelete (deleteOnDisk: true) for EACH asset whose deletedAt is at or before now minus trash.days.\n  terms: immich/asset, immich/assetdelete, immich/assetdeletecheck, immich/deletedat, immich/deleteondisk, immich/trash.days\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[IMM-013.n3] WHEN the AssetEmptyTrash background job runs, the AssetEmptyTrash background job IS OBSERVED TO queue an AssetDelete job with deleteOnDisk: true for EACH asset in the database with status \"deleted\" (any owner).\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk, immich/owner, immich/status=deleted\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-018.n5] An asset in the trash MUST have a per-asset fixed deletion date.\n  terms: immich/asset, immich/deletion-date, immich/trash\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich/permanent-deletion, immich/retention-period, immich/trashed-asset\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich/asset, immich/assetdelete\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich/asset, immich/asset-id, immich/owner\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

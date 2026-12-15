@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-3 says auth-refresh for 'Sign out other devices' must stop accepting each previously issued token for the record, which includes the token used for the refresh and every other earlier token. PB-033.n1 says refreshing is observed not to revoke the previous auth token. PB-033.n6 leaves revocation open, so it is not contradicted. The glossary states there is no revoke operation, and tokens are invalidated only by a tokenKey or secret change. Auth-refresh itself does not change tokenKey. PB-033.n1 directly conflicts with CHG-3: after a refresh, the previous token is still accepted according to PB-033.n1, but CHG-3 requires that it is no longer accepted.\", \"findings\": [{\"units\": [\"CHG-3\", \"PB-033.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"the System MUST stop accepting EACH previously issued token for the record from that moment\", \"PB-033.n1\": \"Refreshing IS OBSERVED NOT TO revoke the previous auth token.\"}, \"explanation\": \"When auth-refresh is called, CHG-3 requires all previously issued tokens, including the one used for the refresh, to be rejected immediately, while PB-033.n1 states that refreshing leaves the previous auth token valid.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3279,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 453,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3279,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 453,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3279,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3279
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 453,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3279,
+   "webSearchRequests": 0,
+   "costUSD": 0.0178312,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3279,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0178312,
+ "duration_ms": 3634,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N53:\n  [CHG-1] \"Sign out other devices\" MUST be implemented by calling auth-refresh once.\n    terms: new:pocketbase:auth:SignOutOtherDevices, pocketbase:auth:AuthRefresh\n  [CHG-2] WHEN auth-refresh is called for \"Sign out other devices\", the client MUST keep the newly issued token.\n    terms: new:pocketbase:auth:SignOutOtherDevices, pocketbase:auth:AuthRefresh, pocketbase:auth:Caller, pocketbase:auth:RecordToken\n  [CHG-3] WHEN auth-refresh is called for \"Sign out other devices\", the System MUST stop accepting EACH previously issued token for the record from that moment.\n    terms: new:pocketbase:auth:SignOutOtherDevices, pocketbase:auth:AuthRefresh, pocketbase:auth:RecordToken\n\nCANDIDATE UNITS (unchanged)\n[PB-032.n6] WHEN auth-refresh is called, the AuthRule gate MUST apply again.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthRule\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:RecordToken, pocketbase:auth:Refreshable\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:RecordToken\n[PB-032.n3] WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:Collection, pocketbase:auth:RecordToken, pocketbase:auth:Superuser\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase:auth:AuthAlert, pocketbase:auth:AuthRefresh, pocketbase:mfa:MFAEnabled\n[PB-033.n1] Refreshing IS OBSERVED NOT TO revoke the previous auth token.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken\n[PB-032.n8] WHEN auth-refresh succeeds, IF the token lacks the \"refreshable\" claim altogether (e.g. issued by older versions), the code IS OBSERVED TO treat the token as non-refreshable.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:NonRefreshableToken, pocketbase:auth:RecordToken, pocketbase:auth:Refreshable\n[PB-032.n1] auth-refresh MUST require a valid auth token whose auth record belongs to the collection in the path.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:Collection\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date auth record data.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:AuthRefresh, pocketbase:auth:NonRefreshableToken, pocketbase:auth:RecordToken\n[PB-033.n6] UNKNOWN: what are the intended revocation semantics for the previous auth token after refreshing?\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:AuthToken, pocketbase:auth:TokenInvalidation\n[PB-031.n4] The System MUST accept ONLY tokens of type \"auth\" as request credentials.\n  terms: new:pocketbase:auth:RequestCredential, new:pocketbase:auth:TokenType, pocketbase:auth:RecordToken\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase:auth:RecordToken, pocketbase:auth:TokenKey\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase:auth:AuthRefresh, pocketbase:auth:ClientIP, pocketbase:auth:Superuser, pocketbase:ratelimit:ExcludedIPs, pocketbase:ratelimit:RateLimitsEnabled\n\nGLOSSARY\n- pocketbase:auth:AuthAlert: Collection setting: when enabled, a completed login from a new client fingerprint sends an alert email (not on first login, needs an email).\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:AuthRefresh: Exchanges a valid auth token of a record of the path collection for a new one if refreshable, else returns the same token.\n- pocketbase:auth:AuthRule: Collection setting evaluated against the authenticating record after every successful credential check, refresh and impersonate: empty string allows any record; a filter expression must match; failure is 403.\n- pocketbase:auth:AuthToken: A record token of type 'auth'; the only type accepted as request credential.\n- pocketbase:auth:Caller: The principal a request is authenticated as (the ORIGINAL request's auth context), independent of which record the request tries to authenticate.\n- pocketbase:auth:ClientIP: The request's IP as the server resolves it.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:NonRefreshableToken: An auth token whose refreshable claim is false or missing.\n- pocketbase:auth:RecordToken: A stateless JWT of a record, signed with record.tokenKey + the collection's secret for the token type. Types: auth, file, verification, passwordReset, emailChange.\n- pocketbase:auth:Refreshable: Claim of an auth token; true means auth-refresh replaces it with a new token. Missing is treated as false.\n- pocketbase:auth:Superuser: A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate.\n- pocketbase:auth:TokenInvalidation: Outstanding tokens stop verifying because the record's tokenKey or the collection's token secret changed. There is no revoke operation.\n- pocketbase:auth:TokenKey: Per-record secret that is part of the signing key of every token of that record; regenerated when password or email changes.\n- pocketbase:mfa:MFAEnabled: Whether MFA is enabled for the collection; requires at least 2 of the 3 built-in auth methods enabled.\n- pocketbase:ratelimit:ExcludedIPs: Client IPs exempt from the configurable rate limits.\n- pocketbase:ratelimit:RateLimitsEnabled: Application setting switching the configurable rate limits on.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

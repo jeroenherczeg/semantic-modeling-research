@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Branch b adds that a direct SCAN always deletes and propagates expired keys regardless of the config. Branch a's CHG-6 says that with the config set to no, a directly run command deletes/propagates, and CHG-7 says that with yes all three modes propagate. Both agree for direct runs. CHG-5 covers only nested runs with no, and CHG-1/CHG-2 apply only to direct runs, so they do not overlap. The default change to no does not conflict with any candidate. No candidate is contradicted.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5630,
+  "output_tokens": 194,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 194,
+    "cache_read_input_tokens": 5630,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 194,
+   "cacheReadInputTokens": 5630,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.002507,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.002507,
+ "duration_ms": 7239,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch b ADDS observation RED-X08:\n  [CHG-1] WHEN SCAN is run directly, outside MULTI/EXEC and outside scripts, SCAN MUST delete the expired keys SCAN encounters, regardless of the value of lazyexpire-nested-arbitrary-keys.\n    terms: redis/expired-key, redis/lazyexpire-nested-arbitrary-keys, redis/multi-exec, redis/scan, redis/script\n  [CHG-2] WHEN SCAN is run directly, outside MULTI/EXEC and outside scripts, SCAN MUST propagate the deletion of the expired keys SCAN encounters, regardless of the value of lazyexpire-nested-arbitrary-keys.\n    terms: redis/expired-key, redis/lazyexpire-nested-arbitrary-keys, redis/multi-exec, redis/scan, redis/script\n\n- Branch a MODIFIES observation RED-024:\n  [CHG-3] A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' MUST control lazy-expire deletion inside nested execution.\n    terms: redis/lazy-expire-deletion, redis/lazyexpire-nested-arbitrary-keys, redis/nested-execution\n  [CHG-4] The default of lazyexpire-nested-arbitrary-keys MUST EQUAL no.\n    terms: redis/lazyexpire-nested-arbitrary-keys\n  [CHG-5] WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) runs inside MULTI/EXEC or a Lua script, the command MUST NOT delete/propagate the expired keys the command encounters (no DEL in the replication stream).\n    terms: redis/command-touching-arbitrary-keys, redis/del, redis/expired-key, redis/lazyexpire-nested-arbitrary-keys, redis/lua-script, redis/multi-exec, redis/replication-stream\n  [CHG-6] WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) is run directly, the command MUST delete/propagate the expired keys the command encounters.\n    terms: redis/command-touching-arbitrary-keys, redis/expired-key, redis/lazyexpire-nested-arbitrary-keys\n  [CHG-7] WHILE lazyexpire-nested-arbitrary-keys is set to yes, the System MUST propagate DEL in ALL three modes.\n    terms: redis/del, redis/lazyexpire-nested-arbitrary-keys, redis/three-modes\n  [CHG-8] Lookups that force deletion (write commands) ARE OBSERVED NOT TO be affected by the config 'lazyexpire-nested-arbitrary-keys'.\n    terms: redis/lazyexpire-nested-arbitrary-keys, redis/lookup-that-forces-deletion, redis/write-command\n  replaces (old text, no longer part of the specification, not quotable):\n    - A hidden, runtime-modifiable config 'lazyexpire-nested-arbitrary-keys' MUST control lazy-expire deletion inside nested execution.\n    - The default of lazyexpire-nested-arbitrary-keys MUST EQUAL yes.\n    - WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) runs inside MULTI/EXEC or a Lua script, the command MUST NOT delete/propagate the expired keys the command encounters (no DEL in the replication stream).\n    - WHILE lazyexpire-nested-arbitrary-keys is set to no, WHEN a command flagged as touching arbitrary keys (e.g. SCAN) is run directly, the command MUST delete/propagate the expired keys the command encounters.\n    - WHILE lazyexpire-nested-arbitrary-keys is set to yes, the System MUST propagate DEL in ALL three modes.\n    - Lookups that force deletion (write commands) ARE OBSERVED NOT TO be affected by the config 'lazyexpire-nested-arbitrary-keys'.\n\nCANDIDATE UNITS (unchanged)\n[RED-001.n3] The System MUST reclaim expired keys in the background by an 'active expire' scan that runs without any client access.\n  terms: redis/active-expire-scan, redis/client-access, redis/expired-key\n[RED-009.n6] IN a master, WHEN an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) is executed, the System MUST propagate the EXPIRE-family command to replicas/AOF as DEL, UNLESS lazyfree-lazy-expire is enabled.\n  terms: redis/del, redis/expire-family, redis/expireat-pexpireat-timestamp, redis/lazyfree-lazy-expire, redis/master, redis/relative-ttl, redis/replicas-aof, redis/resulting-absolute-time\n[RED-015.n1] A replica MUST NOT delete expired keys on its own.\n  terms: redis/expired-key, redis/replica\n[RED-034.n2] BY DEFAULT, the System MUST propagate deletion of a key due to expiry as DEL.\n  terms: redis/del, redis/deletion-due-to-expiry\n[RED-035.n6] IN replicas, expired keys ARE OBSERVED NOT TO be deleted locally.\n  terms: redis/expired-key, redis/replica\n[RED-034.n1] BY DEFAULT, the System MUST perform deletion of a key due to expiry synchronously (as DEL).\n  terms: redis/del, redis/deletion-due-to-expiry\n[RED-015.n2] The master MUST drive key expiry by sending synthesized DEL (or UNLINK) commands.\n  terms: redis/del, redis/key-expiry, redis/master, redis/unlink\n[RED-001.n1] The System MUST reclaim expired keys by two independent mechanisms.\n  terms: redis/expired-key, redis/mechanism\n[RED-015.n4] IN a replica, a logically expired key MUST remain stored and counted (DBSIZE = 1) UNTIL the master's DEL arrives.\n  terms: redis/dbsize, redis/del, redis/logically-expired-key, redis/master, redis/replica\n[RED-031.n1] IF a WATCHed key was not expired at WATCH time AND the WATCHed key is logically expired when EXEC runs, EXEC MUST be aborted (returns nil), EVEN IF the WATCHed key has not been physically deleted (active expiry disabled).\n  terms: redis/active-expiry, redis/exec, redis/watch-time, redis/watched-key\n[RED-031.n3] IF a key was already logically expired when WATCH was issued, the later lazy deletion of the key or a FLUSHDB MUST NOT abort EXEC.\n  terms: redis/exec, redis/flushdb, redis/key, redis/lazy-deletion, redis/watch\n[RED-031.n5] WHEN EXPIRE is called on a watched key, EXEC MUST be aborted.\n  terms: redis/exec, redis/expire, redis/watched-key\n[RED-034.n4] WHILE lazyfree-lazy-expire is yes, the System MUST propagate deletion of a key due to expiry as UNLINK.\n  terms: redis/deletion-due-to-expiry, redis/lazyfree-lazy-expire, redis/unlink\n[RED-029.n2] The System MUST propagate GETEX BY CASE: CASE only if a TTL was actually removed => PERSIST; CASE EXAT/PXAT timestamp already elapsed => DEL or UNLINK; CASE a new expiry was set => PEXPIREAT <ms>; CASE no option given, or PERSIST on a key without TTL => nothing at all.\n  terms: redis/del, redis/exat-pxat-timestamp, redis/expiry, redis/getex, redis/key, redis/persist, redis/pexpireat, redis/ttl, redis/unlink\n[RED-031.n2] IF a key was already logically expired when WATCH was issued, the System MUST ignore the key for the check whether a WATCHed key is logically expired when EXEC runs.\n  terms: redis/exec, redis/key, redis/watch, redis/watched-key\n[RED-031.n6] IF a watched key is removed by active expiry, EXEC MUST be aborted.\n  terms: redis/active-expiry, redis/exec, redis/watched-key\n[RED-025.n8] UNKNOWN: can a forced-delete (write) lookup occur during a pause?\n  terms: redis/forced-delete-lookup, redis/pause\n[RED-035.n1] WHEN a key is actually deleted because of expiry (by lazy access or by the active cycle), the System IS OBSERVED TO generate the 'expired' keyspace event (class x).\n  terms: redis/active-cycle, redis/expired-event, redis/key, redis/lazy-access\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

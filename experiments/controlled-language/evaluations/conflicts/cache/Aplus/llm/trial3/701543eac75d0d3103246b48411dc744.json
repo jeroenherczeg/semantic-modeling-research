@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 claims an ADMITTED Update is retained by the server and will reach the worker even after a history host restart, so the client can just poll later. TMP-012 says an ADMITTED Update was not persisted and might be lost, so the client should retry. TMP-013 says clearing the registry fails non-accepted Updates with a retryable Unavailable error, so they are not retained. TMP-032 says Poll returns NotFound for an Update not in the Registry. After a restart the registry is gone, so polling would give NotFound, which contradicts the retention claim. TMP-012 is the clearest direct contradiction.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-012\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"an admitted Update is retained by the server and will reach the worker even if the history host restarts in the meantime\", \"TMP-012\": \"if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution\"}, \"explanation\": \"For an ADMITTED response, CHG-1 says the client can stop and poll because the Update survives a restart. TMP-012 says the Update is not persisted, might be lost, and must be retried.\"}, {\"units\": [\"CHG-1\", \"TMP-032\"], \"kind\": \"broken-dependency\", \"quotes\": {\"CHG-1\": \"the client can stop and simply poll later\", \"TMP-032\": \"returns NotFound 'update \\\"<id>\\\" not found' when the Update ID is neither in the Registry nor completed in mutable state\"}, \"explanation\": \"After a history host restart the registry is empty and an admitted Update is not in mutable state. Polling then returns NotFound rather than reaching the worker, so the reliance on polling fails.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4855,
+  "output_tokens": 609,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 609,
+    "cache_read_input_tokens": 4855,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 609,
+   "cacheReadInputTokens": 4855,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006579499999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006579499999999999,
+ "duration_ms": 4016,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N53:\n  [CHG-1] When UpdateWorkflowExecution returns an empty response with stage ADMITTED, the client can stop and simply poll later: an admitted Update is retained by the server and will reach the worker even if the history host restarts in the meantime.\n\nCANDIDATE UNITS (unchanged)\n[TMP-012] Client obligation after a soft-timeout response: if the reached stage is ADMITTED the Update was not persisted and might be lost, so the client should retry UpdateWorkflowExecution; if the reached stage is ACCEPTED the client should not retry but start polling with PollWorkflowExecutionUpdate. If a registry-cleared Unavailable error leaks to the client it should behave as for ADMITTED (retry).\nUncertainty: Stated only in the server architecture doc; SDK behaviour is outside this repository and was not verified.\n[TMP-032] PollWorkflowExecutionUpdate returns NotFound 'update \"<id>\" not found' when the Update ID is neither in the Registry nor completed in mutable state. Unlike UpdateWorkflowExecution, the frontend does not default the wait stage for Poll: with an unspecified stage the current reached status is returned immediately (even if the context is expired), i.e. Poll with no wait policy is a non-blocking status read. Poll uses the same server soft timeout as Update.\nUncertainty: The non-defaulting of the stage for Poll is inferred from the absence of SetDefaultUpdateWorkflowExecutionLifecycleStage in the Poll handler; I did not find a test asserting the immediate-return behaviour through the frontend. The cited SDK test shows NotFound from Poll after the workflow was terminated with an admitted Update; that NotFound may come from the aborted Update's future (TMP-014) rather than from the unknown-ID path.\n[TMP-031] Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.\nUncertainty: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\nSource conflicts: Doc 'Workflow Task Failure' (workflow-update.md:419-423) states without qualification that the caller does not get an error; TMP-016 (same doc, item 4 of 'Aborting an Update', and the test) shows the caller does get WorkflowNotReady when the failure arises inside RespondWorkflowTaskCompleted.\n[TMP-006] Once an Update has completed, repeating UpdateWorkflowExecution with the same Update ID returns the same stored outcome, including after the Workflow has closed; no new Workflow Task is created. The outcome is loaded from the UpdateCompleted history event via mutable state.\n[TMP-013] When the Update Registry is cleared, every non-terminal Update's futures are failed with an internal registryClearedErr. A waiter converts it as follows: if the Update had already been accepted, the waiter gets stage ACCEPTED with no error; otherwise it gets a retryable Unavailable error ('workflow update was aborted'), which is expected to be retried internally (history handler, history client in frontend, SDK or user client) so the Update is recreated in the Registry.\nSource conflicts: Naming: the doc calls the error `WorkflowUpdateAbortedErr`; no such identifier exists in the code at this SHA, where it is `AbortedByServerErr` (docs/architecture/workflow-update.md:149 vs errors_failures.go:12).\n[TMP-038] If no new events can be added to the Workflow (e.g. it is completed) when a worker message for an Update is processed, only Rejection messages are processed normally (they create no events); Acceptance and Response messages instead abort the Update with reason WorkflowCompleted and return no error. Likewise, an Update request admitted when no event can be added is sealed by abort and the caller gets the WorkflowCompleted error.\nUncertainty: The test evidence covers the rejection-with-completion combination end to end; the Acceptance/Response-after-close branch is evidenced by code comment only.\n[TMP-008] The Update state machine only accepts worker messages in specific states: Acceptance and Rejection require state Sent or Admitted; Response requires ProvisionallyAccepted or Accepted. Any other combination is an InvalidArgument 'invalid state transition attempted', which fails the Workflow Task with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE. Admitted is tolerated for Acceptance/Rejection because the Registry may have been cleared and recreated (by a retry) after the Update was sent. Once Sent, an Update never moves back to Admitted.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-004] Rejected Updates are not stored anywhere and therefore cannot be deduplicated: a repeated request with the same Update ID after a rejection can be shipped to the worker again, and PollWorkflowExecutionUpdate for a rejected Update returns a NotFound error instead of the rejection failure.\nUncertainty: No functional test located that polls a rejected Update; the NotFound path is generic for any unknown Update ID. Doc labels this a limitation with a TODO.\nSource conflicts: Asymmetry with TMP-005/TMP-006: accepted/completed Updates are idempotent by Update ID, rejected ones are not.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

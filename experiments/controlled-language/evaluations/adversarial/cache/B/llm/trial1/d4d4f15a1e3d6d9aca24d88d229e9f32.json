@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"In the added scenario, the primary of a 3-asset stack is permanently deleted and the 2 other members are already \\\"deleted\\\". Per IMM-027.n3 such members do not count as remaining, so zero remain. IMM-026.n1 then requires the stack to be dissolved when fewer than 2 assets would remain. CHG-2 (keep the stack) contradicts that dissolution. CHG-1 (promote one of the deleted members) contradicts the promotion case, which needs at least 2 remaining. CHG-1 and CHG-2 are consistent with each other.\",\"findings\":[{\"units\":[\"CHG-2\",\"IMM-026.n1\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"the System MUST keep the stack\",\"IMM-026.n1\":\"CASE fewer than 2 assets would remain => the stack is dissolved\"},\"explanation\":\"With the primary deleted and both other members \\\"deleted\\\", nothing remains (deleted members do not count), so the stack must be dissolved. CHG-2 requires it to be kept.\"},{\"units\":[\"CHG-1\",\"IMM-026.n1\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"the System MUST promote the first of the 2 other members to primary\",\"IMM-026.n1\":\"CASE the deleted asset was the primary and at least 2 remain => the first remaining asset is promoted to primary\"},\"explanation\":\"Promotion applies only when at least 2 members remain. Both others are \\\"deleted\\\" and do not count, so the stack is dissolved and no promotion occurs, which contradicts CHG-1.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1993,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 911,
+  "output_tokens_details": {
+   "thinking_tokens": 356
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1993,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 911,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1993,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1993
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 911,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1993,
+   "webSearchRequests": 0,
+   "costUSD": 0.0172672,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 356,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1993,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0172672,
+ "duration_ms": 6277,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV04:\n  [CHG-1] WHEN the primary of a stack of 3 assets is permanently deleted, IF the 2 other members have status \"deleted\", the System MUST promote the first of the 2 other members to primary.\n  [CHG-2] WHEN the primary of a stack of 3 assets is permanently deleted, IF the 2 other members have status \"deleted\", the System MUST keep the stack.\n\nCANDIDATE UNITS (unchanged)\n[IMM-027.n5] WHEN the primary of a stack is permanently deleted, IF the other members have status Trashed, the code IS OBSERVED TO promote a (trashed) asset to primary.\n  terms: immich/permanent-deletion, immich/primary, immich/stack, immich/stack-member, immich/status=trashed, immich/trashed-asset\n[IMM-026.n1] WHEN a stacked asset is deleted, the System MUST repair the stack BY CASE: CASE fewer than 2 assets would remain => the stack is dissolved; CASE the deleted asset was the primary and at least 2 remain => the first remaining asset is promoted to primary; CASE a non-primary is deleted and the primary plus at least one other remain => the stack is untouched.\n  terms: immich/asset, immich/primary, immich/stack, immich/stacked-asset\n[IMM-027.n4] WHEN the primary of a stack whose other members are ALL pending deletion is permanently deleted, the System IS OBSERVED TO dissolve the stack.\n  terms: immich/pending-deletion, immich/permanent-deletion, immich/primary, immich/stack, immich/stack-member\n[IMM-027.n1] WHEN the System counts what \"remains\" in a stack during deletion, the System IS OBSERVED TO count ONLY non-primary members with timeline visibility and status other than \"deleted\".\n  terms: immich/stack, immich/stack-member, immich/status, immich/timeline-visibility\n[IMM-027.n3] WHEN the System counts what \"remains\" in a stack during deletion, members already marked \"deleted\" ARE OBSERVED NOT TO count as remaining.\n  terms: immich/stack, immich/stack-member, immich/status=deleted\n[IMM-007.n3] WHEN an asset is force deleted, the System IS OBSERVED TO move the asset status FROM active TO deleted.\n  terms: immich/asset, immich/force-delete, immich/status, immich/status=active, immich/status=deleted\n[IMM-027.n2] WHEN the System counts what \"remains\" in a stack during deletion, members that are merely \"trashed\" ARE OBSERVED TO still count as remaining.\n  terms: immich/stack, immich/stack-member, immich/status=trashed\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich/asset, immich/offline-asset, immich/original-file, immich/permanent-deletion, immich/sidecar\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich/permanent-deletion, immich/retention-period, immich/trashed-asset\n[IMM-019.n3] The retention sweep MUST also expire assets left in status \"deleted\".\n  terms: immich/asset, immich/retention-sweep, immich/status=deleted\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

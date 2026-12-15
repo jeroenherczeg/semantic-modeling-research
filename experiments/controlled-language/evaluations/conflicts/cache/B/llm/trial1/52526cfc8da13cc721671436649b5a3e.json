@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 says that when income is removed or more is budgeted, the System must lower the amount set aside (the hold) automatically. ACT-033.n2 says that in the same situation the hold stays. These are opposite outcomes. CHG-3 says a hold must never make To Budget negative. ACT-033.n3 says To Budget can become negative after income is removed or more is budgeted after holding. That is the same situation with an incompatible outcome. The other candidates are consistent with the changes.\",\"findings\":[{\"units\":[\"CHG-2\",\"ACT-033.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"WHEN income is later removed OR more is budgeted, the System MUST lower the amount set aside automatically.\",\"ACT-033.n2\":\"WHEN income is removed OR more is budgeted after holding, the hold IS OBSERVED TO stay.\"},\"explanation\":\"When income is removed or more is budgeted after holding, CHG-2 requires the hold to be lowered automatically, while ACT-033.n2 says the hold stays.\"},{\"units\":[\"CHG-3\",\"ACT-033.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-3\":\"A hold MUST NEVER be the reason that a month's unassigned money is negative.\",\"ACT-033.n3\":\"WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.\"},\"explanation\":\"With the hold staying, removing income after holding can make To Budget negative because of the hold, which CHG-3 forbids.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3056,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 535,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3056,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 535,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 3056,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3056
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 535,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 3056,
+   "webSearchRequests": 0,
+   "costUSD": 0.0177592,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 3056,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0177592,
+ "duration_ms": 3630,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X04:\n  [CHG-1] Money set aside for the following month MUST ALWAYS be backed by real funds.\n    terms: actual/money-set-aside, actual/real-fund\n  [CHG-2] WHEN income is later removed OR more is budgeted, the System MUST lower the amount set aside automatically.\n    terms: actual/income, actual/money-set-aside\n  [CHG-3] A hold MUST NEVER be the reason that a month's unassigned money is negative.\n    terms: actual/hold, actual/unassigned-money\n\nCANDIDATE UNITS (unchanged)\n[ACT-005.n4] Unbudgeted income of a month MUST carry the surplus of the month into the next month's available funds.\n  terms: actual/available-funds, actual/surplus, actual/unbudgeted-income\n[ACT-033.n3] WHEN income is removed OR more is budgeted after holding, To Budget CAN become negative.\n  terms: actual/to-budget\n[ACT-010.n3] WHEN the hold is reset, the System IS OBSERVED NOT TO release money held by auto hold.\n  terms: actual/auto-hold, actual/hold\n[ACT-004.n2] Available funds for a month IS OBSERVED TO EQUAL the month's total income + the amount coming from last month.\n  terms: actual/amount-coming-from-last-month, actual/available-funds, actual/total-income\n[ACT-033.n2] WHEN income is removed OR more is budgeted after holding, the hold IS OBSERVED TO stay.\n  terms: actual/hold\n[ACT-010.n1] WHEN the hold is reset, the System IS OBSERVED TO write a manual hold of 0 for the month unconditionally (no precondition on To Budget, safe to repeat).\n  terms: actual/hold, actual/manual-hold, actual/to-budget\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-021.n1] WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance).\n  terms: actual/balance, actual/budget, actual/category, actual/over-budgeted-month, actual/to-budget\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual/available-funds, actual/deficit, actual/over-budgeted-month, actual/to-budget\n[ACT-020.n7] WHEN an overspent category is covered from another category or from To Budget, IF the source is another category, the System IS OBSERVED TO lower the source's budget by the moved amount.\n  terms: actual/budget, actual/category, actual/cover-overspending, actual/moved-amount, actual/overspent-category, actual/source, actual/to-budget\n[ACT-008.n7] WHEN a custom amount to hold is entered, the System MUST set the hold to the entered amount.\n  terms: actual/custom-amount-to-hold, actual/hold\n[ACT-017.n3] WHEN the next load happens, the budget month range MUST shrink back.\n  terms: actual/budget-month-range, actual/load\n[ACT-018.n4] WHEN money is moved from To Budget into a category (transferAvailable), IF the amount is a negative amount, the System MUST NOT lower the category's budget.\n  terms: actual/budget, actual/category, actual/to-budget, actual/transferavailable\n[ACT-008.n6] The System MUST NEVER hold non-existent money.\n  terms: actual/non-existent-money\n[ACT-001.n4] WHILE the budget is an envelope budget, money left over in an expense category MUST roll into the same category next month.\n  terms: actual/category, actual/envelope-budget, actual/expense-category, actual/money-left-over\n[ACT-019.n4] WHEN money is moved between two categories (transferCategory), IF the target is To Budget, the System IS OBSERVED TO lower ONLY the source.\n  terms: actual/category, actual/source, actual/target, actual/to-budget, actual/transfercategory\n[ACT-008.n5] The held amount MUST NEVER go negative.\n  terms: actual/held-amount\n[ACT-003.n1] WHILE 'Rollover overspending' is enabled for an expense category, a negative balance MUST stay in the expense category in following months.\n  terms: actual/expense-category, actual/negative-balance, actual/rollover-overspending\n[ACT-028.n2] WHILE the budget is in envelope mode, WHEN bulk 'set budgets to zero' is applied to a month, the System IS OBSERVED TO skip income categories.\n  terms: actual/envelope-mode, actual/income-category, actual/set-budgets-to-zero\n[ACT-033.n4] UNPATTERNED: the documented remedy is for the user to reset the hold.\n  terms: actual/hold, actual/user\n[ACT-034.n3] WHILE the budget is a tracking budget, the balance of an income category MUST EQUAL budgeted minus received.\n  terms: actual/balance, actual/budgeted, actual/income-category, actual/received, actual/tracking-budget\n[ACT-010.n5] IN the UI, IF the hold is automatic, the System IS OBSERVED TO offer 'Disable current auto hold'.\n  terms: actual/disable-current-auto-hold, actual/hold, actual/ui\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-030.n8] WHEN an income category is deleted, the System IS OBSERVED NOT TO move the budgeted income of the deleted income category.\n  terms: actual/budgeted-income, actual/income-category\n[ACT-021.n5] WHEN a month is covered from a category, IF To Budget is not negative AND no amount is given, the System MUST do nothing.\n  terms: actual/category, actual/to-budget\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual/available-funds, actual/last-month-overspending, actual/selected-hold, actual/to-budget, actual/total-budgeted\n[ACT-026.n4] WHEN a budget amount is set, IF the budget amount is a non-number, the System IS OBSERVED TO coerce the non-number to 0.\n  terms: actual/budget-amount\n[ACT-033.n7] The user SHOULD NOT be allowed to pull non-existent money.\n  terms: actual/non-existent-money, actual/user\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

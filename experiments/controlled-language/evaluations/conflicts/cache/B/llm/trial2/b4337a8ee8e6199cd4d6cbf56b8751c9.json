@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 say a single ignored issue set to unresolved without a substatus becomes NEW if first seen within the last 72 hours, else ONGOING. SEN-005.n2 says NEW if first seen less than 7 days ago, else ONGOING. An issue first seen 4 days ago (96 hours) gets ONGOING under CHG-2 but NEW under SEN-005.n2. The two thresholds are incompatible. The other candidates cover different triggers (events, bulk updates, auto-resolve), so they do not conflict.\", \"findings\": [{\"units\": [\"CHG-2\", \"SEN-005.n2\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"IF the issue was not first seen within the last 72 hours, the issue MUST become ONGOING\", \"SEN-005.n2\": \"NEW if the issue was first seen less than 7 days ago, else ONGOING\"}, \"explanation\": \"A single ignored issue first seen 4 days ago and set to unresolved without a substatus must become ONGOING under CHG-2 but NEW under SEN-005.n2, because the age thresholds differ (72 hours versus 7 days).\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4533,
+  "output_tokens": 417,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 417,
+    "cache_read_input_tokens": 4533,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 417,
+   "cacheReadInputTokens": 4533,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0046273,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0046273,
+ "duration_ms": 2913,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: sentry\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation SEN-X02:\n  [CHG-1] WHEN a single ignored issue is set back to unresolved without a substatus, the issue MUST become NEW ONLY IF the issue was first seen within the last 72 hours.\n    terms: sentry/issue, sentry/status=ignored, sentry/status=unresolved, sentry/substatus, sentry/substatus=new\n  [CHG-2] WHEN a single ignored issue is set back to unresolved without a substatus, IF the issue was not first seen within the last 72 hours, the issue MUST become ONGOING.\n    terms: sentry/issue, sentry/status=ignored, sentry/status=unresolved, sentry/substatus, sentry/substatus=ongoing\n\nCANDIDATE UNITS (unchanged)\n[SEN-005.n2] WHEN a user sets status=unresolved without a substatus, IF the update is a single-issue update, the System MUST infer the substatus BY CASE: CASE previously IGNORED => NEW if the issue was first seen less than 7 days ago, else ONGOING; CASE previously RESOLVED => REGRESSED; OTHERWISE => ONGOING.\n  terms: sentry/issue, sentry/single-issue-update, sentry/status=ignored, sentry/status=resolved, sentry/status=unresolved, sentry/substatus, sentry/substatus=new, sentry/substatus=ongoing, sentry/substatus=regressed, sentry/user\n[SEN-005.n1] WHEN a user sets status=unresolved without a substatus, the System MUST infer the substatus from the PREVIOUS status ONLY IF the update is a single-issue update.\n  terms: sentry/previous-status, sentry/single-issue-update, sentry/status=unresolved, sentry/substatus, sentry/user\n[SEN-005.n3] WHEN a user sets status=unresolved without a substatus, IF the update is a bulk update (more than one issue in the request), EACH issue IS OBSERVED TO get ONGOING regardless of the previous status or age of the issue.\n  terms: sentry/bulk-update, sentry/issue, sentry/previous-status, sentry/status=unresolved, sentry/substatus, sentry/substatus=ongoing, sentry/user\n[SEN-015.n3] WHEN an event arrives for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), IF the count is greater than today's value of the stored per-issue forecast, the issue MUST become UNRESOLVED/ESCALATING, UNLESS the issue type of the issue has escalation detection disabled.\n  terms: sentry/count, sentry/escalation-detection, sentry/event, sentry/first_seen, sentry/issue, sentry/issue-type, sentry/per-issue-forecast, sentry/status=ignored, sentry/status=unresolved, sentry/substatus=escalating, sentry/substatus=until_escalating\n[SEN-014.n2] WHEN an event arrives for an existing archived issue that has a snooze whose condition no longer holds, IF the snooze had a time limit ('until' set), the issue MUST become UNRESOLVED/ONGOING, UNLESS the event is a reprocessed event OR the event created the issue.\n  terms: sentry/archived-issue, sentry/event, sentry/issue, sentry/reprocessed-event, sentry/snooze, sentry/status=unresolved, sentry/substatus=ongoing, sentry/until\n[SEN-015.n6] WHEN an event arrives for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), IF no forecast is stored, the system MUST schedule regeneration asynchronously, UNLESS the issue type of the issue has escalation detection disabled.\n  terms: sentry/escalation-detection, sentry/event, sentry/first_seen, sentry/forecast, sentry/issue, sentry/issue-type, sentry/regeneration, sentry/status=ignored, sentry/substatus=until_escalating, sentry/system\n[SEN-030.n4] The per-project work MUST resolve EACH issue that is UNRESOLVED AND of an issue type with auto-resolve enabled AND whose last_seen is at or before now - age hours, UNLESS the issue has a 'set unresolved' activity newer than the cutoff.\n  terms: sentry/auto-resolve, sentry/cutoff, sentry/issue, sentry/issue-type, sentry/last_seen, sentry/per-project-work, sentry/set-unresolved-activity, sentry/status=unresolved\n[SEN-015.n1] WHEN an event arrives for an issue that is IGNORED/UNTIL_ESCALATING and at least 24 hours old (since first_seen), the system MUST compare the number of events in the current clock hour with today's value of a stored per-issue forecast, UNLESS the issue type of the issue has escalation detection disabled.\n  terms: sentry/current-clock-hour, sentry/escalation-detection, sentry/event, sentry/first_seen, sentry/issue, sentry/issue-type, sentry/per-issue-forecast, sentry/status=ignored, sentry/substatus=until_escalating, sentry/system\n[SEN-014.n3] WHEN an event arrives for an existing archived issue that has a snooze whose condition no longer holds, IF the snooze had no time limit (count / user-count conditions), the issue MUST become UNRESOLVED/ESCALATING, UNLESS the event is a reprocessed event OR the event created the issue.\n  terms: sentry/archived-issue, sentry/count-user-count-condition, sentry/event, sentry/issue, sentry/reprocessed-event, sentry/snooze, sentry/status=unresolved, sentry/substatus=escalating\n[SEN-008.n3] WHEN issues are archived without any condition (archive forever), the issue MUST end in IGNORED/FOREVER.\n  terms: sentry/issue, sentry/state=archived, sentry/status=ignored, sentry/substatus=forever\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

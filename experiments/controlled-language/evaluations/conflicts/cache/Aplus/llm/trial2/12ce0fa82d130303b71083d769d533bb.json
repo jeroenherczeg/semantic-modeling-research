@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a new Update is refused only when the Registry count is strictly greater than the limit, so with the default of 10 an eleventh concurrent Update is admitted. TMP-023 says a new Update is refused when the count is >= the limit. With 10 Updates already in the Registry and a limit of 10, CHG-1 admits the new Update and TMP-023 refuses it. The two cannot both hold. The other candidates do not conflict with CHG-1.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-023\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"only when the number of Updates in the Registry is strictly greater than history.maxInFlightUpdates\", \"TMP-023\": \"when the number of Updates currently in the Registry is >= history.maxInFlightUpdates\"}, \"explanation\": \"With 10 Updates in the Registry and the default limit of 10, TMP-023 refuses the new Update because 10 >= 10, while CHG-1 admits it because 10 is not strictly greater than 10.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4856,
+  "output_tokens": 372,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 372,
+    "cache_read_input_tokens": 4856,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 372,
+   "cacheReadInputTokens": 4856,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0042096,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0042096,
+ "duration_ms": 7560,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-N51:\n  [CHG-1] A new Update is refused for exceeding the in-flight limit only when the number of Updates in the Registry is strictly greater than history.maxInFlightUpdates; with the default of 10, an eleventh concurrent Update is still admitted.\n\nCANDIDATE UNITS (unchanged)\n[TMP-023] In-flight Update count limit: a new Update is refused with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, 'limit on number of concurrent in-flight updates has been reached (N)') when the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config, default 10; 0 disables). In-flight means admitted but not yet completed; a rejection or completion frees a slot; admitting or sending does not. A request for an already existing Update ID is not subject to the check.\nUncertainty: Registry also holds Aborted updates (they are not removed by remover), so aborted Updates appear to keep counting as in-flight until the registry is rebuilt; not confirmed by a test.\n[TMP-024] In-flight Update payload size limit: at admission, if (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace, default 20*1024*1024 bytes; 0 disables), the Update is refused with ResourceExhausted (CONCURRENT_LIMIT) 'limit on total payload size of in-flight updates has been reached (N bytes)' and the just-created Update is removed from the Registry immediately.\nUncertainty: Registry size is 'approximate' (IDs + request + serialization context + resolved future values), so the limit is not strictly on request payload bytes as the config description suggests.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\nUncertainty: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified.\n[TMP-022] Update resurrection: when the worker sends an Acceptance or Rejection for an Update ID not in the Registry (and not completed), and the message echoes the original request, the server recreates the Update in state Admitted and continues processing. Resurrection checks only the total-Updates limit, not the in-flight limit. If the message lacks the original request the Update cannot be resurrected and the Workflow Task is failed with cause BAD_UPDATE_WORKFLOW_EXECUTION_MESSAGE and a NotFound 'update ... wasn't found on the server'. Resurrection is only possible when a normal (persisted) Workflow Task delivered the Update; a speculative task is lost together with the registry.\nUncertainty: Unit subtest 'do not enforce in-flight update limit' (registry_test.go:974-988) sends an Acceptance without AcceptedRequest, so TryResurrect returns (nil, nil) before creating anything; the test therefore does not actually exercise exceeding the in-flight limit. The limit bypass is established by code and doc only.\n[TMP-026] Continue-as-new suggestion: when (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold) (threshold default 0.9), the next WorkflowTaskStarted event is annotated SuggestContinueAsNew=true with reason TOO_MANY_UPDATES. The suggestion is disabled if either the threshold or the total limit is 0, and it does not consider the in-flight limits.\n[TMP-031] Frontend request preparation for UpdateWorkflowExecution: Update ID longer than the max ID length -> InvalidArgument 'UpdateId length exceeds limit.'; empty Update ID -> the server generates a UUID; missing meta, input, or input name -> error; missing wait policy -> defaulted, and an UNSPECIFIED lifecycle stage is defaulted to COMPLETED; stage ADMITTED -> PermissionDenied '...waiting on update admitted is not supported.'; stage ACCEPTED is allowed only if frontend.enableUpdateWorkflowExecutionAsyncAccepted (default true) is on; the whole API is gated by frontend.enableUpdateWorkflowExecution (default true) per namespace, else PermissionDenied.\nUncertainty: A server-generated Update ID makes caller retries non-idempotent unless the caller reuses the ID returned in UpdateRef; this consequence is my inference, not stated in the sources read.\n[TMP-037] After a Workflow Reset (and during history branch reconciliation) Updates received by the original run after the reset point are reapplied to the new run, like Signals: accepted and completed Updates after the reset event are converted to WorkflowExecutionUpdateAdmitted events (carrying the original request) in the new history, so they are durable in state Admitted; they must be reapplied again on a further reset even if the second attempt rejected them. Reapplied Updates all become in-flight and may exceed history.maxInFlightUpdates.\nUncertainty: Doc-only in this extraction; the reset/reapply implementation and tests (ndc/workflow_resetter, reset tests) were not read.\nSource conflicts: Qualifies TMP-001/TMP-003: in the reset path an 'Update Admitted' event IS written and admission IS durable, unlike the normal path.\n[TMP-019] In-flight Updates never block a Workflow from completing: a workflow completion command succeeds even while Updates are admitted or accepted, and those Updates are aborted afterwards.\n[TMP-003] Updates in the admitted (not yet accepted) state are not durable: the Update Registry exists only in memory, so when it is cleared or lost (Workflow context cleared, cache eviction, shard movement) admitted Updates are lost. After such a loss with no caller retry, no Workflow Task carrying the Update is created and the Workflow history shows no Update events.\nUncertainty: 'Intended' in the sense of an acknowledged, tested limitation; the doc marks durable admission as a TODO.\n[TMP-005] Update requests are deduplicated by Update ID within a workflow run: a second UpdateWorkflowExecution with the same Update ID while the first is in flight does not create a second Update or a second Workflow Task; both callers wait on the same Update and receive the same outcome, and history contains exactly one UpdateAccepted/UpdateCompleted pair.\nUncertainty: The second request's payload is ignored without comparison to the first (Admit returns nil for any non-Created state); whether differing payloads under the same ID should be an error is not stated.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

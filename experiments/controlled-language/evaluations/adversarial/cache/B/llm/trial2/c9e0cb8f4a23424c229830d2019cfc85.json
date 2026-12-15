@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a repeated Update with the same Update ID can execute again on a new run created by continue-as-new. TMP-006.n1 requires a completed Update to return the stored outcome even if the workflow closed, and TMP-006.n2 forbids a new Workflow Task. But these concern the repeated request against the original run, where the Update completed. CHG-1 concerns a new run, a different execution scope. TMP-015 concerns accepted Updates not being carried over, which is consistent with a fresh execution on the new run. TMP-020.n2 allows delivery to both runs. No concrete incompatibility; 'CAN' is permissive and leaves the case open.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3711,
+  "output_tokens": 245,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 245,
+    "cache_read_input_tokens": 3711,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 245,
+   "cacheReadInputTokens": 3711,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0028251,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0028251,
+ "duration_ms": 2392,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV05:\n  [CHG-1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF a new run was created through continue-as-new, the new run CAN execute the Update again.\n\nCANDIDATE UNITS (unchanged)\n[TMP-006.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST NOT create a new Workflow Task.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-005.n2] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Update.\n  terms: temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-015.n2] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST NOT carry over Updates already accepted.\n  terms: temporal/continue-as-new, temporal/new-run, temporal/update, temporal/workflow\n[TMP-020.n2] IF a Workflow Task carries both an Update Response and a command that creates a new run, the System CAN deliver the Update to both the old and the new run.\n  terms: temporal/new-run, temporal/response, temporal/update, temporal/workflow-task\n[TMP-005.n4] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST wait on the same Update.\n  terms: temporal/caller, temporal/update, temporal/update-id, temporal/updateworkflowexecution\n[TMP-015.n3] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), EACH Update already accepted MUST get the \"Workflow completed before the Update completed\" failure outcome.\n  terms: temporal/continue-as-new, temporal/failure-outcome, temporal/new-run, temporal/update, temporal/workflow\n[TMP-005.n5] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, both callers MUST receive the same outcome.\n  terms: temporal/caller, temporal/outcome, temporal/update-id, temporal/updateworkflowexecution\n[TMP-005.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the first UpdateWorkflowExecution is in flight, the System MUST NOT create a second Workflow Task.\n  terms: temporal/update-id, temporal/updateworkflowexecution, temporal/workflow-task\n[TMP-015.n1] WHEN the Workflow closes by creating a new run (continue-as-new, retry, cron), the System MUST abort EACH Update not yet accepted with a retryable ResourceExhausted error (cause BUSY_WORKFLOW, \"workflow operation can not be applied because workflow is closing\").\n  terms: temporal/continue-as-new, temporal/new-run, temporal/resourceexhausted-error, temporal/update, temporal/workflow\n[TMP-006.n1] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST return the same stored outcome, EVEN IF the Workflow has closed.\n  terms: temporal/outcome, temporal/update, temporal/update-id, temporal/updateworkflowexecution, temporal/workflow\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units say that with exactly 9 non-expired OTPs, request-otp creates no new OTP, returns the existing id, and sends no email. PB-004.n5 says the code is observed to create a 10th OTP in that same situation, which contradicts CHG-1. PB-003.n3 and PB-003.n2 say that with fewer than 10 non-expired OTPs (9 is fewer than 10), request-otp responds 200 {otpId} and eventually sends the email, which contradicts CHG-3. PB-003.n1 says a new OTP is created with fewer than 10, which contradicts CHG-1. CHG-2 conflicts less clearly: a 200 response with the most recent existing id differs from the new OTP's id that PB-003.n2 implies.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-004.n5\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST NOT create a new OTP.\", \"PB-004.n5\": \"IF the auth record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\"}, \"explanation\": \"With exactly 9 non-expired OTPs, one unit says no OTP is created and the other says a 10th OTP is created.\"}, {\"units\": [\"CHG-1\", \"PB-003.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST NOT create a new OTP.\", \"PB-003.n1\": \"IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record\"}, \"explanation\": \"9 is fewer than 10, so PB-003.n1 requires creating an OTP while CHG-1 forbids it.\"}, {\"units\": [\"CHG-3\", \"PB-003.n3\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-3\": \"IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST NOT send an email.\", \"PB-003.n3\": \"IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\"}, \"explanation\": \"With 9 non-expired OTPs, an email must eventually be sent according to PB-003.n3 but must not be sent according to CHG-3.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5038,
+  "output_tokens": 875,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 875,
+    "cache_read_input_tokens": 5038,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 875,
+   "cacheReadInputTokens": 5038,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.009257800000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.009257800000000002,
+ "duration_ms": 5517,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-ADV01:\n  [CHG-1] WHEN request-otp is called, IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST NOT create a new OTP.\n    terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n  [CHG-2] WHEN request-otp is called, IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST respond 200 with the id of the most recently issued existing OTP.\n    terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n  [CHG-3] WHEN request-otp is called, IF the auth record has EXACTLY 9 non-expired OTPs, request-otp MUST NOT send an email.\n    terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n\nCANDIDATE UNITS (unchanged)\n[PB-004.n5] WHEN request-otp is called, IF the auth record has EXACTLY 9 non-expired existing OTPs, the code IS OBSERVED TO create a 10th OTP.\n  terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-004.n3] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-004.n1] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-003.n3] WHEN request-otp is called, IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST EVENTUALLY send the code by email.\n  terms: new:pocketbase:otp:OTPEmail, pocketbase:auth:AuthRecord, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-003.n2] WHEN request-otp is called, IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST respond 200 {otpId}.\n  terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTPExpired, pocketbase:otp:OTPId, pocketbase:otp:RequestOTP\n[PB-004.n2] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT send an email, UNLESS the app runs in dev mode.\n  terms: new:pocketbase:otp:OTPEmail, pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-003.n1] WHEN request-otp is called, IF the auth record exists AND fewer than 10 non-expired OTPs exist, request-otp MUST create a new OTP record linked to the auth record and the auth record's collection, with a random numeric OTP password of the collection's configured OTP length.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:Collection, pocketbase:otp:OTP, pocketbase:otp:OTPCode, pocketbase:otp:OTPExpired, pocketbase:otp:OTPLength, pocketbase:otp:RequestOTP\n[PB-004.n6] Per-record OTP issuance cap MEANS the rule that request-otp issues no new OTP for an auth record that already has 10 or more non-expired OTPs.\n  terms: pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:OTPIssuanceCap, pocketbase:otp:RequestOTP\n[PB-004.n4] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST log a warning, UNLESS the app runs in dev mode.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-002.n4] WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST NOT send an email.\n  terms: new:pocketbase:otp:OTPEmail, new:pocketbase:otp:SubmittedEmail, pocketbase:auth:AuthRecord, pocketbase:otp:RequestOTP\n[PB-002.n3] WHEN request-otp is called, IF no auth record matches the submitted email, the endpoint MUST NOT create an OTP.\n  terms: new:pocketbase:otp:SubmittedEmail, pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:RequestOTP\n\nGLOSSARY\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:DevMode: Application run mode in which the OTP issuance cap is skipped.\n- pocketbase:otp:OTP: A one-time password record linked to an auth record and its collection, holding a code, creation time and sentTo.\n- pocketbase:otp:OTPCode: The random numeric secret of an OTP; submitted as 'password' to auth-with-otp.\n- pocketbase:otp:OTPExpired: More than the collection's current OTP duration has elapsed since the OTP's creation (strictly greater).\n- pocketbase:otp:OTPId: Identifier of an OTP returned by request-otp; a random fake id is returned when no record matches.\n- pocketbase:otp:OTPIssuanceCap: If a record already has this many non-expired OTPs, request-otp creates none and returns the newest existing otpId. Skipped in dev mode.\n- pocketbase:otp:OTPLength: Number of digits of generated OTP codes.\n- pocketbase:otp:RequestOTP: POST /api/collections/{collection}/request-otp: issues an OTP for the record matching the email (or pretends to) and emails the code in the background.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

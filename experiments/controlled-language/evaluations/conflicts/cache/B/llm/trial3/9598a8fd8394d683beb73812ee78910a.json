@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"Branch a makes SET key value PX 0 an error that leaves the old value untouched. Branch b makes PEXPIRE key 0 on an existing key delete it, reply 1, and give PTTL -2. Branch b matches RED-009.n1, RED-009.n3 and RED-009.n4. The two branches concern different commands, so they do not interact. RED-035.n4 and RED-035.n5 only apply when SET actually removes a key with a past time, which an erroring PX 0 never does. SET with PXAT is not touched by branch a. No contradiction found.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5159,
+  "output_tokens": 433,
+  "output_tokens_details": {
+   "thinking_tokens": 221
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 433,
+    "cache_read_input_tokens": 5159,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 433,
+   "cacheReadInputTokens": 5159,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0048499,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 221,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0048499,
+ "duration_ms": 3723,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: redis\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation RED-X06:\n  [CHG-1] WHEN SET key value PX 0 is called, the System MUST refuse SET key value PX 0 with an invalid expire time error.\n    terms: redis/invalid-expire-time-error, redis/key, redis/set\n  [CHG-2] WHEN SET key value PX 0 is called, the System MUST leave the previous value of the key untouched.\n    terms: redis/key, redis/set\n\n- Branch b ADDS observation RED-X07:\n  [CHG-3] IN a master, WHEN PEXPIRE key 0 is called on an existing key, the System MUST remove the existing key.\n    terms: redis/existing-key, redis/master, redis/pexpire\n  [CHG-4] IN a master, WHEN PEXPIRE key 0 is called on an existing key, the System MUST reply 1.\n    terms: redis/existing-key, redis/master, redis/pexpire\n  [CHG-5] IN a master, WHEN PEXPIRE key 0 is called on an existing key, a following PTTL MUST return -2.\n    terms: redis/existing-key, redis/master, redis/pexpire, redis/pttl\n\nCANDIDATE UNITS (unchanged)\n[RED-035.n8] The System MUST generate the 'expired' event [[every time a key expires]].\n  terms: redis/expired-event, redis/key\n[RED-029.n3] IF the EXAT/PXAT timestamp already elapsed, the System MUST delete the key AFTER the value of the key has been returned to the client.\n  terms: redis/client, redis/exat-pxat-timestamp, redis/key\n[RED-015.n2] The master MUST drive key expiry by sending synthesized DEL (or UNLINK) commands.\n  terms: redis/del, redis/key-expiry, redis/master, redis/unlink\n[RED-009.n3] IN a master, WHEN an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) is executed, the System MUST reply 1.\n  terms: redis/expire-family, redis/expireat-pexpireat-timestamp, redis/master, redis/relative-ttl, redis/resulting-absolute-time\n[RED-009.n4] IN a master, WHEN an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) is executed, a subsequent TTL MUST return -2.\n  terms: redis/expire-family, redis/expireat-pexpireat-timestamp, redis/master, redis/relative-ttl, redis/resulting-absolute-time, redis/ttl\n[RED-014.n5] IF SET carries extra flags (NX, XX, GET...), the System IS OBSERVED TO rewrite the whole command to plain SET key value PXAT ms, stripping the extra flags.\n  terms: redis/extra-flag, redis/key\n[RED-009.n8] IN a master, WHEN an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) is executed, the System MUST delete the key immediately, EVEN IF the key had no TTL.\n  terms: redis/expire-family, redis/expireat-pexpireat-timestamp, redis/key, redis/master, redis/relative-ttl, redis/resulting-absolute-time, redis/ttl\n[RED-035.n5] WHEN a key is removed by an explicit EXPIRE/GETEX/SET with an already-past time, the System IS OBSERVED NOT TO produce an 'expired' event.\n  terms: redis/already-past-time, redis/expired-event, redis/explicit-expire-getex-set, redis/key\n[RED-001.n2] WHEN a key is accessed and found expired, the System MUST reclaim the key lazily.\n  terms: redis/key\n[RED-009.n1] IN a master, WHEN an EXPIRE-family command whose resulting absolute time is not in the future (negative/zero relative TTL, or a past EXPIREAT/PEXPIREAT timestamp) is executed, the System MUST delete the key immediately.\n  terms: redis/expire-family, redis/expireat-pexpireat-timestamp, redis/key, redis/master, redis/relative-ttl, redis/resulting-absolute-time\n[RED-017.n1] WHEN the commands being executed come from the master over the replication link (client flagged CLIENT_MASTER), the System MUST NOT consider keys expired.\n  terms: redis/client, redis/client_master, redis/key, redis/master, redis/replication-link\n[RED-015.n4] IN a replica, a logically expired key MUST remain stored and counted (DBSIZE = 1) UNTIL the master's DEL arrives.\n  terms: redis/dbsize, redis/del, redis/logically-expired-key, redis/master, redis/replica\n[RED-014.n2] The System MUST propagate a TTL-setting command to replicas and to the AOF BY CASE: CASE SET ... EX/PX/EXAT and SETEX/PSETEX => SET key value PXAT <ms>; CASE EXPIRE/PEXPIRE/EXPIREAT => PEXPIREAT <ms>; CASE GETEX with EX/PX/EXAT/PXAT => PEXPIREAT <ms>; CASE RESTORE with a relative TTL => RESTORE ... ABSTTL.\n  terms: redis/key, redis/relative-ttl, redis/replicas-aof, redis/ttl-setting-command\n[RED-002.n5] IF now == when exactly, a key IS OBSERVED TO be deletable by the active cycle.\n  terms: redis/active-cycle, redis/key\n[RED-002.n7] IF now == when exactly, a lookup IS OBSERVED TO still treat an existing key as valid.\n  terms: redis/existing-key, redis/lookup\n[RED-017.n2] WHEN a replicated write to a key that is already past the TTL of the key on the replica's clock is executed, the replicated write MUST operate on the existing key.\n  terms: redis/existing-key, redis/key, redis/replica-clock, redis/replicated-write, redis/ttl\n[RED-035.n2] The System IS OBSERVED NOT TO generate the 'expired' keyspace event (class x) at the instant the TTL of a key reaches zero.\n  terms: redis/expired-event, redis/key, redis/ttl\n[RED-002.n6] IF now == when exactly, an EXPIREAT to the instant when IS OBSERVED TO delete the key.\n  terms: redis/expireat, redis/key\n[RED-017.n3] WHEN a replicated write to a key that is already past the TTL of the key on the replica's clock is executed, the replicated write MUST NOT delete the existing key.\n  terms: redis/existing-key, redis/key, redis/replica-clock, redis/replicated-write, redis/ttl\n[RED-035.n4] WHEN a key is removed by an explicit EXPIRE/GETEX/SET with an already-past time, the System IS OBSERVED TO produce a 'del' event.\n  terms: redis/already-past-time, redis/del-event, redis/explicit-expire-getex-set, redis/key\n[RED-015.n6] IN the sources read, it is NOT GUARANTEED THAT a stated rule for clock skew between master and replica exists.\n  terms: redis/clock-skew, redis/master, redis/replica\n[RED-003.n2] WHILE the server is loading data (server.loading) OR the allow_access_expired flag is set, keyIsExpired IS OBSERVED TO return 'not expired' for EACH key.\n  terms: redis/key, redis/keyisexpired, redis/server.allow_access_expired, redis/server.loading\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

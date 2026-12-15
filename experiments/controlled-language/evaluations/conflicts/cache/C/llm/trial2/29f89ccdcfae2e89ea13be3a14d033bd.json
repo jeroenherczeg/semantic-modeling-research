@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units only prohibit effects caused by a machine-learning outage: no asset flagged offline and nothing appearing in anyone's trash because of it. Candidate units describe behaviour of offline assets in trash, restore, and emptying, or the shared deletedAt column. None of them states that an ML outage causes offline flagging or trashing, so no situation forces incompatible outcomes. The new units cover a different cause and a new topic.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4623,
+  "output_tokens": 166,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 166,
+    "cache_read_input_tokens": 4623,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 166,
+   "cacheReadInputTokens": 4623,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0021263000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0021263000000000002,
+ "duration_ms": 2218,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X12:\n  [CHG-1] WHILE the machine-learning service is offline, the System MUST NOT flag an asset as offline [[because of the outage]].\n    terms: immich:asset:Asset, immich:library:Offline, new:immich:system:MachineLearningService\n  [CHG-2] WHILE the machine-learning service is offline, the System MUST NOT make anything appear in ANY user's trash because of the outage.\n    terms: immich:trash:Trash, new:immich:system:MachineLearningOutage, new:immich:system:MachineLearningService\n\nCANDIDATE UNITS (unchanged)\n[IMM-022.n3] WHEN an asset is permanently deleted, IF the asset is an offline asset, the System MUST leave the original and sidecar on disk.\n  terms: immich:asset:Asset, immich:asset:OriginalFile, immich:asset:PermanentDeletion, immich:asset:Sidecar, immich:library:Offline\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich:library:Offline, immich:trash:EmptyTrash, immich:trash:Trash\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-036.n5] WHILE trash.days = 0 AND trash.enabled = true, clients ARE OBSERVED TO show a trash.\n  terms: immich:access:Client, immich:trash:Trash, immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-014.n4] WHEN the trash is emptied, the System MUST remove offline assets.\n  terms: immich:library:Offline, immich:trash:EmptyTrash\n[IMM-020.n1] WHEN DELETE /assets is called, the server IS OBSERVED NOT TO decide from trash.enabled whether a user delete goes to trash or is permanent.\n  terms: immich:asset:DeleteAssets, immich:trash:Trash, immich:trash:TrashEnabled, new:immich:asset:Server\n[IMM-011.n6] Offline assets ARE OBSERVED TO keep status \"active\".\n  terms: immich:asset:StatusActive, immich:library:Offline\n[IMM-032.n1] External-library scan and the trash MUST share the deletedAt column.\n  terms: immich:asset:DeletedAt, immich:library:LibraryScan, immich:trash:Trash\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-011.n4] WHEN either trash restore endpoint is called for an offline external-library asset, the System MUST NOT return an error.\n  terms: immich:library:Offline, immich:trash:TrashRestore\n[IMM-014.n3] The offline asset IS OBSERVED TO still be reported as trashed and offline AFTER POST /trash/empty and the background queue draining.\n  terms: immich:library:Offline, immich:trash:EmptyTrash, immich:trash:IsTrashed\n[IMM-014.n2] The offline asset IS OBSERVED TO still exist AFTER POST /trash/empty and the background queue draining.\n  terms: immich:library:Offline, immich:trash:EmptyTrash\n[IMM-012.n3] WHEN POST /trash/empty is called, the System MUST notify the user ONLY IF count > 0.\n  terms: immich:trash:EmptyTrash\n[IMM-014.n1] WHEN POST /trash/empty is called, the System IS OBSERVED NOT TO remove offline external-library assets.\n  terms: immich:library:Offline, immich:trash:EmptyTrash\n\nGLOSSARY\n- immich:access:Client: Software calling the API: web client, mobile app, or any API client. Decides the force flag.\n- immich:asset:Asset: A photo or video record with an owner, a status, deletedAt and files.\n- immich:asset:DeleteAssets: Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204.\n- immich:asset:DeletedAt: Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone.\n- immich:asset:OriginalFile: The asset's original file on disk.\n- immich:asset:PermanentDeletion: The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.\n- immich:asset:Sidecar: The asset's sidecar file; treated like the original file on deletion.\n- immich:asset:StatusActive: Asset status is 'active'. An offline library asset stays active although deletedAt is set.\n- immich:library:LibraryScan: Scan of an external library: marks vanished or excluded files' assets offline (deletedAt = existing or scan start), brings returned files online unless status is 'trashed', ignores status 'deleted'.\n- immich:library:Offline: A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).\n- immich:trash:EmptyTrash: POST /trash/empty: sets all of the caller's status-'trashed' assets to 'deleted', returns { count }, and if count > 0 queues the AssetEmptyTrash job.\n- immich:trash:IsTrashed: API field (and filter) derived from deletedAt being set, not from status.\n- immich:trash:Trash: The feature and the place where soft-deleted assets stay until restored, emptied or expired.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n- immich:trash:TrashEnabled: Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.\n- immich:trash:TrashRestore: Setting status-'trashed' assets back to active with deletedAt null, via either restore endpoint. Requires asset.delete.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 changes the computed default scope of a yield dependency with no explicit scope from \\\"request\\\" to \\\"function\\\". FA-009 states that request scope is the default, with exit code running after the response is sent. FA-029 says 0.118.0 reverted to running exit code after the response and that function scope is an opt-in. With CHG-1, a default yield dependency would run its exit code before the response is sent. That contradicts FA-009 directly, and FA-029 as well.\",\"findings\":[{\"units\":[\"CHG-1\",\"FA-009\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"If scope is not specified and the dependency uses yield, its scope is \\\"function\\\".\",\"FA-009\":\"scope=\\\"request\\\" (default) runs it after the response is sent\"},\"explanation\":\"A yield dependency declared without an explicit scope gets function scope under CHG-1, so its exit code runs before the response is sent. FA-009 says the default is request scope, with exit code after the response.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4309,
+  "output_tokens": 580,
+  "output_tokens_details": {
+   "thinking_tokens": 237
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 580,
+    "cache_read_input_tokens": 4309,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 580,
+   "cacheReadInputTokens": 4309,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.006234899999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 237,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.006234899999999999,
+ "duration_ms": 4338,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation FA-008:\n  [CHG-1] If scope is not specified and the dependency uses yield, its scope is \"function\". For a dependency without yield and no explicit scope there is no computed scope.\n  replaces (old text, no longer part of the specification, not quotable):\n    - If scope is not specified and the dependency uses yield, its scope is \"request\". For a dependency without yield and no explicit scope there is no computed scope.\nUncertainty: The second sentence (None for non-yield dependencies) is code only.\n\nCANDIDATE UNITS (unchanged)\n[FA-007] For a dependency that is NOT a generator (plain return), the computed scope is the explicit scope or nothing. So Depends(f) (key component '') and Depends(f, scope=\"function\") or Depends(f, scope=\"request\") (key component 'function'/'request') have different cache keys and f would be called once per distinct key in the same request, although scope has no lifetime effect on a non-yield dependency.\nUncertainty: Pure inference from the key computation; I found no test or doc statement covering a non-yield dependency declared with differing scopes in one request. May be unintended.\n[FA-012] A dependency declared with scope=\"lifespan\" may only have parameters that are themselves dependencies with scope=\"lifespan\". Any other parameter - a request-derived one such as Request, or a Depends without lifespan scope - raises DependencyScopeError when the dependency is registered.\nUncertainty: 'Any other parameter' is from the code: the condition rejects every parameter for which no Depends is found, which includes query/header/body parameters, not only Request (only Request and a non-lifespan Depends are tested).\n[FA-023] Yield dependencies are torn down in reverse order of their setup (LIFO), so a sub-dependency's value is still available while the dependent's exit code runs. This also holds for two uncached executions of the same dependency in one request.\nUncertainty: Docs only say 'the correct order'; strict LIFO is from tests and from the AsyncExitStack mechanism. LIFO holds WITHIN one scope stack; across scopes all function-scoped teardowns precede all request-scoped ones regardless of setup order (FA-009), which the scope rule FA-011 keeps consistent for generators.\n[FA-027] If the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client receives that error response instead of the path operation's result (503 in the test), because the exit code runs before the response is sent. The identical dependency with scope=\"request\" leaves the client with the 200 result. This holds for dependencies declared on include_router and on the FastAPI app.\n[FA-009] Exit code (after yield) timing by scope for HTTP: scope=\"function\" runs it after the path operation function returns but before the response is sent; scope=\"request\" (default) runs it after the response is sent. With a StreamingResponse and background tasks the observable order is: function scope -> cleanup, stream body, background task; request scope -> stream body, background task, cleanup.\n[FA-002] Declaring a dependency with Depends(dep, use_cache=False) makes the framework call it again for that declaration instead of using the value cached earlier in the same request.\n[FA-029] The moment the exit code of yield dependencies runs relative to sending the response changed three times: before 0.106.0 after the response (and after background tasks); 0.106.0-0.117.x after the path operation returns but before the response is sent; 0.118.0 reverted to after the response; 0.121.0 added Depends(scope=\"function\") to opt in to early exit per dependency.\nUncertainty: The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences.\n[FA-041] Documented hazard, not prevented by the framework: a request can deadlock itself if it needs a second slot of a limited dependency while holding one that is only released at the end of the request (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request). Sub-dependencies are resolved before the dependency's own limit is applied, and each limit is applied separately - resources are not reserved in advance.\n[FA-016] Overrides for lifespan dependencies are looked up at startup, so app.dependency_overrides must be set before the lifespan starts; overridden originals are not called, and an override may itself declare lifespan sub-dependencies that are in turn overridden. At request time a lifespan value is read from the startup cache without consulting dependency_overrides.\nUncertainty: That an override installed AFTER startup has no effect on a lifespan dependency is inferred from the code path (the lifespan branch `continue`s before the override lookup); it is implied but not directly asserted by docs/tests.\nSource conflicts: Contrast with FA-020: for request/function-scoped dependencies overrides are read at each resolution, even mid-request.\n[FA-037] Declaration-time validity rules for Depends markers: (a) Depends both inside Annotated and as the default value of the same parameter -> AssertionError; (b) when Annotated carries several FastAPI markers, the LAST one decides (so Annotated[str, Depends(), Query()] is a Query parameter, not a dependency); (c) each item of a `dependencies=` list must be a Depends() or an Annotated type whose effective marker is Depends, else TypeError.\nUncertainty: (b) 'last marker wins' is code; the paramless test corroborates it for one case. Errors are raised as AssertionError (assert statements), which would be stripped under python -O - code-only observation.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

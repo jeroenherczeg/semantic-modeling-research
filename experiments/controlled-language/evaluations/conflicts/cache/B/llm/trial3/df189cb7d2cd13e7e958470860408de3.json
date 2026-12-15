@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"The new units cap the last budget month at 24 months after the current month. ACT-016.n3 says that when the latest non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month equals min(that value, 60 months after the current month). If a non-zero amount sits 40 months out, n3 gives a last month of 43 months, which exceeds the 24-month cap. Both cannot hold. ACT-016.n2 (at least 12 months) is compatible with the cap. ACT-011.n4 (12 months) is fine.\",\"findings\":[{\"units\":[\"CHG-1\",\"ACT-016.n3\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"The System MUST NEVER create a budget month MORE THAN 24 months after the current month.\",\"ACT-016.n3\":\"the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month)\"},\"explanation\":\"With a non-zero budget amount 40 months ahead, ACT-016.n3 requires a last budget month 43 months out, but CHG-1 forbids any budget month beyond 24 months.\"},{\"units\":[\"CHG-2\",\"ACT-016.n3\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-2\":\"An allocation, however far in the future, MUST NEVER extend the budget month range beyond 24 months after the current month.\",\"ACT-016.n3\":\"the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month)\"},\"explanation\":\"An allocation 40 months ahead must extend the range to 43 months under ACT-016.n3, but CHG-2 caps the range at 24 months.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3809,
+  "output_tokens": 603,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 603,
+    "cache_read_input_tokens": 3809,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 603,
+   "cacheReadInputTokens": 3809,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0064149,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0064149,
+ "duration_ms": 3865,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-N51:\n  [CHG-1] The System MUST NEVER create a budget month MORE THAN 24 months after the current month.\n    terms: actual/budget-month, actual/current-month\n  [CHG-2] An allocation, however far in the future, MUST NEVER extend the budget month range beyond 24 months after the current month.\n    terms: actual/allocation, actual/budget-month-range, actual/current-month\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-017.n4] WHEN the budget month range is extended, the System MUST NOT rebuild months that already exist.\n  terms: actual/budget-month-range\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual/budget-month, actual/current-month, actual/non-zero-budget-amount\n[ACT-017.n2] WHILE a budget file is open, WHEN the allocation that extended the budget month range is cleared, the extra months MUST remain reachable for the rest of the session.\n  terms: actual/allocation, actual/budget-file, actual/budget-month-range, actual/extra-month, actual/session\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual/budget-month, actual/current-month, actual/transaction\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual/current-month, actual/set-to-n-month-average, actual/target-month, actual/window\n[ACT-017.n1] WHILE a budget file is open, the budget month range MUST ONLY grow.\n  terms: actual/budget-file, actual/budget-month-range\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-032.n1] The month immediately before the first existing budget month IS OBSERVED TO be a fixed blank sheet: To Budget 0, hold 0, and for EACH category balance 0 and rollover flag off.\n  terms: actual/balance, actual/budget-month, actual/category, actual/fixed-blank-sheet, actual/rollover-flag, actual/to-budget\n[ACT-017.n3] WHEN the next load happens, the budget month range MUST shrink back.\n  terms: actual/budget-month-range, actual/load\n[ACT-025.n2] IN 'Set to N-month average', the window MUST NEVER include the current calendar month or later.\n  terms: actual/current-calendar-month, actual/set-to-n-month-average, actual/window\n[ACT-032.n2] ALL rollover chains ARE OBSERVED TO start from zero at the boundary immediately before the first existing budget month.\n  terms: actual/budget-month, actual/rollover-chain\n[ACT-016.n4] IN the budget month range rule, non-zero budget amount MEANS an amount in the active budget type for a non-deleted category, with negative amounts counted.\n  terms: actual/active-budget-type, actual/budget-month-range, actual/non-deleted-category, actual/non-zero-budget-amount\n[ACT-034.n1] WHILE the budget is a tracking budget, BY DEFAULT the System MUST NOT carry over anything between months (neither surplus nor deficit), UNLESS 'Rollover overspending' is on.\n  terms: actual/deficit, actual/rollover-overspending, actual/surplus, actual/tracking-budget\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

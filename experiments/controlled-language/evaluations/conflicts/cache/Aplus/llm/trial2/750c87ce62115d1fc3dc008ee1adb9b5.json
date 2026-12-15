@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says a Workflow cannot complete while accepted Updates lack results; the server refuses the completion command. TMP-019 says completion always succeeds despite in-flight Updates (admitted or accepted), which are aborted afterwards. TMP-014 says accepted Updates get a failure outcome when the Workflow completes, which presupposes completion succeeds. These are directly incompatible for a Workflow with an accepted Update that issues a completion command.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-019\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the server refuses the completion command and fails the Workflow Task until every accepted Update has a result\", \"TMP-019\": \"a workflow completion command succeeds even while Updates are admitted or accepted\"}, \"explanation\": \"With an accepted Update still pending, a completion command is refused by CHG-1 but succeeds according to TMP-019.\"}, {\"units\": [\"CHG-1\", \"TMP-014\"], \"kind\": \"broken-dependency\", \"quotes\": {\"CHG-1\": \"A Workflow cannot finish while it still owes an answer to an Update it has accepted\", \"TMP-014\": \"Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow'\"}, \"explanation\": \"TMP-014 describes the outcome when the Workflow closes with accepted Updates in flight, a case CHG-1 makes impossible because completion is refused.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 4962,
+  "output_tokens": 526,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 526,
+    "cache_read_input_tokens": 4962,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 526,
+   "cacheReadInputTokens": 4962,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0057602,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0057602,
+ "duration_ms": 3540,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-X02:\n  [CHG-1] A Workflow cannot finish while it still owes an answer to an Update it has accepted: the server refuses the completion command and fails the Workflow Task until every accepted Update has a result.\n\nCANDIDATE UNITS (unchanged)\n[TMP-019] In-flight Updates never block a Workflow from completing: a workflow completion command succeeds even while Updates are admitted or accepted, and those Updates are aborted afterwards.\n[TMP-030] Admission guards on a running Workflow are evaluated in a fixed order before the Update is created: (1) paused Workflow -> FailedPrecondition 'Workflow is paused. Cannot update the workflow.'; (2) Workflow Task attempt >= 3 (constant failUpdateWorkflowTaskAttemptCount) -> WorkflowNotReady 'Unable to perform workflow execution update due to Workflow Task in failed state.' (fail fast because Updates are applied after events and cannot fix a failing Workflow Task); (3) the Workflow attempted to close on the previous Workflow Task completion and another Workflow Task is started -> ResourceExhausted 'workflow is closing' (retryable); (4) completion-callback limits; then registry limits (TMP-023..025).\nUncertainty: The ordering/precedence is derived from code sequence only; no doc or test located (in the files surveyed) that states which error wins when several conditions hold. These guards are absent from the architecture doc's flowchart.\nSource conflicts: Doc flowchart 'Waiters' (workflow-update.md:239-251) shows only exists/running checks before waiting; paused, failing-WFT and closing guards are not documented there.\n[TMP-014] When the Workflow closes without creating a new run (completes, fails, is terminated, times out), in-flight Updates are aborted depending on state: Updates not yet accepted (Created, ProvisionallyAdmitted, Admitted, Sent) fail both futures with a non-retryable NotFound error 'workflow update was aborted by closing workflow'; Updates already accepted get — instead of an error — a server-generated failure outcome (type 'AcceptedUpdateCompletedWorkflow', non-retryable, message 'Workflow Update failed because the Workflow completed before the Update completed.') on the completed future only. The same failure is returned on later repeated requests.\n[TMP-016] When a Workflow Task fails unexpectedly while the server processes RespondWorkflowTaskCompleted (e.g. a malformed Update message), all Updates are aborted with reason WorkflowTaskFailed: Updates not yet seen by the Workflow (Created/ProvisionallyAdmitted/Admitted) get the retryable registry-cleared error; Updates already sent to the worker (Sent) get a non-retryable WorkflowNotReady error 'Unable to perform workflow execution update due to unexpected workflow task failure.'; Updates at or past ProvisionallyAccepted are not aborted. The explicit abort exists to avoid continuous retries of UpdateWorkflowExecution that would exhaust and surface as Unavailable.\nSource conflicts: See TMP-017: the doc section 'Workflow Task Failure' says the caller 'does not get an error' and gets a timeout; that holds for worker-reported failure, not for this path.\n[TMP-001] An Update that the Workflow (worker) rejects must leave no trace in the Workflow history: no 'Update Admitted/Received' event is written on receipt, there is no 'Update Rejected' event, and the speculative Workflow Task that carried the rejected Update is discarded so it does not appear in history either. Exception: see TMP-029 (if the speculative task was converted to a normal one, the Workflow Task events remain although the Update itself still leaves no Update event).\nSource conflicts: TMP-029 shows a tested case where Workflow Task events stay in history although the Update was rejected.\n[TMP-025] Total Updates limit per workflow run: a new Update is refused with FailedPrecondition ('The limit on the total number of distinct updates in this workflow has been reached (N)...') when (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace, default 2000; 0 disables). Rejected Updates do not count toward the total (only Updates that have an accepted event are counted on completion), so rejecting an Update frees capacity, whereas accepting or completing one does not.\nUncertainty: completedCount is reset to 0 by Registry.Clear() and re-derived from mutable state on reconstruction; equivalence of both counts was not verified.\n[TMP-017] When the worker explicitly fails the Workflow Task (RespondWorkflowTaskFailed), the Update is not aborted and the registry is not cleared: the Update stays in the registry and is delivered again on the next (transient) Workflow Task; the UpdateWorkflowExecution caller receives no error describing the failure and simply times out on its own deadline.\nSource conflicts: Doc 'Workflow Task Failure' (workflow-update.md:419-423) states without qualification that the caller does not get an error; TMP-016 (same doc, item 4 of 'Aborting an Update', and the test) shows the caller does get WorkflowNotReady when the failure arises inside RespondWorkflowTaskCompleted.\n[TMP-021] An Update delivered to the worker (state Sent) must be accepted, rejected or completed by the worker on that same Workflow Task. If the worker completes the task without processing it, the server rejects the Update on the worker's behalf with a non-retryable failure of type 'UnprocessedUpdate' ('...it wasn't processed by worker. Probably, Workflow Update is not supported by the worker.'), to avoid re-delivering it forever. Exceptions: this is not done for heartbeat Workflow Tasks, nor when the Workflow has just completed (those Updates are aborted instead). Only Sent Updates are affected; Created, Admitted, Accepted and Completed ones are not.\n[TMP-028] After a new Update is admitted to a running Workflow, the server schedules a Workflow Task to deliver it. The task is speculative (not written to history/mutable state persistence) unless a Workflow Task is already pending: if one is scheduled but not started, the Update is attached to it when it starts; if one is already started, a new (speculative if possible) Workflow Task is created when the started one completes. For a duplicate Update ID no Workflow Task is created. If a normal task results although a speculative one was requested, the request fails with an inconsistent-state error.\n[TMP-029] If pushing the speculative Workflow Task to the matching service fails, the error is only logged and not returned to the Update caller; the speculative task times out after SpeculativeWorkflowTaskScheduleToStartTimeout (5 seconds, a compile-time constant; applies on normal as well as sticky task queues) and a new normal Workflow Task is scheduled, so the caller observes a delay and still gets a valid response if this happens within its deadline. In that case the timed-out and the new normal Workflow Task events are written to history even if the Update is subsequently rejected. If the sticky worker is unavailable the task is re-sent to the normal task queue.\nSource conflicts: Qualifies TMP-001: rejection normally leaves no history trace, but here Workflow Task events (Scheduled/TimedOut/Scheduled/Started/Completed) remain although the Update was rejected.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

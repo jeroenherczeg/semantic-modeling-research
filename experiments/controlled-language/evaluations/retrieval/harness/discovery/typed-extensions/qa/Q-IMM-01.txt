@@ -1,0 +1,36 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## IMM-001 [immich]: 6 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete. [#IMM-001.n1]
+     typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:DeleteAssets.deletion_mode eq "soft"; when: immich:asset:ForceFlag.value eq false [#IMM-001.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status "trashed". [#IMM-001.n2]
+     typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:Asset.status eq "trashed" AND immich:asset:Asset.deleted_at eq "now"; when: immich:asset:ForceFlag.value eq false [#IMM-001.n2]
+     relation: refines IMM-001.n1: what the soft delete does [#IMM-001.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body. [#IMM-001.n3]
+     typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:DeleteAssets.response_status eq 204 AND immich:asset:DeleteAssets.response_has_body eq false; when: immich:asset:ForceFlag.value eq false [#IMM-001.n3]
+     relation: refines IMM-001.n1 [#IMM-001.n3]
+>> STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job. [#IMM-001.n4]
+     typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:asset:AssetDeleteJob.queued eq false; when: immich:asset:ForceFlag.value eq false [#IMM-001.n4]
+     relation: refines IMM-001.n1 [#IMM-001.n4]
+>> STATEMENT (MAY; explicit, intended; normalizer confidence medium): WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset. [#IMM-001.n5]
+     assumption (added by the normalizer, not stated by the source): MODALITY: 'can still fetch' written as MAY (the owner is allowed to fetch and the System accepts the fetch), not as a possible outcome (CAN) [#IMM-001.n5]
+     relation: refines IMM-001.n1 [#IMM-001.n5]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset. [#IMM-001.n6]
+     typed: postcondition: action=immich:asset:DeleteAssets; ensures: immich:trash:IsTrashed.value eq true; when: immich:asset:ForceFlag.value eq false [#IMM-001.n6]
+     assumption (added by the normalizer, not stated by the source): IMPLIED: 'sees isTrashed: true' is read as the content of the response to the owner's fetch of the asset [#IMM-001.n6]
+     relation: refines IMM-001.n1 [#IMM-001.n6]
+     relation: depends-on IMM-001.n5: the fetch [#IMM-001.n6]
+
+## Terms used above (glossary discovery-v1; each term listed once)
+# Mapping is stated when it is not exact/alias: subtype = the wording names something narrower than the term; related = the wording is a different thing and must not be substituted by the term; ambiguous = the meaning could not be determined, the term is only a candidate.
+- immich:access:Owner = Owner (actor): The user who owns an asset (ownerId). Only the owner can trash, force-delete or restore it. Aliases: asset owner. Written above as: 'owner'. [#IMM-001.n5] [#IMM-001.n6]
+- immich:asset:Asset = Asset (entity): A photo or video record with an owner, a status, deletedAt and files. Written above as: 'asset'. [#IMM-001.n2] [#IMM-001.n5] [#IMM-001.n6]
+- immich:asset:AssetDeleteJob = AssetDelete job (operation): Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists. Aliases: job AssetDelete. Written above as: 'deletion job'. Mapping: related. Mapping note: 'no deletion job is queued': candidates asset:AssetDeleteJob and asset:AssetEmptyTrashJob; bare 'deletion' is a surface of the overloaded asset:Deleted, none of whose candidates is a job [#IMM-001.n4]
+- immich:asset:DeleteAssets = DELETE /assets (operation): Bulk endpoint taking asset ids and an optional force flag; all-or-nothing on authorization; 204. Aliases: bulk delete, delete request. Written above as: 'DELETE /assets'. [#IMM-001.n1] [#IMM-001.n2] [#IMM-001.n3] [#IMM-001.n4] [#IMM-001.n5] [#IMM-001.n6]
+- immich:asset:DeletedAt = deletedAt (attribute): Timestamp column written both by user trashing/deleting and by a library scan finding the file offline; the retention sweep selects by it alone. Written above as: 'deletedAt'. [#IMM-001.n2]
+- immich:asset:ForceFlag = force (attribute): Client-supplied boolean of DELETE /assets; absent or false means soft delete, true means force delete. The server does not derive it from trash.enabled. Aliases: force flag, force: true, force=false. Written above as: 'force'. [#IMM-001.n1] [#IMM-001.n2] [#IMM-001.n3] [#IMM-001.n4] [#IMM-001.n5] [#IMM-001.n6]
+- immich:asset:SoftDelete = Soft delete (operation): DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job. Aliases: trashing, trash transition, non-force delete, trash. Written above as: 'soft delete'. [#IMM-001.n1]
+- immich:asset:StatusTrashed = Status trashed (state): Asset status is 'trashed' (set by soft delete together with deletedAt). The only status the restore and empty-trash endpoints match. Aliases: status 'trashed', user-trashed. Written above as: 'status "trashed"'. [#IMM-001.n2]
+- immich:trash:IsTrashed = isTrashed (attribute): API field (and filter) derived from deletedAt being set, not from status. Aliases: shown as trashed, appears as trashed, reported as trashed. Written above as: 'isTrashed'. [#IMM-001.n6]
+- Not in the glossary (no definition): 'asset ids' [#IMM-001.n1] [#IMM-001.n2] [#IMM-001.n3] [#IMM-001.n4] [#IMM-001.n5] [#IMM-001.n6]

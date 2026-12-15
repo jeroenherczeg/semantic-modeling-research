@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 requires the successful auth response to include the record's tokenKey. PB-035.n4 states that the successful auth response must never include hidden fields such as tokenKey and password. Both apply to the same response in the same situation, so they cannot both hold. The other candidates (shape of the response, email, superuser unhide) do not conflict with it.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-035.n4\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"The successful auth response MUST include the record's tokenKey next to the token.\", \"PB-035.n4\": \"the System MUST NEVER include hidden fields such as tokenKey and password.\"}, \"explanation\": \"On any successful auth, CHG-1 requires tokenKey in the response while PB-035.n4 forbids it, so the response cannot both include and omit tokenKey.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3581,
+  "output_tokens": 309,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 309,
+    "cache_read_input_tokens": 3581,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 309,
+   "cacheReadInputTokens": 3581,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0034521,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0034521,
+ "duration_ms": 2553,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-N52:\n  [CHG-1] The successful auth response MUST include the record's tokenKey next to the token.\n    terms: pocketbase/record, pocketbase/successful-auth-response, pocketbase/token, pocketbase/tokenkey\n\nCANDIDATE UNITS (unchanged)\n[PB-035.n1] The successful auth response MUST be 200 with {token, record, meta?}.\n  terms: pocketbase/meta, pocketbase/record, pocketbase/successful-auth-response, pocketbase/token\n[PB-035.n3] IN the successful auth response, the System MUST ALWAYS include the authenticated record's own email regardless of the emailVisibility flag of the authenticated record.\n  terms: pocketbase/email, pocketbase/emailvisibility, pocketbase/record, pocketbase/successful-auth-response\n[PB-035.n4] IN the successful auth response, the System MUST NEVER include hidden fields such as tokenKey and password.\n  terms: pocketbase/hidden-field, pocketbase/password, pocketbase/successful-auth-response, pocketbase/tokenkey\n[PB-035.n5] IN the successful auth response, IF the authenticated record is a superuser record, the System MUST unhide ALL other fields.\n  terms: pocketbase/record, pocketbase/successful-auth-response, pocketbase/superuser-record\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date record data.\n  terms: pocketbase/auth-refresh, pocketbase/record, pocketbase/token\n[PB-013.n7] The 200 response's token IS OBSERVED TO be signed with the new key.\n  terms: pocketbase/key, pocketbase/token\n[PB-020.n2] WHEN auth-with-password is called with a valid Authorization token of a different record/collection, auth-with-password MUST succeed (200) and return the token and record of the newly authenticated identity.\n  terms: pocketbase/auth-with-password, pocketbase/authenticated-identity, pocketbase/authorization-token, pocketbase/collection, pocketbase/record, pocketbase/token\n[PB-029.n6] WHEN the record's password or email changes, the System IS OBSERVED TO regenerate the tokenKey automatically, UNLESS the tokenKey was already changed in the same save.\n  terms: pocketbase/email, pocketbase/password, pocketbase/record, pocketbase/tokenkey\n[PB-029.n4] WHEN the record's tokenKey is rotated, EACH outstanding token of EACH type for the record IS OBSERVED TO be invalidated.\n  terms: pocketbase/record, pocketbase/token, pocketbase/token-type, pocketbase/tokenkey\n[PB-013.n2] WHILE the collection is without MFA, WHEN an OTP login upgrades an unverified record, the rotation of the record's tokenKey MUST invalidate EACH previously issued token for the record.\n  terms: pocketbase/collection, pocketbase/mfa.enabled, pocketbase/otp-login, pocketbase/record, pocketbase/token, pocketbase/tokenkey, pocketbase/verified=false\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

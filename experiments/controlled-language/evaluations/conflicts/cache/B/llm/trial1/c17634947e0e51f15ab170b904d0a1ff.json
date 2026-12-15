@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 and CHG-2 are on the same branch; CHG-2 only adds an ordering to CHG-1, so they are consistent. CHG-3 concerns restoring a trashed document with no parent and placing it at the top of the collection structure, which is a different case from the active-document restore. It does not contradict OUT-036 (which covers restoring a trashed parent) or OUT-022.n8 (un-delete). OUT-022.n7 (no collection change for an active document) concerns active documents, not trashed ones. The saved revision in CHG-1/2 does not conflict with OUT-022.n4 or n6. No incompatible demands found.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2789,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 239,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2789,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 239,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2789,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2789
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 239,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2789,
+   "webSearchRequests": 0,
+   "costUSD": 0.013731199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2789,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.013731199999999999,
+ "duration_ms": 2657,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: outline\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a ADDS observation OUT-X07:\n  [CHG-1] WHEN content is restored from a revision through documents.restore on an active document, the System MUST save the current content as a new revision.\n    terms: outline/active-document, outline/content, outline/documents.restore, outline/revision\n  [CHG-2] WHEN content is restored from a revision through documents.restore on an active document, the System MUST save the current content as a new revision BEFORE the content is restored from the revision.\n    terms: outline/active-document, outline/content, outline/documents.restore, outline/revision\n\n- Branch b ADDS observation OUT-X08:\n  [CHG-3] WHEN a trashed document is restored, IF the trashed document has no parent document, the System MUST place the trashed document at the top of the structure of the collection of the trashed document.\n    terms: outline/collection, outline/collection-structure, outline/parent-document, outline/trashed-document\n\nCANDIDATE UNITS (unchanged)\n[OUT-022.n4] WHEN documents.restore is called, IF the document is active, the endpoint MUST restore CONTENT from a revision.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/revision, outline/state=active\n[OUT-036.n3] WHEN a trashed parent document is restored, restore IS OBSERVED TO un-delete ONLY the requested document.\n  terms: outline/parent-document, outline/requested-document\n[OUT-022.n6] WHEN documents.restore is called, IF the document is active, the endpoint MUST require that the revision belongs to the document.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/revision, outline/state=active\n[OUT-036.n1] UNKNOWN: WHEN a trashed parent document is restored, what is the intended fate of descendants?\n  terms: outline/descendant, outline/parent-document\n[OUT-022.n7] WHEN documents.restore is called, IF the document is active, the endpoint MUST NOT change the collection.\n  terms: outline/collection, outline/document, outline/documents.restore, outline/endpoint, outline/state=active\n[OUT-018.n4] WHEN a document is deleted, IF the document is in a collection AND (the document is not archived OR both the document and the collection of the document are archived), the System MUST remove the document from the collection structure.\n  terms: outline/collection, outline/collection-structure, outline/document\n[OUT-022.n5] WHEN documents.restore is called, IF the document is active AND no revisionId is given, the endpoint MUST return a \"revisionId is required\" parameter error.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/revisionid, outline/state=active\n[OUT-022.n9] WHEN documents.restore is called, IF the document is both deleted and archived, the endpoint MUST check the 'restore' ability.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/restore-ability, outline/state=deleted\n[OUT-036.n5] WHEN a trashed parent document is restored, EACH child IS OBSERVED TO need to be restored individually.\n  terms: outline/child, outline/parent-document\n[OUT-022.n3] WHEN documents.restore is called, the endpoint MUST require an ability BY CASE: CASE the document is active => the update ability; CASE the document is deleted => the restore ability; CASE the document is archived (not deleted) => the unarchive ability.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/restore-ability, outline/state=active, outline/state=deleted, outline/unarchive-ability, outline/update-ability\n[OUT-036.n4] WHEN a trashed parent document is restored, the children ARE OBSERVED TO stay in the trash with a parentDocumentId that now points to an active document.\n  terms: outline/active-document, outline/child, outline/parent-document, outline/parentdocumentid, outline/team-trash\n[OUT-032.n7] WHEN documents.empty_trash is called, the System MUST leave trashed documents in another user's personal collection in the trash EVEN IF the trashed documents are shared with the admin.\n  terms: outline/calling-admin, outline/documents.empty-trash, outline/personal-collection, outline/team-trash, outline/trashed-document\n[OUT-022.n11] WHEN documents.restore is called, IF the document is active, the endpoint MUST ignore a passed collectionId.\n  terms: outline/collectionid, outline/document, outline/documents.restore, outline/endpoint, outline/state=active\n[OUT-022.n1] documents.restore MUST be one endpoint with three behaviours selected by the document's state.\n  terms: outline/documents.restore, outline/endpoint, outline/state-of-document\n[OUT-030.n4] IF another trashed document references an attachment, the System IS OBSERVED TO keep the attachment.\n  terms: outline/attachment, outline/trashed-document\n[OUT-022.n8] WHEN documents.restore is called, IF the document is deleted, the endpoint MUST un-delete the document.\n  terms: outline/document, outline/documents.restore, outline/endpoint, outline/state=deleted\n[OUT-018.n9] WHEN a document is deleted, IF the document has no collection, the System MUST destroy ONLY the document itself (no descendant cascade).\n  terms: outline/collection, outline/descendant-cascade, outline/document\n[OUT-018.n5] WHEN a document is deleted, IF the document is in a collection AND (the document is not archived OR both the document and the collection of the document are archived), the System MUST soft-delete ALL descendants of the document, deepest first.\n  terms: outline/collection, outline/descendant, outline/document, outline/soft-delete\n[OUT-022.n2] WHEN documents.restore is called, the caller MUST first have read access.\n  terms: outline/caller, outline/documents.restore, outline/read-access\n[OUT-018.n7] WHEN a document is deleted, IF the document is in a collection AND (the document is not archived OR both the document and the collection of the document are archived), the System MUST leave the lastModifiedById of EACH cascade-deleted child unchanged.\n  terms: outline/cascade-deleted-child, outline/collection, outline/document, outline/lastmodifiedbyid\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

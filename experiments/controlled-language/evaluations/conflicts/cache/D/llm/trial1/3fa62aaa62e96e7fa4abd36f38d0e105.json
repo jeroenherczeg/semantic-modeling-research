@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that under the default configuration, an item trashed for two weeks is removed at the next nightly run. The default is not defined by any unit. Candidates: IMM-017.n7 says deletion happens between trash.days and trash.days + 1 day, which is consistent if the default trash.days is at most 14. IMM-015.n1 and IMM-017.n1 are consistent, since the sweep runs nightly. IMM-020.n8 and IMM-036.n3 cover other configurations. No unit states a default value of trash.days that conflicts. No concrete contradiction.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2931,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 216,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2931,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 216,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2931,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2931
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 216,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2931,
+   "webSearchRequests": 0,
+   "costUSD": 0.0140692,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2931,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0140692,
+ "duration_ms": 2110,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-X01:\n  [CHG-1] WHILE the default configuration applies, the next nightly run MUST permanently remove an item that has been in the trash for two weeks.\n    terms: immich:asset:PermanentDeletion, immich:trash:NightlyJobs, immich:trash:Trash, new:immich:trash:DefaultConfiguration, new:immich:trash:TrashItem\n\nCANDIDATE UNITS (unchanged)\n[IMM-020.n8] WHILE trash is disabled, the System IS OBSERVED TO purge a soft-deleted asset at the next nightly run.\n  terms: immich:asset:SoftDelete, immich:trash:NightlyJobs, immich:trash:TrashEnabled\n[IMM-015.n1] The System MUST permanently delete trashed assets automatically after a retention period.\n  terms: immich:asset:PermanentDeletion, immich:trash:RetentionWindow\n  typed: [{\"attr\": \"mode\", \"kind\": \"quantity\", \"subject\": \"immich:trash:Expiry\", \"value\": \"automatic\"}]\n[IMM-020.n6] WHILE trash is disabled, the System MUST permanently delete deleted files.\n  terms: immich:asset:PermanentDeletion, immich:trash:TrashEnabled\n[IMM-036.n3] WHILE trash.days = 0 AND trash.enabled = true, the sweep IS OBSERVED TO expire everything at the next nightly run.\n  terms: immich:trash:Expiry, immich:trash:NightlyJobs, immich:trash:RetentionSweep, immich:trash:TrashDays, immich:trash:TrashEnabled\n[IMM-024.n3] Trashed-but-not-yet-permanently-deleted assets ARE OBSERVED TO still count against usage/quota.\n  terms: immich:asset:PermanentDeletion, immich:asset:StorageUsage\n  typed: [{\"attr\": \"counts_toward_storage_usage\", \"kind\": \"quantity\", \"status\": \"inferred/unclear\", \"subject\": \"immich:asset:Asset\", \"value\": true, \"when\": [{\"attr\": \"in_trash\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich:asset:PermanentDeletion, immich:asset:StorageUsage, immich:library:LibraryAsset\n  typed: [{\"action\": \"immich:asset:PermanentDeletion\", \"ensures\": [{\"attr\": \"change\", \"subject\": \"immich:asset:StorageUsage\", \"value\": \"none\"}], \"kind\": \"postcondition\", \"status\": \"explicit/observed\", \"when\": [{\"attr\": \"in_library\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n[IMM-017.n1] The retention sweep IS OBSERVED TO run ONLY as part of the nightly jobs.\n  terms: immich:trash:NightlyJobs, immich:trash:RetentionSweep\n  typed: [{\"attr\": \"trigger\", \"kind\": \"quantity\", \"status\": \"inferred/observed\", \"subject\": \"immich:trash:RetentionSweep\", \"value\": \"nightly_jobs\"}]\n[IMM-017.n7] Real deletion IS OBSERVED TO happen [[between trash.days and roughly trash.days + 1 day after trashing (plus queue latency)]].\n  terms: immich:asset:PermanentDeletion, immich:asset:SoftDelete, immich:trash:TrashDays\n[IMM-037.n1] UNKNOWN: can a user cancel a permanent deletion between the request and the background job?\n  terms: immich:asset:AssetDeleteJob, immich:asset:PermanentDeletion\n[IMM-034.n4] The offline asset MUST be gone from trash AFTER emptying.\n  terms: immich:library:Offline, immich:trash:EmptyTrash, immich:trash:Trash\n  typed: [{\"action\": \"immich:trash:EmptyTrash\", \"ensures\": [{\"attr\": \"in_trash\", \"subject\": \"immich:asset:Asset\", \"value\": false}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"is_offline\", \"subject\": \"immich:asset:Asset\", \"value\": true}]}]\n\nGLOSSARY\n- immich:asset:AssetDeleteJob: Background job that removes one asset row whatever its status, emits the AssetDelete event, and queues file deletion; returns Failed if the asset no longer exists.\n- immich:asset:PermanentDeletion: The asynchronous removal of an asset: row removed by the AssetDelete job, files queued for deletion, usage decreased, stack and live-photo repair.\n- immich:asset:SoftDelete: DELETE /assets without force: sets deletedAt = now and status 'trashed' unconditionally; no deletion job.\n- immich:asset:StorageUsage: Per-owner usage; decreased by the asset's recorded file size on permanent deletion, only for assets not in a library.\n- immich:library:LibraryAsset: An asset that belongs to a library (libraryId not null); does not count toward storage usage.\n- immich:library:Offline: A: isOffline is 'an alias for excluded library assets' (code comment). B: a library asset whose file disappeared from disk or became excluded; isOffline = true, deletedAt set, status unchanged (scan behavior, tests).\n- immich:trash:EmptyTrash: POST /trash/empty: sets all of the caller's status-'trashed' assets to 'deleted', returns { count }, and if count > 0 queues the AssetEmptyTrash job.\n- immich:trash:Expiry: An asset being picked by the retention sweep.\n- immich:trash:NightlyJobs: The daily cron run that includes the retention sweep if database cleanup is on; scheduled only by the worker holding the NightlyJobs lock.\n- immich:trash:RetentionSweep: The recurring AssetDeleteCheck job: queues AssetDelete (deleteOnDisk: true) for every asset with deletedAt at or before the cutoff, regardless of status.\n- immich:trash:RetentionWindow: The effective period used by the sweep: trash.days if trash is enabled, else 0; computed at sweep time, so changes apply retroactively.\n- immich:trash:Trash: The feature and the place where soft-deleted assets stay until restored, emptied or expired.\n- immich:trash:TrashDays: Configured number of days assets stay in the trash before the retention sweep expires them.\n- immich:trash:TrashEnabled: Whether the trash is enabled. When false the retention window is treated as 0 days. Not consulted by DELETE /assets.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

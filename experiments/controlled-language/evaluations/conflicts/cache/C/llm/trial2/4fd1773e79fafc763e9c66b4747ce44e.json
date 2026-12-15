@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units CHG-1 and CHG-2 require counting in five-minute periods (300 seconds) with at most 5 attempts per account and client address per period. The existing PB-009.n1 states a 180-second fixed window with the same limit, and PB-009.n2 and PB-009.n11 also rely on the 180-second window. The same attempt sequence gets incompatible window lengths: for instance, a sixth attempt 200 seconds after the first would be rejected under 300 s but accepted under 180 s.\", \"findings\": [{\"units\": [\"CHG-1\", \"PB-009.n1\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"MUST count attempts in five-minute periods\", \"PB-009.n1\": \"PER 180-second fixed window PER (auth record, client IP)\"}, \"explanation\": \"The window length is 300 s in CHG-1 but 180 s in PB-009.n1 for the same limiter, so a sixth attempt 200 s after the first is rejected under one and accepted under the other.\"}, {\"units\": [\"CHG-2\", \"PB-009.n11\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-2\": \"AT MOST 5 attempts PER account and client address PER five-minute period\", \"PB-009.n11\": \"UNTIL the 180 s window resets\"}, \"explanation\": \"An exhausted counter would reset after 300 s per CHG-2 but after 180 s per PB-009.n11.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5736,
+  "output_tokens": 505,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 505,
+    "cache_read_input_tokens": 5736,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 505,
+   "cacheReadInputTokens": 5736,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0056276,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0056276,
+ "duration_ms": 3569,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X01:\n  [CHG-1] The guard against guessing emailed sign-in codes MUST count attempts in five-minute periods.\n    terms: pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter, pocketbase:otp:OTPAttemptWindow\n  [CHG-2] The guard against guessing emailed sign-in codes MUST accept AT MOST 5 attempts PER account and client address PER five-minute period.\n    terms: pocketbase:auth:AuthRecord, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter, pocketbase:otp:OTPAttemptWindow\n  [CHG-3] WHEN the five minutes of a period are over, the count of attempts MUST start again.\n    terms: new:pocketbase:otp:AttemptCount, pocketbase:otp:OTPAttemptWindow\n\nCANDIDATE UNITS (unchanged)\n[PB-009.n6] The System MUST count EACH auth-with-otp attempt reaching the check, including successful attempts.\n  terms: pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter\n[PB-009.n1] The System MUST accept AT MOST 5 auth-with-otp attempts PER 180-second fixed window PER (auth record, client IP).\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt, pocketbase:ratelimit:FixedWindow\n[PB-009.n9] IF the caller is superuser-authenticated, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase:auth:Caller, pocketbase:auth:Superuser, pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter\n[PB-009.n2] WHEN an auth-with-otp attempt exceeds 5 attempts PER 180-second fixed window PER (auth record, client IP), the System MUST respond 429 \"Too many attempts, please try again later with a new OTP.\" EVEN IF the submitted code is correct.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt, pocketbase:ratelimit:FixedWindow, pocketbase:ratelimit:TooManyRequests\n[PB-009.n3] The counter of auth-with-otp attempts MUST be keyed by the auth record.\n  terms: new:pocketbase:otp:OTPAttemptCounter, pocketbase:auth:AuthRecord, pocketbase:otp:OTPAttempt\n[PB-009.n5] The System MUST NOT count auth-with-otp attempts that fail earlier (unknown/expired/foreign OTP).\n  terms: pocketbase:otp:OTP, pocketbase:otp:OTPAttempt, pocketbase:otp:OTPExpired\n[PB-009.n4] Auth-with-otp attempts against different OTPs of the same auth record MUST share the counter.\n  terms: new:pocketbase:otp:OTPAttemptCounter, pocketbase:auth:AuthRecord, pocketbase:otp:OTP, pocketbase:otp:OTPAttempt\n[PB-009.n11] IF the counter for an auth record is exhausted, the System MUST reject an attempt with a new OTP for the same auth record UNTIL the 180 s window resets.\n  terms: new:pocketbase:otp:OTPAttemptCounter, pocketbase:auth:AuthRecord, pocketbase:otp:OTP\n[PB-009.n8] WHILE the configurable rate-limit settings are disabled, the hard-coded check IS OBSERVED TO apply to auth-with-otp attempts.\n  terms: pocketbase:otp:OTPAttempt, pocketbase:otp:OTPAttemptLimiter, pocketbase:ratelimit:RateLimitsEnabled\n[PB-009.n7] Auth-with-otp attempts from different IPs ARE OBSERVED TO get separate budgets.\n  terms: new:pocketbase:otp:OTPAttemptBudget, pocketbase:auth:ClientIP, pocketbase:otp:OTPAttempt\n[PB-006.n3] WHILE OTP is enabled for the collection, the System IS OBSERVED TO require the OTP duration to be [[between 10 and 86400 seconds]].\n  terms: pocketbase:auth:Collection, pocketbase:otp:OTPDuration, pocketbase:otp:OTPEnabled\n[PB-029.n3] Verification IS OBSERVED TO recompute the signing key from the current auth record.\n  terms: new:pocketbase:auth:SigningKey, new:pocketbase:auth:TokenVerification, pocketbase:auth:AuthRecord\n[PB-004.n1] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST NOT create a new OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n[PB-037.n3] SOURCE NOTE: no in-repo document was found specifying, e.g., the OTP issuance cap of 10, the 5-per-180 s OTP attempt limit, or the verified-upgrade/password-reset side effect as user-facing guarantees.\n  terms: pocketbase:otp:OTPAttemptLimiter, pocketbase:otp:OTPIssuanceCap, pocketbase:otp:VerifiedUpgrade\n[PB-004.n3] WHEN request-otp is called, IF the auth record already has 10 or more non-expired OTPs (code condition: running count of non-expired > 9), request-otp MUST respond 200 with the id of the most recently issued existing OTP, UNLESS the app runs in dev mode.\n  terms: pocketbase:auth:AuthRecord, pocketbase:auth:DevMode, pocketbase:otp:OTP, pocketbase:otp:OTPExpired, pocketbase:otp:RequestOTP\n\nGLOSSARY\n- pocketbase:auth:AuthRecord: A record of an auth collection: the account that can authenticate. Has email, password, verified flag, tokenKey.\n- pocketbase:auth:Caller: The principal a request is authenticated as (the ORIGINAL request's auth context), independent of which record the request tries to authenticate.\n- pocketbase:auth:ClientIP: The request's IP as the server resolves it.\n- pocketbase:auth:Collection: A named collection of records; the {collection} path segment of the auth endpoints.\n- pocketbase:auth:DevMode: Application run mode in which the OTP issuance cap is skipped.\n- pocketbase:auth:Superuser: A record of the superusers collection. A superuser-authenticated request bypasses AuthRule evaluation and configurable rate limits and may impersonate.\n- pocketbase:otp:OTP: A one-time password record linked to an auth record and its collection, holding a code, creation time and sentTo.\n- pocketbase:otp:OTPAttempt: An auth-with-otp request that reaches the attempt limiter (after OTP-exists, collection, expiry and record checks); counted whether or not the code is right.\n- pocketbase:otp:OTPAttemptLimiter: Hard-coded brute-force guard on auth-with-otp, keyed by (auth record, client IP), fixed window; over the limit even a correct code gets 429.\n- pocketbase:otp:OTPAttemptWindow: Length of the fixed window of the OTP attempt limiter.\n- pocketbase:otp:OTPDuration: Seconds after creation during which an OTP is not expired; read at use time from the collection's current setting.\n- pocketbase:otp:OTPEnabled: Whether OTP auth is enabled for the collection; the other OTP settings are validated only when it is on.\n- pocketbase:otp:OTPExpired: More than the collection's current OTP duration has elapsed since the OTP's creation (strictly greater).\n- pocketbase:otp:OTPIssuanceCap: If a record already has this many non-expired OTPs, request-otp creates none and returns the newest existing otpId. Skipped in dev mode.\n- pocketbase:otp:RequestOTP: POST /api/collections/{collection}/request-otp: issues an OTP for the record matching the email (or pretends to) and emails the code in the background.\n- pocketbase:otp:VerifiedUpgrade: After a correct OTP, an unverified record whose email equals the OTP's non-empty sentTo is marked verified, regardless of whether the login completes.\n- pocketbase:ratelimit:FixedWindow: Counting strategy of both limiters: in-memory counter per key per fixed time window.\n- pocketbase:ratelimit:RateLimitsEnabled: Application setting switching the configurable rate limits on.\n- pocketbase:ratelimit:TooManyRequests: Response when a limiter's budget is exhausted. For the OTP attempt limiter the message is 'Too many attempts, please try again later with a new OTP.'\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

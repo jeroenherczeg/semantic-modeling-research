@@ -1,0 +1,22 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## SEN-005 [sentry]: 3 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a user sets status=unresolved without a substatus, the System MUST infer the substatus from the PREVIOUS issue status ONLY IF the update is a single-issue update. [#SEN-005.n1]
+   - typed: quantity: sentry:issues:SubstatusInference.uses_previous_issue_status eq false; when: sentry:api:IssueUpdate.substatus_given eq false AND sentry:api:IssueUpdate.issue_count gt 1 count [#SEN-005.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a user sets status=unresolved without a substatus, IF the update is a single-issue update, the System MUST infer the substatus BY CASE: CASE previously IGNORED status => GroupSubStatus.NEW if the issue was first seen less than 7 days ago, else ONGOING; CASE previously GroupStatus.RESOLVED => GroupSubStatus.REGRESSED; OTHERWISE => ONGOING. [#SEN-005.n2]
+   - typed: transition: sentry:issues:Issue: IGNORED --sentry:issues:ManualUnresolve--> UNRESOLVED/NEW [allowed]; when: sentry:api:IssueUpdate.substatus_given eq false AND sentry:api:IssueUpdate.issue_count eq 1 count AND sentry:issues:FirstSeen.age lt 7 days [#SEN-005.n2]
+   - typed: transition: sentry:issues:Issue: IGNORED --sentry:issues:ManualUnresolve--> UNRESOLVED/ONGOING [allowed]; when: sentry:api:IssueUpdate.substatus_given eq false AND sentry:api:IssueUpdate.issue_count eq 1 count AND sentry:issues:FirstSeen.age ge 7 days [#SEN-005.n2]
+   - typed: transition: sentry:issues:Issue: RESOLVED --sentry:issues:ManualUnresolve--> UNRESOLVED/REGRESSED [allowed]; when: sentry:api:IssueUpdate.substatus_given eq false AND sentry:api:IssueUpdate.issue_count eq 1 count [#SEN-005.n2]
+   - typed: quantity: sentry:issues:TransitionAfterDays.value eq 7 days [#SEN-005.n2]
+   - uncertainty (source): Single-issue cases are tested. [#SEN-005.n2]
+   - relation: refines SEN-005.n1: after the colon [#SEN-005.n2]
+3. Statement [OBSERVED; explicit, unclear; normalizer confidence high] (intent unclear): WHEN a user sets status=unresolved without a substatus, IF the update is a bulk update (more than one issue in the request), EACH issue IS OBSERVED TO get ONGOING regardless of the previous issue status or age of the issue. [#SEN-005.n3]
+   - typed: transition: sentry:issues:Issue: * --sentry:issues:ManualUnresolve--> UNRESOLVED/ONGOING [allowed]; when: sentry:api:IssueUpdate.substatus_given eq false AND sentry:api:IssueUpdate.issue_count gt 1 count; {"status": "explicit/unclear"} [#SEN-005.n3]
+   - relation: alternative-of SEN-005.n2: single-issue / bulk [#SEN-005.n3]
+
+- Evidence [code] src/sentry/issues/status_change.py:47-62 [#SEN-005.*]
+- Evidence [code] src/sentry/issues/status_change.py:51-58 [#SEN-005.*]
+- Evidence [code] src/sentry/issues/ongoing.py:12-12 [#SEN-005.*]
+- Evidence [test] tests/sentry/issues/test_status_change.py:53-62 (InferSubstatusTest.test_unresolve_new_group) [#SEN-005.*]
+- Evidence [test] tests/sentry/issues/test_status_change.py:77-91 (InferSubstatusTest.test_unresolve_regressed_group) [#SEN-005.*]

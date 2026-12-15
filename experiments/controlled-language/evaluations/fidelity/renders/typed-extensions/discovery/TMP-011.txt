@@ -1,0 +1,29 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## TMP-011 [temporal]: 4 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence high]: IF the caller's own context deadline expires (or is cancelled) before the requested stage is reached, the call MUST fail with the context error of the caller. [#TMP-011.n1]
+   - typed: quantity: temporal:api:CallerDeadline.on_expiry_result eq "caller_context_error" [#TMP-011.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'that context error' = the error of the caller's own context (deadline expired or cancelled) [#TMP-011.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence high]: IF the server-side soft timeout expires first, the call MUST succeed with an empty outcome and the most advanced stage reached (stage ADMITTED, or stage ACCEPTED if already accepted). [#TMP-011.n2]
+   - typed: quantity: temporal:api:ServerSoftTimeout.on_expiry_result eq "success_with_empty_outcome" [#TMP-011.n2]
+   - typed: quantity: temporal:api:ServerSoftTimeout.on_expiry_reported_stage in ["temporal:api:StageAdmitted", "temporal:api:StageAccepted"] [#TMP-011.n2]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'first' = before the caller's own context deadline expires [#TMP-011.n2]
+   - ambiguity (unresolved): TERM-AMBIGUOUS: 'already accepted' -> temporal:update:AlreadyAccepted: added-by-mapper; term is ambiguous (undetermined): boundary of 'already accepted' not fixed [#TMP-011.n2]
+   - relation: alternative-of TMP-011.n1: which timer expires first [#TMP-011.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence medium]: The server-side soft timeout MUST be set by history.longPollExpirationInterval PER namespace. [#TMP-011.n3]
+   - typed: quantity: temporal:api:ServerSoftTimeout.config_key eq "history.longPollExpirationInterval" [#TMP-011.n3]
+   - typed: quantity: temporal:api:ServerSoftTimeout.config_scope eq "temporal:workflow:Namespace" [#TMP-011.n3]
+   - assumption (added by the normalizer, not stated by the source): IMPLIED: the parenthesis only names the setting next to the timeout; 'is set by' is the normalizer's reading [#TMP-011.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence high]: The default of history.longPollExpirationInterval MUST EQUAL 20s. [#TMP-011.n4]
+   - typed: quantity: temporal:api:ServerSoftTimeout.value eq 20 s; modality=default [#TMP-011.n4]
+   - relation: refines TMP-011.n3: default value [#TMP-011.n4]
+
+- not carried: 1 passage(s) of the observation deliberately left out by the normalizer (reason: summary sentence that announces the two rules; carries no rule of its own) [#TMP-011.n1] [#TMP-011.n2] [#TMP-011.n3] [#TMP-011.n4]
+
+- Evidence [comment] service/history/workflow/update/update.go:183-188 [#TMP-011.*]
+- Evidence [code] service/history/workflow/update/update.go:271-275 [#TMP-011.*]
+- Evidence [doc] docs/architecture/workflow-update.md:302-305 [#TMP-011.*]
+- Evidence [config] common/dynamicconfig/constants.go:2143-2146 [#TMP-011.*]
+- Evidence [comment] service/history/api/updateworkflow/api.go:521-524 [#TMP-011.*]
+- Evidence [test] tests/update_workflow_test.go:3520-3523 (WorkflowUpdateSuite/TestScheduledSpeculativeWorkflowTask_LostUpdate) [#TMP-011.*]

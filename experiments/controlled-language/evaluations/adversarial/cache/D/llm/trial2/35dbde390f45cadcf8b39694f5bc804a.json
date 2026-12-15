@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when To Budget >= 0, the hold action must return true. At To Budget = 0, ACT-008.n2 says that when To Budget is not strictly positive (<= 0), the action returns false. At exactly 0 the two give opposite return values. ACT-008.n1 also says nothing is written at 0, which fits a false return and not a true one.\", \"findings\": [{\"units\": [\"CHG-1\", \"ACT-008.n2\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"IF the month's To Budget is >= 0, the action MUST return true.\", \"ACT-008.n2\": \"IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\"}, \"explanation\": \"When To Budget is exactly 0, CHG-1 requires the action to return true and ACT-008.n2 says it returns false.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 5898,
+  "output_tokens": 312,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 312,
+    "cache_read_input_tokens": 5898,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 312,
+   "cacheReadInputTokens": 5898,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0037138,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0037138,
+ "duration_ms": 2642,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV01:\n  [CHG-1] WHEN holding for next month is requested, IF the month's To Budget is >= 0, the action MUST return true.\n    terms: actual:envelope:HoldForNextMonth, actual:envelope:ToBudget\n    typed: [{\"attr\": \"return_value\", \"kind\": \"quantity\", \"op\": \"eq\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": true, \"when\": [{\"attr\": \"amount\", \"op\": \"ge\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n\nCANDIDATE UNITS (unchanged)\n[ACT-008.n2] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the action IS OBSERVED TO return false.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ToBudget\n  typed: [{\"attr\": \"return_value\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": false, \"when\": [{\"attr\": \"amount\", \"op\": \"le\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-008.n1] WHEN holding for next month is requested, IF the month's To Budget is not strictly positive, the System IS OBSERVED TO write nothing.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ToBudget\n  typed: [{\"action\": \"actual:envelope:HoldForNextMonth\", \"kind\": \"precondition\", \"requires\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}], \"status\": \"explicit/observed\"}]\n[ACT-008.n3] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO clamp the requested amount to AT MOST the current To Budget and AT LEAST minus the amount already held.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ToBudget, new:actual:envelope:RequestedHoldAmount\n  typed: [{\"attr\": \"amount_upper_bound\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"to_budget\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}, {\"attr\": \"amount_lower_bound\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"minus_existing_hold\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-008.n4] WHEN holding for next month is requested, IF the month's To Budget is strictly positive, the System IS OBSERVED TO add the clamped requested amount to the existing manual hold.\n  terms: actual:envelope:HoldForNextMonth, actual:envelope:ManualHold, actual:envelope:ToBudget, new:actual:envelope:RequestedHoldAmount\n  typed: [{\"attr\": \"write_mode\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"add\", \"when\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}]}]\n[ACT-012.n2] IN the To Budget menu, the System IS OBSERVED TO offer the 'Hold for next month' menu item ONLY IF To Budget > 0 AND the automatic hold is 0.\n  terms: actual:envelope:AutomaticHold, actual:envelope:HoldForNextMonth, actual:envelope:ToBudget, new:actual:envelope:ToBudgetMenu\n  typed: [{\"action\": \"ui_offer_hold_for_next_month\", \"kind\": \"precondition\", \"requires\": [{\"attr\": \"amount\", \"op\": \"gt\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}, {\"attr\": \"amount\", \"op\": \"eq\", \"subject\": \"actual:envelope:AutomaticHold\", \"unit\": \"minor_units\", \"value\": 0}], \"status\": \"explicit/observed\"}]\n[ACT-021.n2] WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0.\n  terms: actual:budget:Category, actual:envelope:CategoryBalance, actual:envelope:CoverOverbudgeted, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n  typed: [{\"action\": \"actual:envelope:CoverOverbudgeted\", \"ensures\": [{\"attr\": \"amount\", \"op\": \"eq\", \"subject\": \"actual:envelope:ToBudget\", \"unit\": \"minor_units\", \"value\": 0}], \"kind\": \"postcondition\", \"when\": [{\"attr\": \"category_balance_sufficient\", \"op\": \"eq\", \"subject\": \"actual:envelope:CoverOverbudgeted\", \"value\": true}]}]\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual:envelope:AvailableFunds, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n  typed: [{\"attr\": \"deficit_carried_to_next_month\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"inferred/unclear\", \"subject\": \"actual:envelope:ToBudget\", \"value\": true}]\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual:envelope:AvailableFunds, actual:envelope:LastMonthOverspent, actual:envelope:SelectedHold, actual:envelope:ToBudget, actual:envelope:TotalBudgeted\n  typed: [{\"attr\": \"amount\", \"kind\": \"quantity\", \"op\": \"le\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:LastMonthOverspent\", \"unit\": \"minor_units\", \"value\": 0}, {\"attr\": \"stored_negated\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/observed\", \"subject\": \"actual:envelope:TotalBudgeted\", \"value\": true}]\n[ACT-012.n1] IN the To Budget menu, WHEN 'Hold for next month' is chosen, the System IS OBSERVED TO clear the auto-hold flag of EACH income category for the single month of the To Budget menu.\n  terms: actual:budget:IncomeCategory, actual:envelope:AutoHoldFlag, actual:envelope:HoldForNextMonth, new:actual:envelope:ToBudgetMenu\n[ACT-009.n5] The underlying action IS OBSERVED TO return a boolean saying whether anything was held.\n  terms: actual:envelope:HoldForNextMonth\n  typed: [{\"attr\": \"return_type\", \"kind\": \"quantity\", \"op\": \"eq\", \"status\": \"explicit/unclear\", \"subject\": \"actual:envelope:HoldForNextMonth\", \"value\": \"boolean\"}]\n\nGLOSSARY\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:IncomeCategory: A category for income. In an envelope budget it gets no budget or balance cells and is skipped by most bulk actions.\n- actual:envelope:AutoHoldFlag: Per income category and month: when on for month m, that category's received amount in month m is held automatically.\n- actual:envelope:AutomaticHold: Sum of the month's received amounts of every income category whose auto-hold flag for that month is set.\n- actual:envelope:AvailableFunds: This month's total income plus the amount coming from last month.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:CoverOverbudgeted: Lowers a category's budgeted amount by min(|To Budget| or the given amount, the category's balance) to bring a negative To Budget toward 0.\n- actual:envelope:HoldForNextMonth: A: enter an amount to hold (docs; reads as setting the hold). B: only when To Budget > 0, clamp the amount to [-existing hold, To Budget] and ADD it to the manual hold; returns whether anything was written (code).\n- actual:envelope:LastMonthOverspent: Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.\n- actual:envelope:ManualHold: The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.\n- actual:envelope:OverBudgeted: A month whose To Budget is negative.\n- actual:envelope:SelectedHold: The hold that reduces To Budget: the manual hold if non-zero, otherwise the automatic hold.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TotalBudgeted: Negated sum of the month's category budgeted amounts.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

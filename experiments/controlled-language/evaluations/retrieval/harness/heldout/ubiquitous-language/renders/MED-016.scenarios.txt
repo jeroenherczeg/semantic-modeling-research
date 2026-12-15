@@ -1,0 +1,26 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## MED-016 [medusa]: 6 statement(s); normalizable: full
+
+1. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): The System IS OBSERVED TO compose five operations to run in parallel AFTER the order is created: creating links, setting the cart's completed_at, reserving inventory, registering promotion usage, and emitting the order.placed event. [#MED-016.n1]
+   - uncertainty (source): Ordering 'order first, payment last' is documented; the exact membership of the parallel group is code-only. [#MED-016.n1]
+   - uncertainty (source): Actual concurrency semantics of parallelize (true parallelism, failure of one branch while others succeed) were not examined in the orchestrator. [#MED-016.n1]
+   - ambiguity (unresolved): STATUS: the uncertainty says the ordering 'order first, payment last' is documented while the membership of the group is code-only; this statement carries both the order (after the order is created) and the membership [#MED-016.n1]
+2. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHEN the order is created, the System IS OBSERVED TO create an order-cart link. [#MED-016.n2]
+   - ambiguity (unresolved): STATUS: written as observed because the uncertainty calls the membership of the parallel group code-only; whether this detail of a member is also documented is not stated [#MED-016.n2]
+   - relation: part-of MED-016.n1 [#MED-016.n2]
+3. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHEN the order is created, the System IS OBSERVED TO create an order-promotion link for EACH cart promotion. [#MED-016.n3]
+   - ambiguity (unresolved): STATUS: written as observed because the uncertainty calls the membership of the parallel group code-only; whether this detail of a member is also documented is not stated [#MED-016.n3]
+   - relation: part-of MED-016.n1 [#MED-016.n3]
+4. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHEN the order is created, IF a payment collection exists, the System IS OBSERVED TO create an order-payment_collection link. [#MED-016.n4]
+   - ambiguity (unresolved): STATUS: written as observed because the uncertainty calls the membership of the parallel group code-only; whether this detail of a member is also documented is not stated [#MED-016.n4]
+   - relation: part-of MED-016.n1 [#MED-016.n4]
+5. Verify [OBSERVED; explicit, observed; normalizer confidence medium] (implementation behaviour; no source states it is intended): WHEN the order is created, the System IS OBSERVED TO emit the order.placed event with CRITICAL priority. [#MED-016.n5]
+   - ambiguity (unresolved): STATUS: written as observed because the uncertainty calls the membership of the parallel group code-only; whether this detail of a member is also documented is not stated [#MED-016.n5]
+   - relation: part-of MED-016.n1 [#MED-016.n5]
+6. Verify [MUST; explicit, intended; normalizer confidence medium]: Payment authorization MUST happen ONLY AFTER ALL of the five operations composed to run in parallel, [[as the last major operation]]. [#MED-016.n6]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'all of these' are the five operations composed to run in parallel [#MED-016.n6]
+   - ambiguity (unresolved): TIME: 'after all of these' does not say whether payment authorization waits for the five operations to finish or only for them to be started [#MED-016.n6]
+   - ambiguity (unresolved): BOUNDARY: 'last major operation' has no stated criterion for 'major'; the observation's detail lists further steps after payment authorization [#MED-016.n6]
+   - relation: depends-on MED-016.n1 [#MED-016.n6]

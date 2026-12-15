@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 asserts that toBudget always equals incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth in the API summary. ACT-014.n4 states that while auto hold is active, that same sum is observed NOT to equal toBudget. In that situation (auto hold active, forNextMonth reported from the manual hold, which is 0) the two units demand incompatible outcomes. ACT-014.n1 supports the mismatch, since forNextMonth comes from the manual hold rather than the selected hold.\",\"findings\":[{\"units\":[\"CHG-1\",\"ACT-014.n4\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"toBudget MUST ALWAYS EQUAL incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth\",\"ACT-014.n4\":\"WHILE auto hold is active, incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth IS OBSERVED NOT TO equal toBudget.\"},\"explanation\":\"While auto hold is active, the formula is observed not to equal toBudget, but CHG-1 requires equality always, so both cannot hold.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2708,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 427,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2708,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 427,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2708,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2708
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 427,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2708,
+   "webSearchRequests": 0,
+   "costUSD": 0.0152872,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2708,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0152872,
+ "duration_ms": 3008,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-ADV03:\n  [CHG-1] IN the API month summary, toBudget MUST ALWAYS EQUAL incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth.\n    terms: actual:api:ForNextMonth, actual:envelope:AvailableFunds, actual:envelope:LastMonthOverspent, actual:envelope:ToBudget, actual:envelope:TotalBudgeted\n\nCANDIDATE UNITS (unchanged)\n[ACT-014.n4] WHILE auto hold is active, incomeAvailable + lastMonthOverspent + totalBudgeted - forNextMonth IS OBSERVED NOT TO equal toBudget.\n  terms: actual:api:ForNextMonth, actual:envelope:AvailableFunds, actual:envelope:LastMonthOverspent, actual:envelope:ToBudget, actual:envelope:TotalBudgeted\n[ACT-014.n1] The API month summary IS OBSERVED TO report `forNextMonth` from the manual hold cell (`buffered`), not from the selected hold used in the To Budget formula.\n  terms: actual:api:ForNextMonth, actual:envelope:ManualHold, actual:envelope:SelectedHold, actual:envelope:ToBudget, new:actual:api:MonthSummary\n[ACT-004.n2] Available funds for a month IS OBSERVED TO EQUAL the month's total income + the amount coming from last month.\n  terms: actual:envelope:AvailableFunds, actual:envelope:FromLastMonth, actual:envelope:TotalIncome\n[ACT-002.n5] The `last-month-overspent` cell MUST EQUAL the sum of min(0, previous-month balance) over ALL expense categories whose previous-month rollover flag is not set.\n  terms: actual:budget:ExpenseCategory, actual:envelope:CategoryBalance, actual:envelope:LastMonthOverspent, actual:envelope:RolloverOverspending\n[ACT-004.n1] To Budget for a month IS OBSERVED TO EQUAL available funds + last month's overspending + total budgeted - the selected hold for next month, WHERE last month's overspending = a non-positive number; total budgeted = stored negated (non-positive when budgets are positive).\n  terms: actual:envelope:AvailableFunds, actual:envelope:LastMonthOverspent, actual:envelope:SelectedHold, actual:envelope:ToBudget, actual:envelope:TotalBudgeted\n[ACT-005.n4] Unbudgeted income of a month MUST carry the surplus of the month into the next month's available funds.\n  terms: actual:envelope:AvailableFunds, new:actual:envelope:Surplus, new:actual:envelope:UnbudgetedIncome\n[ACT-005.n1] The amount coming from last month IS OBSERVED TO EQUAL the previous month's To Budget plus the previous month's selected hold.\n  terms: actual:envelope:FromLastMonth, actual:envelope:SelectedHold, actual:envelope:ToBudget\n[ACT-014.n2] WHILE auto hold is active, IF no manual hold exists, the API IS OBSERVED TO report forNextMonth = 0.\n  terms: actual:api:ForNextMonth, actual:envelope:ManualHold, new:actual:api:PublicApi\n[ACT-030.n6] WHEN a category is deleted, next month's last-month-overspent and To Budget MUST be unchanged by the deletion.\n  terms: actual:budget:Category, actual:budget:DeleteCategory, actual:envelope:LastMonthOverspent, actual:envelope:ToBudget\n[ACT-005.n3] IF a month is an over-budgeted month (negative To Budget), the over-budgeted month IS OBSERVED TO carry the deficit of the over-budgeted month into the next month's available funds.\n  terms: actual:envelope:AvailableFunds, actual:envelope:OverBudgeted, actual:envelope:ToBudget\n\nGLOSSARY\n- actual:api:ForNextMonth: Field of the API month summary, read from the manual hold cell.\n- actual:budget:Category: A budget category; it has a budgeted amount, activity and a balance per month.\n- actual:budget:DeleteCategory: Deletes a category; with a transfer target it adds the category's budgeted amounts to the target in every existing month and re-points its transactions.\n- actual:budget:ExpenseCategory: A category that is not an income category.\n- actual:envelope:AvailableFunds: This month's total income plus the amount coming from last month.\n- actual:envelope:CategoryBalance: For an expense category and month: budgeted + activity + carried-in amount.\n- actual:envelope:FromLastMonth: Previous month's To Budget plus previous month's selected hold; not clamped at zero.\n- actual:envelope:LastMonthOverspent: Sum of min(0, previous-month balance) over all expense categories whose previous-month rollover-overspending flag is not set; always <= 0; includes hidden categories.\n- actual:envelope:ManualHold: The stored amount a user held for next month in a month. 0 means absent. Not re-validated when To Budget changes.\n- actual:envelope:OverBudgeted: A month whose To Budget is negative.\n- actual:envelope:RolloverOverspending: Per expense category and month (envelope): when on for month m-1, a negative balance stays in the category in month m and is not deducted from To Budget.\n- actual:envelope:SelectedHold: The hold that reduces To Budget: the manual hold if non-zero, otherwise the automatic hold.\n- actual:envelope:ToBudget: Per month: available funds + last month's overspending + total budgeted (stored negated) - selected hold. Also the pool money is moved from or to (special value 'to-budget').\n- actual:envelope:TotalBudgeted: Negated sum of the month's category budgeted amounts.\n- actual:envelope:TotalIncome: The month's total income.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

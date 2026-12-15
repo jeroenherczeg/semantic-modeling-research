@@ -1,0 +1,18 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## FA-041 [fastapi]: 5 statement(s); normalizable: full
+
+1. Verify [CAN; explicit, intended; normalizer confidence high]: IF a request needs a second slot of a limited dependency while holding one slot that is only released at the end of the request, the request CAN deadlock itself. [#FA-041.n1]
+   - example (source): (e.g. a shared Depends(get_session, max_concurrency=1, use_cache=False) used twice in the same request) [#FA-041.n1]
+2. Verify [OBSERVED NOT; explicit, intended; normalizer confidence medium]: The framework IS OBSERVED NOT TO prevent a request from deadlocking itself. [#FA-041.n2]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: the observation calls this a 'Documented hazard, not prevented by the framework'; written as observed behavior, not as an obligation [#FA-041.n2]
+   - relation: refines FA-041.n1 [#FA-041.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence medium]: The System MUST resolve sub-dependencies BEFORE the dependency's own limit is applied. [#FA-041.n3]
+   - ambiguity (unresolved): STATUS: is this ordering a requirement or part of the documented hazard (a limitation)? Written MUST because intent=intended [#FA-041.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence medium]: EACH limit MUST be applied separately. [#FA-041.n4]
+   - ambiguity (unresolved): STATUS: requirement or part of the documented hazard (a limitation)? Written MUST because intent=intended [#FA-041.n4]
+5. Verify [OBSERVED NOT; explicit, intended; normalizer confidence medium]: The System IS OBSERVED NOT TO reserve resources in advance. [#FA-041.n5]
+   - assumption (added by the normalizer, not stated by the source): LIMITATION: the observation calls this a 'Documented hazard, not prevented by the framework'; written as observed behavior, not as an obligation [#FA-041.n5]
+   - ambiguity (unresolved): SYNONYM: 'resources', 'slot' and 'limit' are used for related things without being equated [#FA-041.n5]
+   - relation: refines FA-041.n4: after the dash [#FA-041.n5]

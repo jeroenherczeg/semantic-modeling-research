@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-4 (branch a) changes the default status for a RequestValidationError reporting dependency validation failures from 422 to 400. CHG-8 (branch b) adds that, by default, an invalid query parameter in a dependency yields status 422. Same situation (invalid query parameter in a dependency, default handling), incompatible status codes (400 vs 422). The other modified units are mostly rewordings and do not conflict with the candidates.\", \"findings\": [{\"units\": [\"CHG-4\", \"CHG-8\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-4\": \"one RequestValidationError (HTTP 400 by default) MUST report the accumulated errors\", \"CHG-8\": \"the System MUST answer the request with status 422 and a JSON body listing the errors under \\\"detail\\\"\"}, \"explanation\": \"When a dependency receives an invalid query parameter under default error handling, CHG-4 gives HTTP 400 while CHG-8 requires status 422, so both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4275,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 352,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4275,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 352,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4275,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4275
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 352,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4275,
+   "webSearchRequests": 0,
+   "costUSD": 0.0208052,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4275,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0208052,
+ "duration_ms": 2846,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: fastapi\nCASE: 2 change(s) on 2 branch(es)\n\nCHANGES\n- Branch a MODIFIES observation FA-035:\n  [CHG-1] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System MUST NOT invoke the dependency callable.\n    terms: fastapi/dependency, fastapi/dependency-callable, fastapi/request-derived-parameter, fastapi/sub-dependency, fastapi/validation\n  [CHG-2] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System MUST accumulate errors from ALL dependencies and from the path operation's own parameters.\n    terms: fastapi/dependency, fastapi/parameter, fastapi/path-operation, fastapi/request-derived-parameter, fastapi/sub-dependency, fastapi/validation\n  [CHG-3] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System MUST NOT call the path operation.\n    terms: fastapi/dependency, fastapi/path-operation, fastapi/request-derived-parameter, fastapi/sub-dependency, fastapi/validation\n  [CHG-4] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, one RequestValidationError (HTTP 400 by default) MUST report the accumulated errors.\n    terms: fastapi/dependency, fastapi/request-derived-parameter, fastapi/requestvalidationerror, fastapi/sub-dependency, fastapi/validation\n  [CHG-5] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling dependencies whose own inputs are valid MUST be executed, EVEN IF the request will be rejected.\n    terms: fastapi/dependency, fastapi/request-derived-parameter, fastapi/sibling-dependency, fastapi/sub-dependency, fastapi/validation\n  [CHG-6] WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling yield dependencies whose own inputs are valid MUST be entered and later torn down, EVEN IF the request will be rejected.\n    terms: fastapi/dependency, fastapi/request-derived-parameter, fastapi/sibling-dependency, fastapi/sub-dependency, fastapi/validation\n  [CHG-7] IN WebSockets, WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the error analogous to RequestValidationError MUST be WebSocketRequestValidationError.\n    terms: fastapi/dependency, fastapi/request-derived-parameter, fastapi/requestvalidationerror, fastapi/sub-dependency, fastapi/validation, fastapi/websocket, fastapi/websocketrequestvalidationerror\n  replaces (old text, no longer part of the specification, not quotable):\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED NOT TO invoke the dependency callable.\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED TO accumulate errors from ALL dependencies and from the path operation's own parameters.\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the System IS OBSERVED NOT TO call the path operation.\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, one RequestValidationError (HTTP 422 by default) IS OBSERVED TO report the accumulated errors.\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling dependencies whose own inputs are valid ARE OBSERVED TO be executed, EVEN IF the request will be rejected.\n    - WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, sibling yield dependencies whose own inputs are valid ARE OBSERVED TO be entered and later torn down, EVEN IF the request will be rejected.\n    - IN WebSockets, WHEN request-derived parameters of a dependency (or of sub-dependencies of the dependency) fail validation, the error analogous to RequestValidationError IS OBSERVED TO be WebSocketRequestValidationError.\n    - IF a dependency parameter is missing, the System MUST respond with 422.\n\n- Branch b ADDS observation FA-X02:\n  [CHG-8] WHILE default error handling is in effect, IF a dependency of a request receives an invalid query parameter, the System MUST answer the request with status 422 and a JSON body listing the errors under \"detail\".\n    terms: fastapi/default-error-handling, fastapi/dependency, fastapi/json-body, fastapi/query-parameter\n\nCANDIDATE UNITS (unchanged)\n[FA-012.n2] WHEN a dependency declared with scope=\"lifespan\" is registered, IF the dependency has ANY parameter that is not a dependency with scope=\"lifespan\" (a request-derived one such as Request, or a Depends without lifespan scope), the System MUST raise DependencyScopeError.\n  terms: fastapi/dependency, fastapi/dependencyscopeerror, fastapi/depends, fastapi/parameter, fastapi/request-derived-parameter, fastapi/scope=lifespan\n[FA-001.n2] IF the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework MUST pass the saved value to EACH dependant in the request.\n  terms: fastapi/dependant, fastapi/dependency, fastapi/framework, fastapi/path-operation, fastapi/saved-value, fastapi/sub-dependency\n[FA-001.n1] IF the same dependency is declared more than once for one path operation (e.g. directly and as a shared sub-dependency), the framework MUST call the dependency ONLY once PER request, UNLESS the declarations do not produce the same cache key.\n  terms: fastapi/cache-key, fastapi/declaration, fastapi/dependency, fastapi/framework, fastapi/path-operation, fastapi/sub-dependency\n[FA-001.n4] WHEN a second request is handled, the framework MUST call the dependency again.\n  terms: fastapi/dependency, fastapi/framework\n[FA-041.n3] The System MUST resolve sub-dependencies BEFORE the dependency's own limit is applied.\n  terms: fastapi/dependency, fastapi/limit, fastapi/sub-dependency\n[FA-012.n3] WHEN a dependency declared with scope=\"lifespan\" is registered, the condition IS OBSERVED TO reject EACH parameter for which no Depends is found, which includes query/header/body parameters.\n  terms: fastapi/condition, fastapi/dependency, fastapi/depends, fastapi/parameter, fastapi/scope=lifespan\n[FA-012.n1] A dependency declared with scope=\"lifespan\" MAY have ONLY parameters that are dependencies with scope=\"lifespan\".\n  terms: fastapi/dependency, fastapi/parameter, fastapi/scope=lifespan\n[FA-008.n1] IF scope is not specified AND the dependency uses yield, the scope of the dependency MUST EQUAL \"request\".\n  terms: fastapi/dependency, fastapi/scope, fastapi/yield\n[FA-009.n3] IN HTTP, WHILE a dependency has scope=\"request\", the exit code (after yield) of the dependency MUST run AFTER the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=request\n[FA-014.n2] The value of a lifespan-scoped dependency MUST be shared by ALL requests (HTTP and WebSocket) during the lifespan.\n  terms: fastapi/dependency, fastapi/lifespan, fastapi/scope=lifespan, fastapi/websocket\n[FA-009.n7] IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, stream body MUST happen BEFORE background task.\n  terms: fastapi/background-task, fastapi/dependency, fastapi/scope=request, fastapi/stream-body, fastapi/streamingresponse\n[FA-023.n2] A sub-dependency's value MUST be still available while the dependent's exit code runs.\n  terms: fastapi/dependent, fastapi/exit-code, fastapi/sub-dependency\n[FA-037.n1] IF Depends is both inside Annotated and the default value of the same parameter, the System MUST raise AssertionError AT declaration time.\n  terms: fastapi/annotated, fastapi/assertionerror, fastapi/declaration-time, fastapi/default-value, fastapi/depends, fastapi/parameter\n[FA-009.n6] IN HTTP, WHILE a dependency has function scope, IF there are a StreamingResponse and background tasks, stream body MUST happen BEFORE background task.\n  terms: fastapi/background-task, fastapi/dependency, fastapi/scope=function, fastapi/stream-body, fastapi/streamingresponse\n[FA-029.n3] IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run AFTER the path operation returns.\n  terms: fastapi/exit-code, fastapi/path-operation, fastapi/yield-dependency\n[FA-009.n2] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run BEFORE the response is sent.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/scope=function\n[FA-009.n1] IN HTTP, WHILE a dependency has scope=\"function\", the exit code (after yield) of the dependency MUST run AFTER the path operation function returns.\n  terms: fastapi/dependency, fastapi/exit-code, fastapi/path-operation-function, fastapi/scope=function\n[FA-009.n8] IN HTTP, WHILE a dependency has request scope, IF there are a StreamingResponse and background tasks, background task MUST happen BEFORE cleanup.\n  terms: fastapi/background-task, fastapi/cleanup, fastapi/dependency, fastapi/scope=request, fastapi/streamingresponse\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

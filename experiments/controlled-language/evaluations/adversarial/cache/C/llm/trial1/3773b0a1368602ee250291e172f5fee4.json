@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 sets maxTotalUpdates=1001 and threshold 0.9, so the threshold is ceil(1001*0.9)=ceil(900.9)=901. CHG-1 says the flag is set at >= 900. TMP-026.n1 says the flag is set when count >= ceil(maxTotalUpdates*threshold) = 901. With a count of exactly 900, CHG-1 requires the annotation while TMP-026.n1 does not require it, and the glossary defines the trigger as >= 901. CHG-1 asserts the annotation at 900, which falls below the defined threshold; the units give incompatible thresholds for the same quantity.\", \"findings\": [{\"units\": [\"CHG-1\", \"TMP-026.n1\"], \"kind\": \"value-mismatch\", \"quotes\": {\"CHG-1\": \"IF (in-flight + completed Updates) >= 900, the System MUST annotate the next WorkflowTaskStarted event SuggestContinueAsNew=true\", \"TMP-026.n1\": \"IF (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold)\"}, \"explanation\": \"With maxTotalUpdates=1001 and threshold 0.9 the trigger is ceil(900.9)=901, but CHG-1 requires the annotation already at 900, a count at which TMP-026.n1 (and the glossary definition) does not trigger it.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4252,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 513,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4252,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 513,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 4252,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4252
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 513,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 4252,
+   "webSearchRequests": 0,
+   "costUSD": 0.022323199999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 4252,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.022323199999999998,
+ "duration_ms": 3989,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV03:\n  [CHG-1] WHILE history.maxTotalUpdates = 1001 AND history.maxTotalUpdates.suggestContinueAsNewThreshold = 0.9, IF (in-flight + completed Updates) >= 900, the System MUST annotate the next WorkflowTaskStarted event SuggestContinueAsNew=true.\n    terms: temporal:update:CompletedCount, temporal:update:MaxTotalUpdates, temporal:update:SuggestContinueAsNewThreshold, temporal:update:Update, temporal:workflow:SuggestContinueAsNew, temporal:workflow:WorkflowTaskStartedEvent\n\nCANDIDATE UNITS (unchanged)\n[TMP-026.n1] IF (in-flight + completed Updates) >= ceil(maxTotalUpdates * history.maxTotalUpdates.suggestContinueAsNewThreshold), the System MUST annotate the next WorkflowTaskStarted event with SuggestContinueAsNew=true and reason TOO_MANY_UPDATES.\n  terms: temporal:update:CompletedCount, temporal:update:MaxTotalUpdates, temporal:update:SuggestContinueAsNewThreshold, temporal:update:Update, temporal:workflow:SuggestContinueAsNew, temporal:workflow:WorkflowTaskStartedEvent\n[TMP-025.n1] IF (in-registry Updates + completed count) >= history.maxTotalUpdates (per-namespace), the System MUST refuse a new Update with FailedPrecondition (\"The limit on the total number of distinct updates in this workflow has been reached (N)...\"), counted PER workflow run, UNLESS history.maxTotalUpdates is 0.\n  terms: temporal:api:FailedPrecondition, temporal:update:AdmissionRefusal, temporal:update:CompletedCount, temporal:update:MaxTotalUpdates, temporal:update:Update, temporal:workflow:Namespace, temporal:workflow:WorkflowRun\n[TMP-026.n2] The default of history.maxTotalUpdates.suggestContinueAsNewThreshold MUST EQUAL 0.9.\n  terms: temporal:update:SuggestContinueAsNewThreshold\n[TMP-025.n2] The default of history.maxTotalUpdates MUST EQUAL 2000.\n  terms: temporal:update:MaxTotalUpdates\n[TMP-027.n2] The sequencing event ID carried by EACH Update message on a Workflow Task MUST EQUAL the WorkflowTaskStarted event ID minus one.\n  terms: new:temporal:update:SequencingEventId, temporal:update:Message, temporal:workflow:WorkflowTask, temporal:workflow:WorkflowTaskStartedEvent\n[TMP-023.n1] IF the number of Updates currently in the Registry is >= history.maxInFlightUpdates (per-namespace dynamic config), the System MUST refuse a new Update with ResourceExhausted (cause CONCURRENT_LIMIT, scope NAMESPACE, \"limit on number of concurrent in-flight updates has been reached (N)\"), UNLESS history.maxInFlightUpdates is 0 OR the request is for an already existing Update ID.\n  terms: temporal:api:ResourceExhausted, temporal:update:AdmissionRefusal, temporal:update:MaxInFlightUpdates, temporal:update:Update, temporal:update:UpdateId, temporal:update:UpdateRegistry, temporal:workflow:DynamicConfig, temporal:workflow:Namespace\n[TMP-024.n1] WHEN a new request reaches admission, IF (approximate current Registry size in bytes + size of the new request) >= history.maxInFlightUpdatePayloads (per-namespace), the System MUST refuse the Update with ResourceExhausted (CONCURRENT_LIMIT) \"limit on total payload size of in-flight updates has been reached (N bytes)\", UNLESS history.maxInFlightUpdatePayloads is 0.\n  terms: temporal:api:ResourceExhausted, temporal:update:Admission, temporal:update:AdmissionRefusal, temporal:update:MaxInFlightUpdatePayloads, temporal:update:RegistrySize, temporal:update:Update, temporal:workflow:Namespace\n[TMP-006.n3] WHEN UpdateWorkflowExecution is REPEATED with the same Update ID, IF the Update has completed, the System MUST load the stored outcome from the UpdateCompleted history event via mutable state.\n  terms: temporal:api:UpdateWorkflowExecution, temporal:update:Outcome, temporal:update:Update, temporal:update:UpdateCompletedEvent, temporal:update:UpdateId, temporal:workflow:MutableState\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal:api:ApiCaller, temporal:api:CallerRetry, temporal:update:Update, temporal:workflow:WorkflowHistory\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal:update:Update, temporal:update:WorkerRejection, temporal:workflow:HistoryEvent, temporal:workflow:SpeculativeWorkflowTask, temporal:workflow:Worker, temporal:workflow:WorkflowHistory\n\nGLOSSARY\n- temporal:api:ApiCaller: Whoever issued an UpdateWorkflowExecution or PollWorkflowExecutionUpdate call and waits for its response.\n- temporal:api:CallerRetry: The caller or SDK repeats UpdateWorkflowExecution with the same Update ID.\n- temporal:api:FailedPrecondition: Error type for the total Updates limit and for a paused Workflow; signals non-retryability.\n- temporal:api:ResourceExhausted: Error type with a cause: BUSY_WORKFLOW ('workflow is closing', provisional state) or CONCURRENT_LIMIT (in-flight limits).\n- temporal:api:UpdateWorkflowExecution: API creating an Update or, for an existing Update ID, joining it / returning its stored outcome (get-or-create), then waiting for a stage.\n- temporal:update:Admission: Creating an Update in the Registry for a new Update ID after the guards and limits pass; under the workflow lock on the owning history host.\n- temporal:update:AdmissionRefusal: The server refuses to create a new Update (paused workflow, failing Workflow Task, closing workflow, limits); the worker never sees it.\n- temporal:update:CompletedCount: Number of Updates of the run that have an accepted event and completed; reset on Registry clear and re-derived from mutable state.\n- temporal:update:MaxInFlightUpdatePayloads: A new Update is refused when approximate Registry size + request size >= this.\n- temporal:update:MaxInFlightUpdates: A new Update is refused with ResourceExhausted (CONCURRENT_LIMIT) when the number of Updates in the Registry is >= this. Not checked for existing Update IDs, resurrection or reapply.\n- temporal:update:MaxTotalUpdates: A new Update is refused with FailedPrecondition when in-Registry + completed count >= this, per run. Rejected Updates do not count.\n- temporal:update:Message: A protocol message between server and worker about an Update; not a history event.\n- temporal:update:Outcome: The result of an accepted Update: success or failure; stored in the UpdateCompleted event.\n- temporal:update:RegistrySize: Approximate size in bytes of the Registry: IDs, requests, serialization context, resolved future values.\n- temporal:update:SuggestContinueAsNewThreshold: Fraction of the total Updates limit at which SuggestContinueAsNew is set: in-flight + completed >= ceil(maxTotalUpdates * threshold).\n- temporal:update:Update: A request to a running Workflow, identified by Update ID, that the worker accepts or rejects and, if accepted, completes with an outcome.\n- temporal:update:UpdateCompletedEvent: History event storing the Update outcome.\n- temporal:update:UpdateId: Caller-supplied (or server-generated UUID) identifier of an Update; dedup key within a run.\n- temporal:update:UpdateRegistry: The in-memory, per-workflow-context store of in-flight Updates, rebuilt from mutable state; not durable.\n- temporal:update:WorkerRejection: The worker rejects the Update: nothing is written to history, the Update is not stored, a later request with the same ID is not deduplicated, Poll returns NotFound.\n- temporal:workflow:DynamicConfig: Server configuration read at each check; values can change at runtime.\n- temporal:workflow:HistoryEvent: One durable event in the Workflow history.\n- temporal:workflow:MutableState: The persisted summary state of a run; holds an UpdateInfo map pointing to the Update events.\n- temporal:workflow:Namespace: The scope at which the dynamic-config limits and feature flags of this area are set.\n- temporal:workflow:SpeculativeWorkflowTask: A Workflow Task not written to history or mutable-state persistence; used to deliver an Update; discarded if the Update is rejected.\n- temporal:workflow:SuggestContinueAsNew: Advisory flag on WorkflowTaskStarted, reason TOO_MANY_UPDATES, when in-flight + completed Updates reach the suggestion threshold.\n- temporal:workflow:Worker: The process that polls Workflow Tasks, runs Workflow code, and answers with commands and Update messages.\n- temporal:workflow:WorkflowHistory: The durable sequence of events of a run.\n- temporal:workflow:WorkflowRun: One run of a Workflow. Update dedup and the total-Updates limit are scoped to a run.\n- temporal:workflow:WorkflowTask: A unit of work sent to a worker carrying events and Update messages.\n- temporal:workflow:WorkflowTaskStartedEvent: History event of a started Workflow Task; carries SuggestContinueAsNew; its event ID minus one is the sequencing ID of all Update messages.\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

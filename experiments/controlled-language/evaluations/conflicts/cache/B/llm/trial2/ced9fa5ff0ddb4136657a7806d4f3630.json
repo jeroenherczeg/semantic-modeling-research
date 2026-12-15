@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-2 says auth-refresh with a superuser token on a regular auth collection returns 200 with the superuser's record. PB-032.n3 says a superuser token used on a non-superuser collection gets 403. Same situation, incompatible outcomes. CHG-1 (accept on EACH auth collection) also contradicts n3 and PB-032.n1, which requires the record to belong to the path collection.\",\"findings\":[{\"units\":[\"CHG-2\",\"PB-032.n3\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-2\":\"auth-refresh MUST return 200 with the superuser's record\",\"PB-032.n3\":\"including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403\"},\"explanation\":\"A superuser token sent to auth-refresh on a regular auth collection gets 200 under CHG-2 but 403 under PB-032.n3.\"},{\"units\":[\"CHG-1\",\"PB-032.n1\"],\"kind\":\"violated-invariant\",\"quotes\":{\"CHG-1\":\"auth-refresh MUST accept a superuser token on EACH auth collection\",\"PB-032.n1\":\"auth-refresh MUST require a valid auth token whose record belongs to the collection in the path\"},\"explanation\":\"A superuser record does not belong to a regular auth collection in the path, so accepting it on each collection violates the requirement that the record belong to the path collection.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3612,
+  "output_tokens": 484,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 484,
+    "cache_read_input_tokens": 3612,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 484,
+   "cacheReadInputTokens": 3612,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.005205199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.005205199999999999,
+ "duration_ms": 3154,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pocketbase\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation PB-X04:\n  [CHG-1] auth-refresh MUST accept a superuser token on EACH auth collection.\n    terms: pocketbase/auth-collection, pocketbase/auth-refresh, pocketbase/superuser-token\n  [CHG-2] WHEN auth-refresh is called with a superuser token on a regular auth collection, auth-refresh MUST return 200 with the superuser's record.\n    terms: pocketbase/auth-refresh, pocketbase/regular-auth-collection, pocketbase/superuser-record, pocketbase/superuser-token\n\nCANDIDATE UNITS (unchanged)\n[PB-032.n3] WHEN auth-refresh is called, IF the token is a token of another collection (including a superuser token used on a non-superuser collection), auth-refresh MUST respond 403.\n  terms: pocketbase/auth-refresh, pocketbase/collection, pocketbase/non-superuser-collection, pocketbase/superuser-token, pocketbase/token\n[PB-032.n2] WHEN auth-refresh is called, IF the request has no/invalid token, auth-refresh MUST respond 401.\n  terms: pocketbase/auth-refresh, pocketbase/token\n[PB-032.n4] WHEN auth-refresh succeeds, IF the \"refreshable\" claim of the token is true, auth-refresh MUST replace the token by a newly issued auth token.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/token\n[PB-032.n5] WHEN auth-refresh succeeds, IF the token is a non-refreshable (static/impersonation) token, auth-refresh MUST return the token unchanged together with up-to-date record data.\n  terms: pocketbase/auth-refresh, pocketbase/record, pocketbase/token\n[PB-032.n1] auth-refresh MUST require a valid auth token whose record belongs to the collection in the path.\n  terms: pocketbase/auth-refresh, pocketbase/auth-token, pocketbase/collection-in-the-path, pocketbase/record\n[PB-021.n3] UNKNOWN: are already-issued superuser tokens also IP-checked on ordinary requests?\n  terms: pocketbase/superuser-token\n[PB-032.n6] WHEN auth-refresh is called, the AuthRule gate MUST apply again.\n  terms: pocketbase/auth-refresh, pocketbase/authrule-gate\n[PB-032.n7] WHEN auth-refresh is called, MFA and login alerts MUST NOT apply.\n  terms: pocketbase/auth-refresh, pocketbase/login-alert, pocketbase/mfa\n[PB-036.n4] WHILE rate limits are enabled in settings, auth-refresh MUST use ONLY \"authRefresh\", UNLESS the request is superuser-authenticated OR the client IP is in the excluded list.\n  terms: pocketbase/auth-refresh, pocketbase/client-ip, pocketbase/excluded-list, pocketbase/rate-limit, pocketbase/superuser\n[PB-032.n8] WHEN auth-refresh succeeds, IF the token lacks the \"refreshable\" claim altogether (e.g. issued by older versions), the code IS OBSERVED TO treat the token as non-refreshable.\n  terms: pocketbase/auth-refresh, pocketbase/token\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

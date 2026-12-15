@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says that when the asset no longer exists, the AssetDelete job must finish successfully. Unchanged IMM-021.n1 says that in the same situation the job must return JobStatus.Failed. Success and Failed are incompatible outcomes for the same trigger and condition. CHG-2 (changes nothing) is consistent with n1 and the other candidates. IMM-021.n5 (deletes whatever id it is given) does not conflict with CHG-2 in the missing-asset case, since there is nothing to delete.\", \"findings\": [{\"units\": [\"CHG-1\", \"IMM-021.n1\"], \"kind\": \"opposite-outcome\", \"quotes\": {\"CHG-1\": \"the AssetDelete job MUST finish successfully.\", \"IMM-021.n1\": \"the AssetDelete job MUST return JobStatus.Failed.\"}, \"explanation\": \"When the AssetDelete job runs for an asset that no longer exists, CHG-1 requires successful completion while IMM-021.n1 requires a Failed status; both cannot hold.\"}], \"verdict\": \"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1783,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 369,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1783,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 369,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1783,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1783
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 369,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1783,
+   "webSearchRequests": 0,
+   "costUSD": 0.0110072,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1783,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0110072,
+ "duration_ms": 2748,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV07:\n  [CHG-1] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST finish successfully.\n  [CHG-2] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST NOT change anything.\n\nCANDIDATE UNITS (unchanged)\n[IMM-021.n1] WHEN the AssetDelete job runs, IF the asset no longer exists, the AssetDelete job MUST return JobStatus.Failed.\n  terms: immich/asset, immich/assetdelete, immich/jobstatus.failed\n[IMM-021.n2] WHEN the AssetDelete job runs, IF the asset still exists, the AssetDelete job MUST remove the asset row from the database.\n  terms: immich/asset, immich/asset-row, immich/assetdelete\n[IMM-021.n3] WHEN the AssetDelete job runs, IF the asset still exists, the AssetDelete job MUST emit an AssetDelete event (websocket on_asset_delete to the owner).\n  terms: immich/asset, immich/assetdelete, immich/assetdelete-event, immich/on_asset_delete, immich/owner\n[IMM-021.n5] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED TO delete whatever id the AssetDelete job is given.\n  terms: immich/assetdelete\n[IMM-021.n4] WHEN the AssetDelete job runs, the AssetDelete job IS OBSERVED NOT TO check that the status of the asset is \"deleted\" or that deletedAt is set.\n  terms: immich/asset, immich/assetdelete, immich/deletedat, immich/status\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich/asset, immich/assetdelete\n[IMM-007.n6] WHEN the AssetDelete job runs, the System IS OBSERVED TO move the asset FROM deleted TO (row removed).\n  terms: immich/asset, immich/assetdelete, immich/status=deleted\n[IMM-002.n7] WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400.\n  terms: immich/asset, immich/assetdelete\n[IMM-031.n6] The AssetDelete job IS OBSERVED TO remove the row irrespective of status.\n  terms: immich/assetdelete, immich/status\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk\n[IMM-013.n3] WHEN the AssetEmptyTrash background job runs, the AssetEmptyTrash background job IS OBSERVED TO queue an AssetDelete job with deleteOnDisk: true for EACH asset in the database with status \"deleted\" (any owner).\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk, immich/owner, immich/status=deleted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that when an offline external-library asset expires, the owner's quota consumption decreases by the file size. IMM-024.n1 says permanent deletion decreases usage only if the asset does not belong to a library. IMM-024.n2 says permanent deletion of an external-library asset leaves usage unchanged. Expiry of an offline external-library asset is a permanent deletion of an external-library asset, so the usage change in CHG-1 contradicts both units.\",\"findings\":[{\"units\":[\"CHG-1\",\"IMM-024.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"the System MUST decrease the quota consumption of the owner by the size of the file of the asset\",\"IMM-024.n2\":\"the System IS OBSERVED NOT TO change usage\"},\"explanation\":\"When an offline external-library asset is expired and permanently deleted, CHG-1 requires the owner's quota to decrease while IMM-024.n2 says usage does not change for external-library assets.\"},{\"units\":[\"CHG-1\",\"IMM-024.n1\"],\"kind\":\"violated-invariant\",\"quotes\":{\"CHG-1\":\"the System MUST decrease the quota consumption of the owner by the size of the file of the asset\",\"IMM-024.n1\":\"ONLY IF the asset does not belong to a library (libraryId is null)\"},\"explanation\":\"IMM-024.n1 permits a usage decrease on permanent deletion only for assets with no library, but CHG-1 decreases usage for an external-library asset.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3415,
+  "output_tokens": 522,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 522,
+    "cache_read_input_tokens": 3415,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 522,
+   "cacheReadInputTokens": 3415,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.005565499999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.005565499999999999,
+ "duration_ms": 3494,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV10:\n  [CHG-1] WHEN the nightly cleanup expires an offline external-library asset, the System MUST decrease the quota consumption of the owner by the size of the file of the asset.\n\nCANDIDATE UNITS (unchanged)\n[IMM-019.n4] The System MUST expire an offline external-library asset after a fixed \"30 days\".\n  terms: immich/offline-asset\n[IMM-024.n1] WHEN an asset is permanently deleted, the System MUST decrease the owner's storage usage by the asset's recorded file size (exif fileSizeInByte, 0 if unknown) ONLY IF the asset does not belong to a library (libraryId is null).\n  terms: immich/asset, immich/library, immich/libraryid, immich/owner, immich/permanent-deletion, immich/recorded-file-size, immich/storage-usage\n[IMM-019.n2] The retention sweep MUST also expire offline external-library assets, whose status is still \"active\".\n  terms: immich/offline-asset, immich/retention-sweep\n[IMM-011.n3] WHEN either trash restore endpoint is called for an offline external-library asset, the offline external-library asset MUST stay trashed/offline.\n  terms: immich/offline-asset, immich/trash-restore-endpoint, immich/trashed-offline\n[IMM-008.n4] WHEN an external-library asset has gone offline, the external-library asset IS OBSERVED TO have deletedAt set (so isTrashed: true) while status stays \"active\".\n  terms: immich/deletedat, immich/external-library-asset, immich/istrashed, immich/status\n[IMM-011.n1] The System MUST NOT restore offline external-library assets through either trash restore endpoint.\n  terms: immich/offline-asset, immich/restore, immich/trash-restore-endpoint\n[IMM-024.n2] WHEN an external-library asset is permanently deleted, the System IS OBSERVED NOT TO change usage.\n  terms: immich/external-library-asset, immich/permanent-deletion, immich/storage-usage\n[IMM-011.n5] An offline external-library asset CAN be restored ONLY by restoring the original file.\n  terms: immich/offline-asset, immich/original-file, immich/restore\n[IMM-034.n1] WHEN the trash is emptied OR expiry occurs, the System MUST NOT delete an offline asset's original file from disk.\n  terms: immich/empty-trash, immich/expiry, immich/offline-asset, immich/original-file\n[IMM-033.n1] WHILE an offline asset is already pending permanent deletion (status \"deleted\"), WHEN a library scan runs, the library scan MUST leave the offline asset alone.\n  terms: immich/library-scan, immich/offline-asset, immich/pending-permanent-deletion, immich/status=deleted\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

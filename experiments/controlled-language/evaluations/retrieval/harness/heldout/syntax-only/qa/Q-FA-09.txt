@@ -1,0 +1,33 @@
+# Behaviour context (projection; statements grouped by source observation; each line cites its unit)
+# '>>' marks the statements that were requested (search hits); the other statements of the same observation are shown for context.
+
+## FA-027 [fastapi]: 4 statement(s); normalizable: full
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a FUNCTION-scoped yield dependency raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result. [#FA-027.n1]
+     rationale (source): because the exit code runs before the response is sent [#FA-027.n1]
+     example (source): (503 in the test) [#FA-027.n1]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'that error response' = the response of the raised HTTPException [#FA-027.n1]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a yield dependency with scope="request" raises HTTPException, the System MUST leave the client with the 200 result. [#FA-027.n2]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'the identical dependency' = a yield dependency whose exit code raises HTTPException [#FA-027.n2]
+     ambiguity (unresolved): REFERENT: 'the 200 result' is presumably the path operation's result in the test; 200 may be a fixture value like the 503 [#FA-027.n2]
+     relation: alternative-of FA-027.n1: function / request [#FA-027.n2]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a FUNCTION-scoped yield dependency declared on include_router or on the FastAPI app raises HTTPException, the client MUST receive the error response of the HTTPException instead of the path operation's result. [#FA-027.n3]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'This holds' is read as covering both preceding rules [#FA-027.n3]
+     ambiguity (unresolved): SCOPE: does 'This holds for' extend the rule to these declaration sites or say where it was verified? [#FA-027.n3]
+     relation: refines FA-027.n1 [#FA-027.n3]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): IF the exit code of a yield dependency with scope="request" declared on include_router or on the FastAPI app raises HTTPException, the System MUST leave the client with the 200 result. [#FA-027.n4]
+     assumption (added by the normalizer, not stated by the source): REFERENT: 'This holds' is read as covering both preceding rules [#FA-027.n4]
+     ambiguity (unresolved): SCOPE: does 'This holds for' extend the rule to these declaration sites or say where it was verified? [#FA-027.n4]
+     relation: refines FA-027.n2 [#FA-027.n4]
+
+## FA-024 [fastapi]: 5 statement(s); normalizable: full
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), the System MUST throw the exception into EACH entered yield dependency at the yield point of the yield dependency. [#FA-024.n1]
+   STATEMENT (MUST; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency matching the exception MUST run. [#FA-024.n2]
+     relation: part-of FA-024.n1 [#FA-024.n2]
+   STATEMENT (MUST NOT; explicit, intended; normalizer confidence high): WHEN the path operation function raises an exception (including HTTPException), `except` blocks of an entered yield dependency not matching the exception MUST NOT run. [#FA-024.n3]
+     relation: part-of FA-024.n1 [#FA-024.n3]
+   STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the path operation function raises an exception (including HTTPException), `finally` of an entered yield dependency MUST always run. [#FA-024.n4]
+     assumption (added by the normalizer, not stated by the source): QUANTIFIER: 'always' is read as 'whether or not an except block matches' [#FA-024.n4]
+     relation: part-of FA-024.n1 [#FA-024.n4]
+>> STATEMENT (MUST; explicit, intended; normalizer confidence medium): WHEN the path operation function raises an exception (including HTTPException), IF the yield dependency re-raises, the client MUST get the normal handling of the original exception (e.g. the 400 of the HTTPException). [#FA-024.n5]
+     ambiguity (unresolved): ELSE: what the client gets if the dependency does not re-raise is not stated [#FA-024.n5]
+     ambiguity (unresolved): MODALITY: 'if ... still gets' could mean EVEN IF (same outcome either way) rather than a sufficient condition [#FA-024.n5]

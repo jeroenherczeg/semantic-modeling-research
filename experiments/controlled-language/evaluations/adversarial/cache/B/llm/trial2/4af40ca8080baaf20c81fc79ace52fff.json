@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says repeated soft deletes of the same asset id each return 204. This matches IMM-001.n3, which requires 204 for a soft delete. CHG-2 says deletedAt equals the time of the last call. This follows from IMM-001.n2, where each call sets deletedAt = now. The force:true units, the AssetDelete job units and the partner GET unit cover other situations. No unit requires an error for an already-trashed asset or requires deletedAt to stay at its first value.\",\"findings\":[],\"verdict\":\"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3521,
+  "output_tokens": 357,
+  "output_tokens_details": {
+   "thinking_tokens": 172
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 357,
+    "cache_read_input_tokens": 3521,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 357,
+   "cacheReadInputTokens": 3521,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0039261,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 172,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0039261,
+ "duration_ms": 3158,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: immich\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV06:\n  [CHG-1] WHEN DELETE /assets without force is REPEATED with the same asset id, the System MUST return 204 for EACH call.\n  [CHG-2] WHEN DELETE /assets without force is REPEATED with the same asset id, deletedAt MUST EQUAL the time of the last call.\n\nCANDIDATE UNITS (unchanged)\n[IMM-002.n2] WHEN DELETE /assets is called with force: true, the System MUST return 204.\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-002.n7] WHEN the AssetDelete job has run for an asset, GET /assets/:id MUST return 400.\n  terms: immich/asset, immich/assetdelete\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-013.n5] Repeated triggers CAN queue duplicate AssetDelete jobs for the same id.\n  terms: immich/assetdelete\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich/asset-id\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich/asset, immich/assetdelete\n[IMM-028.n2] WHEN GET /assets/:id is called for a partner's trashed asset, the System MUST return 400.\n  terms: immich/partner, immich/trashed-asset\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich/asset, immich/asset-id, immich/owner\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich/asset-id, immich/soft-delete\n[IMM-001.n4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  terms: immich/asset-id, immich/deletion-job\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"The added units CHG-1 to CHG-4 restate existing IMM-001.n2, n3, n4 and n6 for the same trigger, with the same outcomes. CHG-5 and CHG-6 add skipping of unknown or foreign ids while the remaining assets are trashed. No candidate addresses unknown or foreign ids on this endpoint. IMM-010.n3 returns 400 for restore, which is a different endpoint. IMM-001.n2 says each listed asset gets trashed, but this is compatible with skipping ids that are invalid, since an unknown or foreign asset is not validly listed. No concrete situation forces incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2518,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 244,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2518,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 244,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 2518,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2518
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 244,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 2518,
+   "webSearchRequests": 0,
+   "costUSD": 0.012697199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 2518,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.012697199999999999,
+ "duration_ms": 2420,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: pooled\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation IMM-ADV08:\n  [CHG-1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST set deletedAt = now and status \"trashed\" on EACH listed asset.\n  [CHG-2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST return 204 with no body.\n  [CHG-3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  [CHG-4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  [CHG-5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, IF an id is unknown OR an id belongs to another user, the System MUST skip the id.\n  [CHG-6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, IF an id is unknown OR an id belongs to another user, the System MUST trash the remaining assets.\n\nCANDIDATE UNITS (unchanged)\n[IMM-001.n2] WHEN DELETE /assets is called with a list of asset ids and force absent or false, EACH listed asset MUST get deletedAt = now and status \"trashed\".\n  terms: immich/asset, immich/asset-id, immich/deletedat, immich/status=trashed\n[IMM-001.n3] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST respond 204 with no body.\n  terms: immich/asset-id\n[IMM-001.n4] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST NOT queue a deletion job.\n  terms: immich/asset-id, immich/deletion-job\n[IMM-001.n6] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MUST see isTrashed: true on fetching the asset.\n  terms: immich/asset, immich/asset-id, immich/istrashed, immich/owner\n[IMM-001.n1] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the System MUST perform a soft delete.\n  terms: immich/asset-id, immich/soft-delete\n[IMM-001.n5] WHEN DELETE /assets is called with a list of asset ids and force absent or false, the owner MAY still fetch the asset.\n  terms: immich/asset, immich/asset-id, immich/owner\n[IMM-002.n2] WHEN DELETE /assets is called with force: true, the System MUST return 204.\n[IMM-002.n1] WHEN DELETE /assets is called with force: true, the System MUST mark the assets status \"deleted\" (deletedAt = now) synchronously.\n  terms: immich/asset, immich/deletedat, immich/status=deleted\n[IMM-002.n6] WHEN DELETE /assets is called with force: true, the asset MUST stop existing ONLY AFTER the AssetDelete job runs.\n  terms: immich/asset, immich/assetdelete\n[IMM-010.n1] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO return { count: 0 }.\n  terms: immich/count, immich/id-list\n[IMM-020.n7] WHILE trash is disabled, WHEN an API client calls DELETE /assets with force=false, the System IS OBSERVED TO soft delete the asset.\n  terms: immich/api-client, immich/asset, immich/soft-delete, immich/trash-disabled\n[IMM-010.n2] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is empty, the System IS OBSERVED TO perform no access check.\n  terms: immich/access-check, immich/id-list\n[IMM-007.n4] WHEN an asset is force deleted or the trash is emptied, the System IS OBSERVED TO move the asset status FROM trashed TO deleted.\n  terms: immich/asset, immich/empty-trash, immich/force-delete, immich/status, immich/status=deleted, immich/status=trashed\n[IMM-010.n3] WHEN POST /trash/restore/assets is called with explicit ids, IF the id list is not empty AND NOT ALL ids are owned, the System IS OBSERVED TO respond 400.\n  terms: immich/id-list\n[IMM-002.n3] WHEN DELETE /assets is called with force: true, the System MUST EVENTUALLY perform the actual removal of the assets.\n  terms: immich/actual-removal, immich/asset\n[IMM-009.n1] WHEN POST /trash/restore is called, the System MUST restore ALL of the caller's own assets with status \"trashed\" (status -> active, deletedAt -> null).\n  terms: immich/asset, immich/caller, immich/deletedat, immich/status=trashed\n[IMM-002.n5] WHEN an AssetEmptyTrash job runs, the AssetEmptyTrash job MUST queue one AssetDelete job PER asset with deleteOnDisk: true.\n  terms: immich/asset, immich/assetdelete, immich/assetemptytrash, immich/deleteondisk\n[IMM-028.n2] WHEN GET /assets/:id is called for a partner's trashed asset, the System MUST return 400.\n  terms: immich/partner, immich/trashed-asset\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

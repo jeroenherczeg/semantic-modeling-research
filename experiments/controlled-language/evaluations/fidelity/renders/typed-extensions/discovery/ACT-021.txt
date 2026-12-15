@@ -1,0 +1,31 @@
+# Functional specification (projection; statements grouped by source observation)
+
+## ACT-021 [actual]: 6 statement(s); normalizable: full
+
+1. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN an over-budgeted month (negative To Budget) is covered from a category, the System MUST lower the category's budget by min(|To Budget| or the given amount, the category's balance). [#ACT-021.n1]
+   - typed: quantity: actual:envelope:CoverOverbudgeted.amount_upper_bound eq "category_balance" [#ACT-021.n1]
+   - assumption (added by the normalizer, not stated by the source): REFERENT: 'that category' resolved to the category the month is covered from [#ACT-021.n1]
+   - ambiguity (unresolved): ELSE: '|To Budget| or the given amount': the claim does not say when which of the two is used (presumably the given amount if one is given) [#ACT-021.n1]
+2. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has enough balance, To Budget MUST return to exactly 0. [#ACT-021.n2]
+   - typed: postcondition: action=actual:envelope:CoverOverbudgeted; ensures: actual:envelope:ToBudget.amount eq 0 minor_units; when: actual:envelope:CoverOverbudgeted.category_balance_sufficient eq true [#ACT-021.n2]
+   - ambiguity (unresolved): BOUNDARY: 'enough balance' is not given as a comparison (balance >= |To Budget|?); the case of a given amount smaller than |To Budget| is not covered [#ACT-021.n2]
+   - relation: refines ACT-021.n1 [#ACT-021.n2]
+3. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, the category's balance MUST go to 0. [#ACT-021.n3]
+   - typed: postcondition: action=actual:envelope:CoverOverbudgeted; ensures: actual:envelope:CategoryBalance.amount eq 0 minor_units; when: actual:envelope:CoverOverbudgeted.category_balance_sufficient eq false [#ACT-021.n3]
+   - ambiguity (unresolved): BOUNDARY: 'too little' is not given as a comparison [#ACT-021.n3]
+   - relation: refines ACT-021.n1 [#ACT-021.n3]
+   - relation: alternative-of ACT-021.n2: enough / too little [#ACT-021.n3]
+4. Statement [MUST; explicit, intended; normalizer confidence medium]: WHEN an over-budgeted month (negative To Budget) is covered from a category, IF the category has too little balance, To Budget MUST stay negative by the remainder. [#ACT-021.n4]
+   - typed: postcondition: action=actual:envelope:CoverOverbudgeted; ensures: actual:envelope:ToBudget.amount lt 0 minor_units; when: actual:envelope:CoverOverbudgeted.category_balance_sufficient eq false [#ACT-021.n4]
+   - ambiguity (unresolved): BOUNDARY: 'too little' is not given as a comparison [#ACT-021.n4]
+   - relation: refines ACT-021.n1 [#ACT-021.n4]
+5. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a month is covered from a category, IF To Budget is not negative AND no amount is given, the System MUST do nothing. [#ACT-021.n5]
+   - typed: quantity: actual:envelope:CoverOverbudgeted.takes_effect eq false; when: actual:envelope:ToBudget.amount ge 0 minor_units AND actual:envelope:CoverOverbudgeted.amount_given eq false [#ACT-021.n5]
+   - ambiguity (unresolved): QUANTIFIER: scope of the parenthesis '(and no amount given)': read as a conjunct of 'To Budget is not negative' only [#ACT-021.n5]
+6. Statement [MUST; explicit, intended; normalizer confidence high]: WHEN a month is covered from a category, IF the category balance is <= 0, the System MUST do nothing. [#ACT-021.n6]
+   - typed: precondition: action=actual:envelope:CoverOverbudgeted; requires: actual:envelope:CategoryBalance.amount gt 0 minor_units [#ACT-021.n6]
+
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:366-368 (fully covers the overbudget when category has sufficient leftover) [#ACT-021.*]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:382-384 (partially covers the overbudget when category leftover is insufficient) [#ACT-021.*]
+- Evidence [test] packages/loot-core/src/server/budget/actions.test.ts:394-396 (partially covers the overbudget when category leftover is insufficient) [#ACT-021.*]
+- Evidence [code] packages/loot-core/src/server/budget/actions.ts:748-750 [#ACT-021.*]

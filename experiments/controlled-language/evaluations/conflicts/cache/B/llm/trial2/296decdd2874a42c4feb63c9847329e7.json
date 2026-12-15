@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\":\"CHG-1 says that when 'Set to 3-month average' is applied to the current calendar month, the average includes the current month so far plus the two prior months. ACT-025.n2 says the window must never include the current calendar month or later. ACT-025.n1 says the window is up to N complete months before the target month. When the target is the current month, CHG-1 includes the current (incomplete) month, which contradicts both. ACT-025.n3 only covers future target months, so it is not contradicted.\",\"findings\":[{\"units\":[\"CHG-1\",\"ACT-025.n2\"],\"kind\":\"opposite-outcome\",\"quotes\":{\"CHG-1\":\"the System MUST average the category's activity of the current month so far and of the two months before the current month\",\"ACT-025.n2\":\"the window MUST NEVER include the current calendar month or later\"},\"explanation\":\"When 'Set to 3-month average' is applied to the current month, CHG-1 includes the current month in the averaging window while ACT-025.n2 forbids the window from ever including the current calendar month.\"},{\"units\":[\"CHG-1\",\"ACT-025.n1\"],\"kind\":\"value-mismatch\",\"quotes\":{\"CHG-1\":\"the current month so far and of the two months before the current month\",\"ACT-025.n1\":\"over [[up to N complete months before the target month]]\"},\"explanation\":\"For a current-month target, CHG-1 uses the partial current month plus two prior months, but ACT-025.n1 requires only complete months before the target month.\"}],\"verdict\":\"conflict\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 3466,
+  "output_tokens": 497,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 497,
+    "cache_read_input_tokens": 3466,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 497,
+   "cacheReadInputTokens": 3466,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0053206,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0053206,
+ "duration_ms": 3492,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: actual\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation ACT-X03:\n  [CHG-1] WHEN 'Set to 3-month average' is applied to the current calendar month, the System MUST average the category's activity of the current month so far and of the two months before the current month.\n    terms: actual/activity, actual/category, actual/current-calendar-month, actual/current-month, actual/set-to-3-month-average\n\nCANDIDATE UNITS (unchanged)\n[ACT-016.n1] The first budget month MUST EQUAL [[3 months before the earliest transaction's month (or the current month if there are no transactions)]].\n  terms: actual/budget-month, actual/current-month, actual/transaction\n[ACT-016.n2] The last budget month MUST be AT LEAST 12 months after the current month.\n  terms: actual/budget-month, actual/current-month\n[ACT-025.n3] IN 'Set to N-month average', IF the target month is a future target month, the window MUST end at the month before the current month.\n  terms: actual/current-month, actual/set-to-n-month-average, actual/target-month, actual/window\n[ACT-025.n2] IN 'Set to N-month average', the window MUST NEVER include the current calendar month or later.\n  terms: actual/current-calendar-month, actual/set-to-n-month-average, actual/window\n[ACT-023.n4] WHEN 'Copy last month's budget' is applied to a whole month, EACH category without a previous-month row IS OBSERVED TO keep the current amount of the category.\n  terms: actual/budget-row, actual/category, actual/copy-last-month-budget\n[ACT-016.n3] IF the latest month with a non-zero budget amount plus 3 months lies beyond 12 months after the current month, the last budget month MUST EQUAL min(the latest month with a non-zero budget amount plus 3 months, 60 months after the current month).\n  terms: actual/budget-month, actual/current-month, actual/non-zero-budget-amount\n[ACT-025.n1] WHEN 'Set to N-month average' is applied to a category, the System MUST budget the category at the rounded mean of the monthly activity of the category over [[up to N complete months before the target month]].\n  terms: actual/category, actual/mean, actual/set-to-n-month-average, actual/sum-amount, actual/target-month\n[ACT-011.n4] WHEN auto hold is enabled on an income category, the System MUST set the flag on the current month and the following 12 months.\n  terms: actual/auto-hold, actual/current-month, actual/flag, actual/income-category\n[ACT-024.n2] WHEN 'Copy until year end' is applied to a category, the System MUST overwrite whatever is there (including zero) in EACH later existing month of the same calendar year.\n  terms: actual/category, actual/copy-until-year-end\n[ACT-025.n6] IN 'Set to N-month average', IF the category is an expense category, the sign of the mean MUST be flipped.\n  terms: actual/category, actual/expense-category, actual/mean, actual/set-to-n-month-average\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

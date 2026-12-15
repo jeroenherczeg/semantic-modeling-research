@@ -1,0 +1,59 @@
+{
+ "result": "{\"analysis\": \"CHG-1 says the server can report stage ADMITTED while history has no UpdateAdmitted event. This is a CAN statement about observed state. TMP-003.n5 (lost admitted Updates leave no Update events) is consistent with it. TMP-031.n6 concerns the requested stage being ADMITTED in a request, not the reported stage, so it is a different matter. TMP-001 units concern rejected Updates and do not contradict it. TMP-028.n1 and TMP-038.n5 do not conflict. No concrete situation forces incompatible outcomes.\", \"findings\": [], \"verdict\": \"compatible\"}",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1796,
+  "cache_read_input_tokens": 1812,
+  "output_tokens": 214,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1796,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 214,
+    "cache_read_input_tokens": 1812,
+    "cache_creation_input_tokens": 1796,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1796
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 2,
+   "outputTokens": 214,
+   "cacheReadInputTokens": 1812,
+   "cacheCreationInputTokens": 1796,
+   "webSearchRequests": 0,
+   "costUSD": 0.0095092,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 1796,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "total_cost_usd": 0.0095092,
+ "duration_ms": 2855,
+ "stop_reason": "end_turn",
+ "prompt": "SPECIFICATION OF: temporal\nCASE: 1 change(s) on 1 branch(es)\n\nCHANGES\n- Branch a ADDS observation TMP-ADV10:\n  [CHG-1] IF the server reports stage ADMITTED for an Update, the Workflow history CAN contain no WorkflowExecutionUpdateAdmitted event for the Update.\n\nCANDIDATE UNITS (unchanged)\n[TMP-003.n5] WHEN admitted Updates are lost, IF the caller does not retry, the Workflow history IS OBSERVED TO show no Update events.\n  terms: temporal/caller, temporal/state=admitted, temporal/update, temporal/workflow-history\n[TMP-038.n5] WHEN an Update request is admitted, IF no event can be added, the caller MUST get the WorkflowCompleted error.\n  terms: temporal/caller, temporal/update-request, temporal/workflowcompleted-error\n[TMP-021.n4] IF the worker completes the Workflow Task without processing an Update, the server MUST reject on the worker's behalf ONLY Sent Updates (Created, Admitted, Accepted and Completed Updates are not affected).\n  terms: temporal/server, temporal/state=accepted, temporal/state=admitted, temporal/state=completed, temporal/state=created, temporal/state=sent, temporal/update, temporal/worker, temporal/workflow-task\n[TMP-001.n3] IF the Workflow (worker) rejects an Update, the System MUST NOT write an \"Update Rejected\" event.\n  terms: temporal/update, temporal/worker, temporal/workflow\n[TMP-031.n6] IN frontend request preparation for UpdateWorkflowExecution, IF the requested stage is ADMITTED, the System MUST return PermissionDenied \"...waiting on update admitted is not supported.\".\n  terms: temporal/frontend-request-preparation, temporal/permissiondenied, temporal/stage=admitted, temporal/updateworkflowexecution\n[TMP-001.n5] IF the Workflow (worker) rejects an Update AND the speculative Workflow Task was converted to a normal one, the Workflow Task events MUST remain in history.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-history, temporal/workflow-task\n[TMP-001.n6] IF the Workflow (worker) rejects an Update, the System MUST NOT write an Update event, EVEN IF the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow\n[TMP-022.n7] The server CAN resurrect an Update ONLY IF a normal (persisted) Workflow Task delivered the Update.\n  terms: temporal/normal-workflow-task, temporal/server, temporal/update\n[TMP-001.n1] IF the Workflow (worker) rejects an Update, the System MUST leave no trace of the Update in the Workflow history, UNLESS the speculative Workflow Task was converted to a normal one.\n  terms: temporal/speculative-workflow-task, temporal/update, temporal/worker, temporal/workflow, temporal/workflow-history\n[TMP-028.n1] WHEN a new Update is admitted to a running Workflow, the server MUST schedule a Workflow Task to deliver the Update.\n  terms: temporal/server, temporal/update, temporal/workflow, temporal/workflow-task\n\nDecide whether accepting all changes produces a conflict. Return the JSON object only."
+}

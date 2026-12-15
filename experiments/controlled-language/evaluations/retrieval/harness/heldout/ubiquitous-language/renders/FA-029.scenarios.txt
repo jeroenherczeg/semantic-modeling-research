@@ -1,0 +1,20 @@
+# Acceptance scenarios (projection)
+# No authored scenarios are stored: each statement is restated as one item to verify (DERIVED).
+
+## FA-029 [fastapi]: 6 statement(s); normalizable: partial
+
+1. Verify [MUST; explicit, intended; normalizer confidence medium]: IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER the response. [#FA-029.n1]
+   - uncertainty (source): The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [#FA-029.n1]
+   - ambiguity (unresolved): BOUNDARY: 'after the response' is after the response is sent? The first sentence says 'relative to sending the response' [#FA-029.n1]
+2. Verify [MUST; explicit, intended; normalizer confidence high]: IN versions before 0.106.0, the exit code of yield dependencies MUST run AFTER background tasks. [#FA-029.n2]
+3. Verify [MUST; explicit, intended; normalizer confidence high]: IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run AFTER the path operation returns. [#FA-029.n3]
+4. Verify [MUST; explicit, intended; normalizer confidence high]: IN versions 0.106.0-0.117.x, the exit code of yield dependencies MUST run BEFORE the response is sent. [#FA-029.n4]
+5. Verify [MUST; explicit, intended; normalizer confidence medium]: IN version [[0.118.0]], the exit code of yield dependencies MUST run AFTER the response. [#FA-029.n5]
+   - uncertainty (source): The docs say the post-0.118 behaviour is 'very similar' to pre-0.106 'with several improvements and bug fixes for corner cases' without enumerating the differences. [#FA-029.n5]
+   - ambiguity (unresolved): BOUNDARY: does '0.118.0' mean that version only or 0.118.0 and later? (detail.timeline says '>=0.118.0') [#FA-029.n5]
+6. Verify [MAY; explicit, intended; normalizer confidence medium]: IN version [[0.121.0]], `Depends(scope="function")` MAY be used to opt in to early exit PER dependency declaration. [#FA-029.n6]
+   - ambiguity (unresolved): BOUNDARY: does '0.121.0' mean that version only or 0.121.0 and later? (detail.timeline says '>=0.121.0') [#FA-029.n6]
+   - ambiguity (unresolved): SYNONYM: is 'early exit' the timing 'after the path operation returns but before the response is sent'? [#FA-029.n6]
+   - ambiguity (unresolved): IMPLIED: 'added' implies the option did not exist before 0.121.0; not written as a statement [#FA-029.n6]
+
+- NOT NORMALIZED (verbatim from the observation, no status of its own): The moment the exit code of yield dependencies runs relative to sending the response changed three times [#FA-029.n1] [#FA-029.n2] [#FA-029.n3] [#FA-029.n4] [#FA-029.n5] [#FA-029.n6]
