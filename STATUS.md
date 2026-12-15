@@ -33,3 +33,6 @@ Actual state at the end of the run. `done` = artifacts exist and were checked by
 - Clones are depth-1 at the pinned SHA; the versioning researcher used its own blobless clones (git-ignored).
 - The agent harness blocked several subagent `.md` writes; those reports were saved by the lead from the agents' final messages (`scripts/save_agent_report.py`) and are marked.
 - Agents shared one scratch directory: the Redis researcher executed the FastAPI researcher's generator script once; one encoder deleted two temporary stores it did not own. Affected outputs were re-validated and are intact.
+
+## Experiment 2 (controlled language) — done
+All nine phases run; see `experiments/controlled-language/methodology.md` for what was executed, deviations and what was not measured (generated-view fidelity for B–D, merge-based tests, human validation, authoring time, scale).

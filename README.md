@@ -15,3 +15,6 @@ functional specification? See `methodology.md`. Not a production implementation.
 ## Start here
 `reports/08-executive-summary.md`, then `reports/06-recommendation.md` and `reports/04-evaluation-results.md`.
 All measured numbers are aggregated in `results/summary.json`.
+
+## Second experiment
+`experiments/controlled-language/` tests controlled natural language, a governed glossary and typed assertions against this study's natural-language model. Start at `experiments/controlled-language/reports/08-executive-summary.md`.

@@ -37,4 +37,14 @@ New fixtures written for this experiment (authors never saw a candidate): 64 + 4
 `models/` · `evaluations/` · `results/` · `reports/` · `private/` hidden labels (not readable by evaluated agents) ·
 `methodology.md` what was actually run, by which agent, with which prompt and model.
 
-Start with `reports/08-executive-summary.md`.
+Start with `reports/08-executive-summary.md`, then `reports/07-recommendation.md` and `results/comparison.md`.
+
+## Outcome in one line
+
+The original natural language was equal or better than every normalized variant on every downstream measure; the recommendation is to keep it authoritative and add an LLM-assisted conflict reviewer, a minimal glossary and optional typed values (Option B, narrowly).
+
+## Reproduce
+
+- Deterministic: `bash models/run_all.sh discovery|heldout`; `evaluations/conflicts/detect.py --method lex|term|typed|retrieval-only`; `results/evaluate.py`.
+- LLM-based (cached responses are in the repository; a cache hit makes no call): `evaluations/llm_eval.py`, `evaluations/conflicts/detect.py --method llm`, `evaluations/adversarial/repro/run_all.sh`.
+- Hidden labels: `private/fixtures/`.

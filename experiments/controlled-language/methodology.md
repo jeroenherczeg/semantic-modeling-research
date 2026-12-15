@@ -54,7 +54,7 @@ Status words used in the reports: **completed** (run, output on disk), **post-ho
 - **Post-hoc runs:** k = 30 sensitivity for B and C; A+.
 - **Projection fidelity of generated views was not measured** for B–D (no scenario generation was built); meaning preservation of the specification view was.
 - **The merge-based tests of the first study were not repeated** for B–D: they depend on hand-written links, which this experiment deliberately removes.
-- **Question-answering contexts differ in length** (B about 2.5×, C about 5× the baseline) and C's glossary definitions were written from all observations.
+- **Question-answering contexts differ in length** (B 2.7–3.2×, C 5.4–6.4×, D 6.3–7.3× the baseline) and C's glossary definitions were written from all observations.
 - **Typed assertions**: the same author typed a repository's specification and its change statements with a shared spelling registry, which favours matching.
 - **The frozen linter rejects ids like `ACT-E01`**; evolution normalizers ran it with the id pattern widened in a scratch copy.
 - **The first glossary's rules file contains worked examples from the discovery repositories**, so the second glossary author was not fully blind to the first author's context choices.
